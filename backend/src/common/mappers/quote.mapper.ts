@@ -118,6 +118,13 @@ export interface QuoteDto {
   updatedAt: Date;
 }
 
+/**
+ * The reviewed context batch (owner, 2026-11-25): each matnAr it wrote is a literal slice of the matched Sahihayn
+ * entry, from the Companion to the end of the narration, checked by a person. It is shown as written, even where it
+ * opens with the Companion's name instead of «عن» or drops an editorial tail the reference matn still carries.
+ */
+export const REVIEWED_CONTEXT_BATCH = '2026-11-hadith-context';
+
 /** Words compared at the end of a text: enough to tell two wordings of a narration apart. */
 const TAIL_WORDS = 8;
 
@@ -148,7 +155,8 @@ function publicTextAr(row: QuoteRowForDto): string {
     // matnAr) does not replace the Sahihayn text.
     const reference = row.matches[0]?.referenceHadith.matnText.trim() ?? '';
     const own = row.matnAr?.trim() ?? '';
-    if (own && (!reference || carriesReferenceMatn(own, reference))) return own;
+    const reviewed = row.importBatch === REVIEWED_CONTEXT_BATCH;
+    if (own && (reviewed || !reference || carriesReferenceMatn(own, reference))) return own;
     return reference || own || row.textAr;
   }
   // Shu'ab (and any row with a stored matn): never show the chain publicly.

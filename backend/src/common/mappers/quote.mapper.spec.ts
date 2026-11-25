@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapQuoteToDto, type QuoteRowForDto } from './quote.mapper.js';
+import { mapQuoteToDto, REVIEWED_CONTEXT_BATCH, type QuoteRowForDto } from './quote.mapper.js';
 
 function row(overrides: Partial<Record<string, unknown>> = {}): QuoteRowForDto {
   return {
@@ -108,6 +108,14 @@ describe('mapQuoteToDto: AUTO_SAHIHAYN text', () => {
     const chain = 'ا حدثنا يحيى بن سعيد حدثنا قرة بن خالد حدثني أبو بردة قال قال أبو موسى أقبلت إلى النبي صلى الله عليه وسلم ومعي رجلان';
     const lead = 'أبو بردة قال قال أبو موسى أقبلت إلى النبي صلى الله عليه وسلم ومعي رجلان';
     expect(mapQuoteToDto(auto(lead, chain), 'ar').textAr).toBe(lead);
+  });
+
+  it('shows a matnAr written by the reviewed context batch as written', () => {
+    // Ends before the reference matn's last words (an editorial tail was cut), so it does not carry the reference.
+    const named = 'عن عائشة رضي الله عنها، أن قريشا أهمهم شأن المرأة المخزومية التي سرقت، ثم قام فاختطب';
+    expect(mapQuoteToDto(auto(named), 'ar').textAr).toBe(reference);
+    const reviewed = row({ ...auto(named), importBatch: REVIEWED_CONTEXT_BATCH } as Record<string, unknown>);
+    expect(mapQuoteToDto(reviewed, 'ar').textAr).toBe(named);
   });
 
   it('falls back to matnAr, then textAr, without a reference', () => {

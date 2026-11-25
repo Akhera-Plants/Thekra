@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { BookOpen, Check, CheckCheck, MessageSquareQuote } from 'lucide-react';
+import { BookOpen, Check, CheckCheck, ChevronDown, ChevronUp, MessageSquareQuote } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
@@ -89,8 +89,8 @@ export interface QuoteCardProps extends VariantProps<typeof quoteCardVariants> {
   read?: boolean;
   onToggleRead?: (read: boolean) => void;
   /**
-   * Topic lists (W-24 b): the text is cut to 4 lines; when it is longer, the card's link reads «اقرأ كاملًا» and opens
-   * the text page (the same link as «عرض كامل», never a second button to the same page).
+   * Topic lists (W-24 b): the text is cut to 4 lines; when it is longer, «اقرأ كاملًا» under the text opens the whole
+   * narration in place (owner, 2026-11-25: hadith now carry their full story, so long texts are common).
    */
   clamp?: boolean;
   className?: string;
@@ -128,6 +128,9 @@ export function QuoteCard({
   // clamp so its overflow is visible again: the clamp's `overflow: hidden` clipped the marks under the last line (the
   // kasra of «وَإِذْ», owner round 7, B7).
   const [fits, setFits] = useState<boolean | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const isClamped = clamp && fits !== true && !expanded;
+  const handleToggleExpanded = useCallback(() => setExpanded((value) => !value), []);
 
   // Is the 4-line cut hiding text? Measured after layout and on resize (fonts, width); false until then.
   useEffect(() => {
@@ -382,8 +385,24 @@ export function QuoteCard({
         </header>
 
         <div ref={bodyRef} id={`quote-${quote.id}-text`} className="min-w-0 overflow-visible">
-          <QuoteBody quote={quote} className={clamp && fits !== true ? 'line-clamp-4' : undefined} />
+          <QuoteBody quote={quote} className={isClamped ? 'line-clamp-4' : undefined} />
         </div>
+
+        {clamp && cut ? (
+          <Button
+            type="button"
+            variant="outline"
+            tone="primary"
+            size="sm"
+            aria-expanded={expanded}
+            aria-controls={`quote-${quote.id}-text`}
+            onClick={handleToggleExpanded}
+            icon={expanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+            className={cn('self-start', arabic && 'font-arabic-ui')}
+          >
+            {expanded ? t('showLess') : t('readFull')}
+          </Button>
+        ) : null}
 
         {/* ONE action (round 6, C-12): «عرض التفسير» (a verse) / «عرض الشرح» (a hadith) opens the reader, where the text,
             «وجه التذكير» and the explanations read inline; other texts «اقرأ كاملًا». Owner round 7 (B5): that action is the
@@ -395,7 +414,7 @@ export function QuoteCard({
             {showViewLink && detailHref ? (
               <Button asChild variant="solid" tone="primary" size="md" className="min-w-0 flex-1 sm:flex-none">
                 <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref}>
-                  {isQuran ? t('openReaderTafsir') : isHadith && !isAthar ? t('openReaderSharh') : cut ? t('readFull') : t('viewFull')}
+                  {isQuran ? t('openReaderTafsir') : isHadith && !isAthar ? t('openReaderSharh') : t('viewFull')}
                   <DirectionalArrow className="size-3.5" />
                 </Link>
               </Button>

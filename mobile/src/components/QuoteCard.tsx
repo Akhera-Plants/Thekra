@@ -17,15 +17,15 @@
  */
 
 import React, { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type NativeSyntheticEvent, type TextLayoutEventData } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { BookMarked, BookOpen, Bookmark, BookmarkCheck, Check, CheckCheck, MessageSquareQuote, Share2, type LucideIcon } from 'lucide-react-native';
+import { BookMarked, BookOpen, Bookmark, BookmarkCheck, Check, CheckCheck, ChevronDown, ChevronUp, MessageSquareQuote, Share2, type LucideIcon } from 'lucide-react-native';
 import { isQuoteId, setRead } from '@thekra/practice-core';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { ShareSheet } from '@/components/share/ShareSheet';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { ButtonPair, IconButton } from '@/ui/Button';
+import { Button, ButtonPair, IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { Notice } from '@/ui/feedback';
@@ -51,6 +51,9 @@ interface QuoteCardProps {
   /** Show the read mark «مقروء» / «غير مقروء» (topic pages). */
   showRead?: boolean;
 }
+
+/** A list card shows the first lines of a long narration; «اقرأ كاملًا» opens the rest in place (as on the site). */
+const COLLAPSED_LINES = 4;
 
 const TYPE: Record<QuoteType, { key: string; icon: LucideIcon }> = {
   [QuoteType.QURAN_VERSE]: { key: 'quran', icon: BookOpen },
@@ -96,6 +99,7 @@ const makeStyles = (t: Theme) => ({
   capsuleRule: { width: 1, height: 12, backgroundColor: t.colors.border },
   actions: { flexDirection: 'row' as const, alignItems: 'center' as const },
   body: { gap: space.sm },
+  measure: { position: 'absolute' as const, start: 0, end: 0, opacity: 0 },
   bodyPressed: { opacity: 0.7 },
 });
 
@@ -137,14 +141,37 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const read = usePracticeStore((s) => (showRead ? (s.store.reads ?? []).some((m) => m.quoteId === quote.id.toLowerCase() && m.read) : false));
   const setStore = usePracticeStore((s) => s.setStore);
   const canMarkRead = showRead && isQuoteId(quote.id);
+  const [isLong, setIsLong] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const isCollapsed = !detail && isLong && !expanded;
+  const handleMeasure = useCallback(
+    (e: NativeSyntheticEvent<TextLayoutEventData>) => setIsLong(e.nativeEvent.lines.length > COLLAPSED_LINES),
+    [],
+  );
+  const handleToggleExpanded = useCallback(() => setExpanded((value) => !value), []);
+  const text = stripOuterQuotes(quote.textAr);
+  const variant = isQuran ? 'quran' : 'reading';
 
   const body = (
     <>
+      {/* Measures the whole text once (hidden), so the visible copy can be cut without a jump. */}
+      {!detail ? (
+        <Text
+          variant={variant}
+          textBreakStrategy="highQuality"
+          onTextLayout={handleMeasure}
+          style={styles.measure}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {text}
+        </Text>
+      ) : null}
       {/* Alignment follows the text itself (Arabic starts on the right in either app direction). */}
-      <Text variant={isQuran ? 'quran' : 'reading'} textBreakStrategy="highQuality">
-        {stripOuterQuotes(quote.textAr)}
+      <Text variant={variant} textBreakStrategy="highQuality" numberOfLines={isCollapsed ? COLLAPSED_LINES : undefined}>
+        {text}
       </Text>
-      {translation ? <Text variant="body">{translation}</Text> : null}
+      {translation && !isCollapsed ? <Text variant="body">{translation}</Text> : null}
     </>
   );
 
@@ -279,6 +306,15 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
           {body}
         </Pressable>
       )}
+      {!detail && isLong ? (
+        <Button
+          variant="outline"
+          size="sm"
+          icon={expanded ? ChevronUp : ChevronDown}
+          label={expanded ? t('quoteCard.showLess') : t('quoteCard.readFull')}
+          onPress={handleToggleExpanded}
+        />
+      ) : null}
 
       {/* Owner round 7 (B5): «عرض التفسير» / «عرض الشرح» is the card's solid primary; «تعليم كمقروء» sits beside it as a
           clear bordered button of the same size (ButtonPair). */}
