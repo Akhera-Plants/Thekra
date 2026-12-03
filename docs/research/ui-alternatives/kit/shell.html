@@ -1,0 +1,342 @@
+<title>بدائل واجهات ذكرى</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
+<style>
+/* Layout: a long review document — a right-hand index on wide screens, then one section per screen:
+   current screenshots, the critique, three alternatives side by side, and the owner's pick. */
+:root {
+  --paper: #fbfcfb;
+  --paper-2: #f2f5f2;
+  --ink: #1f332c;
+  --ink-2: #56665e;
+  --rule: #d9e1d8;
+  --accent: #326c59;
+  --accent-ink: #2b5d4c;
+  --on-accent: #ffffff;
+  --pick: #e3efe8;
+  --warn: #8f3f2f;
+  --ui: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #111312; --paper-2: #191c1a; --ink: #e8ecea; --ink-2: #a5ada9; --rule: #2f3431;
+    --accent: #3f7d68; --accent-ink: #8bc2aa; --on-accent: #ffffff; --pick: #1d2b25; --warn: #e39a86;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #111312; --paper-2: #191c1a; --ink: #e8ecea; --ink-2: #a5ada9; --rule: #2f3431;
+  --accent: #3f7d68; --accent-ink: #8bc2aa; --on-accent: #ffffff; --pick: #1d2b25; --warn: #e39a86;
+  color-scheme: dark;
+}
+html { direction: rtl; }
+body { background: var(--paper); color: var(--ink); font-family: var(--ui); font-size: 16px; line-height: 1.7; letter-spacing: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+a { color: var(--accent-ink); text-underline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; direction: ltr; unicode-bidi: isolate; background: var(--paper-2); padding: 1px 5px; border-radius: 4px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+.wrap { max-width: 1480px; margin-inline: auto; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 1100px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* Index */
+.toc { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; max-height: 100vh; overflow: auto; padding-block: 32px; }
+.toc h2 { font-size: 13px; color: var(--ink-2); font-weight: 600; margin-bottom: 10px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: s; }
+.toc a { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 8px; text-decoration: none; color: var(--ink); font-size: 14px; line-height: 1.4; }
+.toc a:hover { background: var(--paper-2); }
+.toc a .st { margin-inline-start: auto; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.toc a .st.done { color: var(--accent-ink); font-weight: 600; }
+@media (max-width: 1100px) { .toc { position: static; max-height: none; padding-block: 16px 0; } .toc ol { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+
+/* Masthead */
+.mast { padding-block: 48px 32px; border-bottom: 1px solid var(--rule); display: grid; gap: 16px; }
+.mast h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.2; font-weight: 700; }
+.mast .lede { max-width: 68ch; color: var(--ink-2); font-size: 17px; margin: 0; }
+.mast .how { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; font-size: 15px; }
+.progress .count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.progress .bar { flex: 1 1 200px; height: 6px; background: var(--paper-2); border-radius: 3px; overflow: hidden; }
+.progress .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s cubic-bezier(.2, 0, 0, 1); }
+.store-note { font-size: 13px; color: var(--warn); }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.tbtn { font: inherit; font-size: 14px; min-height: 40px; padding-inline: 14px; border-radius: 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.tbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* Cross-cutting findings */
+.findings { padding-block: 40px; border-bottom: 1px solid var(--rule); display: grid; gap: 20px; }
+.findings h2 { font-size: 26px; }
+.findings ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 14px; max-width: 92ch; }
+.findings li::marker { color: var(--accent-ink); font-weight: 700; }
+.findings .src { font-size: 14px; color: var(--ink-2); }
+
+/* Screen section */
+.screen { padding-block: 56px; border-bottom: 1px solid var(--rule); display: grid; gap: 32px; scroll-margin-top: 16px; }
+.s-head { display: grid; gap: 6px; }
+.s-head .num { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.s-head h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.25; }
+.s-routes { font-size: 14px; color: var(--ink-2); margin: 0; }
+.shots { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+.shot { flex: none; margin: 0; display: grid; gap: 6px; }
+.shot button { padding: 0; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--paper-2); cursor: zoom-in; display: block; }
+.shot img { display: block; height: 300px; width: auto; max-width: none; }
+.shot figcaption { font-size: 13px; color: var(--ink-2); }
+.s-critique { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+@media (max-width: 900px) { .s-critique { grid-template-columns: minmax(0, 1fr); } }
+.s-critique h3 { font-size: 17px; margin-bottom: 10px; }
+.crit { margin: 0; display: grid; gap: 12px; }
+.crit dt { font-weight: 600; font-size: 15px; }
+.crit dd { margin: 2px 0 0; color: var(--ink); font-size: 15px; }
+.measured { margin: 0; padding-inline-start: 20px; display: grid; gap: 10px; font-size: 15px; }
+.measured li::marker { color: var(--warn); }
+.measured b { font-weight: 600; }
+
+/* Alternatives */
+.alts-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+.alts-head h3 { font-size: 20px; }
+.alts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 1250px) { .alts { grid-template-columns: minmax(0, 1fr); } }
+.alt { border: 1px solid var(--rule); border-radius: 16px; padding: 20px; display: grid; gap: 14px; align-content: start; background: var(--paper); }
+.alt.chosen { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; background: var(--pick); }
+.alt .key { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.alt h4 { font-size: 20px; line-height: 1.35; margin: 0; }
+.alt .idea { margin: 0; font-size: 15px; }
+.mocks { display: grid; gap: 12px; }
+.frame { position: relative; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--paper-2); cursor: zoom-in; padding: 0; text-align: start; font: inherit; color: inherit; }
+.frame .m { pointer-events: none; }
+.frame.phone { justify-self: center; border-radius: 28px; border-width: 6px; border-color: var(--ink); }
+.frame.phone .m { zoom: .62; }
+.frame.web .m { zoom: var(--webzoom, .28); }
+.frame .lbl { position: absolute; inset-inline-start: 8px; bottom: 8px; font-size: 12px; background: var(--paper); color: var(--ink-2); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--rule); }
+@media (max-width: 1250px) { .mocks { grid-template-columns: auto minmax(0, 1fr); align-items: start; } }
+@media (max-width: 700px) { .mocks { grid-template-columns: minmax(0, 1fr); } }
+.trade { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 14px; }
+.trade dt { font-weight: 600; color: var(--ink-2); }
+.trade dd { margin: 0; }
+.refs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.refs li { color: var(--ink-2); }
+
+/* Pick control */
+.pick { border: 1px solid var(--rule); border-radius: 16px; padding: 20px; display: grid; gap: 14px; background: var(--paper-2); }
+.pick fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pick legend { font-weight: 700; font-size: 17px; margin-bottom: 10px; padding: 0; }
+.pick label.opt { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); cursor: pointer; font-size: 15px; }
+.pick label.opt:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.pick input[type="radio"] { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pick label.opt:has(input:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.pick .note-l { font-size: 14px; color: var(--ink-2); display: grid; gap: 6px; }
+.pick textarea { font: inherit; font-size: 15px; min-height: 64px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); resize: vertical; }
+.pick .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pick .save { font: inherit; font-weight: 600; min-height: 44px; padding-inline: 20px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.pick .save:disabled { opacity: .55; cursor: default; }
+.pick .status { font-size: 14px; color: var(--ink-2); }
+.pick .status.ok { color: var(--accent-ink); font-weight: 600; }
+.pick .status.err { color: var(--warn); }
+
+/* Viewer dialog */
+dialog.viewer { border: 0; padding: 0; max-width: min(1340px, 96vw); max-height: 94vh; width: max-content; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 60px rgb(0 0 0 / .35); }
+dialog.viewer::backdrop { background: rgb(10 20 15 / .6); }
+.vbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.vbar .vt { font-weight: 600; font-size: 15px; }
+.vbody { overflow: auto; max-height: calc(94vh - 62px); padding: 16px; display: grid; justify-items: center; }
+.vbody img { max-width: none; width: auto; }
+.vbody .m { zoom: 1; }
+.vbody .m.m-web { zoom: var(--vzoom, 1); }
+footer.colophon { padding-block: 40px; font-size: 14px; color: var(--ink-2); display: grid; gap: 8px; max-width: 90ch; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<style id="mockcss">{{MOCKCSS}}</style>
+{{ICONS}}
+
+<div class="wrap">
+  <nav class="toc" aria-label="فهرس الشاشات">
+    <h2>الشاشات</h2>
+    <ol id="toc">{{TOC}}</ol>
+  </nav>
+  <main>
+    <header class="mast">
+      <h1>بدائل واجهات ذكرى</h1>
+      <p class="lede">لكل شاشة في الموقع والتطبيق: صورتها الحالية، ونقد من جهة المستخدم بعيوب مقيسة، ثم ثلاثة بدائل مختلفة في البنية لا في اللون، لكل بديل نموذج جوال ونموذج ويب بمحتوى حقيقي من ذكرى. اختر بديلًا لكل شاشة واحفظه، وسأقرأ اختياراتك قبل أي تنفيذ.</p>
+      <ul class="how">
+        <li>اضغط أي نموذج أو صورة لتكبيرها.</li>
+        <li>النصوص الشرعية منقولة حرفيًا من الواجهة البرمجية لذكرى.</li>
+        <li>الألوان هي ألوان الهوية الحالية؛ البدائل تختلف في الترتيب والتسلسل والكثافة.</li>
+      </ul>
+      <div class="progress" aria-live="polite">
+        <span>اخترت <span class="count" id="pickCount">0</span> من <span class="count">{{COUNT}}</span> شاشة</span>
+        <span class="bar" aria-hidden="true"><i id="pickBar"></i></span>
+      </div>
+      <p class="store-note" id="storeNote" hidden></p>
+      <div class="toggles">
+        <button class="tbtn" type="button" id="darkMocks" aria-pressed="false">النماذج بالوضع الداكن</button>
+      </div>
+    </header>
+    {{FINDINGS}}
+    {{SCREENS}}
+    <footer class="colophon">
+      <p>صُوّرت الصور الحالية من الموقع الحي thekra-web.vercel.app بعرض 1440 و375، ومن تطبيق الجوال (نسخة Expo على الويب بعرض 390). شاشات الأعضاء صُوّرت بجلسة وهمية داخل متصفح التصوير فقط، دون حساب حقيقي ودون أي كتابة على قاعدة البيانات.</p>
+      <p>النماذج ثابتة (HTML وCSS) وتستعمل خط IBM Plex Sans Arabic للواجهة وNoto Naskh Arabic للحديث وAmiri Quran للآيات. خطوط ثمانية في الموقع لا تُعاد استضافتها هنا لأن رخصتها تمنع إعادة التوزيع.</p>
+    </footer>
+  </main>
+</div>
+
+<dialog class="viewer" id="viewer" aria-labelledby="vt">
+  <div class="vbar">
+    <span class="vt" id="vt"></span>
+    <span class="toggles">
+      <button class="tbtn" type="button" id="vDark" aria-pressed="false">داكن</button>
+      <button class="tbtn" type="button" id="vClose">إغلاق</button>
+    </span>
+  </div>
+  <div class="vbody" id="vbody"></div>
+</dialog>
+
+<script>
+(() => {
+  const SCREENS = [...document.querySelectorAll('section.screen')];
+  const picks = {};
+  const viewer = document.getElementById('viewer');
+  const vbody = document.getElementById('vbody');
+  const vt = document.getElementById('vt');
+  const vDark = document.getElementById('vDark');
+
+  function fitWebZoom() {
+    document.querySelectorAll('.frame.web').forEach((f) => {
+      const w = f.clientWidth;
+      if (w) f.style.setProperty('--webzoom', (w / 1280).toFixed(4));
+    });
+  }
+  window.addEventListener('resize', fitWebZoom);
+  fitWebZoom();
+
+  function openViewer(title, node) {
+    vt.textContent = title;
+    vbody.replaceChildren(node);
+    vDark.setAttribute('aria-pressed', 'false');
+    const m = node.matches?.('.m') ? node : null;
+    if (m && m.classList.contains('m-web')) {
+      const avail = Math.min(1300, window.innerWidth * 0.94 - 40);
+      vbody.style.setProperty('--vzoom', Math.min(1, avail / 1280).toFixed(4));
+    }
+    viewer.showModal();
+  }
+  document.getElementById('vClose').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
+  vDark.addEventListener('click', () => {
+    const m = vbody.querySelector('.m');
+    if (!m) return;
+    const on = vDark.getAttribute('aria-pressed') !== 'true';
+    vDark.setAttribute('aria-pressed', String(on));
+    if (on) m.setAttribute('data-mode', 'dark'); else m.removeAttribute('data-mode');
+  });
+  document.addEventListener('click', (e) => {
+    const f = e.target.closest('.frame');
+    if (f) {
+      const m = f.querySelector('.m').cloneNode(true);
+      if (document.body.classList.contains('mock-dark')) m.setAttribute('data-mode', 'dark');
+      openViewer(f.getAttribute('aria-label') || '', m);
+      return;
+    }
+    const s = e.target.closest('.shot button');
+    if (s) {
+      const img = document.createElement('img');
+      img.src = s.dataset.full;
+      img.alt = s.querySelector('img').alt;
+      openViewer(img.alt, img);
+    }
+  });
+  const dm = document.getElementById('darkMocks');
+  dm.addEventListener('click', () => {
+    const on = dm.getAttribute('aria-pressed') !== 'true';
+    dm.setAttribute('aria-pressed', String(on));
+    document.body.classList.toggle('mock-dark', on);
+  });
+
+  function render() {
+    let n = 0;
+    SCREENS.forEach((s) => {
+      const p = picks[s.id];
+      const choice = p?.choice || '';
+      if (choice) n += 1;
+      s.querySelectorAll('.alt').forEach((a) => a.classList.toggle('chosen', a.dataset.key === choice));
+      const st = document.querySelector(`#toc a[href="#${s.id}"] .st`);
+      if (st) {
+        st.textContent = choice === 'none' ? 'لا شيء' : choice ? 'البديل ' + ({ a: 'أ', b: 'ب', c: 'ج' }[choice] || '') : '';
+        st.classList.toggle('done', !!choice);
+      }
+      const form = s.querySelector('.pick');
+      if (form && !form.dataset.dirty) {
+        form.querySelectorAll('input[type=radio]').forEach((r) => { r.checked = r.value === choice; });
+        const ta = form.querySelector('textarea');
+        if (ta && document.activeElement !== ta) ta.value = p?.note || '';
+      }
+    });
+    document.getElementById('pickCount').textContent = n;
+    document.getElementById('pickBar').style.width = (SCREENS.length ? (100 * n) / SCREENS.length : 0) + '%';
+  }
+
+  let db = null;
+  const LS = 'thekra-ui-picks-local';
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } }
+  function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(picks)); } catch {} }
+
+  SCREENS.forEach((s) => {
+    const form = s.querySelector('.pick');
+    if (!form) return;
+    const btn = form.querySelector('.save');
+    const status = form.querySelector('.status');
+    form.addEventListener('input', () => { form.dataset.dirty = '1'; btn.disabled = false; status.textContent = 'لم يُحفظ بعد'; status.className = 'status'; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const choice = form.querySelector('input[type=radio]:checked')?.value || '';
+      if (!choice) { status.textContent = 'اختر أحد البدائل أو «لا شيء منها» أولًا.'; status.className = 'status err'; return; }
+      const alt = s.querySelector(`.alt[data-key="${choice}"]`);
+      const doc = {
+        screen: s.id,
+        title: s.dataset.title,
+        choice,
+        choiceName: choice === 'none' ? 'لا شيء منها' : alt?.dataset.name || '',
+        note: form.querySelector('textarea').value.trim().slice(0, 2000),
+        updatedAt: new Date().toISOString(),
+      };
+      btn.disabled = true;
+      status.textContent = 'يُحفظ…'; status.className = 'status';
+      picks[s.id] = doc;
+      try {
+        if (db) await db.collection('ui-picks').doc(s.id).set(doc);
+        else saveLocal();
+        delete form.dataset.dirty;
+        status.textContent = db ? 'حُفظ اختيارك' : 'حُفظ في هذا المتصفح فقط';
+        status.className = 'status ok';
+      } catch (err) {
+        btn.disabled = false;
+        status.textContent = 'تعذّر الحفظ. تحقّق من الاتصال ثم اضغط «احفظ اختياري» مرة أخرى.';
+        status.className = 'status err';
+      }
+      render();
+    });
+  });
+
+  Object.assign(picks, loadLocal());
+  render();
+
+  const note = document.getElementById('storeNote');
+  (async () => {
+    try { db = window.claude?.use ? await window.claude.use('db') : null; } catch { db = null; }
+    if (!db) {
+      note.hidden = false;
+      note.textContent = 'الحفظ المشترك غير متاح في هذا العرض؛ ستُحفظ اختياراتك في هذا المتصفح فقط. افتح الصفحة من حسابك في claude.ai ليصلني اختيارك.';
+      return;
+    }
+    let settled = false;
+    const t = setTimeout(() => { if (!settled) { note.hidden = false; note.textContent = 'لم تصل الاختيارات المحفوظة بعد؛ قد تكون الصفحة غير متصلة.'; } }, 10000);
+    db.collection('ui-picks').onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) { settled = true; clearTimeout(t); note.hidden = true; }
+      snap.docs.forEach((d) => { const v = d.data(); if (v && typeof v.choice === 'string') picks[d.id] = v; });
+      render();
+    }, () => { settled = true; clearTimeout(t); note.hidden = false; note.textContent = 'تعذّر الوصول إلى الاختيارات المحفوظة.'; });
+  })();
+})();
+</script>
