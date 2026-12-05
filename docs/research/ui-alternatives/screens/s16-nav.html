@@ -1,0 +1,223 @@
+<section class="screen" id="s16" data-title="التنقل العام وقائمة المزيد" data-shots="shots/home-d|الويب: الرأس والرئيسية;shots/home-m|الويب على الجوال;app/app-home-m|التطبيق: الرأس وزرّ اللحظة;app/app-more-m|التطبيق: المزيد">
+<style>
+#s16 .m .r { min-height: 52px; display: flex; align-items: center; gap: 12px; padding-block: 8px; border-top: 1px solid var(--m-rule); }
+#s16 .m .rows > .r:first-child { border-top: 0; }
+#s16 .m .r .t { flex: 1; min-width: 0; }
+#s16 .m .r .t small { display: block; font-size: 13px; color: var(--m-ink-2); line-height: 1.5; font-weight: 400; }
+#s16 .m .r > svg:first-child { color: var(--m-green-ink); }
+#s16 .m .chev { color: var(--m-ctl); }
+#s16 .m .gh { font-size: 13px; font-weight: 600; color: var(--m-ink-2); padding-top: 18px; padding-bottom: 2px; }
+#s16 .m .navav { border-radius: 50%; background: var(--m-soft); }
+#s16 .m .momentbtn { min-height: 40px; padding-inline: 12px; border-radius: 10px; border: 1px solid var(--m-ctl); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--m-green-ink); white-space: nowrap; }
+#s16 .m .mega { position: absolute; inset-inline: 0; top: 72px; background: var(--m-card); border-bottom: 1px solid var(--m-rule); box-shadow: 0 12px 30px rgb(0 0 0 / .10); padding-block: 28px 32px; z-index: 3; }
+#s16 .m .mega .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 280px; gap: 40px; }
+#s16 .m .mega h3 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
+#s16 .m .mega li { min-height: 36px; display: flex; align-items: center; font-size: 15px; }
+#s16 .m .mega .aside { border-inline-start: 1px solid var(--m-rule); padding-inline-start: 32px; }
+#s16 .m .dim { position: absolute; inset: 72px 0 0 0; background: rgb(0 0 0 / .18); z-index: 2; }
+#s16 .m .menu { position: absolute; top: 64px; inset-inline-end: 120px; width: 280px; background: var(--m-card); border: 1px solid var(--m-rule); border-radius: 14px; box-shadow: 0 12px 30px rgb(0 0 0 / .12); padding: 8px; z-index: 3; }
+#s16 .m .menu .mi { min-height: 44px; display: flex; align-items: center; gap: 10px; padding-inline: 12px; border-radius: 10px; font-size: 15px; }
+#s16 .m .menu .mi svg { color: var(--m-ink-2); }
+#s16 .m .menu .hd { padding: 10px 12px 12px; border-bottom: 1px solid var(--m-rule); margin-bottom: 6px; }
+#s16 .m .out { color: var(--m-warn); }
+#s16 .m .drawer { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 304px; background: var(--m-card); z-index: 3; padding: 44px 20px 20px; box-shadow: 0 0 30px rgb(0 0 0 / .18); display: flex; flex-direction: column; }
+#s16 .m .dr { min-height: 40px; display: flex; align-items: center; gap: 10px; font-size: 15px; }
+#s16 .m .dr.sub { padding-inline-start: 30px; font-size: 14px; min-height: 36px; color: var(--m-ink); }
+#s16 .m .dr.on { font-weight: 600; color: var(--m-green-ink); }
+#s16 .m .dr svg { color: var(--m-ink-2); }
+#s16 .m .rail { width: 272px; flex: none; border-inline-end: 1px solid var(--m-rule); padding: 28px 24px; display: flex; flex-direction: column; gap: 2px; background: var(--m-card); }
+#s16 .m .rail .dr { padding-inline: 10px; border-radius: 10px; }
+#s16 .m .rail .dr.sel { background: var(--m-soft); font-weight: 600; }
+#s16 .m .hrow { min-height: 60px; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--m-rule); }
+#s16 .m .tick { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--m-ctl); flex: none; }
+#s16 .m .tick.on { background: var(--m-green); border-color: var(--m-green); display: grid; place-items: center; color: var(--m-on-green); }
+#s16 .m .tabs4 > * { font-size: 10.5px; }
+#s16 .m .door { min-height: 72px; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--m-rule); padding-block: 12px; }
+#s16 .m .door:first-child { border-top: 0; }
+#s16 .m .door .ic { width: 44px; height: 44px; border-radius: 12px; background: var(--m-soft); display: grid; place-items: center; color: var(--m-green-ink); flex: none; }
+</style>
+  <div class="s-head"><!--NUM--><h2>التنقل العام وقائمة المزيد</h2><p class="s-routes">الويب: رأس الموقع و«المزيد ▾» وقائمة «القائمة» على الجوال وقائمة الصورة الرمزية · التطبيق: شريط التبويبات وتبويب <code>(tabs)/more</code> وزرّ الرأس</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>زرّ «لحظة مجاهدة» في التطبيق أيقونة طوق نجاة بلا كلمة</b>، في رأس كل تبويب. من يراه أول مرة لا يعرف أنه يفتح أهم أداة في لحظة الضعف، ولا يعرف أنها موجودة أصلًا.</li>
+      <li><b>رأس الويب تسعة عناصر:</b> خمسة روابط و«المزيد ▾» واللغة والمظهر والصورة الرمزية. و«المزيد» فيها ثلاثة عناصر فقط، أحدها «صحبة (في التطبيق)» يفتح نافذة تقول إنها في التطبيق.</li>
+      <li><b>«الحساب» و«الإعدادات» في قائمة الصورة الرمزية يفتحان الصفحة نفسها.</b></li>
+      <li><b>اسمان متشابهان لشيئين مختلفين:</b> «تخفَّف من ذنب» قائمة الموضوعات العامة، و«تخفَّف» البرنامج الخاص، وكلاهما في قائمة الجوال.</li>
+      <li><b>أسهم أبواب الرئيسية في التطبيق تشير إلى اليمين</b> («اقرأ في فضل الطاعات →»)، أي إلى الخلف في واجهة عربية، بينما تشير على الويب إلى اليسار كما يجب.</li>
+      <li><b>«المزيد» في التطبيق عشرة صفوف بزخرفة فاصلة</b>، تخلط الوجهات (المحفوظات، صحبة) بالإعدادات (الحساب، التنبيهات).</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li><b>في التطبيق لا طريق إلى الطاعات وتخفَّف من ذنب وشعب الإيمان إلا أبواب الرئيسية</b>، وللعضو أن يخفيها من «خصّص الرئيسية»؛ فيمكن أن يفقد الطريق إلى محتوى ذكرى كله. ونصّ مجموعة «للقراءة» موجود في ملف الترجمة ولا يُستعمل.</li>
+      <li><b>الويب بلا مدخل عام إلى «لحظة مجاهدة»</b>؛ لا تُفتح إلا من برنامج جارٍ. والتطبيق يضعها في كل رأس.</li>
+      <li><b>الإعدادات على الويب لا تُبلغ إلا من الصورة الرمزية</b>، وعلى التطبيق ستة صفوف في «المزيد».</li>
+      <li><b>«استراتيجيات العادات» في «المزيد» على المنصّتين</b>، وهي من «عاداتي» وتظهر في أسفل قسم «العادات» أيضًا.</li>
+      <li>البدائل الثلاثة نماذج تنقّل كاملة، لكل منها مكان محدّد لزرّ اللحظة ولقوائم القراءة وللإعدادات.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="تبويب للقراءة">
+      <h4>تبويب للقراءة</h4>
+      <p class="idea">يصير للقراءة مكان ثابت: تبويب «استكشف» في التطبيق، وقائمة «استكشف ▾» على الويب، يجمعان الأبواب الثلاثة والمحفوظات ولحظات اليوم؛ و«لحظة مجاهدة» تنتقل إلى رأس «عاداتي» بكلمة واضحة.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-logo" style="font-size:20px"><svg class="i"><use href="#i-sprout"/></svg>ذكرى</span><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-search"/></svg></span></div>
+          <div class="m-scroll m-pad">
+            <h1 class="m-h1 m-mt8">استكشف</h1>
+            <div class="m-mt8">
+              <div class="door"><span class="ic"><svg class="i"><use href="#i-sprout"/></svg></span><span class="m-grow"><b class="m-h3">الطاعات</b><br><span class="m-meta">اقرأ ما يُحفّزك ويُبيّن أجرها</span></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="door"><span class="ic"><svg class="i"><use href="#i-door"/></svg></span><span class="m-grow"><b class="m-h3">تخفَّف من ذنب</b><br><span class="m-meta">اقرأ ما يُعينك على تجنّبها</span></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="door"><span class="ic"><svg class="i"><use href="#i-book"/></svg></span><span class="m-grow"><b class="m-h3">شُعب الإيمان</b><br><span class="m-meta">معانٍ تبني القلب والعمل.</span></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="door"><span class="ic"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-grow"><b class="m-h3">المحفوظات</b><br><span class="m-meta">احتفظ بما تحب أن تعود إليه.</span></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+            <p class="gh">في لحظاتٍ مثل هذه</p>
+            <div class="rows">
+              <div class="r"><span class="t">قبل أن تردّ وأنت غاضب<small>تعينك على التخفّف من الغضب</small></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="t">حين تتثاقل عن الصلاة<small>تعينك على المحافظة على الصلاة</small></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+          <div class="m-tabbar tabs4"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span class="on"><svg class="i"><use href="#i-book"/></svg>استكشف</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span class="on m-row m-g4">استكشف<svg class="i s"><use href="#i-chev-d"/></svg></span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-search"/></svg></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="mega m-webpad">
+            <div class="cols">
+              <div><h3>الطاعات<svg class="i s"><use href="#i-arrow"/></svg></h3><ul><li>الصدقة والإنفاق في الخير</li><li>صلاة الجماعة والمشي إلى المساجد</li><li>اليقين والتوكل على الله</li><li>كفالة اليتيم والإحسان إلى الضعفاء</li></ul></div>
+              <div><h3>تخفَّف من ذنب<svg class="i s"><use href="#i-arrow"/></svg></h3><ul><li>ترك الصلاة والتهاون بها</li><li>الغضب</li><li>الغيبة</li><li>الكبر والعُجب</li></ul></div>
+              <div><h3>شُعب الإيمان<svg class="i s"><use href="#i-arrow"/></svg></h3><ul><li>الإيمان بالله عز وجل</li><li>الإيمان بالملائكة</li><li>القدر خيره وشره من الله عز وجل</li><li>محبة الله عز وجل</li></ul></div>
+              <div class="aside"><h3>في لحظاتٍ مثل هذه</h3><ul><li>قبل أن تردّ وأنت غاضب</li><li>حين تتثاقل عن الصلاة</li><li>قبل أن تنشر كلامًا عن شخص</li></ul><p class="m-mt16 m-row m-g8 m-b"><svg class="i s m-green-t"><use href="#i-bookmark"/></svg>المحفوظات</p></div>
+            </div>
+          </div>
+          <div class="dim"></div>
+          <div class="m-scroll m-webpad" style="padding-top:290px"><p class="m-h1">أبواب الخير</p><div class="m-grid3 m-mt24"><div class="m-card" style="padding:28px"><p class="m-h2">أعنّي على فعل طاعة</p><p class="m-small m-muted m-mt8">اعرف فضلها، وخذ أول خطوة.</p></div><div class="m-card" style="padding:28px"><p class="m-h2">تخفَّف من ذنب</p><p class="m-small m-muted m-mt8">تذكير يردعك، ورجاء يعينك.</p></div><div class="m-card" style="padding:28px"><p class="m-h2">شُعَب الإيمان</p><p class="m-small m-muted m-mt8">معانٍ تبني القلب والعمل.</p></div></div></div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>محتوى ذكرى لا يضيع بإخفاء أبواب الرئيسية، ويُبلغ بضغطة من أي شاشة. رأس الويب ينزل من تسعة عناصر إلى خمسة، ويستعمل التطبيق اسم «استكشف» الموجود في ملف الترجمة.</dd><dt>يخسر</dt><dd>تبويب رابع يصغّر كل تبويب، والرئيسية والاستكشاف يتقاسمان الأبواب فقد يتكرّر بعض المحتوى. ونقل زرّ اللحظة إلى «عاداتي» يبعده ضغطة عن بقية التبويبات.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/tab-bars">Apple: شريط التبويبات</a>: ما يُستعمل كثيرًا يستحق تبويبًا ظاهرًا</li><li><a href="https://quran.com/ar">Quran.com</a>: قائمة واحدة تجمع طرق القراءة</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="ثلاثة تبويبات ومزيد مرتّبة">
+      <h4>ثلاثة تبويبات ومزيد مرتّبة</h4>
+      <p class="idea">يبقى الشكل الحالي، لكن «المزيد» تُرتَّب: «للقراءة» أولًا، ثم «لك»، ثم صفّ إعدادات واحد، والخروج منفصل؛ وزرّ اللحظة يأخذ كلمته في رأس التطبيق ويظهر في رأس الويب للعضو.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-logo" style="font-size:20px"><svg class="i"><use href="#i-sprout"/></svg>ذكرى</span><span class="m-grow"></span><span class="momentbtn"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</span></div>
+          <div class="m-scroll m-pad">
+            <h1 class="m-h1 m-mt8">المزيد</h1>
+            <p class="gh">للقراءة</p>
+            <div class="rows">
+              <div class="r"><svg class="i"><use href="#i-sprout"/></svg><span class="t">الطاعات</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><svg class="i"><use href="#i-door"/></svg><span class="t">تخفَّف من ذنب</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><svg class="i"><use href="#i-book"/></svg><span class="t">شعب الإيمان</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><svg class="i"><use href="#i-bookmark"/></svg><span class="t">المحفوظات</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+            <p class="gh">لك</p>
+            <div class="rows">
+              <div class="r"><svg class="i"><use href="#i-users"/></svg><span class="t">صحبة</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><svg class="i"><use href="#i-leaf"/></svg><span class="t">بستان العادات</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+            <div class="rows m-mt16">
+              <div class="r"><svg class="i"><use href="#i-gear"/></svg><span class="t">الإعدادات<small>الحساب، التنبيهات، الخصوصية، المظهر</small></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><svg class="i"><use href="#i-info"/></svg><span class="t">عن ذكرى</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span class="on">عاداتي</span></div><span class="m-grow"></span><span class="momentbtn"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="menu">
+            <div class="hd"><p class="m-b">سالم</p><p class="m-meta">salem@example.com</p></div>
+            <div class="mi"><svg class="i s"><use href="#i-bookmark"/></svg>المحفوظات</div>
+            <div class="mi"><svg class="i s"><use href="#i-gear"/></svg>الإعدادات</div>
+            <div class="mi"><svg class="i s"><use href="#i-info"/></svg>عن ذِكرى</div>
+            <hr class="m-hr" style="margin-block:6px">
+            <div class="mi out"><svg class="i s"><use href="#i-arrow"/></svg>تسجيل الخروج</div>
+          </div>
+          <div class="m-scroll m-webpad">
+            <h1 class="m-h1 m-mt32">عاداتي</h1>
+            <div class="m-tabs m-mt16"><span class="on">اليوم</span><span>العادات</span><span>الأعمال الدورية</span><span>محاسبتي</span><span>سجلّي</span></div>
+            <div class="m-split m-mt16">
+              <div>
+                <div class="hrow"><span class="tick on"><svg class="i s"><use href="#i-check"/></svg></span><span class="m-grow">ورد القرآن</span><span class="m-meta">بعد الفجر</span></div>
+                <div class="hrow"><span class="tick"></span><span class="m-grow">صلاة الضحى</span><span class="m-meta">قبل الظهر</span></div>
+                <div class="hrow"><span class="tick"></span><span class="m-grow">صلاة الوتر</span><span class="m-meta">بعد العشاء</span></div>
+              </div>
+              <div class="m-card m-col m-g12" style="padding:20px;align-self:start"><p class="m-h3">نية اليوم</p><p class="m-small m-muted">نية اليوم: ابدأ صباحك بنية</p><div><span class="m-btn o sm">ابدأ</span></div></div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>أقل تغيير على ما اعتاده المستخدمون: تبويبات التطبيق كما هي، و«المزيد» تصير قائمة تُقرأ من الأهم إلى الأقل. يختفي «المزيد ▾» من الويب لأن الاستراتيجيات تعود إلى «عاداتي» والمحفوظات إلى قائمة الحساب، ويصير للإعدادات رابط واحد.</dd><dt>يخسر</dt><dd>القراءة ما زالت خلف تبويب «المزيد» في التطبيق، وهو مكان يزوره المستخدم قليلًا. وزرّ اللحظة بكلمته يأخذ مساحة من الرأس على الهواتف الصغيرة.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/tab-bars">Apple: شريط التبويبات</a>: «المزيد» كلفة، فتُرتَّب بحسب الاستعمال</li><li><a href="https://www.businesswire.com/news/home/20240415230248/en">Wysa</a>: أداة الطوارئ ظاهرة دائمًا وبكلمة واضحة</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="شجرة واحدة جانبية">
+      <h4>شجرة واحدة جانبية</h4>
+      <p class="idea">شجرة تنقّل واحدة بالترتيب نفسه على المنصّتين: عمود جانبي ثابت على الحاسوب، وقائمة تنزلق من الجانب على الهاتف، يتصدّرها زرّ «لحظة مجاهدة»؛ ويبقى في التطبيق تبويبان فقط.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-menu"/></svg></span><span class="m-logo" style="font-size:20px"><svg class="i"><use href="#i-sprout"/></svg>ذكرى</span><span class="m-grow"></span></div>
+          <div class="m-scroll m-pad"><p class="m-h2 m-mt16">ورد اليوم</p><p class="m-meta">1 من 3 اليوم</p>
+            <div class="m-mt8"><div class="hrow"><span class="tick on"><svg class="i s"><use href="#i-check"/></svg></span><span class="m-grow">ورد القرآن</span><span class="m-meta">بعد الفجر</span></div><div class="hrow"><span class="tick"></span><span class="m-grow">صلاة الضحى</span><span class="m-meta">قبل الظهر</span></div><div class="hrow"><span class="tick"></span><span class="m-grow">صلاة الوتر</span><span class="m-meta">بعد العشاء</span></div></div>
+            <p class="m-h2 m-mt24">تذكرة مختارة</p><p class="m-hadith m-mt8 m-clamp4">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p></div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span></div>
+          <div class="m-scrim"></div>
+          <nav class="drawer">
+            <div class="m-row m-g12"><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span><span class="m-grow"><b>سالم</b><br><span class="m-meta">salem@example.com</span></span></div>
+            <span class="m-btn o full m-mt16"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</span>
+            <p class="gh">أبواب الخير</p>
+            <div class="dr"><svg class="i s"><use href="#i-sprout"/></svg>الطاعات</div>
+            <div class="dr"><svg class="i s"><use href="#i-door"/></svg>تخفَّف من ذنب</div>
+            <div class="dr"><svg class="i s"><use href="#i-book"/></svg>شعب الإيمان</div>
+            <p class="gh">لك</p>
+            <div class="dr"><svg class="i s"><use href="#i-bookmark"/></svg>المحفوظات</div>
+            <div class="dr"><svg class="i s"><use href="#i-users"/></svg>صحبة</div>
+            <div class="dr"><svg class="i s"><use href="#i-leaf"/></svg>بستان العادات</div>
+            <hr class="m-hr" style="margin-block:12px">
+            <div class="dr"><svg class="i s"><use href="#i-gear"/></svg>الإعدادات</div>
+            <div class="dr"><svg class="i s"><use href="#i-info"/></svg>عن ذكرى</div>
+          </nav>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web" style="flex-direction:row">
+          <nav class="rail">
+            <span class="m-logo" style="padding-inline:10px"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span>
+            <span class="m-btn o full m-mt16"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</span>
+            <div class="dr m-mt16"><svg class="i s"><use href="#i-home"/></svg>الرئيسية</div>
+            <p class="gh" style="padding-inline:10px">أبواب الخير</p>
+            <div class="dr"><svg class="i s"><use href="#i-sprout"/></svg>الطاعات</div>
+            <div class="dr"><svg class="i s"><use href="#i-door"/></svg>تخفَّف من ذنب</div>
+            <div class="dr"><svg class="i s"><use href="#i-book"/></svg>شعب الإيمان</div>
+            <p class="gh" style="padding-inline:10px">عاداتي</p>
+            <div class="dr sel"><svg class="i s"><use href="#i-check"/></svg>اليوم</div>
+            <div class="dr"><svg class="i s"><use href="#i-list"/></svg>العادات</div>
+            <div class="dr"><svg class="i s"><use href="#i-calendar"/></svg>الأعمال الدورية</div>
+            <div class="dr"><svg class="i s"><use href="#i-pen"/></svg>محاسبتي</div>
+            <div class="dr"><svg class="i s"><use href="#i-clock"/></svg>سجلّي</div>
+            <span class="m-grow"></span>
+            <div class="dr"><svg class="i s"><use href="#i-bookmark"/></svg>المحفوظات</div>
+            <div class="dr"><svg class="i s"><use href="#i-gear"/></svg>الإعدادات</div>
+          </nav>
+          <div class="m-grow" style="padding:40px 64px">
+            <p class="m-crumb"><span>عاداتي</span><span>/</span><span>اليوم</span></p>
+            <h1 class="m-h1 m-mt8">اليوم</h1>
+            <p class="m-meta m-mt8">الأحد 6 ديسمبر · 26 جمادى الآخرة 1448</p>
+            <div class="m-mt24" style="max-width:640px">
+              <div class="hrow"><span class="tick on"><svg class="i s"><use href="#i-check"/></svg></span><span class="m-grow">ورد القرآن</span><span class="m-meta">بعد الفجر</span></div>
+              <div class="hrow"><span class="tick"></span><span class="m-grow">صلاة الضحى</span><span class="m-meta">قبل الظهر</span></div>
+              <div class="hrow"><span class="tick"></span><span class="m-grow">محاسبة المساء</span><span class="m-meta">بعد المغرب</span></div>
+              <div class="hrow"><span class="tick"></span><span class="m-grow">صلاة الوتر</span><span class="m-meta">بعد العشاء</span></div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>خريطة واحدة يتعلّمها المستخدم مرة ويجدها كما هي على الحاسوب والهاتف، وزرّ اللحظة في أول مكان تقع عليه العين حين تُفتح القائمة. أقسام «عاداتي» الخمسة تخرج من صفّ التبويبات العلوي إلى العمود على الحاسوب.</dd><dt>يخسر</dt><dd>القائمة المنزلقة تُخفي الوجهات حتى تُفتح، وهي أضعف من التبويبات الظاهرة في الاستعمال اليومي. وعلى الويب يأكل العمود 272 بكسل من عرض صفحات القراءة، ويختلف كثيرًا عن شكل الموقع الحالي.</dd></dl>
+      <ul class="refs"><li><a href="https://www.headspace.com/">Headspace</a>: نترك دفن أداة الطوارئ في عمق القوائم</li><li><a href="https://developer.apple.com/design/human-interface-guidelines/sidebars">Apple: الأعمدة الجانبية</a>: شجرة ثابتة للوجهات على الشاشات الواسعة</li></ul>
+    </article>
+  </div>
+  <!--PICK-->
+</section>

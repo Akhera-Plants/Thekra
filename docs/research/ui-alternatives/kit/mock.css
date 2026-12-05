@@ -50,9 +50,10 @@
   --m-warn: #e39a86;
 }
 .m *, .m *::before, .m *::after { box-sizing: border-box; }
-.m p, .m h1, .m h2, .m h3, .m h4, .m ul, .m ol, .m figure, .m blockquote, .m dl, .m dd { margin: 0; padding: 0; }
-.m ul, .m ol { list-style: none; }
-.m button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
+/* Resets use :where() so they never outrank component classes such as .m-btn. */
+:where(.m) :where(p, h1, h2, h3, h4, ul, ol, figure, blockquote, dl, dd) { margin: 0; padding: 0; }
+:where(.m) :where(ul, ol) { list-style: none; }
+:where(.m) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; text-align: inherit; }
 
 /* Frames: a phone is 375 wide, a web page 1280 wide; the report scales them with zoom. */
 .m-phone { width: 375px; height: 780px; display: flex; flex-direction: column; }

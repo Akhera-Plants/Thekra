@@ -1,0 +1,183 @@
+<section class="screen" id="s02" data-title="صفحة النص" data-shots="shots/quote-m|الويب على الجوال: حديث;shots/quote-d|الويب: حديث;shots/verse-m|الويب على الجوال: آية وتفسيرها;app/app-quote-m|التطبيق: صفحة النص;app/app-study-m|التطبيق: «عرض الشرح»;device/04-study-s|الهاتف: نص بلا متن ثم «لا يوجد شرح»">
+<style>
+#s02 .m .x-crumb { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: 14px; color: var(--m-green-ink); font-weight: 500; }
+#s02 .m .x-crumb .i { width: 16px; height: 16px; }
+#s02 .m .x-grade { font-size: 14px; line-height: 1.6; color: var(--m-ink-2); }
+#s02 .m .x-grade b { color: var(--m-green-ink); font-weight: 600; margin-inline-end: 6px; }
+#s02 .m .x-matn { color: var(--m-ink); }
+#s02 .m .x-sec { display: grid; gap: 10px; }
+#s02 .m .x-sec h2 { font-size: 18px; line-height: 1.4; font-weight: 700; }
+#s02 .m .x-prose { font-size: 17px; line-height: 1.85; }
+#s02 .m .x-src { font-size: 13px; color: var(--m-ink-2); }
+#s02 .m .x-ol { counter-reset: f; display: grid; gap: 10px; }
+#s02 .m .x-ol li { counter-increment: f; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 4px; font-size: 16px; line-height: 1.8; }
+#s02 .m .x-ol li::before { content: counter(f); font-weight: 600; color: var(--m-green-ink); font-size: 15px; padding-top: 1px; }
+#s02 .m .x-fold { min-height: 52px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--m-rule); border-bottom: 1px solid var(--m-rule); font-size: 15px; }
+#s02 .m .x-pair { display: flex; gap: 10px; }
+#s02 .m .x-pair > * { flex: 1; }
+#s02 .m .x-sub { display: block; font-size: 12px; font-weight: 400; color: var(--m-ink-2); line-height: 1.3; }
+#s02 .m .x-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--m-rule); }
+#s02 .m .x-tabs > span { padding-block: 12px; font-size: 15px; color: var(--m-ink-2); white-space: nowrap; }
+#s02 .m .x-tabs > .on { color: var(--m-ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--m-green-ink); }
+#s02 .m .x-panel { border-inline-start: 1px solid var(--m-rule); background: var(--m-card); }
+#s02 .m .x-dim { opacity: .45; }
+#s02 .m .x-pos { font-size: 13px; color: var(--m-ink-2); font-weight: 400; }
+#s02 .m .x-titlewrap { flex: 1; text-align: center; line-height: 1.25; }
+#s02 .m .x-titlewrap b { display: block; font-size: 16px; font-weight: 600; }
+</style>
+  <div class="s-head"><!--NUM--><h2>صفحة النص</h2><p class="s-routes">الويب: <code>/quotes/[id]</code> و<code>/quran/[s]/[a]</code> و<code>/quotes/study/[id]</code> · التطبيق: <code>quotes/[id]</code> وورقة «قراءة النص»</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>الصفحة بلا عنوان يدلّ على النص.</b> عنوانها البرمجي «النص»، ولا يظهر في الرأس مطلع الحديث ولا موضوعه؛ مسار التنقل «الرئيسية / صحيح مسلم، رقم 2610» هو كل ما يعرّف الصفحة.</li>
+      <li><b>«صحيح» زرّ في الظاهر.</b> شارة مملوءة بالأخضر نفسه الذي يلوّن «تسجيل الدخول»، بارتفاع 28 بكسل، بين شارتين محدّدتين. ولا تُنسب الدرجة إلى قائلها، مع أن البيانات تحمل «رواه البخاري».</li>
+      <li><b>المتن والإسناد بلون واحد وبخط الواجهة.</b> الحديث مكتوب بخط الأزرار نفسه، فلا يتميّز كلام النبي صلى الله عليه وسلم عن سلسلة الرواة، ولا الحديث عن الآية إلا بالخط المصحفي.</li>
+      <li><b>قسم فارغ ظاهر.</b> على الويب يظهر عنوان «الشرح» وتحته «لا يوجد شرح لهذا النص بعد». وفي التطبيق يفتح «عرض الشرح» ورقة تكرّر الحديث كاملًا (تسعة أسطر تشغل ثلث الشاشة) ثم تقول الجملة نفسها. من ستة أحاديث فحصناها في باب الغضب، اثنان فقط لهما شرح.</li>
+      <li><b>لا طريق إلى الباب.</b> من يصل من رابط مشارَك لا يعرف أن النص من باب «الغضب»، و«معاصٍ ذات صلة» فارغة لهذا الحديث، فلا رابط إلى الباب ولا إلى النص التالي فيه.</li>
+      <li><b>الآية عنوانها التفسير.</b> رأس صفحة الآية «تفسير آل عمران 134»، وشريط المفسّرين يمتد 1180 بكسل فوق عمود نص عرضه 680، ولا حفظ ولا مشاركة للآية. وعلامة الحفظ قلب على الويب وشريط كتاب في التطبيق.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li>يصل القارئ إلى النص من بطاقات الباب، ومن «تذكرة مختارة» في الرئيسية، ومن المحفوظات، ومن روابط المشاركة. الرابط المشارَك أكثرها حاجة إلى سياق، لأنه يبدأ من النص مباشرة.</li>
+      <li>الشرح والتفسير في ثلاثة أماكن: قسم داخل صفحة النص على الويب، وصفحة مستقلة <code>/quotes/study/[id]</code>، وورقة «قراءة النص» في التطبيق. يكفي مكان واحد في كل منصة، وزرّه يظهر فقط حين يوجد ما يُقرأ.</li>
+      <li>بطاقة الباب في التطبيق تفتح الورقة نفسها مباشرة، فتصير صفحة النص والورقة نسختين من الشيء نفسه. الأوضح أن تفتح البطاقة صفحة النص، والشرح من داخلها.</li>
+      <li>«وجه التذكير» اجتهاد تحريري من ذكرى، فيجب أن يظهر منفصلًا عن الشرح المنقول عن أهل العلم وبعده، كما يفصل Quran.com التدبّرات عن التفسير.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="صفحة واحدة متسلسلة">
+      <h4>صفحة واحدة متسلسلة</h4>
+      <p class="idea">ترتيب HadeethEnc في عمود واحد: مطلع الحديث عنوانًا، ثم النص وسطر الدرجة، ثم الشرح فالفوائد فالمصدر، ولا يظهر قسم ليس له محتوى.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t"></span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+          <div class="m-scroll m-pad m-col m-g16">
+            <span class="x-crumb">ضمن باب: الغضب<svg class="i"><use href="#i-chev"/></svg></span>
+            <h1 class="m-h1" style="font-size:24px">ليس الشديد بالصرعة</h1>
+            <p class="m-hadith" style="font-size:20px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> <span class="x-matn">«ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</span></p>
+            <p class="x-grade"><b>صحيح</b>رواه البخاري<br>صحيح البخاري، رقم 6114</p>
+            <div class="x-pair"><span class="m-btn o sm"><svg class="i s"><use href="#i-bookmark"/></svg>حفظ</span><span class="m-btn o sm"><svg class="i s"><use href="#i-share"/></svg>مشاركة</span></div>
+            <hr class="m-hr">
+            <div class="x-sec"><h2>الشرح</h2><p class="x-prose">يُبَيِّنُ النبيُّ صلى الله عليه وسلم أنَّ القوةَ الحقيقيةَ ليست قوةَ الجَسَد، أو الذي يَصْرَعُ غيرَه من الأقوياء، وإنما القويُّ الشديدُ هو الذي جاهَدَ نفسَه وقَهَرَها حينما يَشتدُّ به الغضبُ؛ لأنَّ هذا يدل على قوّة تَمَكُّنِهِ من نفسه وتَغَلُّبِه على الشيطان.</p></div>
+            <div class="x-sec"><h2>الفوائد</h2><ol class="x-ol"><li>فضيلة الحِلْم وضَبْط النفس عند الغضب، وأنه من الأعمال الصالحة التي حَثَّ عليها الإسلام.</li><li>مجاهدة النفس عند الغضب أشدُّ من مجاهدة العدو.</li></ol></div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span class="on">تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span>المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn sm">تسجيل الدخول</span></div>
+          <div class="m-scroll"><div class="m-col m-g24" style="width:720px;margin-inline:auto;padding-top:28px">
+            <div class="m-crumb"><span>الرئيسية</span><span>/</span><span>تخفَّف من ذنب</span><span>/</span><span>الغضب</span></div>
+            <h1 class="m-h1" style="font-size:32px">ليس الشديد بالصرعة</h1>
+            <p class="m-hadith lg" style="font-size:24px;line-height:1.95"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> <span class="x-matn">«ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</span></p>
+            <div class="m-row m-between"><p class="x-grade" style="font-size:15px"><b>صحيح</b>رواه البخاري · صحيح البخاري، رقم 6114</p><span class="m-row m-g8"><span class="m-btn o sm"><svg class="i s"><use href="#i-bookmark"/></svg>احفظ هذا النص</span><span class="m-btn o sm"><svg class="i s"><use href="#i-share"/></svg>مشاركة</span><span class="m-icbtn o" style="width:40px;height:40px"><svg class="i"><use href="#i-more"/></svg></span></span></div>
+            <hr class="m-hr">
+            <div class="x-sec"><h2>الشرح</h2><p class="x-prose" style="font-size:18px">يُبَيِّنُ النبيُّ صلى الله عليه وسلم أنَّ القوةَ الحقيقيةَ ليست قوةَ الجَسَد، أو الذي يَصْرَعُ غيرَه من الأقوياء، وإنما القويُّ الشديدُ هو الذي جاهَدَ نفسَه وقَهَرَها حينما يَشتدُّ به الغضبُ؛ لأنَّ هذا يدل على قوّة تَمَكُّنِهِ من نفسه وتَغَلُّبِه على الشيطان.</p></div>
+            <div class="x-sec"><h2>الفوائد</h2><ol class="x-ol"><li>فضيلة الحِلْم وضَبْط النفس عند الغضب، وأنه من الأعمال الصالحة التي حَثَّ عليها الإسلام.</li><li>مجاهدة النفس عند الغضب أشدُّ من مجاهدة العدو.</li><li>تغيير الإسلام لمفهوم القوة الجاهلي إلى أخلاق كريمة، فأشد الناس قوّة هو مَن مَلَكَ زِمَام نفسِه.</li><li>الابتعاد عن الغضب؛ لما يسبِّبُه من الأضرار على الأفراد والمجتمع.</li></ol></div>
+            <div class="x-fold"><span class="m-grow">المصدر: موسوعة الأحاديث النبوية</span><svg class="i"><use href="#i-chev-d"/></svg></div>
+          </div></div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>أبسط بنية وأقربها إلى ما يعرفه قرّاء الحديث؛ كل شيء في مكانه نفسه في كل نص، والرابط المشارَك يحمل الباب في أوله. وحين لا يوجد شرح تنتهي الصفحة بسطر الدرجة والمصدر، فلا جملة اعتذار.</dd><dt>يخسر</dt><dd>تفسير الآية الطويل (ابن عاشور مثلًا) يجعل الصفحة طويلة جدًا، فيحتاج المفسّرون الثلاثة إلى طيّ. وتُلغى ورقة «قراءة النص» في التطبيق.</dd></dl>
+      <ul class="refs"><li><a href="https://hadeethenc.com/ar/browse/hadith/5907">HadeethEnc</a>: الترتيب الثابت: النص، الدرجة، المعنى، الفوائد مرقّمة، المراجع مطويّة.</li><li><a href="https://sunnah.com/bukhari:1">Sunnah.com</a>: الإسناد بلون أخفّ من المتن، والدرجة منسوبة.</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="النص ثابت والدراسة في تبويبات">
+      <h4>النص ثابت والدراسة في تبويبات</h4>
+      <p class="idea">النص في رأس الصفحة، وتحته تبويبات بما يتوفّر فقط (المختصر · السعدي · ابن عاشور، أو الشرح · الفوائد)؛ وعلى الويب عمودان: النص ثابت يمينًا والدراسة يسارًا.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">آل عمران 134</span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+          <div class="m-scroll m-col">
+            <div class="m-pad m-col m-g12" style="padding-bottom:14px">
+              <span class="x-crumb">ضمن باب: الغضب<svg class="i"><use href="#i-chev"/></svg></span>
+              <p class="m-quran" style="font-size:25px;line-height:2.05">ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ</p>
+              <p class="x-grade">سورة آل عمران، الآية 134</p>
+            </div>
+            <div class="x-tabs m-pad" style="background:var(--m-bg)"><span class="on">المختصر</span><span>السعدي</span><span>ابن عاشور</span></div>
+            <div class="m-pad m-col m-g12" style="padding-top:16px">
+              <p class="x-prose">المتقون هم الذين يبذلون أموالهم في سبيل الله، في حال اليسر والعسر، والمانعون غضبهم مع القدرة على الانتقام، والمتجاوزون عمن ظلمهم، والله يحب المحسنين المتصفين بمثل هذه الأخلاق.</p>
+              <p class="x-src">المختصر في تفسير القرآن الكريم — مركز تفسير (QuranEnc.com)</p>
+              <div class="x-fold" style="margin-top:8px"><svg class="i"><use href="#i-play"/></svg><span class="m-grow">استمع إلى الآية</span></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span class="on">تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span>المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn sm">تسجيل الدخول</span></div>
+          <div class="m-scroll m-webpad" style="padding-top:28px">
+            <div class="m-crumb" style="margin-bottom:24px"><span>الرئيسية</span><span>/</span><span>تخفَّف من ذنب</span><span>/</span><span>الغضب</span></div>
+            <div style="display:grid;grid-template-columns:440px minmax(0,1fr);gap:56px;align-items:start">
+              <div class="m-col m-g16">
+                <h1 class="m-h2" style="font-size:22px">آل عمران 134</h1>
+                <p class="m-quran lg" style="font-size:30px">ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ</p>
+                <div class="x-pair"><span class="m-btn o sm"><svg class="i s"><use href="#i-bookmark"/></svg>احفظ هذا النص</span><span class="m-btn o sm"><svg class="i s"><use href="#i-share"/></svg>مشاركة</span></div>
+                <span class="m-btn q sm" style="justify-content:flex-start"><svg class="i s"><use href="#i-play"/></svg>استمع إلى الآية</span>
+                <div class="m-col m-g4" style="border-top:1px solid var(--m-rule);padding-top:14px"><span class="m-meta">ضمن باب</span><span class="m-link m-b">الغضب</span></div>
+              </div>
+              <div class="m-col m-g16">
+                <div class="x-tabs"><span>المختصر</span><span class="on">السعدي</span><span>ابن عاشور</span></div>
+                <p class="x-prose" style="font-size:18px;max-width:640px">ثم وصف المتقين وأعمالهم، فقال: { الذين ينفقون في السراء والضراء } أي: في حال عسرهم ويسرهم، إن أيسروا أكثروا من النفقة، وإن أعسروا لم يحتقروا من المعروف شيئا ولو قل. { والكاظمين الغيظ } أي: إذا حصل لهم من غيرهم أذية توجب غيظهم -وهو امتلاء قلوبهم من الحنق، الموجب للانتقام بالقول والفعل-، هؤلاء لا يعملون بمقتضى الطباع البشرية، بل يكظمون ما في القلوب من الغيظ، ويصبرون عن مقابلة المسيء إليهم. { والعافين عن الناس } يدخل في العفو عن الناس، العفو عن كل من أساء إليك بقول أو فعل، والعفو أبلغ من الكظم…</p>
+                <span class="m-link m-small">اقرأ المزيد</span>
+                <p class="x-src">تفسير السعدي</p>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>يبقى النص أمام العين وأنت تقارن المفسّرين أو تنتقل من الشرح إلى الفوائد؛ والتبويبات تختفي حين لا يوجد إلا مصدر واحد، وتختفي كلها حين لا يوجد شيء. يناسب الآيات أكثر من الأحاديث.</dd><dt>يخسر</dt><dd>ما في التبويبات غير الأولى مخفي، فيقرأ أكثر الناس المختصر وحده. والحفظ والمشاركة في التطبيق أيقونتان بلا تسمية في الشريط العلوي.</dd></dl>
+      <ul class="refs"><li><a href="https://quran.com/ar/2:255/tafsirs/ar-tafsir-muyassar">Quran.com</a>: التفاسير في تبويبات تحت الآية مع اسم المصدر.</li><li><a href="https://hadeethenc.com/ar/browse/hadith/5907">HadeethEnc</a>: عرض الدرجة والتخريج تحت النص مباشرة.</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="القراءة داخل الباب">
+      <h4>القراءة داخل الباب</h4>
+      <p class="idea">صفحة النص جزء من الباب: في رأسها «الغضب، 3 من 11» مع السابق والتالي، والشرح يفتح في لوح جانبي على الويب وفي ورقة لا تكرّر النص في التطبيق، وزرّه لا يظهر إلا حين يوجد شرح.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="x-titlewrap"><b>الغضب</b><span class="x-pos">3 من 11</span></span><span class="m-icbtn"><svg class="i flip"><use href="#i-chev"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-chev"/></svg></span></div>
+          <div class="m-scroll m-pad m-col m-g16" style="padding-top:12px">
+            <p class="m-hadith" style="font-size:20px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> <span class="x-matn">«ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</span></p>
+            <p class="x-grade"><b>صحيح</b>رواه البخاري · صحيح البخاري، رقم 6114</p>
+          </div>
+          <div class="m-scrim" style="background:rgb(0 0 0 / .2)"></div>
+          <div class="m-sheet" style="height:478px;display:flex;flex-direction:column;gap:12px">
+            <div class="m-row m-between"><span class="m-h3">الشرح والفوائد</span><span class="m-icbtn" style="margin-inline-end:-10px"><svg class="i"><use href="#i-x"/></svg></span></div>
+            <div class="x-tabs"><span class="on">الشرح</span><span>الفوائد</span></div>
+            <p class="x-prose">يُبَيِّنُ النبيُّ صلى الله عليه وسلم أنَّ القوةَ الحقيقيةَ ليست قوةَ الجَسَد، أو الذي يَصْرَعُ غيرَه من الأقوياء، وإنما القويُّ الشديدُ هو الذي جاهَدَ نفسَه وقَهَرَها حينما يَشتدُّ به الغضبُ؛ لأنَّ هذا يدل على قوّة تَمَكُّنِهِ من نفسه وتَغَلُّبِه على الشيطان.</p>
+            <p class="x-src">موسوعة الأحاديث النبوية · صحيح البخاري (8/ 28) (6114).</p>
+          </div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span class="on">تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span>المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn sm">تسجيل الدخول</span></div>
+          <div class="m-scroll" style="display:grid;grid-template-columns:minmax(0,1fr) 440px">
+            <div class="m-col m-g24" style="padding:28px 120px 0 64px">
+              <div class="m-row m-between" style="border-bottom:1px solid var(--m-rule);padding-bottom:16px">
+                <div class="m-col"><span class="m-crumb"><span>تخفَّف من ذنب</span><span>/</span></span><span class="m-h2">الغضب <span class="x-pos">· النص 3 من 11</span></span></div>
+                <span class="m-row m-g8"><span class="m-btn o sm"><svg class="i s flip"><use href="#i-chev"/></svg>السابق</span><span class="m-btn o sm">التالي<svg class="i s"><use href="#i-chev"/></svg></span></span>
+              </div>
+              <span class="m-tag">حديث نبوي</span>
+              <p class="m-hadith lg" style="font-size:25px;line-height:1.95;max-width:640px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> <span class="x-matn">«ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</span></p>
+              <p class="x-grade" style="font-size:15px"><b>صحيح</b>رواه البخاري · صحيح البخاري، رقم 6114</p>
+              <div class="m-row m-g8"><span class="m-btn sm"><svg class="i s"><use href="#i-book"/></svg>الشرح والفوائد</span><span class="m-btn o sm"><svg class="i s"><use href="#i-bookmark"/></svg>احفظ هذا النص</span><span class="m-btn o sm"><svg class="i s"><use href="#i-share"/></svg>مشاركة</span></div>
+            </div>
+            <aside class="x-panel m-col m-g16" style="padding:24px 28px">
+              <div class="m-row m-between"><span class="m-h3">الشرح والفوائد</span><span class="m-icbtn"><svg class="i"><use href="#i-x"/></svg></span></div>
+              <div class="x-tabs"><span>الشرح</span><span class="on">الفوائد</span></div>
+              <ol class="x-ol"><li>فضيلة الحِلْم وضَبْط النفس عند الغضب، وأنه من الأعمال الصالحة التي حَثَّ عليها الإسلام.</li><li>مجاهدة النفس عند الغضب أشدُّ من مجاهدة العدو.</li><li>تغيير الإسلام لمفهوم القوة الجاهلي إلى أخلاق كريمة، فأشد الناس قوّة هو مَن مَلَكَ زِمَام نفسِه.</li><li>الابتعاد عن الغضب؛ لما يسبِّبُه من الأضرار على الأفراد والمجتمع.</li></ol>
+              <p class="x-src">موسوعة الأحاديث النبوية · صحيح البخاري (8/ 28) (6114).</p>
+            </aside>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>يقرأ المستخدم الباب نصًا بعد نص دون الرجوع إلى القائمة، ويعرف دائمًا أين هو. الشرح لا يغطي النص على الويب، والورقة في التطبيق تبدأ بالشرح مباشرة.</dd><dt>يخسر</dt><dd>يحتاج النص إلى معرفة الباب الذي جاء منه؛ ونص مرتبط بأكثر من باب يأخذ ترتيب الباب الذي فُتح منه، ومن رابط مشارَك يأخذ بابه الأول. وهو أعقد البدائل الثلاثة في البناء.</dd></dl>
+      <ul class="refs"><li><a href="https://hadeethenc.com/ar/browse/category/1">HadeethEnc</a>: النص جزء من تصنيف له عدده، ومنه يُنتقل إلى ما قبله وبعده.</li><li><a href="https://quran.com/ar/2:255/reflections">Quran.com</a>: المادة الإضافية في طبقة منفصلة عن النص، مع اسم مصدرها.</li></ul>
+    </article>
+
+  </div>
+  <!--PICK-->
+</section>

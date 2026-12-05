@@ -1,0 +1,185 @@
+<section class="screen" id="s15" data-title="الدخول والتسجيل" data-shots="shots/login-d|الويب: الدخول;shots/login-m|الويب على الجوال: الدخول;shots/register-d|الويب: حساب جديد;shots/register-m|الويب على الجوال: حساب جديد;device/06-habits-s|التطبيق على الهاتف: بوابة «عاداتي» للزائر">
+<style>
+#s15 .m .fl { font-size: 14px; font-weight: 600; padding-bottom: 6px; display: block; }
+#s15 .m .fld { min-height: 48px; border: 1px solid var(--m-ctl); border-radius: 10px; padding-inline: 14px; display: flex; align-items: center; gap: 10px; background: var(--m-card); font-size: 15px; color: var(--m-ink); }
+#s15 .m .fld.focus { border-color: var(--m-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-ring) 22%, transparent); }
+#s15 .m .fld .dots { letter-spacing: 2px; flex: 1; }
+#s15 .m .fld .eye { color: var(--m-ink-2); margin-inline-start: auto; }
+#s15 .m .ltr { direction: ltr; unicode-bidi: isolate; }
+#s15 .m .hint { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--m-ink-2); padding-top: 6px; }
+#s15 .m .hint.ok { color: var(--m-green-ink); }
+#s15 .m .panel { width: 440px; margin-inline: auto; border: 1px solid var(--m-rule); border-radius: 16px; padding: 32px; background: var(--m-card); display: grid; gap: 16px; }
+#s15 .m .navplain { gap: 28px; }
+#s15 .m .navav { border-radius: 50%; background: var(--m-soft); }
+#s15 .m .sample { border: 1px dashed var(--m-ctl); border-radius: 14px; padding: 6px 16px; opacity: .78; }
+#s15 .m .sample .r { min-height: 52px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--m-rule); }
+#s15 .m .sample .r:first-child { border-top: 0; }
+#s15 .m .tick { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--m-ctl); flex: none; }
+#s15 .m .tick.on { background: var(--m-green); border-color: var(--m-green); display: grid; place-items: center; color: var(--m-on-green); }
+#s15 .m .tagx { font-size: 12px; color: var(--m-ink-2); }
+#s15 .m .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#s15 .m .chipmail { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-inline: 14px; border-radius: 10px; background: var(--m-soft); font-size: 15px; }
+#s15 .m .band { background: var(--m-soft); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; gap: 20px; }
+#s15 .m .hrow { min-height: 60px; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--m-rule); }
+#s15 .m .narrow { width: 400px; margin-inline: auto; display: grid; gap: 16px; }
+</style>
+  <div class="s-head"><!--NUM--><h2>الدخول والتسجيل</h2><p class="s-routes">الويب: <code>/login</code> و<code>/register</code> · التطبيق: <code>(auth)/login</code> و<code>(auth)/register</code>، وتظهر حين يضغط الزائر «عاداتي» أو الحفظ أو «لحظة مجاهدة»</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>لا طريق لاستعادة كلمة المرور:</b> لا رابط «نسيت كلمة المرور» في الويب ولا في التطبيق، ولا نصّ له في ملفات الترجمة أصلًا. من نسيها خسر حسابه.</li>
+      <li><b>صفحة الدخول على الويب تكرّر نفسها:</b> في الرأس زرّا «تسجيل الدخول» و«إنشاء حساب» فوق نموذج الدخول نفسه، وعلى الجوال يظهر زرّ «تسجيل الدخول» المصمت في رأس صفحة «حساب جديد» ورابط ثانٍ له تحت النموذج.</li>
+      <li><b>التطبيق يعطّل زرّ «دخول» بلون باهت</b> ويكتب تحته «اكتب بريدك وكلمة المرور لتفعيل الزر»، بدل أن يقبل الضغط ويقول ما الناقص بجوار الحقل.</li>
+      <li><b>مخرجان في أعلى شاشة الدخول بالتطبيق:</b> سهم رجوع وعلامة إغلاق يؤدّيان العمل نفسه.</li>
+      <li><b>لا زرّ لإظهار كلمة المرور</b> في المنصّتين، مع أن أقلّها 10 أحرف تُكتب على لوحة الهاتف.</li>
+      <li><b>الأسماء تختلف:</b> «حساب جديد» في الويب و«إنشاء حساب» في التطبيق، و«تسجيل الدخول» هنا و«دخول» هناك. وصفحة التسجيل لا تذكر أن «تخفَّف» مشفّر.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li><b>الويب:</b> زرّ دخول في رأس كل صفحة، والزائر يستعمل عاداته على جهازه («تُحفظ عاداتك على هذا الجهاز دائمًا...») ثم يُعرض عليه الحساب للمزامنة.</li>
+      <li><b>التطبيق:</b> لا زرّ دخول ظاهرًا؛ الدخول يظهر فقط حين يضغط الزائر شيئًا يحتاج حسابًا، ومعه سبب مكتوب لكل حالة (الحفظ، العادات، لحظة مجاهدة، تخفَّف، التذكيرات). هذا السبب أحسن ما في الشاشة ويُبقى.</li>
+      <li><b>ضغط «عاداتي» يفتح شاشة كاملة تخفي شريط التبويبات</b>، فيخرج الزائر من المكان الذي كان فيه ولا يرى ما الذي سيحصل عليه.</li>
+      <li><b>القرار مختلف بين المنصّتين:</b> الويب يسمح بالعادات دون حساب، والتطبيق لا يسمح. البدائل لا تغيّر هذا القرار، لكنه يستحق قرارًا واحدًا من المالك.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="نموذج واحد بمفتاح">
+      <h4>نموذج واحد بمفتاح</h4>
+      <p class="idea">الدخول وإنشاء الحساب في نموذج واحد بمفتاح بينهما، فيه إظهار كلمة المرور ورابط استعادتها، ورأس الصفحة لا يكرّر أزراره.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-x"/></svg></span><span class="t"></span></div>
+          <div class="m-scroll m-pad m-col m-g16">
+            <div class="m-seg"><span class="on">دخول</span><span>إنشاء حساب</span></div>
+            <div>
+              <h1 class="m-h1">تسجيل الدخول</h1>
+              <p class="m-small m-muted m-mt8">عاداتك تُحفظ في حسابك وتتزامن على أجهزتك، لذلك نحتاج حسابًا لنبدأ معك.</p>
+            </div>
+            <div><span class="fl">البريد الإلكتروني</span><div class="fld"><span class="ltr">salem@example.com</span></div></div>
+            <div><span class="fl">كلمة المرور</span><div class="fld focus"><span class="dots">••••••••••••</span><svg class="i eye"><use href="#i-eye-off"/></svg></div>
+              <p class="m-mt8"><span class="m-link m-small">نسيت كلمة المرور؟</span></p></div>
+            <span class="m-btn full">دخول</span>
+            <p class="m-meta" style="text-align:center"><span class="m-link">سياسة الخصوصية</span></p>
+          </div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <div class="panel m-mt48">
+              <div class="m-seg"><span class="on">تسجيل الدخول</span><span>إنشاء حساب</span></div>
+              <div>
+                <h1 class="m-h1">تسجيل الدخول</h1>
+                <p class="m-small m-muted m-mt8">ادخل بريدك وكلمة المرور.</p>
+              </div>
+              <div><span class="fl">البريد الإلكتروني</span><div class="fld"><span class="ltr">salem@example.com</span></div></div>
+              <div><span class="fl">كلمة المرور</span><div class="fld focus"><span class="dots">••••••••••••</span><svg class="i eye"><use href="#i-eye-off"/></svg></div>
+                <p class="m-mt8"><span class="m-link m-small">نسيت كلمة المرور؟</span></p></div>
+              <span class="m-btn full">تسجيل الدخول</span>
+              <p class="m-meta" style="text-align:center">حسابك يحفظ وردك وعاداتك على كل أجهزتك. <span class="m-link">سياسة الخصوصية</span></p>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>مكان واحد للحالتين، وزرّ واحد مصمت في الشاشة، وطريق لمن نسي كلمة المرور. يختفي من الرأس زرّا الدخول والتسجيل في صفحتهما، وتتوحّد الأسماء بين المنصّتين.</dd><dt>يخسر</dt><dd>استعادة كلمة المرور تحتاج رسالة بريد وصفحة جديدة على الخادم، وهي عمل خلفي لا واجهة فقط. وقد يكتب المستخدم بياناته في الوضع الخطأ قبل أن ينتبه للمفتاح.</dd></dl>
+      <ul class="refs"><li><a href="https://quran.com/ar/login">Quran.com</a>: بطاقة واحدة بمفتاح بين الدخول والحساب الجديد، ورابط استعادة</li><li><a href="https://linear.app/login">Linear</a>: نأخذ قلّة العناصر، ونترك شاشة التحميل الفارغة قبلها</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="الدعوة داخل التبويب">
+      <h4>الدعوة داخل التبويب</h4>
+      <p class="idea">لا يقفز الزائر إلى شاشة دخول كاملة؛ يبقى في «عاداتي» مع شريط التبويبات، يرى مثالًا لما سيحصل عليه وسببًا مكتوبًا، وبزرّين متساويين يفتح النموذج في ورقة من الأسفل.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-logo" style="font-size:20px"><svg class="i"><use href="#i-sprout"/></svg>ذكرى</span><span class="m-grow"></span></div>
+          <div class="m-scroll m-pad m-col m-g16">
+            <h1 class="m-h1 m-mt8">عاداتي</h1>
+            <p class="m-body">«ورد اليوم» و«عاداتي» يحتاجان حسابًا، تُحفظ فيه عاداتك وتتزامن على كل أجهزتك.</p>
+            <div>
+              <p class="tagx">مثال</p>
+              <div class="sample m-mt8">
+                <div class="r"><span class="tick on"><svg class="i s"><use href="#i-check"/></svg></span><span class="m-grow">ورد القرآن</span><span class="m-meta">بعد الفجر</span></div>
+                <div class="r"><span class="tick"></span><span class="m-grow">صلاة الضحى</span><span class="m-meta">قبل الظهر</span></div>
+                <div class="r"><span class="tick"></span><span class="m-grow">محاسبة المساء</span><span class="m-meta">بعد المغرب</span></div>
+              </div>
+            </div>
+            <div class="pair m-mt8"><span class="m-btn">إنشاء حساب</span><span class="m-btn o">تسجيل الدخول</span></div>
+            <p class="m-meta">برنامج «تخفَّف» يُحفظ مشفّرًا في حسابك فلا يقرؤه غيرك.</p>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span class="on"><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span class="on">عاداتي</span></div><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn o sm">تسجيل الدخول</span></div>
+          <div class="m-scroll m-webpad">
+            <h1 class="m-h1 m-mt32">عاداتي</h1>
+            <div class="band m-mt16">
+              <svg class="i m-green-t"><use href="#i-info"/></svg>
+              <p class="m-grow m-small">تُحفظ عاداتك على هذا الجهاز دائمًا. وإن سجّلت الدخول تتزامن مع حسابك على كل أجهزتك.</p>
+              <span class="m-btn sm">إنشاء حساب</span><span class="m-btn o sm">تسجيل الدخول</span>
+            </div>
+            <div class="m-split m-mt24">
+              <div>
+                <p class="m-h2">اليوم</p>
+                <div class="m-mt8">
+                  <div class="hrow"><span class="tick on"><svg class="i s"><use href="#i-check"/></svg></span><span class="m-grow">ورد القرآن</span><span class="m-meta">بعد الفجر</span></div>
+                  <div class="hrow"><span class="tick"></span><span class="m-grow">صلاة الضحى</span><span class="m-meta">قبل الظهر</span></div>
+                  <div class="hrow"><span class="tick"></span><span class="m-grow">محاسبة المساء</span><span class="m-meta">بعد المغرب</span></div>
+                </div>
+              </div>
+              <div class="m-col m-g12">
+                <p class="m-h3">ما يحفظه الحساب</p>
+                <p class="m-small">عاداتك تُحفظ في حسابك وتتزامن على أجهزتك.</p>
+                <p class="m-small">المحفوظات تُحفظ في حسابك، فتجدها على كل أجهزتك.</p>
+                <p class="m-small">برنامج «تخفَّف» يُحفظ مشفّرًا في حسابك فلا يقرؤه غيرك.</p>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>الزائر لا يفقد مكانه، ويرى قبل التسجيل ما الذي سيأخذه، ويختار بين زرّين متساويين لا يرجّح أحدهما حسابًا جديدًا على حساب قائم. على الويب تُعرض الدعوة سطرًا فوق ما يستعمله الزائر فعلًا.</dd><dt>يخسر</dt><dd>المثال يشغل مكانًا ويجب أن يُرى بوضوح أنه مثال لا بيانات المستخدم. وفي التطبيق تبقى البوابة؛ لا يستطيع الزائر التجربة كما في الويب إلا إن قرّر المالك ذلك.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/privacy">Apple</a>: اشرح الفائدة في مكانها قبل أن تطلب</li><li><a href="https://web.dev/articles/push-notifications-permissions-ux">web.dev</a>: دعوة داخل الصفحة بدل نافذة تقطع ما يفعله المستخدم</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="البريد أولًا">
+      <h4>البريد أولًا</h4>
+      <p class="idea">خطوة أولى فيها حقل البريد وحده، ثم يقرّر النظام: كلمة المرور لمن له حساب، أو الاسم وكلمة المرور لمن هو جديد؛ فلا يختار المستخدم بين صفحتين.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t"></span></div>
+          <div class="m-scroll m-pad m-col m-g16">
+            <div>
+              <h1 class="m-h1">حساب جديد</h1>
+              <p class="m-small m-muted m-mt8">حسابك يحفظ وردك وعاداتك على كل أجهزتك.</p>
+            </div>
+            <div class="chipmail"><svg class="i s m-green-t"><use href="#i-mail"/></svg><span class="m-grow ltr" style="text-align:end">salem@example.com</span><span class="m-link m-small">غيّر</span></div>
+            <div><span class="fl">الاسم</span><div class="fld">سالم</div></div>
+            <div><span class="fl">كلمة المرور</span><div class="fld focus"><span class="dots">•••••••••••</span><svg class="i eye"><use href="#i-eye-off"/></svg></div>
+              <p class="hint ok"><svg class="i s"><use href="#i-check"/></svg>10 أحرف على الأقل.</p></div>
+            <p class="m-small">برنامج «تخفَّف» يُحفظ مشفّرًا في حسابك فلا يقرؤه غيرك.</p>
+            <span class="m-btn full">إنشاء حساب</span>
+            <p class="m-meta" style="text-align:center"><span class="m-link">سياسة الخصوصية</span></p>
+          </div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <div class="narrow m-mt48">
+              <h1 class="m-h1">تسجيل الدخول أو إنشاء حساب</h1>
+              <p class="m-small m-muted">حسابك يحفظ وردك وعاداتك على كل أجهزتك.</p>
+              <div class="m-mt8"><span class="fl">البريد الإلكتروني</span><div class="fld focus"><span class="ltr">salem@example.com</span></div></div>
+              <span class="m-btn full">التالي</span>
+              <p class="m-meta">إن كان لبريدك حساب طلبنا كلمة المرور، وإلا أنشأنا حسابًا جديدًا باسمك.</p>
+              <hr class="m-hr m-mt8">
+              <p class="m-meta"><span class="m-link">سياسة الخصوصية</span> · <span class="m-link">عن ذِكرى</span></p>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>لا يسأل المستخدم نفسه «هل لي حساب؟»؛ يكتب بريده فقط. وتظهر جملة التشفير في شاشة إنشاء الحساب وحدها، حيث يُتخذ القرار.</dd><dt>يخسر</dt><dd>خطوة إضافية لكل دخول، والخطوة الأولى تكشف لمن يجرّب البريد أن له حسابًا في ذكرى؛ وهذا كشف لا يناسب منتجًا فيه «تخفَّف» إلا بحماية من التخمين المتكرر.</dd></dl>
+      <ul class="refs"><li><a href="https://linear.app/login">Linear</a>: خطوة واحدة واضحة قبل أي تفاصيل</li><li><a href="https://quran.com/ar/login">Quran.com</a>: جملة قصيرة تشرح ما يحفظه الحساب</li></ul>
+    </article>
+  </div>
+  <!--PICK-->
+</section>

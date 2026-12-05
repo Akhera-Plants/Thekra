@@ -1,0 +1,255 @@
+<section class="screen" id="s10" data-title="استراتيجيات العادات" data-shots="member/web-strategies-d|الويب;member/web-strategies-m|الويب على الجوال;app/app-strategies-m|التطبيق;app/app-more-m|التطبيق: «المزيد» حيث تقع اليوم">
+<style>
+#s10 .m .sbr { display: flex; align-items: center; gap: 6px; }
+#s10 .m .bat { width: 25px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; padding: 1.5px; display: flex; }
+#s10 .m .bat::before { content: ""; flex: 0 0 78%; background: currentColor; border-radius: 1px; }
+#s10 .m .av { width: 40px; height: 40px; border-radius: 50%; background: var(--m-soft); color: var(--m-green-ink); display: grid; place-items: center; flex: none; }
+#s10 .m .row { min-height: 54px; display: flex; align-items: center; gap: 12px; padding-block: 10px; }
+#s10 .m .row .tt { flex: 1; min-width: 0; }
+#s10 .m .row .tt b { display: block; font-weight: 600; font-size: 16px; line-height: 1.5; }
+#s10 .m .row .tt span { display: block; font-size: 13px; color: var(--m-ink-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#s10 .m .row > .i:last-child { color: var(--m-ctl); }
+#s10 .m .row .bell { color: var(--m-green-ink); }
+#s10 .m .row.sel { background: var(--m-soft); border-radius: 10px; padding-inline: 12px; margin-inline: -12px; border-top-color: transparent; }
+#s10 .m .row.sel + .row { border-top-color: transparent; }
+#s10 .m .kind { font-size: 13px; font-weight: 600; color: var(--m-green-ink); padding-top: 18px; padding-bottom: 2px; }
+#s10 .m .tabsx { display: flex; gap: 20px; border-bottom: 1px solid var(--m-rule); overflow: hidden; }
+#s10 .m .tabsx > * { padding-block: 12px; font-size: 15px; color: var(--m-ink-2); white-space: nowrap; }
+#s10 .m .tabsx > .on { color: var(--m-ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--m-green-ink); }
+#s10 .m .field { min-height: 48px; border: 1px solid var(--m-ctl); border-radius: 10px; padding: 12px 14px; font-size: 15px; background: var(--m-card); }
+#s10 .m .field.empty { color: var(--m-ink-2); border-style: dashed; }
+#s10 .m .lbl { font-size: 14px; font-weight: 600; }
+#s10 .m .prayers { display: flex; gap: 6px; }
+#s10 .m .prayers > * { flex: 1; min-height: 40px; border: 1px solid var(--m-ctl); border-radius: 10px; display: grid; place-items: center; font-size: 14px; }
+#s10 .m .prayers > .on { background: var(--m-ink); color: var(--m-bg); border-color: var(--m-ink); font-weight: 600; }
+#s10 .m .item { display: grid; gap: 6px; padding-block: 18px; border-top: 1px solid var(--m-rule); }
+#s10 .m .item:first-of-type { border-top: 0; }
+#s10 .m .item .ex { font-size: 14px; color: var(--m-ink-2); }
+#s10 .m .item .ex b { color: var(--m-ink); font-weight: 600; }
+#s10 .m .acts { display: flex; gap: 24px; align-items: center; margin-top: 4px; }
+#s10 .m .tlink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--m-green-ink); font-weight: 600; font-size: 15px; }
+#s10 .m .tlink.mute { color: var(--m-ink-2); font-weight: 500; }
+#s10 .m .side { position: absolute; inset-inline-end: 0; top: 72px; bottom: 0; width: 470px; background: var(--m-card); border-inline-start: 1px solid var(--m-rule); box-shadow: 0 0 40px rgb(0 0 0 / .08); padding: 26px 30px; display: flex; flex-direction: column; gap: 14px; }
+#s10 .m .acc { border: 1px solid var(--m-rule); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; background: var(--m-card); }
+#s10 .m .acc.open { border-color: var(--m-green); box-shadow: inset 0 0 0 1px var(--m-green); }
+#s10 .m .acc .h { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
+#s10 .m .acc .h .i { margin-inline-start: auto; color: var(--m-ctl); }
+#s10 .m .rail { position: relative; }
+#s10 .m .rail a { display: block; font-size: 14px; color: var(--m-ink-2); padding-block: 5px; padding-inline-start: 14px; border-inline-start: 2px solid var(--m-rule); }
+#s10 .m .rail a.on { color: var(--m-ink); font-weight: 600; border-inline-start-color: var(--m-green-ink); }
+#s10 .m .rail p { font-size: 13px; font-weight: 600; color: var(--m-green-ink); padding-block: 14px 4px; }
+#s10 .m .anchors { display: flex; gap: 20px; font-size: 15px; }
+</style>
+  <div class="s-head"><!--NUM--><h2>استراتيجيات العادات</h2><p class="s-routes">الويب: <code>/practice/strategies</code> · التطبيق: <code>practice/strategies</code></p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li>13 استراتيجية على الويب بالوزن نفسه في عمودين، ولكل واحدة ثلاثة عناصر قابلة للضغط: نحو 40 عنصرًا في صفحة يقارب طولها 5400 بكسل.</li>
+      <li>الزرّ يتبدّل بين «طبّقها على عادة» و«جرّبها» ولا يقول أيّهما ماذا يفعل. وفي التطبيق يتجه سهم «طبّقها على عادة» إلى اليمين، أي إلى الخلف.</li>
+      <li>«ذكّرني بها» رمادي صغير في طرف السطر، ولا تبيّن الصفحة أيّ الاستراتيجيات مفعّل تذكيرها.</li>
+      <li>أول ما في الصفحة بطاقة «ابنِ حلقة تناسب عادتك» بالزرّ الممتلئ الوحيد، وهي ميزة أخرى غير الاستراتيجيات.</li>
+      <li>ثلاثة أسطر متتالية تقول الفكرة نفسها: العنوان، ثم «ابدأ بفكرة واحدة…»، ثم «استراتيجية واحدة تكفي للبداية». وفي التطبيق تتكرّر «للبناء» فوق كل عنوان.</li>
+      <li>المثال، وهو أوضح ما في الاستراتيجية، مطويّ خلف «مثال وطريقة التطبيق» في كل بطاقة.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li>خمسة مداخل بثلاثة أسماء: «استراتيجيات العادات» في «المزيد»، و«استراتيجيات صناعة العادات والثبات» مع «كل الاستراتيجيات» أسفل «العادات»، و«استلهم استراتيجية» في صفحة العادة، و«استراتيجيات العودة والثبات» في بطاقات التعلّم، وتبويب «الاستراتيجيات» في التنبيهات.</li>
+      <li>مسار الويب «الرئيسية › عاداتي › استراتيجيات العادات»، والرأس يظلّل «المزيد» نشطًا في الوقت نفسه.</li>
+      <li>أغلب الاستراتيجيات تُطبَّق على عادة بعينها وتُحفظ في «حلقة العادة»، فمكانها الطبيعي صفحة العادة لا صفحة مستقلة.</li>
+      <li>استراتيجيات «للترك» الأربع هي نفسها أدوات «تخفَّف» و«لحظة مجاهدة»، و«جرّبها» يرسل إليها.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="من داخل العادة">
+      <h4>من داخل العادة</h4>
+      <p class="idea">تُعرض الاستراتيجيات حيث تُطبَّق: لوحة «استلهم استراتيجية» في صفحة العادة فيها ما يناسب هذه العادة فقط، والسؤال مكتوب باسمها، والقائمة الكاملة رابط في آخرها. وتخرج من «المزيد».</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span class="sbr"><span class="bat"></span></span></div>
+          <div class="m-appbar"><button class="m-icbtn" aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">ورد القرآن</span><button class="m-icbtn" aria-label="خيارات"><svg class="i"><use href="#i-more"/></svg></button></div>
+          <div class="m-scroll m-pad">
+            <div class="tabsx"><span>المتابعة</span><span class="on">حلقة العادة</span><span>التذكيرات</span><span>العودة بعد انقطاع</span></div>
+            <p class="m-h3 m-mt16">حلقة عادتك</p>
+            <p class="lbl m-mt8">بعد:</p>
+            <div class="field empty m-mt8">لم تُكتب بعد</div>
+          </div>
+          <div class="m-scrim"></div>
+          <div class="m-sheet" style="display:grid;gap:12px;padding-bottom:30px">
+            <div class="m-row m-between"><div class="m-col"><p class="m-h2">استلهم استراتيجية</p><p class="m-meta">ورد القرآن</p></div><span class="m-icbtn"><svg class="i"><use href="#i-x"/></svg></span></div>
+            <div class="acc open">
+              <div class="h">اربطها بصلاة<svg class="i s"><use href="#i-chev-d"/></svg></div>
+              <p class="m-small">بعد أي صلاة تعمل ورد القرآن؟</p>
+              <div class="prayers"><span class="on">الفجر</span><span>الظهر</span><span>العصر</span><span>المغرب</span><span>العشاء</span></div>
+              <div class="field">بعد صلاة الفجر مباشرة، في مكان صلاتي.</div>
+              <p class="m-meta">يُحفظ في «حلقة العادة»: بعد</p>
+              <span class="m-btn full">احفظ في حلقة العادة</span>
+            </div>
+            <div class="acc"><div class="h">ابدأ صغيرًا جدًا<svg class="i s"><use href="#i-chev"/></svg></div></div>
+            <div class="acc"><div class="h">هيّئ مكانك<svg class="i s"><use href="#i-chev"/></svg></div></div>
+            <span class="tlink" style="justify-content:center">كل الاستراتيجيات<svg class="i s"><use href="#i-arrow"/></svg></span>
+          </div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <header class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><nav class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span class="on">عاداتي</span><span class="m-row m-g4">المزيد<svg class="i s"><use href="#i-chev-d"/></svg></span></nav><span class="m-grow"></span><span class="m-small">En</span><svg class="i"><use href="#i-moon"/></svg><span class="av"><svg class="i"><use href="#i-user"/></svg></span></header>
+          <div class="m-scroll" style="padding-top:24px;padding-inline-start:120px;padding-inline-end:530px">
+            <div class="m-crumb"><span>الرئيسية</span><span>/</span><span>عاداتي</span><span>/</span><span>ورد القرآن</span></div>
+            <h1 class="m-h1 m-mt16" style="font-size:32px">ورد القرآن</h1>
+            <p class="m-small m-muted">المقدار: صفحتان · كل يوم</p>
+            <div class="m-tabs m-mt16"><span>المتابعة</span><span class="on">حلقة العادة</span><span>التذكيرات</span><span>العودة بعد انقطاع</span></div>
+            <p class="m-h2 m-mt24">حلقة عادتك</p>
+            <div class="m-col m-g8 m-mt16"><p class="lbl">بعد:</p><div class="field empty">لم تُكتب بعد</div></div>
+            <div class="m-col m-g8 m-mt16"><p class="lbl">إن منعني شيء:</p><div class="field">إذا فاتني في وقته، فإني آتي قبل النوم بقدري الأدنى: صفحة.</div></div>
+            <span class="m-btn o m-mt24"><svg class="i s"><use href="#i-sprout"/></svg>استلهم استراتيجية</span>
+          </div>
+          <aside class="side">
+            <div class="m-row m-between"><div class="m-col"><p class="m-h2">استلهم استراتيجية</p><p class="m-meta">ورد القرآن</p></div><span class="m-icbtn"><svg class="i"><use href="#i-x"/></svg></span></div>
+            <div class="acc open">
+              <div class="h">ابدأ صغيرًا جدًا<svg class="i s"><use href="#i-chev-d"/></svg></div>
+              <p class="m-small m-muted">ابدأ بقدر يسير جدًا لا تحتاج معه إلى همّة.</p>
+              <p class="m-small">ما أصغر قدر من ورد القرآن تبدأ به؟</p>
+              <div class="field">أبدأ بقدر يسير: صفحة فقط، ولا أزيد حتى تثبت.</div>
+              <p class="m-meta">مثال: دقيقتان من القرآن بدل جزء كامل.</p>
+              <span class="m-btn full">احفظ في حلقة العادة</span>
+            </div>
+            <div class="acc"><div class="h">اربطها بصلاة<svg class="i s"><use href="#i-chev"/></svg></div></div>
+            <div class="acc"><div class="h">هيّئ مكانك<svg class="i s"><use href="#i-chev"/></svg></div></div>
+            <div class="acc"><div class="h">اجمعها بما تحب<svg class="i s"><use href="#i-chev"/></svg></div></div>
+            <span class="tlink">كل الاستراتيجيات<svg class="i s"><use href="#i-arrow"/></svg></span>
+          </aside>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>الاستراتيجية تُقرأ وهي تُطبَّق: السؤال باسم العادة، والصلاة تُختار بضغطة، والحفظ في الحقل الذي ستظهر فيه. يختفي ثلاثة من الأسماء الخمسة، ويختفي التناقض بين المسار والقائمة.</dd><dt>يخسر</dt><dd>من لا عادة له بعد لا يرى الاستراتيجيات إلا من رابط «كل الاستراتيجيات». واستراتيجيات «للترك» لا مكان لها في صفحة عادة، فتبقى في «تخفَّف» وحده. ويلزم أن تختار ذكرى ما يناسب كل عادة.</dd></dl>
+      <ul class="refs"><li><a href="https://support.muslimpro.com/hc/en-us/articles/360029518552-How-to-receive-reminder-ahead-of-each-prayer-time">Muslim Pro</a>: الضبط بجوار الشيء الذي يخصّه، لا في صفحة عامة.</li><li><a href="https://jamesclear.com/second-mistake">James Clear</a>: الفكرة تُكتب خطة لعادة بعينها حتى تعمل.</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="مكتبة بثلاثة أبواب">
+      <h4>مكتبة بثلاثة أبواب</h4>
+      <p class="idea">صفحة واحدة باسم واحد داخل «عاداتي»: قائمة قصيرة مقسومة إلى «للبناء» و«للترك» و«للعودة»، ومن السطر تُفتح الاستراتيجية بمثالها وزرّها الوحيد.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span class="sbr"><span class="bat"></span></span></div>
+          <div class="m-appbar"><button class="m-icbtn" aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">استراتيجيات العادات</span><span style="width:44px"></span></div>
+          <div class="m-scroll m-pad">
+            <p class="m-small m-muted">ابدأ بفكرة واحدة، واجعلها جزءًا من عادتك.</p>
+            <p class="kind">للبناء</p>
+            <div class="m-rows">
+              <div class="row"><div class="tt"><b>ابدأ صغيرًا جدًا</b><span>ابدأ بقدر يسير جدًا لا تحتاج معه إلى همّة.</span></div><svg class="i"><use href="#i-chev"/></svg></div>
+              <div class="row"><div class="tt"><b>اربطها بصلاة</b><span>اجعل العادة بعد صلاة بعينها، فالصلاة تذكّرك بها.</span></div><svg class="i s bell"><use href="#i-bell"/></svg><svg class="i"><use href="#i-chev"/></svg></div>
+              <div class="row"><div class="tt"><b>«إذا… فإني…»</b><span>قرّر مسبقًا ما تفعله حين يأتي الموقف.</span></div><svg class="i"><use href="#i-chev"/></svg></div>
+              <div class="row"><div class="tt"><b>هيّئ مكانك</b><span>هيّئ أدوات العادة في مكانها قبل وقتها.</span></div><svg class="i"><use href="#i-chev"/></svg></div>
+            </div>
+            <p class="kind">للترك</p>
+            <div class="m-rows">
+              <div class="row"><div class="tt"><b>صعّب طريق المعصية</b><span>أبعد وسيلة المعصية عن متناولك، وأطل طريقها.</span></div><svg class="i"><use href="#i-chev"/></svg></div>
+              <div class="row"><div class="tt"><b>اعرف متى تضعف</b><span>لاحظ الوقت والمكان والحال التي تضعف فيها.</span></div><svg class="i"><use href="#i-chev"/></svg></div>
+              <div class="row"><div class="tt"><b>اركب الموجة</b><span>الرغبة ترتفع ثم تهبط، فاصبر عليها دقائق.</span></div><svg class="i"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+          <nav class="m-tabbar"><span><svg class="i l"><use href="#i-home"/></svg>الرئيسية</span><span class="on"><svg class="i l"><use href="#i-check"/></svg>عاداتي</span><span><svg class="i l"><use href="#i-more"/></svg>المزيد</span></nav>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <header class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><nav class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span class="on">عاداتي</span><span class="m-row m-g4">المزيد<svg class="i s"><use href="#i-chev-d"/></svg></span></nav><span class="m-grow"></span><span class="m-small">En</span><svg class="i"><use href="#i-moon"/></svg><span class="av"><svg class="i"><use href="#i-user"/></svg></span></header>
+          <div class="m-scroll m-webpad" style="padding-top:24px">
+            <div class="m-crumb"><span>الرئيسية</span><span>/</span><span>عاداتي</span><span>/</span><span>استراتيجيات العادات</span></div>
+            <div class="m-row m-between m-mt16" style="align-items:end"><div class="m-col m-g4"><h1 class="m-h1" style="font-size:32px">استراتيجيات العادات</h1><p class="m-small m-muted">ابدأ بفكرة واحدة، واجعلها جزءًا من خطتك.</p></div></div>
+            <div style="display:grid;grid-template-columns:380px minmax(0,1fr);gap:56px" class="m-mt16">
+              <div>
+                <p class="kind" style="padding-top:6px">للبناء</p>
+                <div class="m-rows">
+                  <div class="row" style="min-height:44px;padding-block:8px"><div class="tt"><b>ابدأ صغيرًا جدًا</b></div></div>
+                  <div class="row sel" style="min-height:44px;padding-block:8px"><div class="tt"><b>اربطها بصلاة</b></div><svg class="i s bell"><use href="#i-bell"/></svg></div>
+                  <div class="row" style="min-height:44px;padding-block:8px"><div class="tt"><b>«إذا… فإني…»</b></div></div>
+                  <div class="row" style="min-height:44px;padding-block:8px"><div class="tt"><b>هيّئ مكانك</b></div></div>
+                  <div class="row" style="min-height:44px;padding-block:8px"><div class="tt"><b>اجمعها بما تحب</b></div></div>
+                </div>
+                <p class="kind">للترك</p>
+                <div class="m-rows">
+                  <div class="row" style="min-height:44px;padding-block:8px"><div class="tt"><b>صعّب طريق المعصية</b></div></div>
+                  <div class="row" style="min-height:44px;padding-block:8px"><div class="tt"><b>اعرف متى تضعف</b></div></div>
+                </div>
+                <p class="kind">للعودة</p>
+                <div class="m-rows">
+                  <div class="row" style="min-height:44px;padding-block:8px"><div class="tt"><b>لا تفوّتها مرتين</b></div></div>
+                </div>
+              </div>
+              <div class="m-col m-g12" style="border-inline-start:1px solid var(--m-rule);padding-inline-start:48px">
+                <p class="m-tag g">للبناء</p>
+                <h2 class="m-h1">اربطها بصلاة</h2>
+                <p class="m-body">اجعل العادة بعد صلاة بعينها، فالصلاة تذكّرك بها.</p>
+                <p class="m-small m-muted"><b class="m-b" style="color:var(--m-ink)">مثال:</b> الأذكار بعد صلاة الفجر مباشرة.</p>
+                <div class="m-hr m-mt8"></div>
+                <div class="m-grid2" style="gap:16px">
+                  <div class="m-col m-g8"><p class="lbl">على أي عادة؟</p><div class="field m-row m-between">ورد القرآن<svg class="i s"><use href="#i-chev-d"/></svg></div></div>
+                  <div class="m-col m-g8"><p class="lbl">بعد أي صلاة تعمل ورد القرآن؟</p><div class="prayers"><span class="on">الفجر</span><span>الظهر</span><span>العصر</span><span>المغرب</span><span>العشاء</span></div></div>
+                </div>
+                <div class="field">بعد صلاة الفجر مباشرة، في مكان صلاتي.</div>
+                <div class="m-row m-g16"><span class="m-btn">احفظ في حلقة العادة</span><p class="m-meta">يُحفظ في «حلقة العادة»: بعد</p></div>
+                <div class="m-hr m-mt8"></div>
+                <div class="m-row m-g12"><span class="m-switch on"></span><span class="m-small">ذكّرني بـ«اربطها بصلاة» مرة في الأسبوع</span></div>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>كل الاستراتيجيات في شاشة واحدة على الجوال تقريبًا، والأبواب الثلاثة عناوين ظاهرة بدل أداة تصفية. اسم واحد في كل المداخل، ومسار واحد تحت «عاداتي». والجرس يظهر بجوار ما فُعّل تذكيره فقط.</dd><dt>يخسر</dt><dd>المثال يحتاج ضغطة أخرى على الجوال لأنه في صفحة التفاصيل. وتبقى الصفحة منفصلة عن العادة، فيختار المستخدم العادة يدويًا. ويلزم حذف المدخل من «المزيد» ومن بطاقات التعلّم.</dd></dl>
+      <ul class="refs"><li><a href="https://culturedcode.com/things/features/">Things 3</a>: قائمة قصيرة بعناوين ثابتة، والتفاصيل في صفحة العنصر.</li><li><a href="https://developer.apple.com/design/human-interface-guidelines/tab-bars">Apple HIG</a>: ما يخصّ تبويبًا يبقى فيه لا في «المزيد».</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="مرجع يُقرأ">
+      <h4>مرجع يُقرأ</h4>
+      <p class="idea">الاستراتيجيات مقال قصير واحد بلا طيّ: المثال ظاهر تحت كل فكرة، وفعل واحد نصّي، وفهرس جانبي للأبواب الثلاثة. مكانها «المزيد» مع المحفوظات، وتشير إليها العادة برابط.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span class="sbr"><span class="bat"></span></span></div>
+          <div class="m-appbar"><button class="m-icbtn" aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t"></span><span style="width:44px"></span></div>
+          <div class="m-scroll m-pad">
+            <h1 class="m-h1">استراتيجيات العادات</h1>
+            <p class="m-small m-muted m-mt8">ابدأ بفكرة واحدة، واجعلها جزءًا من عادتك.</p>
+            <div class="anchors m-mt16"><span class="m-link">للبناء</span><span class="m-link">للترك</span><span class="m-link">للعودة</span></div>
+            <p class="kind" style="padding-top:22px">للبناء</p>
+            <div>
+              <div class="item"><p class="m-h3">ابدأ صغيرًا جدًا</p><p class="m-small">ابدأ بقدر يسير جدًا لا تحتاج معه إلى همّة.</p><p class="ex"><b>مثال:</b> دقيقتان من القرآن بدل جزء كامل.</p><div class="acts"><span class="tlink">طبّقها على عادة<svg class="i s"><use href="#i-arrow"/></svg></span><span class="tlink mute"><svg class="i s"><use href="#i-bell"/></svg>ذكّرني بها</span></div></div>
+              <div class="item"><p class="m-h3">اربطها بصلاة</p><p class="m-small">اجعل العادة بعد صلاة بعينها، فالصلاة تذكّرك بها.</p><p class="ex"><b>مثال:</b> الأذكار بعد صلاة الفجر مباشرة.</p><div class="acts"><span class="tlink">طبّقها على عادة<svg class="i s"><use href="#i-arrow"/></svg></span><span class="tlink mute"><svg class="i s"><use href="#i-bell"/></svg>ذكّرني بها</span></div></div>
+              <div class="item"><p class="m-h3">«إذا… فإني…»</p><p class="m-small">قرّر مسبقًا ما تفعله حين يأتي الموقف.</p><p class="ex"><b>مثال:</b> إذا فاتني الورد، فإني أقرأ صفحة قبل النوم.</p></div>
+            </div>
+          </div>
+          <nav class="m-tabbar"><span><svg class="i l"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i l"><use href="#i-check"/></svg>عاداتي</span><span class="on"><svg class="i l"><use href="#i-more"/></svg>المزيد</span></nav>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <header class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><nav class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span class="m-row m-g4 on">المزيد<svg class="i s"><use href="#i-chev-d"/></svg></span></nav><span class="m-grow"></span><span class="m-small">En</span><svg class="i"><use href="#i-moon"/></svg><span class="av"><svg class="i"><use href="#i-user"/></svg></span></header>
+          <div class="m-scroll m-webpad" style="padding-top:24px">
+            <div class="m-crumb"><span>الرئيسية</span><span>/</span><span>استراتيجيات العادات</span></div>
+            <div style="display:grid;grid-template-columns:240px minmax(0,640px);gap:80px" class="m-mt16">
+              <nav class="rail">
+                <p style="padding-top:4px">للبناء</p>
+                <a>ابدأ صغيرًا جدًا</a><a>اربطها بصلاة</a><a>«إذا… فإني…»</a><a>هيّئ مكانك</a><a>اجمعها بما تحب</a><a>ابدأ في موسم</a><a>الصحبة الصالحة</a>
+                <p>للترك</p>
+                <a>صعّب طريق المعصية</a><a>اعرف متى تضعف</a><a class="on">اركب الموجة</a><a>أتبع السيئة الحسنة</a>
+                <p>للعودة</p>
+                <a>لا تفوّتها مرتين</a><a>اقضِ ما فاتك</a><a>حاسب نفسك</a>
+              </nav>
+              <div>
+                <h1 class="m-h1" style="font-size:32px">استراتيجيات العادات</h1>
+                <p class="m-body m-muted m-mt8">ابدأ بفكرة واحدة، واجعلها جزءًا من خطتك.</p>
+                <p class="kind" style="padding-top:26px">للترك</p>
+                <div>
+                  <div class="item"><p class="m-h2">اعرف متى تضعف</p><p class="m-body">لاحظ الوقت والمكان والحال التي تضعف فيها.</p><p class="ex"><b>مثال:</b> بعد منتصف الليل وأنت وحدك.</p><div class="acts"><span class="tlink">جرّبها<svg class="i s"><use href="#i-arrow"/></svg></span><span class="tlink mute"><svg class="i s"><use href="#i-bell"/></svg>ذكّرني بها</span></div></div>
+                  <div class="item"><p class="m-h2">اركب الموجة</p><p class="m-body">الرغبة ترتفع ثم تهبط، فاصبر عليها دقائق.</p><p class="ex"><b>مثال:</b> توضأ، أو غيّر مكانك عشر دقائق.</p><div class="acts"><span class="tlink">جرّبها<svg class="i s"><use href="#i-arrow"/></svg></span><span class="tlink" style="color:var(--m-green-ink)"><svg class="i s"><use href="#i-bell"/></svg>ذكّرني بها</span></div></div>
+                  <div class="item"><p class="m-h2">أتبع السيئة الحسنة</p><p class="m-body">إن زلّت قدمك فتب، وأتبع الزلّة عملًا صالحًا في الحال.</p><p class="ex"><b>مثال:</b> صدقة يسيرة أو ركعتان بعد الزلة.</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>تُقرأ الاستراتيجيات كلها في دقيقتين كما تُقرأ صفحة من كتاب، والمثال لا يحتاج ضغطة. فعل واحد واضح لكل فكرة بدل ثلاثة. والفهرس يغني عن التصفية ويُبقي الأبواب الثلاثة ظاهرة.</dd><dt>يخسر</dt><dd>تبقى في «المزيد» بعيدة عن العادة، فالتطبيق يحتاج نقلة إلى العادة لحفظها. والمقال طويل على الجوال (نحو 14 فقرة) وإن كان أقصر من اليوم بكثير.</dd></dl>
+      <ul class="refs"><li><a href="https://hadeethenc.com/ar/browse/category/1">HadeethEnc</a>: فهرس للأبواب، وكل عنصر عنوان وسطر يُقرأ دون فتح.</li><li><a href="https://developer.apple.com/design/human-interface-guidelines/tab-bars">Apple HIG</a>: «المزيد» قائمة لما يُرجع إليه أحيانًا، وهذا وصف المرجع.</li></ul>
+    </article>
+
+  </div>
+  <!--PICK-->
+</section>

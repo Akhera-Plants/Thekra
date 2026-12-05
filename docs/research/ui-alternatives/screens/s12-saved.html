@@ -1,0 +1,220 @@
+<section class="screen" id="s12" data-title="المحفوظات" data-shots="member/web-favorites-m|الويب على الجوال (عضو): خطأ الخادم;member/web-favorites-d|الويب (عضو);app/app-favorites-m|التطبيق (عضو);shots/favorites-m|الويب على الجوال (ضيف)">
+<style>
+#s12 .m .x-it { display: grid; gap: 8px; padding-block: 14px; border-top: 1px solid var(--m-rule); }
+#s12 .m .x-it-h { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--m-ink-2); }
+#s12 .m .x-it-h b { color: var(--m-ink); font-weight: 600; }
+#s12 .m .x-it-h .g { color: var(--m-green-ink); font-weight: 600; }
+#s12 .m .x-it-h .m-icbtn { margin-inline-start: auto; width: 36px; height: 36px; color: var(--m-ink-2); }
+#s12 .m .x-t { font-family: var(--m-read); font-size: 18px; line-height: 1.9; }
+#s12 .m .x-q { font-family: var(--m-quran); font-size: 22px; line-height: 2; }
+#s12 .m .x-topic { font-size: 14px; color: var(--m-green-ink); display: inline-flex; align-items: center; gap: 4px; }
+#s12 .m .x-grp { display: flex; align-items: baseline; gap: 8px; padding-top: 18px; padding-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--m-green-ink); }
+#s12 .m .x-grp span { font-weight: 400; color: var(--m-ink-2); font-size: 13px; }
+#s12 .m .x-rail { display: grid; gap: 2px; align-content: start; }
+#s12 .m .x-rail > span { min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding-inline: 12px; border-radius: 8px; font-size: 15px; }
+#s12 .m .x-rail > span i { font-style: normal; font-size: 13px; color: var(--m-ink-2); }
+#s12 .m .x-rail > .on { background: var(--m-soft); font-weight: 600; }
+#s12 .m .x-line { min-height: 52px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--m-rule); font-size: 16px; }
+#s12 .m .x-line .m-icbtn { margin-inline-start: auto; color: var(--m-ink-2); width: 36px; height: 36px; }
+#s12 .m .x-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#s12 .m .x-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--m-soft); display: grid; place-items: center; color: var(--m-green-ink); }
+</style>
+  <div class="s-head"><!--NUM--><h2>المحفوظات</h2><p class="s-routes">الويب: <code>/favorites</code> (من «المزيد ▾» وتذييل الصفحة) · التطبيق: «المزيد › لك › المحفوظات»</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>لم نرَ قائمة محفوظات ممتلئة.</b> جلسة التصوير الوهمية أعادت خطأ الخادم على الويب والتطبيق، فالنقد هنا للبنية وحالات الخطأ والضيف، والقائمة في النماذج بنصوص حقيقية من ذكرى.</li>
+      <li><b>رسالة الخطأ لا تقول ما الذي تعذّر.</b> على الويب «يواجه الخادم مشكلة مؤقتة. حاول بعد قليل.» تحت مثلث أحمر في دائرة قطرها 56 بكسل، وفي التطبيق «تعذّر تحميل هذا الآن». لا ذكر للمحفوظات، ولا طمأنة بأنها باقية.</li>
+      <li><b>علامة الحفظ علامتان.</b> قلب على بطاقات الويب وفي صفحة الضيف، وشريط كتاب في التطبيق، بينما يقول التلميح «اضغط علامة الحفظ بجانب أي نص».</li>
+      <li><b>«تذكيراتي» ليست محفوظات.</b> التبويب الثاني يحمل عبارات يكتبها المستخدم لنفسه (حتى 20 على هذا الجهاز)، وفي «عاداتي» ميزة أخرى بالمعنى نفسه: «رسائلي إلى نفسي» (حتى 10 على هذا الجهاز). قائمتان من الكلام الشخصي، باسمين، في مكانين.</li>
+      <li><b>الرأس يأخذ ثلث الشاشة.</b> على عرض 375 ينتهي العنوان وجملة التعريف والتبويبان عند 318 بكسل قبل أي محتوى. والتبويبان خط تحت النص على الويب وأزرار مقسّمة في التطبيق.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li>على الويب داخل «المزيد ▾» وفي التذييل، لا في قائمة الحساب ولا في صفحة النص. وفي التطبيق تحت «المزيد › لك». الحفظ يحدث في صفحة الباب وصفحة النص، والعودة إليه تمرّ بقائمة عامة.</li>
+      <li>دمج «تذكيراتي» و«رسائلي إلى نفسي» في قائمة واحدة قرار بنية قبل أن يكون قرار شكل: إما أن تخرج من المحفوظات إلى «عاداتي» (البديل أ)، أو تنتقل «رسائلي إلى نفسي» إلى هنا (البديل ج)، أو تبقيان كما هما (البديل ب). الاسم الواحد للقائمة المدموجة من عمل مراجعة الصياغة.</li>
+      <li>المحفوظات للأعضاء وحدهم؛ صفحة الضيف تكفيها جملة تسمّي علامة الحفظ وزرّ دخول واحد، دون رسم.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="النصوص وحدها">
+      <h4>النصوص وحدها</h4>
+      <p class="idea">نقل في البنية: تصير المحفوظات قائمة واحدة للنصوص المحفوظة، الأحدث أولًا، بلا تبويبات؛ و«تذكيراتي» تُدمج في «رسائلي إلى نفسي» داخل «عاداتي». كل صف يحمل الباب الذي جاء منه.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">المحفوظات</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad m-col">
+            <p class="m-meta" style="padding-bottom:8px">5 نصوص</p>
+            <div class="x-it">
+              <div class="x-it-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-t m-clamp3"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+              <span class="x-topic">ضمن باب: الغضب<svg class="i s"><use href="#i-chev"/></svg></span>
+            </div>
+            <div class="x-it">
+              <div class="x-it-h"><b>آية قرآنية</b><span>آل عمران 134</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-q m-clamp3">ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ</p>
+              <span class="x-topic">ضمن باب: الغضب<svg class="i s"><use href="#i-chev"/></svg></span>
+            </div>
+            <div class="x-it">
+              <div class="x-it-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 4419</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-t m-clamp3">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span class="on">المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="x-avatar"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll"><div class="m-col" style="width:760px;margin-inline:auto;padding-top:28px">
+            <div class="m-crumb"><span>الرئيسية</span><span>/</span><span>المحفوظات</span></div>
+            <div class="m-row m-between" style="align-items:baseline;padding-bottom:12px"><h1 class="m-h1" style="font-size:30px">المحفوظات</h1><span class="m-meta">5 نصوص</span></div>
+            <div class="x-it">
+              <div class="x-it-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-t" style="font-size:21px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+              <span class="x-topic">ضمن باب: الغضب<svg class="i s"><use href="#i-chev"/></svg></span>
+            </div>
+            <div class="x-it">
+              <div class="x-it-h"><b>آية قرآنية</b><span>آل عمران 134</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-q" style="font-size:26px">ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ</p>
+              <span class="x-topic">ضمن باب: الغضب<svg class="i s"><use href="#i-chev"/></svg></span>
+            </div>
+            <div class="x-it" style="position:relative">
+              <div class="x-it-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 4419</span><span class="m-icbtn" style="background:var(--m-soft)"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-t m-clamp2" style="font-size:21px">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p>
+              <div class="m-card" style="position:absolute;top:50px;left:0;width:230px;padding:6px;box-shadow:0 10px 30px rgb(0 0 0 / .1)"><div class="m-li" style="min-height:44px;padding:0 10px;font-size:15px"><svg class="i s"><use href="#i-share"/></svg>مشاركة</div><div class="m-li" style="min-height:44px;padding:0 10px;font-size:15px"><svg class="i s"><use href="#i-trash"/></svg>أزل من المحفوظات</div></div>
+            </div>
+            <div class="x-it">
+              <div class="x-it-h"><b>آية قرآنية</b><span>الأعراف 199</span></div>
+              <p class="x-q" style="font-size:26px">خُذِ ٱلْعَفْوَ وَأْمُرْ بِٱلْعُرْفِ وَأَعْرِضْ عَنِ ٱلْجَـٰهِلِينَ</p>
+            </div>
+          </div></div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>المحفوظات تعني شيئًا واحدًا، والصفحة تبدأ بالمحتوى مباشرة. والكلام الذي يكتبه المستخدم لنفسه يجتمع في مكان واحد بجانب عاداته، حيث يحتاجه في يوم صعب. والحذف خلف «⋯» مع «تراجع»، كما هو اليوم.</dd><dt>يخسر</dt><dd>من اعتاد «تذكيراتي» هنا يجدها في «عاداتي»، والقائمتان على الجهاز اليوم بحدّين مختلفين (20 و10) فيلزم دمج البيانات. ولا تجميع: مع خمسين نصًا محفوظًا تطول القائمة.</dd></dl>
+      <ul class="refs"><li><a href="https://quran.com/product-updates/save-verses-to-collections-organize-your-quran-study">Quran.com</a>: الحفظ بعلامة واحدة إلى قائمة واحدة افتراضية.</li><li><a href="https://www.nngroup.com/articles/empty-state-interface-design/">NN/g</a>: الحالة الفارغة تسمّي ما يُضغط ليظهر شيء هنا.</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="مجمّعة بحسب الباب">
+      <h4>مجمّعة بحسب الباب</h4>
+      <p class="idea">يبقى التبويبان كما هما، لكن النصوص تُجمع تحت أبوابها (الغضب، الصدقة…) بعدد كل باب؛ وعلى الويب عمودان: الأبواب يمينًا، ونصوص الباب المختار كاملة يسارًا.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">المحفوظات</span><span class="m-icbtn"></span></div>
+          <div class="m-tabs m-pad"><span class="on">النصوص</span><span>تذكيراتي</span></div>
+          <div class="m-scroll m-pad m-col">
+            <div class="x-grp">الغضب <span>3</span></div>
+            <div class="x-it">
+              <div class="x-it-h"><b>حديث نبوي</b><span>صحيح البخاري، رقم 6114</span></div>
+              <p class="x-t m-clamp2" style="font-size:17px">«ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+            </div>
+            <div class="x-it">
+              <div class="x-it-h"><b>آية قرآنية</b><span>آل عمران 134</span></div>
+              <p class="x-q m-clamp2" style="font-size:20px">ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ</p>
+            </div>
+            <div class="x-it">
+              <div class="x-it-h"><b>آية قرآنية</b><span>الأعراف 199</span></div>
+              <p class="x-q m-clamp2" style="font-size:20px">خُذِ ٱلْعَفْوَ وَأْمُرْ بِٱلْعُرْفِ وَأَعْرِضْ عَنِ ٱلْجَـٰهِلِينَ</p>
+            </div>
+            <div class="x-grp">الصدقة والإنفاق في الخير <span>1</span></div>
+            <div class="x-it">
+              <div class="x-it-h"><b>آية قرآنية</b><span>البقرة 261</span></div>
+              <p class="x-q m-clamp2" style="font-size:20px">مَّثَلُ ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمْ فِى سَبِيلِ ٱللَّهِ كَمَثَلِ حَبَّةٍ أَنۢبَتَتْ سَبْعَ سَنَابِلَ فِى كُلِّ سُنۢبُلَةٍ مِّا۟ئَةُ حَبَّةٍ ۗ وَٱللَّهُ يُضَـٰعِفُ لِمَن يَشَآءُ ۗ وَٱللَّهُ وَٰسِعٌ عَلِيمٌ</p>
+            </div>
+            <div class="x-grp">أخرى <span>1</span></div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span class="on">المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="x-avatar"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad" style="padding-top:28px">
+            <div class="m-row m-between" style="align-items:flex-end"><div class="m-col m-g4"><h1 class="m-h1" style="font-size:30px">المحفوظات</h1><p class="m-muted">احتفظ بما تحب أن تعود إليه.</p></div></div>
+            <div class="m-tabs" style="margin-top:16px"><span class="on">النصوص</span><span>تذكيراتي</span></div>
+            <div style="display:grid;grid-template-columns:280px minmax(0,1fr);gap:56px;padding-top:20px">
+              <div class="x-rail"><span>الكل <i>5</i></span><span class="on">الغضب <i>3</i></span><span>الصدقة والإنفاق في الخير <i>1</i></span><span>أخرى <i>1</i></span></div>
+              <div class="m-col" style="max-width:720px">
+                <div class="x-it" style="border-top:0;padding-top:0">
+                  <div class="x-it-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+                  <p class="x-t" style="font-size:21px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                </div>
+                <div class="x-it">
+                  <div class="x-it-h"><b>آية قرآنية</b><span>آل عمران 134</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+                  <p class="x-q" style="font-size:26px">ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ</p>
+                </div>
+                <div class="x-it">
+                  <div class="x-it-h"><b>آية قرآنية</b><span>الأعراف 199</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+                  <p class="x-q" style="font-size:26px">خُذِ ٱلْعَفْوَ وَأْمُرْ بِٱلْعُرْفِ وَأَعْرِضْ عَنِ ٱلْجَـٰهِلِينَ</p>
+                </div>
+                <span class="m-link m-small" style="padding-top:8px">صفحة باب الغضب</span>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>المحفوظات تبقى مرتّبة مع كثرتها، ويصير الباب طريقًا للعودة إلى ما حفظه المستخدم في موضوع بعينه. لا تغيير في مكان «تذكيراتي».</dd><dt>يخسر</dt><dd>النص المرتبط بأكثر من باب يظهر تحت بابه الأول وحده، والنص بلا باب (كنص اليوم) يقع تحت «أخرى». ويبقى ازدواج «تذكيراتي» و«رسائلي إلى نفسي» دون حل.</dd></dl>
+      <ul class="refs"><li><a href="https://quran.com/product-updates/save-verses-to-collections-organize-your-quran-study">Quran.com</a>: مجموعات مسمّاة للمحفوظات، اختيارية بعد الحفظ.</li><li><a href="https://hadeethenc.com/ar/browse/category/1">HadeethEnc</a>: التصنيف بعدد نصوصه طريقًا إلى النصوص.</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="عباراتي ونصوصي معًا">
+      <h4>عباراتي ونصوصي معًا</h4>
+      <p class="idea">نقل في البنية بالاتجاه الآخر: صفحة واحدة بلا تبويبات، في أعلاها العبارات التي يكتبها المستخدم لنفسه (تنتقل إليها «رسائلي إلى نفسي» من «عاداتي»)، وتحتها النصوص المحفوظة كاملة للقراءة.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">المحفوظات</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad m-col">
+            <div class="x-sec"><span class="m-h3">تذكيراتي</span><span class="m-meta">1 من 20</span></div>
+            <p class="m-meta" style="padding-bottom:8px">عبارات تكتبها لنفسك، تعود إليها حين تحتاجها.</p>
+            <div class="x-line">تذكّر لماذا بدأت.<span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+            <div class="m-row m-g8" style="padding-top:8px"><div class="m-input m-grow" style="min-height:44px">عبارة جديدة</div><span class="m-btn o sm" style="min-height:44px">أضف</span></div>
+            <div class="x-sec" style="padding-top:24px;padding-bottom:4px"><span class="m-h3">النصوص</span><span class="m-meta">5 نصوص</span></div>
+            <div class="x-it">
+              <div class="x-it-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-t"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+            </div>
+            <div class="x-it">
+              <div class="x-it-h"><b>آية قرآنية</b><span>آل عمران 134</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+              <p class="x-q">ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ</p>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span class="on">المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="x-avatar"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad" style="padding-top:28px">
+            <div class="m-col m-g4" style="padding-bottom:20px"><h1 class="m-h1" style="font-size:30px">المحفوظات</h1><p class="m-muted">احتفظ بما تحب أن تعود إليه.</p></div>
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:64px;align-items:start">
+              <div class="m-col">
+                <div class="x-sec" style="padding-bottom:4px"><span class="m-h2">النصوص</span><span class="m-meta">5 نصوص</span></div>
+                <div class="x-it">
+                  <div class="x-it-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+                  <p class="x-t" style="font-size:21px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                  <span class="x-topic">ضمن باب: الغضب<svg class="i s"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="x-it">
+                  <div class="x-it-h"><b>آية قرآنية</b><span>البقرة 261</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+                  <p class="x-q" style="font-size:26px">مَّثَلُ ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمْ فِى سَبِيلِ ٱللَّهِ كَمَثَلِ حَبَّةٍ أَنۢبَتَتْ سَبْعَ سَنَابِلَ فِى كُلِّ سُنۢبُلَةٍ مِّا۟ئَةُ حَبَّةٍ ۗ وَٱللَّهُ يُضَـٰعِفُ لِمَن يَشَآءُ ۗ وَٱللَّهُ وَٰسِعٌ عَلِيمٌ</p>
+                  <span class="x-topic">ضمن باب: الصدقة والإنفاق في الخير<svg class="i s"><use href="#i-chev"/></svg></span>
+                </div>
+              </div>
+              <aside class="m-card m-col" style="padding:20px">
+                <div class="x-sec"><span class="m-h3">تذكيراتي</span><span class="m-meta">1 من 20</span></div>
+                <p class="m-meta" style="padding-bottom:10px">عبارات تكتبها لنفسك، تعود إليها حين تحتاجها.</p>
+                <div class="x-line">تذكّر لماذا بدأت.<span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+                <div class="m-col m-g8" style="padding-top:12px;border-top:1px solid var(--m-rule)"><label class="m-small m-b">عبارة جديدة</label><div class="m-row m-g8"><div class="m-input m-grow"></div><span class="m-btn o">أضف</span></div></div>
+              </aside>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>كل ما يحتفظ به المستخدم لنفسه في صفحة واحدة: ما قرأه وما كتبه. لا تبويب يخفي نصف المحتوى، والنصوص كاملة تُقرأ من مكانها دون فتح كل واحد.</dd><dt>يخسر</dt><dd>تخرج «رسائلي إلى نفسي» من «عاداتي»، وهي اليوم تُكتب من المحاسبة الأسبوعية هناك («تُحفظ في «رسائلي إلى نفسي»»)، فيلزم تعديل ذلك المسار. والنصوص الكاملة تجعل القائمة أطول من البديلين الآخرين.</dd></dl>
+      <ul class="refs"><li><a href="https://www.nngroup.com/articles/empty-state-interface-design/">NN/g</a>: شرح الميزة في مكانها بجملة قصيرة بدل صفحة فارغة.</li><li><a href="https://quran.com/product-updates/save-verses-to-collections-organize-your-quran-study">Quran.com</a>: المحفوظات قائمة قراءة لا قائمة روابط.</li></ul>
+    </article>
+
+  </div>
+  <!--PICK-->
+</section>

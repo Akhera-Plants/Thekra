@@ -1,0 +1,249 @@
+<section class="screen" id="s11" data-title="صحبة" data-shots="app/app-circles-m|التطبيق: قائمة الصحبات (تعذّر التحميل);app/app-circlecreate-m|التطبيق: صحبة جديدة;app/app-redeem-m|التطبيق: لديّ دعوة;shots/invite-d|الويب: صفحة الدعوة;shots/invite-m|الويب على الجوال: صفحة الدعوة">
+<style>
+#s11 .m .sbr { display: flex; align-items: center; gap: 6px; }
+#s11 .m .bat { width: 25px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; padding: 1.5px; display: flex; }
+#s11 .m .bat::before { content: ""; flex: 0 0 78%; background: currentColor; border-radius: 1px; }
+#s11 .m .av { width: 40px; height: 40px; border-radius: 50%; background: var(--m-soft); color: var(--m-green-ink); display: grid; place-items: center; flex: none; }
+#s11 .m .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#s11 .m .pair > * { width: 100%; }
+#s11 .m .avs { display: flex; justify-content: space-between; }
+#s11 .m .avw { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--m-ink-2); width: 58px; }
+#s11 .m .avc { width: 46px; height: 46px; border-radius: 50%; background: var(--m-soft); color: var(--m-ink); display: grid; place-items: center; font-weight: 600; font-size: 17px; position: relative; }
+#s11 .m .avc.on { box-shadow: inset 0 0 0 2px var(--m-green); }
+#s11 .m .avc.sm { width: 30px; height: 30px; font-size: 13px; }
+#s11 .m .avc .bd { position: absolute; bottom: -2px; inset-inline-end: -2px; width: 18px; height: 18px; border-radius: 50%; background: var(--m-green); color: var(--m-on-green); display: grid; place-items: center; border: 2px solid var(--m-bg); }
+#s11 .m .avc.sm .bd { width: 14px; height: 14px; bottom: -3px; }
+#s11 .m .avc .bd .i { width: 10px; height: 10px; stroke-width: 2.4; }
+#s11 .m .avw.on { color: var(--m-ink); font-weight: 600; }
+#s11 .m .day { text-align: center; font-size: 12px; color: var(--m-ink-2); }
+#s11 .m .msg { display: grid; gap: 4px; justify-items: start; }
+#s11 .m .msg .who { font-size: 13px; font-weight: 600; }
+#s11 .m .msg .who span { font-weight: 400; color: var(--m-ink-2); }
+#s11 .m .bub { background: var(--m-soft); border-radius: 14px; border-start-start-radius: 4px; padding: 9px 14px; font-size: 15px; line-height: 1.55; max-width: 86%; }
+#s11 .m .round { border: 1px solid var(--m-rule); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; background: var(--m-card); }
+#s11 .m .round.mine { border-color: var(--m-green); box-shadow: inset 0 0 0 1px var(--m-green); }
+#s11 .m .round .t { font-weight: 600; font-size: 16px; }
+#s11 .m .dock { flex: none; border-top: 1px solid var(--m-rule); background: var(--m-card); padding: 12px 20px 30px; display: grid; gap: 10px; }
+#s11 .m .ccard { border: 1px solid var(--m-rule); border-radius: 16px; padding: 16px; display: grid; gap: 12px; background: var(--m-card); }
+#s11 .m .ccard .faces { display: flex; gap: 8px; }
+#s11 .m .ccard .last { font-size: 14px; color: var(--m-ink-2); border-top: 1px solid var(--m-rule); padding-top: 10px; }
+#s11 .m .ccard .last b { color: var(--m-ink); font-weight: 600; }
+#s11 .m .pg { display: grid; grid-template-columns: 76px repeat(7, minmax(0, 1fr)); align-items: stretch; }
+#s11 .m .pg .d { font-size: 11px; color: var(--m-ink-2); text-align: center; padding-block: 6px; }
+#s11 .m .pg .n { display: flex; flex-direction: column; justify-content: center; font-size: 14px; font-weight: 600; padding-block: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#s11 .m .pg .n span { display: block; font-size: 11px; font-weight: 400; color: var(--m-ink-2); }
+#s11 .m .pg .c { display: grid; place-items: center; min-height: 44px; }
+#s11 .m .pg .t { background: var(--m-soft); }
+#s11 .m .pg .t.top { border-radius: 8px 8px 0 0; }
+#s11 .m .pg .t.bot { border-radius: 0 0 8px 8px; }
+#s11 .m .pg .y { width: 18px; height: 18px; border-radius: 50%; background: var(--m-green); }
+#s11 .m .pg .o { width: 10px; height: 2px; border-radius: 1px; background: var(--m-ctl); opacity: .6; }
+#s11 .m .code { direction: ltr; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 30px; font-weight: 600; letter-spacing: .08em; color: var(--m-ink); }
+#s11 .m .codebox { border: 1px solid var(--m-rule); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--m-card); }
+#s11 .m .steps { counter-reset: st; display: grid; gap: 12px; }
+#s11 .m .steps li { counter-increment: st; display: flex; gap: 12px; align-items: start; font-size: 16px; line-height: 1.7; }
+#s11 .m .steps li::before { content: counter(st); flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--m-ctl); display: grid; place-items: center; font-size: 14px; font-weight: 600; margin-top: 1px; }
+#s11 .m .note { display: flex; gap: 10px; align-items: start; font-size: 14px; color: var(--m-ink-2); line-height: 1.7; }
+#s11 .m .note .i { margin-top: 3px; color: var(--m-green-ink); }
+#s11 .m .crow { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; }
+#s11 .m .crow.on { background: var(--m-soft); }
+#s11 .m .crow b { font-weight: 600; display: block; }
+#s11 .m .crow span { font-size: 13px; color: var(--m-ink-2); }
+#s11 .m .navbtns { display: flex; gap: 10px; }
+#s11 .m .tabbar4 > * { font-size: 11px; }
+</style>
+  <div class="s-head"><!--NUM--><h2>صحبة</h2><p class="s-routes">التطبيق: <code>circles</code> · <code>circles/[id]</code> · <code>circles/create</code> · <code>circles/redeem</code> · الويب: <code>/invite/[code]</code> ونافذة «صحبة (في التطبيق)»</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li>في اللقطة لم تُحمَّل القائمة، ورسالة الخطأ تقول الشيء نفسه مرتين: «تعذّر تحميل هذا الآن» ثم «تعذّر ذلك الآن، حاول مجددًا».</li>
+      <li>تبدأ الشاشة بثلاثة أسطر تشرح ما ليس في الصحبة («لا ترتيب فيها ولا عدّ») قبل أن يرى المستخدم صحبته.</li>
+      <li>«صحبة جديدة» و«لديّ دعوة» يعرضان زرًّا باهتًا معطّلًا قبل الكتابة. ولا يُقال إن الدعوة لشخص واحد وتنتهي بعد سبعة أيام إلا حين تفشل.</li>
+      <li>صفحة الصحبة (من الكود) ثلاث طبقات في شاشة طويلة: شبكة «إنجازات الصحبة خلال آخر 7 أيام»، ثم الرسائل مع تصفية «الكل · المحفوظة»، ثم زرّا «ابدأ جولة» و«أرسل رسالة» في آخرها.</li>
+      <li>صفحة الدعوة على الويب تعرض رمزًا إنجليزيًا متباعد الحروف، وزرًّا ممتلئًا «افتح في التطبيق» تحته سطر يقول إن التطبيق لم يُنشر بعد. ولا تذكر اسم الصحبة ولا من دعا.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li>في التطبيق تقع تحت «المزيد › لك» بين المحفوظات وبستان العادات، مع أنها تُستعمل كل يوم للجولات والرسائل.</li>
+      <li>المدخل اليومي الوحيد سطر «صحبتك: n حضروا اليوم» في «عاداتي › اليوم».</li>
+      <li>على الويب يفتح «صحبة (في التطبيق)» نافذة تقول إنها في التطبيق فقط، بينما تصل الدعوة نفسها رابطًا يفتح صفحة ويب.</li>
+      <li>«ادعُ» للمشرف وحده من صفحة الصحبة، و«لديّ دعوة» في القائمة وحدها. والبلاغ يُفتح من خيارات الرسالة ويصل إلى فريق ذكرى وحده.</li>
+      <li>في البدائل الثلاثة: الأعضاء بترتيب الانضمام، والعضو إما حضر وإما لا علامة له، بلا أوقات ولا وصف بالتأخّر ولا عدد للتفاعلات.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="غرفة واحدة">
+      <h4>غرفة واحدة</h4>
+      <p class="idea">صفحة الصحبة غرفة واحدة: صفّ الحضور اليوم في أعلاها، ثم الرسائل والجولات كمحادثة، ثم زرّ واحد ثابت في أسفلها. وصفحة الدعوة على الويب تبدأ بالرمز وتنسخه.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span class="sbr"><span class="bat"></span></span></div>
+          <div class="m-appbar"><button class="m-icbtn" aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">صحبة الفجر</span><span class="m-btn o sm" style="min-height:36px;padding-inline:10px"><svg class="i s"><use href="#i-plus"/></svg>ادعُ</span><button class="m-icbtn" aria-label="إعداداتي في الصحبة"><svg class="i"><use href="#i-gear"/></svg></button></div>
+          <div class="m-scroll m-pad m-col m-g12">
+            <p class="m-meta">نيّتنا: نتعاون على المحافظة على صلاة الفجر</p>
+            <div class="avs">
+              <div class="avw on"><span class="avc on">ع<span class="bd"><svg class="i"><use href="#i-check"/></svg></span></span>أنت</div>
+              <div class="avw on"><span class="avc on">خ<span class="bd"><svg class="i"><use href="#i-check"/></svg></span></span>خالد</div>
+              <div class="avw"><span class="avc">أ</span>أنس</div>
+              <div class="avw on"><span class="avc on">ي<span class="bd"><svg class="i"><use href="#i-check"/></svg></span></span>يوسف</div>
+              <div class="avw"><span class="avc">ح</span>حمزة</div>
+            </div>
+            <div class="m-hr"></div>
+            <p class="day">اليوم</p>
+            <div class="msg"><p class="who">خالد <span>· إلى الصحبة</span></p><p class="bub">دعوت لكم بالثبات</p></div>
+            <div class="round"><p class="t">يوسف: بدأت جولة قراءة</p><p class="m-meta">الجولة 1 اليوم · تنتهي 9:40 · جارية</p><span class="m-btn o sm" style="justify-self:start">شجّعه</span></div>
+            <div class="msg"><p class="who">أنس <span>· إلى يوسف</span></p><p class="bub">بالتوفيق، الله يعينك</p></div>
+            <div class="round mine"><p class="t">جولتك الآن</p><p class="m-meta">مذاكرة · 25 دقيقة · تنتهي 10:05</p><div class="pair"><span class="m-btn sm">تم الحمد لله</span><span class="m-btn o sm">لم يتم</span></div></div>
+          </div>
+          <div class="dock"><span class="m-btn o full"><svg class="i s"><use href="#i-chat"/></svg>أرسل رسالة</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <header class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><nav class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span class="m-row m-g4">المزيد<svg class="i s"><use href="#i-chev-d"/></svg></span></nav><span class="m-grow"></span><span class="m-small">En</span><svg class="i"><use href="#i-moon"/></svg><span class="navbtns"><span class="m-btn o sm">إنشاء حساب</span><span class="m-btn sm">تسجيل الدخول</span></span></header>
+          <div class="m-scroll" style="display:grid;justify-content:center;padding-top:48px">
+            <div class="m-col m-g24" style="width:600px">
+              <div class="m-col m-g8"><h1 class="m-display">دعوة إلى صحبة</h1><p class="m-body m-muted">دعاك أحدهم إلى «صحبة» في تطبيق ذكرى.</p></div>
+              <div class="m-col m-g8">
+                <p class="m-meta">رمز الدعوة</p>
+                <div class="codebox"><span class="code">ABCD1234</span><span class="m-btn o">انسخ</span></div>
+                <p class="m-meta">الدعوة لك وحدك: تصلح مرة واحدة خلال سبعة أيام.</p>
+              </div>
+              <ol class="steps">
+                <li>ثبّت تطبيق ذكرى على هاتفك.</li>
+                <li>اضغط «افتح في التطبيق»، أو افتح «صحبة» في التطبيق واكتب الرمز في «لديّ دعوة».</li>
+              </ol>
+              <div class="m-col m-g8"><span class="m-btn full">افتح في التطبيق</span><p class="m-meta" style="text-align:center">التطبيق لم يُنشر في المتجرين بعد. إن دعاك أحد فاطلب منه رابط التثبيت.</p></div>
+              <div class="m-hr"></div>
+              <p class="note"><svg class="i s"><use href="#i-lock"/></svg>لا يرى أحد بريدك، ولا عاداتك، ولا مقاديرها، ولا شيئًا من برنامجك الخاص.</p>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>من يفتح الصحبة يرى في ثانية من حضر اليوم، ثم ما قيل، كما في أي محادثة صغيرة. زرّ واحد في الأسفل يتبدّل بحسب الحال (لا جولة جديدة وجولتك جارية). وصفحة الدعوة تجعل الرمز ما يُنسخ أولًا، لأن التطبيق ليس في المتجر بعد.</dd><dt>يخسر</dt><dd>تغيب شبكة الأيام السبعة عن الشاشة الأولى، فتصير صورة الأسبوع خلف صفحة الإعدادات أو الأعضاء. والرسائل الكثيرة تدفع الجولة الجارية إلى الأسفل. ويبقى المدخل تحت «المزيد».</dd></dl>
+      <ul class="refs"><li><a href="https://apps.apple.com/us/app/hateam/id6756115835">HaTeam</a>: صورة الحلقة كلها أولًا ثم حال كل فرد، دون ترتيب.</li><li><a href="https://help.finchcare.com/hc/en-us/articles/37780736136205-Understanding-Streaks">Finch</a>: تشجيع جاهز يُرسل بضغطة.</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="تبويب صحبة">
+      <h4>تبويب صحبة</h4>
+      <p class="idea">لمن دخل صحبة، تصير «صحبة» تبويبًا رابعًا في أسفل التطبيق يعرض كل صحبة بحضورها اليوم وآخر رسالة فيها. وصفحة الدعوة على الويب تشرح ما سيدخله المدعوّ قبل الرمز.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span class="sbr"><span class="bat"></span></span></div>
+          <div class="m-scroll m-pad m-col m-g16" style="padding-top:12px">
+            <h1 class="m-h1" style="font-size:30px">صحبة</h1>
+            <div class="ccard">
+              <div class="m-row m-between"><div class="m-col"><p class="m-h3">صحبة الفجر</p><p class="m-meta">5 أعضاء · تشارك حضورك</p></div><svg class="i" style="color:var(--m-ctl)"><use href="#i-chev"/></svg></div>
+              <div class="faces"><span class="avc sm on">ع<span class="bd"><svg class="i"><use href="#i-check"/></svg></span></span><span class="avc sm on">خ<span class="bd"><svg class="i"><use href="#i-check"/></svg></span></span><span class="avc sm">أ</span><span class="avc sm on">ي<span class="bd"><svg class="i"><use href="#i-check"/></svg></span></span><span class="avc sm">ح</span></div>
+              <p class="last"><b>خالد:</b> دعوت لكم بالثبات</p>
+            </div>
+            <div class="ccard">
+              <div class="m-row m-between"><div class="m-col"><p class="m-h3">ورد البيت</p><p class="m-meta">3 أعضاء · حضورك غير ظاهر</p></div><svg class="i" style="color:var(--m-ctl)"><use href="#i-chev"/></svg></div>
+              <div class="faces"><span class="avc sm on">س<span class="bd"><svg class="i"><use href="#i-check"/></svg></span></span><span class="avc sm">م</span><span class="avc sm">ع</span></div>
+              <p class="last"><b>سعد:</b> بدأت جولة سماع درس</p>
+            </div>
+            <div class="pair"><span class="m-btn"><svg class="i s"><use href="#i-plus"/></svg>أنشئ صحبة</span><span class="m-btn o"><svg class="i s"><use href="#i-key"/></svg>لديّ دعوة</span></div>
+            <p class="m-meta">تستطيع أن تكون في 5 صحبات على الأكثر.</p>
+            <p class="note"><svg class="i s"><use href="#i-lock"/></svg>لا يرى أحد بريدك، ولا عاداتك، ولا مقاديرها، ولا شيئًا من برنامجك الخاص.</p>
+          </div>
+          <nav class="m-tabbar tabbar4"><span><svg class="i l"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i l"><use href="#i-check"/></svg>عاداتي</span><span class="on"><svg class="i l"><use href="#i-users"/></svg>صحبة</span><span><svg class="i l"><use href="#i-more"/></svg>المزيد</span></nav>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <header class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><nav class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span class="m-row m-g4">المزيد<svg class="i s"><use href="#i-chev-d"/></svg></span></nav><span class="m-grow"></span><span class="m-small">En</span><svg class="i"><use href="#i-moon"/></svg><span class="navbtns"><span class="m-btn o sm">إنشاء حساب</span><span class="m-btn sm">تسجيل الدخول</span></span></header>
+          <div class="m-scroll m-webpad" style="padding-top:56px">
+            <div class="m-split" style="gap:72px;align-items:start">
+              <div class="m-col m-g24">
+                <h1 class="m-display" style="font-size:40px">دعوة إلى صحبة</h1>
+                <p class="m-body" style="font-size:18px;line-height:1.8">حلقة خاصة لا يدخلها أحد إلا بدعوة شخصية من أحد أصحابها. لا ترتيب فيها ولا عدّ، فقط علامة «حضرت اليوم» لمن يختار مشاركته</p>
+                <div class="m-col m-g16 m-mt8">
+                  <p class="note" style="font-size:16px;color:var(--m-ink)"><svg class="i"><use href="#i-check"/></svg>علامة واحدة في اليوم إذا سجّلت شيئًا في «ورد اليوم». لا يظهر اسم العمل ولا مقداره.</p>
+                  <p class="note" style="font-size:16px;color:var(--m-ink)"><svg class="i"><use href="#i-lock"/></svg>لا يرى أحد بريدك، ولا عاداتك، ولا مقاديرها، ولا شيئًا من برنامجك الخاص.</p>
+                  <p class="note" style="font-size:16px;color:var(--m-ink)"><svg class="i"><use href="#i-clock"/></svg>الدعوة لك وحدك: تصلح مرة واحدة خلال سبعة أيام.</p>
+                </div>
+              </div>
+              <div class="m-soft m-col m-g16" style="padding:32px">
+                <p class="m-meta">رمز الدعوة</p>
+                <span class="code" style="font-size:34px;text-align:end">ABCD1234</span>
+                <span class="m-btn full m-mt8">افتح في التطبيق</span>
+                <p class="m-small m-muted">اضغط «افتح في التطبيق»، أو افتح «صحبة» في التطبيق واكتب الرمز في «لديّ دعوة».</p>
+                <div class="m-hr"></div>
+                <p class="m-meta">التطبيق لم يُنشر في المتجرين بعد. إن دعاك أحد فاطلب منه رابط التثبيت.</p>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>ما يُستعمل كل يوم يصير على بُعد ضغطة، وحضور كل صحبة يُرى دون فتحها. ولا يظهر التبويب لمن لم يدخل صحبة، فلا يزاحم أحدًا. والمدعوّ يعرف ما سيُرى منه قبل أن يقبل.</dd><dt>يخسر</dt><dd>أربعة تبويبات بدل ثلاثة، وتبويب يظهر ويختفي بحسب الحال قد يربك. وصفحة الدعوة تشرح أكثر مما تدعو، فالرمز ينزل إلى العمود الثاني. ويخرج سطر «صحبتك» من «اليوم» لأنه يتكرّر.</dd></dl>
+      <ul class="refs"><li><a href="https://apps.apple.com/us/app/1600525061">Locket</a>: حدّ معلن للحلقة، ولا عدّ للتفاعلات.</li><li><a href="https://developer.apple.com/design/human-interface-guidelines/tab-bars">Apple HIG</a>: ما يُستعمل يوميًا مكانه تبويب ظاهر لا «المزيد».</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="الحضور أولًا، وعلى الويب">
+      <h4>الحضور أولًا، وعلى الويب</h4>
+      <p class="idea">صفحة الصحبة تبويبان: «الأعضاء» بشبكة الأيام السبعة بترتيب الانضمام، و«رسائل الصحبة». وتأتي الصحبة إلى الويب صفحةً كاملة بدل النافذة التي تقول إنها في التطبيق فقط.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span class="sbr"><span class="bat"></span></span></div>
+          <div class="m-appbar"><button class="m-icbtn" aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">صحبة الفجر</span><button class="m-icbtn" aria-label="إعداداتي في الصحبة"><svg class="i"><use href="#i-gear"/></svg></button></div>
+          <div class="m-scroll m-pad m-col m-g12">
+            <div class="m-seg"><span class="on">الأعضاء</span><span>رسائل الصحبة</span></div>
+            <div class="m-col m-g4 m-mt8"><p class="m-h3">إنجازات الصحبة خلال آخر 7 أيام</p><p class="m-meta">علامة لمن سجّل شيئًا في يومه، ممن اختار المشاركة.</p></div>
+            <div class="pg">
+              <span></span><span class="d">جمعة</span><span class="d">سبت</span><span class="d">أحد</span><span class="d">اثنين</span><span class="d">ثلاثاء</span><span class="d">أربعاء</span><span class="d t top">اليوم</span>
+              <span class="n">خالد<span>مشرف الصحبة</span></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c t"><i class="y"></i></span>
+              <span class="n">أنس</span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c t"><i class="o"></i></span>
+              <span class="n">أنت</span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c t"><i class="y"></i></span>
+              <span class="n">يوسف</span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c t"><i class="y"></i></span>
+              <span class="n">حمزة</span><span class="c"><i class="o"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="o"></i></span><span class="c t bot"><i class="o"></i></span>
+            </div>
+            <div class="round m-mt8"><p class="t">يوسف: بدأت جولة قراءة</p><p class="m-meta">تنتهي 9:40 · جارية</p></div>
+          </div>
+          <div class="dock"><div class="pair"><span class="m-btn"><svg class="i s"><use href="#i-clock"/></svg>ابدأ جولة</span><span class="m-btn o"><svg class="i s"><use href="#i-chat"/></svg>أرسل رسالة</span></div></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <header class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><nav class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span class="m-row m-g4 on">المزيد<svg class="i s"><use href="#i-chev-d"/></svg></span></nav><span class="m-grow"></span><span class="m-small">En</span><svg class="i"><use href="#i-moon"/></svg><span class="av"><svg class="i"><use href="#i-user"/></svg></span></header>
+          <div class="m-scroll" style="display:grid;grid-template-columns:250px minmax(0,1fr) 360px;gap:0">
+            <aside class="m-col m-g8" style="padding:24px 20px;border-inline-end:1px solid var(--m-rule)">
+              <p class="m-h2" style="padding-inline:12px">صحبة</p>
+              <div class="crow on"><div><b>صحبة الفجر</b><span>5 أعضاء</span></div></div>
+              <div class="crow"><div><b>ورد البيت</b><span>3 أعضاء</span></div></div>
+              <div class="m-col m-g8 m-mt16" style="padding-inline:12px"><span class="m-btn o sm"><svg class="i s"><use href="#i-plus"/></svg>أنشئ صحبة</span><span class="m-btn o sm"><svg class="i s"><use href="#i-key"/></svg>لديّ دعوة</span></div>
+            </aside>
+            <main class="m-col" style="padding:24px 36px 0;min-width:0">
+              <div class="m-row m-between"><div class="m-col"><h1 class="m-h1">صحبة الفجر</h1><p class="m-meta">نيّتنا: نتعاون على المحافظة على صلاة الفجر</p></div><div class="m-row m-g8"><span class="m-icbtn o" aria-label="إعداداتي في الصحبة"><svg class="i"><use href="#i-gear"/></svg></span></div></div>
+              <div class="m-row m-g8 m-mt16"><span class="m-chip on">الكل</span><span class="m-chip">المحفوظة</span></div>
+              <div class="m-col m-g16 m-mt16 m-grow">
+                <p class="day">اليوم</p>
+                <div class="msg"><p class="who">خالد <span>· إلى الصحبة</span></p><p class="bub">دعوت لكم بالثبات</p></div>
+                <div class="round" style="max-width:520px"><p class="t">يوسف: بدأت جولة قراءة</p><p class="m-meta">الجولة 1 اليوم · تنتهي 9:40 · جارية</p><span class="m-btn o sm" style="justify-self:start">شجّعه</span></div>
+                <div class="msg"><p class="who">أنس <span>· إلى يوسف</span></p><p class="bub">بالتوفيق، الله يعينك</p></div>
+                <div class="msg"><p class="who">حمزة <span>· إلى الصحبة</span></p><p class="bub">يومي ثقيل، أعينوني بدعوة</p></div>
+                <div class="msg"><p class="who">خالد <span>· إلى حمزة</span></p><p class="bub">ثبّتك الله</p></div>
+              </div>
+              <div class="pair" style="padding-block:16px 24px;border-top:1px solid var(--m-rule);max-width:520px"><span class="m-btn"><svg class="i s"><use href="#i-clock"/></svg>ابدأ جولة</span><span class="m-btn o"><svg class="i s"><use href="#i-chat"/></svg>أرسل رسالة</span></div>
+            </main>
+            <aside class="m-col m-g12" style="padding:24px 28px;border-inline-start:1px solid var(--m-rule);background:var(--m-card)">
+              <p class="m-h3">إنجازات الصحبة خلال آخر 7 أيام</p>
+              <p class="m-meta">علامة لمن سجّل شيئًا في يومه، ممن اختار المشاركة.</p>
+              <div class="pg" style="grid-template-columns:70px repeat(7,minmax(0,1fr))">
+                <span></span><span class="d">جمعة</span><span class="d">سبت</span><span class="d">أحد</span><span class="d">اثنين</span><span class="d">ثلاثاء</span><span class="d">أربعاء</span><span class="d t top">اليوم</span>
+                <span class="n">خالد</span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c t"><i class="y"></i></span>
+                <span class="n">أنس</span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c t"><i class="o"></i></span>
+                <span class="n">أنت</span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c t"><i class="y"></i></span>
+                <span class="n">يوسف</span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c t"><i class="y"></i></span>
+                <span class="n">حمزة</span><span class="c"><i class="o"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="y"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="o"></i></span><span class="c"><i class="o"></i></span><span class="c t bot"><i class="o"></i></span>
+              </div>
+              <div class="m-hr m-mt8"></div>
+              <p class="note"><svg class="i s"><use href="#i-lock"/></svg>لا يرى أحد بريدك، ولا عاداتك، ولا مقاديرها، ولا شيئًا من برنامجك الخاص.</p>
+            </aside>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>صورة الأسبوع كاملة في الشاشة الأولى، بترتيب ثابت لا يتغيّر بالأداء. والرسائل لا تزاحم الحضور. وعلى الويب تُستعمل الصحبة فعلًا، فيفتح المدعوّ رابطه ويدخل دون انتظار التطبيق.</dd><dt>يخسر</dt><dd>الشبكة وحدها قد تُقرأ مقارنة بين الأعضاء مهما ثبت ترتيبها. والرسائل خلف تبويب، فتقلّ الكلمات الطيبة المرسلة. ونسخة الويب عمل كبير: الجولات والتنبيهات والبلاغات على منصّة ثانية.</dd></dl>
+      <ul class="refs"><li><a href="https://support.apple.com/guide/watch/apd68a69f5c7">Apple Fitness</a>: الأصدقاء قائمة بلا ترتيب، وضبط كل صديق من صفحته.</li><li><a href="https://apps.apple.com/us/app/hateam/id6756115835">HaTeam</a>: من أتمّ نصيبه يُرى، دون لوحة ترتيب.</li></ul>
+    </article>
+
+  </div>
+  <!--PICK-->
+</section>

@@ -42,6 +42,12 @@ function convert(id, full) {
     mkdirSync(join(OUT, 'shots'), { recursive: true });
     const tmp = dest + '.png';
     execFileSync('sips', ['-s', 'format', 'png', from, '--out', tmp], { stdio: 'ignore' });
+    // App captures come from the Expo development build, whose dev-only warning toast covers the bottom bar: cut it.
+    if (id.startsWith('app/') && !full) {
+      const h0 = Number(execFileSync('sips', ['-g', 'pixelHeight', tmp]).toString().match(/pixelHeight: (\d+)/)[1]);
+      const w0 = Number(execFileSync('sips', ['-g', 'pixelWidth', tmp]).toString().match(/pixelWidth: (\d+)/)[1]);
+      execFileSync('sips', ['--cropToHeightWidth', String(h0 - 150), String(w0), '--cropOffset', '0', '0', tmp], { stdio: 'ignore' });
+    }
     const h = Number(execFileSync('sips', ['-g', 'pixelHeight', tmp]).toString().match(/pixelHeight: (\d+)/)[1]);
     const w = Number(execFileSync('sips', ['-g', 'pixelWidth', tmp]).toString().match(/pixelWidth: (\d+)/)[1]);
     const targetW = full ? Math.min(w, w > 1000 ? 1440 : 750) : Math.min(w, w > 1000 ? 1200 : 560);
@@ -77,8 +83,8 @@ function assemble(html, index) {
     .replace(/<span class="key"><\/span>/g, '');
   out = out.replace(/(<article class="alt" data-key="([abc])"[^>]*>)/g, (m, open, k) => `${open}<span class="key">البديل ${ALT_LETTER[k]}</span>`);
   // Label each frame for the viewer dialog.
-  out = out.replace(/<div class="frame (phone|web)">/g, (m, kind) => `<button type="button" class="frame ${kind}" aria-label="${esc(title)} — ${kind === 'phone' ? 'جوال' : 'ويب'}">`);
-  out = out.replace(/<\/div><!--\/frame-->/g, '</button>');
+  // A div with role=button, not a <button>: the mocks contain buttons of their own, and nested buttons break parsing.
+  out = out.replace(/<div class="frame (phone|web)">/g, (m, kind) => `<div class="frame ${kind}" role="button" tabindex="0" aria-label="${esc(title)} — ${kind === 'phone' ? 'جوال' : 'ويب'} (تكبير)">`);
   out = out.replace('<!--PICK-->', pickForm(id, alts));
   return { id, title, out };
 }

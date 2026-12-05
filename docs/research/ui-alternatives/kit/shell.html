@@ -106,10 +106,10 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .mocks { display: grid; gap: 12px; }
 .frame { position: relative; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--paper-2); cursor: zoom-in; padding: 0; text-align: start; font: inherit; color: inherit; }
 .frame .m { pointer-events: none; }
+.frame .m button { font: inherit; }
 .frame.phone { justify-self: center; border-radius: 28px; border-width: 6px; border-color: var(--ink); }
 .frame.phone .m { zoom: .62; }
 .frame.web .m { zoom: var(--webzoom, .28); }
-.frame .lbl { position: absolute; inset-inline-start: 8px; bottom: 8px; font-size: 12px; background: var(--paper); color: var(--ink-2); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--rule); }
 @media (max-width: 1250px) { .mocks { grid-template-columns: auto minmax(0, 1fr); align-items: start; } }
 @media (max-width: 700px) { .mocks { grid-template-columns: minmax(0, 1fr); } }
 .trade { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 14px; }
@@ -176,7 +176,7 @@ footer.colophon { padding-block: 40px; font-size: 14px; color: var(--ink-2); dis
     {{FINDINGS}}
     {{SCREENS}}
     <footer class="colophon">
-      <p>صُوّرت الصور الحالية من الموقع الحي thekra-web.vercel.app بعرض 1440 و375، ومن تطبيق الجوال (نسخة Expo على الويب بعرض 390). شاشات الأعضاء صُوّرت بجلسة وهمية داخل متصفح التصوير فقط، دون حساب حقيقي ودون أي كتابة على قاعدة البيانات.</p>
+      <p>صُوّرت الصور الحالية من الموقع الحي thekra-web.vercel.app بعرض 1440 و375، ومن تطبيق الجوال على هاتف Samsung حقيقي بأحدث نسخة منشورة (android-test-22)، ومن نسخة التطوير على الويب بعرض 390 للشاشات التي لم تُفتح على الهاتف (وفي صورها الكاملة رسالة تطوير حمراء لا تظهر للمستخدم). شاشات الأعضاء صُوّرت بجلسة وهمية داخل متصفح التصوير فقط، دون حساب حقيقي ودون أي كتابة على قاعدة البيانات.</p>
       <p>النماذج ثابتة (HTML وCSS) وتستعمل خط IBM Plex Sans Arabic للواجهة وNoto Naskh Arabic للحديث وAmiri Quran للآيات. خطوط ثمانية في الموقع لا تُعاد استضافتها هنا لأن رخصتها تمنع إعادة التوزيع.</p>
     </footer>
   </main>
@@ -230,6 +230,9 @@ footer.colophon { padding-block: 40px; font-size: 14px; color: var(--ink-2); dis
     const on = vDark.getAttribute('aria-pressed') !== 'true';
     vDark.setAttribute('aria-pressed', String(on));
     if (on) m.setAttribute('data-mode', 'dark'); else m.removeAttribute('data-mode');
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.frame')) { e.preventDefault(); e.target.click(); }
   });
   document.addEventListener('click', (e) => {
     const f = e.target.closest('.frame');

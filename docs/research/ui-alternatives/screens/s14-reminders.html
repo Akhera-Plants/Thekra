@@ -1,0 +1,263 @@
+<section class="screen" id="s14" data-title="التنبيهات وأوقات الصلاة" data-shots="member/web-notif-d|الويب: التنبيهات;member/web-notif-m|الويب على الجوال: التنبيهات;member/web-prayer-d|الويب: أوقات الصلاة;member/web-prayer-m|الويب على الجوال: أوقات الصلاة;app/app-notif-m|التطبيق: التنبيهات;app/app-prayer-m|التطبيق: أوقات الصلاة">
+<style>
+#s14 .m .r { min-height: 56px; display: flex; align-items: center; gap: 12px; padding-block: 10px; border-top: 1px solid var(--m-rule); }
+#s14 .m .rows > .r:first-child { border-top: 0; }
+#s14 .m .r .t { flex: 1; min-width: 0; }
+#s14 .m .r .t small { display: block; font-size: 13px; color: var(--m-ink-2); line-height: 1.5; font-weight: 400; }
+#s14 .m .r .v { color: var(--m-ink-2); font-size: 14px; white-space: nowrap; }
+#s14 .m .chev { color: var(--m-ctl); }
+#s14 .m .gh { font-size: 13px; font-weight: 600; color: var(--m-ink-2); padding-top: 20px; padding-bottom: 2px; }
+#s14 .m .band { display: flex; align-items: baseline; gap: 8px; padding-top: 18px; padding-bottom: 2px; font-size: 14px; font-weight: 600; color: var(--m-green-ink); }
+#s14 .m .band .tm { color: var(--m-ink-2); font-weight: 400; font-size: 13px; }
+#s14 .m .navav { border-radius: 50%; background: var(--m-soft); }
+#s14 .m .note { border-radius: 12px; padding: 14px; display: grid; gap: 10px; font-size: 14px; line-height: 1.6; }
+#s14 .m .note.warn { background: var(--m-soft-2); border: 1px solid var(--m-rule); }
+#s14 .m .note.warn .lead { display: flex; gap: 10px; align-items: flex-start; }
+#s14 .m .note.warn svg { color: var(--m-warn); margin-top: 2px; }
+#s14 .m .note.soft { background: var(--m-soft); }
+#s14 .m .city { display: flex; align-items: center; gap: 8px; font-size: 14px; padding-block: 12px; border-bottom: 1px solid var(--m-rule); }
+#s14 .m .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+#s14 .m .days span { min-height: 44px; border-radius: 10px; border: 1px solid var(--m-ctl); display: grid; place-items: center; font-size: 13px; }
+#s14 .m .days span.on { background: var(--m-ink); color: var(--m-bg); border-color: var(--m-ink); font-weight: 600; }
+#s14 .m .flabel { font-size: 15px; font-weight: 600; }
+#s14 .m .tbl { display: grid; grid-template-columns: 170px minmax(0, 1fr) 210px 56px; align-items: stretch; }
+#s14 .m .tbl > * { min-height: 60px; display: flex; flex-direction: column; justify-content: center; border-top: 1px solid var(--m-rule); padding-block: 8px; }
+#s14 .m .tbl .hd { min-height: 36px; font-size: 13px; color: var(--m-ink-2); border-top: 0; }
+#s14 .m .tbl .sl { font-weight: 600; color: var(--m-green-ink); }
+#s14 .m .tbl small { font-size: 13px; color: var(--m-ink-2); }
+#s14 .m .tbl .end { align-items: flex-end; }
+#s14 .m .aside { width: 340px; flex: none; }
+#s14 .m .box { border: 1px solid var(--m-rule); border-radius: 14px; padding: 18px; display: grid; gap: 12px; background: var(--m-card); }
+#s14 .m .pt { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; gap: 4px; }
+#s14 .m .pt b { display: block; font-size: 15px; }
+#s14 .m .pt span { font-size: 12px; color: var(--m-ink-2); }
+#s14 .m .tabs-s { gap: 16px; }
+#s14 .m .tabs-s > * { font-size: 14px; }
+#s14 .m .idx a, #s14 .m .idx span { display: flex; align-items: center; min-height: 40px; padding-inline: 12px; border-radius: 10px; font-size: 15px; }
+#s14 .m .idx .on { background: var(--m-soft); font-weight: 600; }
+#s14 .m .time { min-height: 40px; border: 1px solid var(--m-ctl); border-radius: 10px; padding-inline: 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; background: var(--m-card); }
+#s14 .m .sec { padding-top: 26px; }
+#s14 .m .sec h3 { font-size: 17px; font-weight: 700; padding-bottom: 6px; }
+</style>
+  <div class="s-head"><!--NUM--><h2>التنبيهات وأوقات الصلاة</h2><p class="s-routes">الويب: <code>/settings/notifications</code> و<code>/settings/prayer-times</code> · التطبيق: <code>settings/notifications</code> و<code>practice/prayer-times</code></p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>الصفحة تقول «ومتى» ولا تعرض متى:</b> تبويب «العادات» في التطبيق مفتاح واحد وسطر «أوقات كل عادة تضبطها من صفحتها»، فلا يعرف المستخدم ما الذي سيصله اليوم وفي أي ساعة.</li>
+      <li><b>رسالتان متناقضتان على الويب:</b> مفتاح «تذكير العادات في أوقاتها» يبدو مفعّلًا، وبجانبه «لا تصل التذكيرات إلى هذا المتصفح». لا يعرف القارئ أيّهما يصدّق.</li>
+      <li><b>الأيام إعدادان لمفهوم واحد:</b> في إضافة العادة بالتطبيق سؤال «كم يومًا في الأسبوع تعمل بها؟» ثم «أيام التذكير»، فيمكن أن تختلف أيام العمل عن أيام التذكير دون أن يقصد المستخدم ذلك.</li>
+      <li><b>«مواعيد اليوم» تُعرض قبل اختيار المدينة:</b> «بعد الفجر 05:20 ... قبل النوم 21:30» تبدو أوقاتًا حقيقية، والتنبيه بأنها «أوقات افتراضية» يأتي تحتها بخط صغير على الويب، وخارج الشاشة الأولى في التطبيق.</li>
+      <li><b>القاعدة نفسها بصيغتين:</b> الويب يكتب «أربعة تذكيرات في اليوم على الأكثر»، والتطبيق يحذف الحدّ؛ والمفتاح اسمه «تذكير العادات في أوقاتها» هنا و«العادات في أوقاتها» هناك.</li>
+      <li><b>زرّ الحفظ في أوقات الصلاة معطّل بلون باهت</b> قبل الكتابة، دون أن يقول ما الناقص.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li><b>أوقات الصلاة صفحة مستقلة لغرض واحد:</b> ضبط تذكيرات «بعد الفجر» وأخواتها. مكانها الطبيعي داخل التنبيهات، لا صفًّا منفصلًا في الإعدادات.</li>
+      <li><b>وقت العادة يُضبط في صفحة العادة، وتشغيله في الإعدادات</b>، وصفحة التنبيهات بأربعة تبويبات تفصل بين ما يصل في الساعة نفسها.</li>
+      <li><b>الإذن:</b> الويب يطلب تفعيل تنبيهات المتصفح من صفحة الإعدادات، بعيدًا عن لحظة اختيار وقت التذكير؛ والتطبيق عند الرفض يكتب سطرًا ويدلّ على إعدادات الهاتف، وهذا صحيح ويُبقى.</li>
+      <li><b>القاعدة التي تحكم البدائل الثلاثة:</b> الوقت والأيام اختيار المستخدم، ولكل مفهوم إعداد واحد في مكان واحد.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="جدول اليوم بحسب الصلاة">
+      <h4>جدول اليوم بحسب الصلاة</h4>
+      <p class="idea">صفحة التنبيهات قائمة واحدة مرتّبة بوقت الوصول، من بعد الفجر إلى بعد العشاء، ومدينة الصلاة سطر في رأسها؛ فتُدمج صفحة أوقات الصلاة فيها.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">التنبيهات</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad">
+            <div class="note warn">
+              <p class="lead"><svg class="i s"><use href="#i-bell"/></svg>لم يُسمح لذكرى بالتنبيهات على هذا الجهاز، فلن يصلك شيء منها.</p>
+              <span class="m-btn o sm">افتح إعدادات الهاتف</span>
+            </div>
+            <div class="city"><svg class="i s m-green-t"><use href="#i-clock"/></svg><span class="m-grow">أوقات الصلاة: <b>عمّان</b></span><span class="m-link">غيّر المدينة</span></div>
+            <p class="band">بعد الفجر <span class="tm">05:45</span></p>
+            <div class="rows">
+              <div class="r"><span class="t">ورد القرآن<small>كل يوم</small></span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">نية اليوم<small>كل يوم</small></span><span class="m-switch on"></span></div>
+            </div>
+            <p class="band">بعد المغرب <span class="tm">16:50</span></p>
+            <div class="rows">
+              <div class="r"><span class="t">ورد القرآن<small>لا يصل التذكير الثاني إن أتممتها</small></span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">محاسبة المساء<small>كل يوم</small></span><span class="m-switch on"></span></div>
+            </div>
+            <p class="band">بعد العشاء <span class="tm">18:10</span></p>
+            <div class="rows">
+              <div class="r"><span class="t">صلاة الوتر<small>أحد · ثلاثاء · خميس</small></span><span class="m-switch on"></span></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <p class="m-crumb m-mt32"><span>الرئيسية</span><span>/</span><span>الإعدادات</span><span>/</span><span>التنبيهات</span></p>
+            <h1 class="m-h1 m-mt8">التنبيهات</h1>
+            <p class="m-muted m-mt8">ما يصلك من تذكير على هذا المتصفح، ومتى.</p>
+            <div class="m-row m-g48 m-mt24" style="align-items:flex-start">
+              <div class="m-grow">
+                <div class="tbl">
+                  <span class="hd">الوقت اليوم</span><span class="hd">التذكير</span><span class="hd">الأيام</span><span class="hd"></span>
+                  <span><b class="sl">بعد الفجر</b><small>05:45</small></span><span>ورد القرآن</span><span>كل يوم</span><span class="end"><i class="m-switch on"></i></span>
+                  <span><b class="sl">بعد الفجر</b><small>05:45</small></span><span>نية اليوم</span><span>كل يوم</span><span class="end"><i class="m-switch on"></i></span>
+                  <span><b class="sl">بعد المغرب</b><small>16:50</small></span><span>ورد القرآن<small>لا يصل التذكير الثاني إن أتممتها</small></span><span>كل يوم</span><span class="end"><i class="m-switch on"></i></span>
+                  <span><b class="sl">بعد المغرب</b><small>16:50</small></span><span>محاسبة المساء</span><span>كل يوم</span><span class="end"><i class="m-switch on"></i></span>
+                  <span><b class="sl">بعد العشاء</b><small>18:10</small></span><span>صلاة الوتر</span><span>أحد · ثلاثاء · خميس</span><span class="end"><i class="m-switch on"></i></span>
+                  <span><b class="sl">مساء الأحد والأربعاء</b><small>20:00</small></span><span>صيام الاثنين والخميس<small>عمل دوري · تذكير</small></span><span>أحد · أربعاء</span><span class="end"><i class="m-switch on"></i></span>
+                </div>
+                <p class="m-meta m-mt16">أربعة تذكيرات في اليوم على الأكثر، ولا يصل تذكير بين 23:00 و05:00 إلا قيام الليل وما اخترت وقته بنفسك.</p>
+              </div>
+              <aside class="aside m-col m-g16">
+                <div class="box">
+                  <p class="m-h3">هذا المتصفح</p>
+                  <p class="m-small">التنبيهات مفعّلة على هذا المتصفح.</p>
+                  <div class="m-row m-g8"><span class="m-btn o sm m-grow">أرسل تنبيهًا تجريبيًا</span><span class="m-btn o sm m-grow">إيقاف</span></div>
+                </div>
+                <div class="box">
+                  <div class="m-row m-between"><p class="m-h3">أوقات الصلاة</p><span class="m-link m-small">غيّر المدينة</span></div>
+                  <p class="m-small">عمّان · الأردن · أقرب طريقة حساب لمدينتك</p>
+                  <div class="pt"><span><b>05:29</b>الفجر</span><span><b>11:40</b>الظهر</span><span><b>14:24</b>العصر</span><span><b>16:33</b>المغرب</span><span><b>17:56</b>العشاء</span></div>
+                  <p class="m-meta">تعديل يدوي بالدقائق</p>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>يرى المستخدم يومه كما سيصله، فيلاحظ فورًا تذكيرين في الوقت نفسه أو يومًا خاليًا. تختفي صفحة أوقات الصلاة لأن المدينة سطر في رأس الجدول، وتسقط التبويبات الأربعة.</dd><dt>يخسر</dt><dd>تعديل وقت العادة أو أيامها ما زال في صفحة العادة، والجدول يعرضه فقط. ومن عنده عادات كثيرة يحصل على قائمة طويلة يصعب فيها إيجاد عادة باسمها.</dd></dl>
+      <ul class="refs"><li><a href="https://culturedcode.com/things/features/">Things 3</a>: ترتيب اليوم بحسب الوقت، والمساء قسم مستقل</li><li><a href="https://apps.apple.com/app/id6741549316">Muslim Habits Tracker</a>: التذكير مربوط بوقت الصلاة ويتغيّر معه كل يوم</li><li><a href="https://developer.android.com/training/permissions/requesting">Android</a>: عند الرفض سطر في مكانه يدلّ على الإعدادات</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="التذكير في صفحة العادة">
+      <h4>التذكير في صفحة العادة</h4>
+      <p class="idea">وقت التذكير وأيامه يُضبطان في مكان واحد هو صفحة العادة، بإعداد واحد للأيام، ويُطلب إذن التنبيهات في تلك اللحظة نفسها؛ وتبقى صفحة التنبيهات للتشغيل والإيقاف فقط.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">ورد القرآن</span><span class="m-icbtn"><svg class="i"><use href="#i-more"/></svg></span></div>
+          <div class="m-scroll m-pad">
+            <div class="m-tabs tabs-s"><span>المتابعة</span><span>حلقة العادة</span><span class="on">التذكيرات</span><span>العودة بعد انقطاع</span></div>
+            <p class="flabel m-mt24">أوقات التذكير</p>
+            <div class="m-row m-wrap m-g8 m-mt8"><span class="m-chip on"><svg class="i s"><use href="#i-check"/></svg>بعد الفجر</span><span class="m-chip on"><svg class="i s"><use href="#i-check"/></svg>بعد المغرب</span><span class="m-chip">بعد العشاء</span><span class="m-chip">وقت أختاره</span></div>
+            <p class="m-meta m-mt8">اليوم في عمّان: 05:45 و16:50</p>
+            <p class="flabel m-mt24">أيامها</p>
+            <div class="days m-mt8"><span class="on">أحد</span><span class="on">اثنين</span><span class="on">ثلاثاء</span><span class="on">أربعاء</span><span class="on">خميس</span><span>جمعة</span><span>سبت</span></div>
+            <p class="m-meta m-mt8">5 أيام في الأسبوع</p>
+          </div>
+          <div class="m-scrim"></div>
+          <div class="m-sheet" style="padding-bottom:40px">
+            <p class="m-h2">ليصلك تذكير «ورد القرآن» بعد الفجر</p>
+            <p class="m-small m-muted m-mt8">سيطلب هاتفك الإذن بالتنبيهات. تذكير «تخفَّف» يصل بعنوان عام لا يكشف شيئًا.</p>
+            <span class="m-btn full m-mt24">متابعة</span>
+          </div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span class="on">عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <p class="m-crumb m-mt32"><span>عاداتي</span><span>/</span><span>العادات</span><span>/</span><span>ورد القرآن</span></p>
+            <h1 class="m-h1 m-mt8">ورد القرآن</h1>
+            <p class="m-meta m-mt8">المقدار: صفحة واحدة · 5 أيام في الأسبوع</p>
+            <div class="m-tabs m-mt24"><span>المتابعة</span><span>حلقة العادة</span><span class="on">التذكيرات</span><span>العودة بعد انقطاع</span></div>
+            <div class="note soft m-mt24 m-row m-g16" style="display:flex">
+              <svg class="i m-green-t"><use href="#i-bell"/></svg>
+              <p class="m-grow">لن يصلك شيء على هذا المتصفح حتى تفعّل تنبيهات المتصفح.</p>
+              <span class="m-btn sm">فعّل التنبيهات</span><span class="m-btn o sm">لاحقًا</span>
+            </div>
+            <div class="m-row m-g48 m-mt24" style="align-items:flex-start">
+              <div class="m-grow m-col m-g24">
+                <div class="m-col m-g8"><p class="flabel">أوقات التذكير</p>
+                  <div class="m-row m-wrap m-g8"><span class="m-chip on"><svg class="i s"><use href="#i-check"/></svg>بعد الفجر</span><span class="m-chip on"><svg class="i s"><use href="#i-check"/></svg>بعد المغرب</span><span class="m-chip">بعد الظهر</span><span class="m-chip">بعد العصر</span><span class="m-chip">بعد العشاء</span><span class="m-chip">وقت أختاره</span></div>
+                  <p class="m-meta">اليوم في عمّان: 05:45 و16:50 · يُفضَّل وقتان على الأقل؛ إن فاتك الأول أدركت الثاني.</p></div>
+                <div class="m-col m-g8" style="max-width:520px"><p class="flabel">أيامها</p>
+                  <div class="days"><span class="on">أحد</span><span class="on">اثنين</span><span class="on">ثلاثاء</span><span class="on">أربعاء</span><span class="on">خميس</span><span>جمعة</span><span>سبت</span></div></div>
+                <div><span class="m-btn">احفظ</span></div>
+              </div>
+              <aside class="aside m-col m-g12">
+                <p class="m-small">لا يصل التذكير الثاني إن أتممتها.</p>
+                <p class="m-small m-muted">أربعة تذكيرات في اليوم على الأكثر، ولا يصل تذكير بين 23:00 و05:00 إلا قيام الليل وما اخترت وقته بنفسك.</p>
+                <span class="m-link m-small">كل التنبيهات في الإعدادات</span>
+              </aside>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>الإذن يُطلب حين يفهم المستخدم سببه، مرة واحدة، بزرّ واحد على iOS وبزرّين متساويين («متابعة» و«لاحقًا») على أندرويد والويب. والأيام إعداد واحد يحكم العمل والتذكير معًا.</dd><dt>يخسر</dt><dd>لا مكان واحد يرى فيه المستخدم كل تذكيرات يومه؛ صفحة التنبيهات تصبح قائمة مفاتيح. ويحتاج دمج «أيام التذكير» في «أيامها» قرارًا في منطق العادة لا في الواجهة وحدها.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/privacy">Apple</a>: الطلب عند الحاجة، وتمهيد بزرّ متابعة واحد</li><li><a href="https://web.dev/articles/push-notifications-permissions-ux">web.dev</a>: طلب داخل الصفحة أولًا، ثم طلب المتصفح</li><li><a href="https://support.muslimpro.com/hc/en-us/articles/360029518552-How-to-receive-reminder-ahead-of-each-prayer-time">Muslim Pro</a>: الوقت يُختار بجوار ما يخصّه</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="صفحة واحدة بأقسام">
+      <h4>صفحة واحدة بأقسام</h4>
+      <p class="idea">التبويبات الأربعة تصبح أقسامًا متتالية في صفحة واحدة، وكل صفّ يكتب وقته وأيامه ويُعدَّل في مكانه، وأوقات الصلاة آخر قسم فيها.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">التنبيهات</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad">
+            <p class="m-small m-muted">يصلك اليوم تذكيران.</p>
+            <p class="gh">العادات</p>
+            <div class="rows">
+              <div class="r"><span class="t m-b">العادات في أوقاتها<small>لا يصل التذكير الثاني إن أتممتها</small></span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">ورد القرآن<small>بعد الفجر، بعد المغرب · كل يوم</small></span><span class="m-icbtn"><svg class="i s"><use href="#i-pen"/></svg></span></div>
+              <div class="r"><span class="t">صلاة الوتر<small>بعد العشاء · أحد، ثلاثاء، خميس</small></span><span class="m-icbtn"><svg class="i s"><use href="#i-pen"/></svg></span></div>
+            </div>
+            <p class="gh">الأعمال الدورية</p>
+            <div class="rows">
+              <div class="r"><span class="t">صيام الاثنين والخميس<small>مساء الأحد والأربعاء · 20:00</small></span><span class="m-switch on"></span></div>
+            </div>
+            <p class="gh">المحاسبة</p>
+            <div class="rows">
+              <div class="r"><span class="t">نية اليوم<small>06:30 · كل يوم</small></span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">محاسبة المساء<small>بعد المغرب · كل يوم</small></span><span class="m-switch on"></span></div>
+            </div>
+            <p class="gh">تخفَّف</p>
+            <div class="rows">
+              <div class="r"><span class="t">تذكير «تخفَّف»<small>يصل بعنوان عام لا يكشف شيئًا</small></span><span class="m-switch"></span></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <h1 class="m-h1 m-mt32">التنبيهات</h1>
+            <div class="note warn m-mt16" style="max-width:860px">
+              <p class="lead"><svg class="i s"><use href="#i-lock"/></svg>التنبيهات ممنوعة لهذا الموقع في متصفحك. اسمح بها من إعدادات الموقع في المتصفح (أو من إعدادات الجهاز على الجوال)، ثم ارجع إلى هذه الصفحة.</p>
+            </div>
+            <div class="m-row m-g48" style="align-items:flex-start">
+              <nav class="idx m-col m-g4 m-mt24" style="width:200px;flex:none">
+                <span class="on">العادات</span><span>الأعمال الدورية</span><span>النية والمحاسبة</span><span>الاستراتيجيات</span><span>تخفَّف</span><span>أوقات الصلاة</span>
+              </nav>
+              <div class="m-grow">
+                <div class="sec">
+                  <h3>العادات</h3>
+                  <div class="rows">
+                    <div class="r"><span class="t m-b">تذكير العادات في أوقاتها<small>لا يصل التذكير الثاني إن أتممتها</small></span><span class="m-switch on"></span></div>
+                    <div class="r"><span class="t">ورد القرآن<small>كل يوم</small></span><span class="m-chip on">بعد الفجر</span><span class="m-chip on">بعد المغرب</span><span class="m-icbtn"><svg class="i s"><use href="#i-pen"/></svg></span></div>
+                    <div class="r"><span class="t">صلاة الوتر<small>أحد، ثلاثاء، خميس</small></span><span class="m-chip on">بعد العشاء</span><span class="m-icbtn"><svg class="i s"><use href="#i-pen"/></svg></span></div>
+                  </div>
+                </div>
+                <div class="sec">
+                  <h3>الأعمال الدورية</h3>
+                  <div class="rows">
+                    <div class="r"><span class="t">صيام الاثنين والخميس<small>مساء اليوم الذي قبلها</small></span><span class="time"><svg class="i s"><use href="#i-clock"/></svg>20:00</span><span class="m-switch on"></span></div>
+                  </div>
+                </div>
+                <div class="sec">
+                  <h3>النية والمحاسبة</h3>
+                  <div class="rows">
+                    <div class="r"><span class="t">نية اليوم<small>تذكير صباحي لتجدّد نيتك</small></span><span class="time"><svg class="i s"><use href="#i-clock"/></svg>06:30</span><span class="m-switch on"></span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>كل ما يصل المستخدم مكتوب بوقته وأيامه في صفحة واحدة تُقرأ من أعلى إلى أسفل، دون تبويبات تخفي نصفها، والأوقات القصيرة تُعدَّل في الصف نفسه.</dd><dt>يخسر</dt><dd>الصفحة طويلة، وقلم التعديل في صفّ العادة يفتح ضبطها، فيبقى للعادة مكانان يُرى فيهما الوقت وإن كان التعديل واحدًا. وترتيبها بالنوع لا يكشف تزاحم التذكيرات في الساعة نفسها.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/settings">دليل Apple للإعدادات</a>: خيار كل مهمة في قسمها الواضح</li><li><a href="https://web.dev/articles/push-notifications-permissions-ux">web.dev</a>: عند المنع، شرح محدّد في مكانه بلا إلحاح</li></ul>
+    </article>
+  </div>
+  <!--PICK-->
+</section>

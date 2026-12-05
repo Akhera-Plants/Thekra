@@ -1,0 +1,175 @@
+<section class="screen" id="s01" data-title="الرئيسية" data-shots="device/01-home-s|الهاتف: أول شاشة;device/01-home-4-s|الهاتف: الشاشة الثالثة;device/01-home-2-s|الهاتف: آخر الصفحة;shots/home-d|الويب الآن;member/web-home-m-full|الويب للأعضاء على الجوال">
+<style>
+#s01 .m .door-row { min-height: 64px; display: flex; align-items: center; gap: 12px; }
+#s01 .m .door-row b { font-size: 17px; font-weight: 600; display: block; }
+#s01 .m .src { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--m-ink-2); }
+#s01 .m .src b { color: var(--m-ink); font-weight: 600; }
+#s01 .m .grade { color: var(--m-green-ink); font-weight: 600; }
+#s01 .m .hero-q { font-size: 28px; font-weight: 700; line-height: 1.35; }
+#s01 .m .bigsearch { min-height: 56px; border: 1.5px solid var(--m-ink); border-radius: 14px; padding-inline: 16px; display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--m-ink-2); background: var(--m-card); }
+#s01 .m .ring { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--m-ctl); flex: none; display: grid; place-items: center; }
+#s01 .m .ring.on { background: var(--m-green); border-color: var(--m-green); color: var(--m-on-green); }
+#s01 .m .bar { height: 4px; background: var(--m-soft); border-radius: 2px; overflow: hidden; }
+#s01 .m .bar i { display: block; height: 100%; width: 33%; background: var(--m-green); }
+</style>
+  <div class="s-head"><!--NUM--><h2>الرئيسية</h2><p class="s-routes">الويب: <code>/</code> · التطبيق: تبويب «الرئيسية»</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>لا تذكير في الشاشة الأولى:</b> ثلاث بطاقات أبواب برسوم خطّية تملأ شاشة الهاتف، و«تذكرة مختارة» تبدأ في الشاشة الثالثة. منتج اسمه «ذكرى» يفتح على قائمة اختيار.</li>
+      <li><b>ثلاثة أبواب متساوية في المعنى غير متساوية في الشكل:</b> الأولى ممتلئة بالأخضر فتبدو الخيار الرئيسي، والثانية رمادية، والثالثة بيضاء.</li>
+      <li><b>أربعة عناوين صغيرة فوق العناوين:</b> «لكلّ خطوةٍ تذكرة» و«خطوةٌ إلى الخير» و«بابٌ للرجوع» و«قراءةٌ على مهل». لا تضيف معلومة، وهي من أوضح علامات القوالب.</li>
+      <li><b>بطاقة وفيها زرّ:</b> البطاقة كلها تُضغط والزرّ داخلها يُضغط، فلا يعرف المستخدم أين يضغط.</li>
+      <li><b>أقوى عنصر في «تذكرة مختارة» زرّ «عرض الشرح»</b> الممتلئ بعرض البطاقة، ثم شارة «صحيح» الممتلئة. النص نفسه أضعف منهما.</li>
+      <li><b>رسوم الأبواب</b> (نبتة، باب، كتاب) تخالف قرار ترك الرسوم الزخرفية.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li><b>في التطبيق، الأبواب هي الطريق الوحيد</b> إلى قوائم المعاصي والطاعات والشعب، ويستطيع المستخدم إخفاءها من «خصّص الرئيسية» فيفقد الطريق كله.</li>
+      <li><b>«في لحظاتٍ مثل هذه»</b> أقرب مدخل إلى حال المستخدم، وموضعه بعد الأبواب.</li>
+      <li><b>حقل «ما الذي في قلبك الآن؟» موجود في صفحة المعاصي فقط،</b> وليس في الرئيسية حيث يبدأ الزائر.</li>
+      <li><b>«ورد اليوم» يختفي في التطبيق</b> لمن لا عادة له، ويظهر في الويب بزر «ابدأ بغرسٍ صغير».</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+    <article class="alt" data-key="a" data-name="نص اليوم أولًا">
+      <h4>نص اليوم أولًا</h4>
+      <p class="idea">الشاشة الأولى نصّ واحد بخط القراءة مع مصدره ودرجته، ثم «في لحظاتٍ مثل هذه»، ثم الأبواب الثلاثة صفوفًا بأعداد نصوصها.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar" style="padding-inline:20px"><span class="m-logo" style="font-size:22px"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="m-grow"></span><span class="m-meta">السبت 5 ديسمبر</span></div>
+          <div class="m-scroll m-pad">
+            <p class="m-tag g m-mt8">تذكرة مختارة</p>
+            <p class="m-hadith m-mt8">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p>
+            <div class="src m-mt12"><b>صحيح البخاري، رقم 4419</b><span class="grade">صحيح</span></div>
+            <div class="m-row m-g8 m-mt16"><button class="m-btn o sm"><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button class="m-btn o sm"><svg class="i s"><use href="#i-share"/></svg>انشر</button><span class="m-grow"></span><span class="m-link m-small">افتح النص كاملًا</span></div>
+            <div class="m-hr m-mt24"></div>
+            <div class="m-h3 m-mt16">في لحظاتٍ مثل هذه</div>
+            <div class="m-rows">
+              <div class="m-li"><svg class="i m-green-t"><use href="#i-pause"/></svg><span class="m-grow"><b class="m-b" style="display:block">قبل أن تردّ وأنت غاضب</b><span class="m-meta">تعينك على التخفّف من الغضب</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+              <div class="m-li"><svg class="i m-green-t"><use href="#i-sun"/></svg><span class="m-grow"><b class="m-b" style="display:block">حين تتثاقل عن الصلاة</b><span class="m-meta">تعينك على المحافظة على الصلاة</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span class="on">الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></span><span class="m-grow"></span><button class="m-btn o sm">تسجيل الدخول</button></div>
+          <div class="m-webpad m-split m-mt48">
+            <div>
+              <p class="m-tag g">تذكرة مختارة · السبت 5 ديسمبر</p>
+              <p class="m-hadith lg m-mt16" style="max-width:640px">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p>
+              <div class="src m-mt16"><b>صحيح البخاري، رقم 4419</b><span class="grade">صحيح</span></div>
+              <div class="m-row m-g8 m-mt24"><button class="m-btn o sm"><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button class="m-btn o sm"><svg class="i s"><use href="#i-share"/></svg>انشر</button><span class="m-link m-small" style="margin-inline-start:12px">افتح النص كاملًا</span></div>
+            </div>
+            <div>
+              <div class="m-h3">في لحظاتٍ مثل هذه</div>
+              <div class="m-rows m-mt8">
+                <div class="m-li"><span class="m-grow"><b class="m-b">قبل أن تردّ وأنت غاضب</b><br><span class="m-meta">تعينك على التخفّف من الغضب</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+                <div class="m-li"><span class="m-grow"><b class="m-b">حين تتثاقل عن الصلاة</b><br><span class="m-meta">تعينك على المحافظة على الصلاة</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+                <div class="m-li"><span class="m-grow"><b class="m-b">قبل أن تنشر كلامًا عن شخص</b><br><span class="m-meta">تعينك على التخفّف من الغيبة</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+              </div>
+              <div class="m-h3 m-mt32">من أين تبدأ</div>
+              <div class="m-rows m-mt8">
+                <div class="door-row"><span class="m-grow"><b>أعنّي على فعل طاعة</b><span class="m-meta">77 طاعة</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+                <div class="door-row"><span class="m-grow"><b>تخفَّف من ذنب</b><span class="m-meta">83 معصية</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+                <div class="door-row"><span class="m-grow"><b>شُعَب الإيمان</b><span class="m-meta">77 شعبة</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>يفي باسم المنتج: أول ما يراه الزائر تذكير حقيقي بمصدره، والأبواب تبقى قريبة بلا ضجيج.</dd><dt>يخسر</dt><dd>من جاء ليختار بابًا ينزل قليلًا، والنص الطويل يدفع الباقي إلى أسفل.</dd></dl>
+      <ul class="refs"><li><a href="https://docs.readwise.io/readwise/docs/faqs/reviewing-highlights">Readwise</a>: نص واحد في كل مرة مع مصدره.</li><li><a href="https://hadeethenc.com/ar/browse/hadith/5907">HadeethEnc</a>: سطر الدرجة والمصدر تحت النص.</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="ابدأ من حالك">
+      <h4>ابدأ من حالك</h4>
+      <p class="idea">السؤال والبحث في صدر الصفحة، وتحته اللحظات مدخلًا أول، ثم الأبواب تبويبات بأكثر موضوعاتها بحثًا. النص المختار في آخر الصفحة.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar" style="padding-inline:20px"><span class="m-logo" style="font-size:22px"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span></div>
+          <div class="m-scroll m-pad">
+            <p class="hero-q m-mt16">ما الذي يثقل قلبك؟</p>
+            <div class="bigsearch m-mt16"><svg class="i"><use href="#i-search"/></svg>ما الذي في قلبك الآن؟</div>
+            <div class="m-h3 m-mt24">في لحظاتٍ مثل هذه</div>
+            <div class="m-rows">
+              <div class="m-li"><svg class="i m-green-t"><use href="#i-pause"/></svg><span class="m-grow m-b">قبل أن تردّ وأنت غاضب</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+              <div class="m-li"><svg class="i m-green-t"><use href="#i-sun"/></svg><span class="m-grow m-b">حين تتثاقل عن الصلاة</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+              <div class="m-li"><svg class="i m-green-t"><use href="#i-chat"/></svg><span class="m-grow m-b">قبل أن تنشر كلامًا عن شخص</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+              <div class="m-li"><svg class="i m-green-t"><use href="#i-heart"/></svg><span class="m-grow m-b">حين تريد جبر خاطر أحد</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div>
+            </div>
+            <div class="m-tabs m-mt24"><span class="on">تخفَّف من ذنب</span><span>الطاعات</span><span>شعب الإيمان</span></div>
+            <div class="m-row m-wrap m-g8 m-mt12"><span class="m-chip">الغضب <span class="n">18</span></span><span class="m-chip">الغيبة <span class="n">38</span></span><span class="m-chip">الحسد والغل <span class="n">14</span></span><span class="m-chip">كل المعاصي</span></div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span class="on">الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></span><span class="m-grow"></span><button class="m-btn o sm">تسجيل الدخول</button></div>
+          <div style="max-width:760px;margin:56px auto 0;padding-inline:24px">
+            <p class="hero-q" style="font-size:36px">ما الذي يثقل قلبك؟</p>
+            <div class="bigsearch m-mt16" style="min-height:64px;font-size:19px"><svg class="i l"><use href="#i-search"/></svg>ما الذي في قلبك الآن؟</div>
+            <div class="m-row m-wrap m-g8 m-mt16"><span class="m-meta">الأكثر بحثًا:</span><span class="m-chip">الغضب</span><span class="m-chip">الغيبة</span><span class="m-chip">ترك الصلاة والتهاون بها</span><span class="m-chip">الصدقة والإنفاق في الخير</span></div>
+          </div>
+          <div class="m-webpad m-mt48 m-grid2">
+            <div><div class="m-h3">في لحظاتٍ مثل هذه</div><div class="m-rows m-mt8"><div class="m-li"><span class="m-grow m-b">قبل أن تردّ وأنت غاضب</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div><div class="m-li"><span class="m-grow m-b">حين تتثاقل عن الصلاة</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div></div></div>
+            <div><div class="m-h3">من أين تبدأ</div><div class="m-rows m-mt8"><div class="m-li"><span class="m-grow m-b">أعنّي على فعل طاعة</span><span class="m-meta">77</span></div><div class="m-li"><span class="m-grow m-b">تخفَّف من ذنب</span><span class="m-meta">83</span></div></div></div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>يقابل من جاء بحاجة محدّدة، ويستعمل عبارات موجودة أصلًا في ذكرى، ويجعل البحث طريقًا ثانيًا إلى القوائم في التطبيق.</dd><dt>يخسر</dt><dd>من جاء ليقرأ فقط لا يجد نصًّا في الشاشة الأولى، والبحث يحتاج نتائج جيدة للكلمات العامية.</dd></dl>
+      <ul class="refs"><li><a href="https://quran.com/ar/search?q=الصبر">Quran.com</a>: البحث في صدر الصفحة مع عدد النتائج.</li><li><a href="https://hadeethenc.com/ar/browse/hadith/5907">HadeethEnc</a>: أمثلة جاهزة تحت حقل البحث.</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="يومك قبل كل شيء">
+      <h4>يومك قبل كل شيء</h4>
+      <p class="idea">للعضو: «ورد اليوم» بعاداته وصلواته تُعلَّم من الرئيسية مباشرة، ثم نص اليوم مطويًّا بسطرين، ثم اللحظات والأبواب. للزائر يرجع إلى «نص اليوم أولًا».</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar" style="padding-inline:20px"><span class="m-logo" style="font-size:22px"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="m-grow"></span><button class="m-btn o sm"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</button></div>
+          <div class="m-scroll m-pad">
+            <div class="m-row m-between m-mt8"><span class="m-h2">ورد اليوم</span><span class="m-meta">1 من 3 · العصر بعد 38 دقيقة</span></div>
+            <div class="bar m-mt8"><i></i></div>
+            <div class="m-rows m-mt8">
+              <div class="m-li"><span class="ring on"><svg class="i s"><use href="#i-check"/></svg></span><span class="m-grow"><b class="m-b">ورد القرآن</b> <span class="m-meta">10 دقائق</span></span></div>
+              <div class="m-li"><span class="ring"></span><span class="m-grow"><b class="m-b">صلاة الضحى</b> <span class="m-meta">حتى 11:20</span></span></div>
+              <div class="m-li"><span class="ring"></span><span class="m-grow"><b class="m-b">صلاة الوتر</b> <span class="m-meta">بعد العشاء</span></span></div>
+            </div>
+            <span class="m-link m-small">افتح ورد اليوم</span>
+            <div class="m-soft m-mt24" style="padding:14px 16px">
+              <p class="m-tag g">تذكرة مختارة</p>
+              <p class="m-hadith m-clamp2 m-mt8" style="font-size:18px">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p>
+              <div class="m-row m-between m-mt8"><span class="m-meta">صحيح البخاري، رقم 4419 · <span class="grade">صحيح</span></span><span class="m-link m-small">اقرأ النص كاملًا</span></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span class="on">الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></span><span class="m-grow"></span><button class="m-btn o sm"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</button><span class="m-icbtn o"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-webpad m-mt48 m-split">
+            <div>
+              <div class="m-row m-between"><span class="m-h1">ورد اليوم</span><span class="m-meta">1 من 3 · السبت 5 ديسمبر</span></div>
+              <div class="bar m-mt12"><i></i></div>
+              <div class="m-rows m-mt16">
+                <div class="m-li"><span class="ring on"><svg class="i s"><use href="#i-check"/></svg></span><span class="m-grow"><b class="m-b">ورد القرآن</b> <span class="m-meta">10 دقائق · بعد الفجر</span></span></div>
+                <div class="m-li"><span class="ring"></span><span class="m-grow"><b class="m-b">صلاة الضحى</b> <span class="m-meta">حتى 11:20</span></span></div>
+                <div class="m-li"><span class="ring"></span><span class="m-grow"><b class="m-b">صلاة الوتر</b> <span class="m-meta">بعد العشاء</span></span></div>
+              </div>
+              <button class="m-btn o sm m-mt16">افتح ورد اليوم</button>
+            </div>
+            <div>
+              <div class="m-soft" style="padding:20px"><p class="m-tag g">تذكرة مختارة</p><p class="m-hadith m-clamp4 m-mt8">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p><p class="m-meta m-mt8">صحيح البخاري، رقم 4419 · <span class="grade">صحيح</span></p></div>
+              <div class="m-h3 m-mt24">في لحظاتٍ مثل هذه</div>
+              <div class="m-rows m-mt8"><div class="m-li"><span class="m-grow m-b">قبل أن تردّ وأنت غاضب</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div><div class="m-li"><span class="m-grow m-b">حين تتثاقل عن الصلاة</span><svg class="i s m-muted"><use href="#i-arrow"/></svg></div></div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>العضو يسجّل يومه دون أن ينتقل إلى «عاداتي»، وتصير الرئيسية سببًا للعودة اليومية.</dd><dt>يخسر</dt><dd>صفحتان مختلفتان للعضو والزائر، والتسجيل في مكانين يحتاج أن يبقى متطابقًا بينهما.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/news/?id=fkfnhq8u">Headspace</a>: «اليوم» محور التطبيق بدل الأقسام.</li><li><a href="https://apps.apple.com/app/id6741549316">Muslim Habits Tracker</a>: الصلاة القادمة وتسجيل الصلوات من الشاشة الأولى.</li></ul>
+    </article>
+  </div>
+  <!--PICK-->
+</section>
