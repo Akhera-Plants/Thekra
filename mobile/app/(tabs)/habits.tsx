@@ -4,6 +4,10 @@
  * The tab is the `?tab=` param (`/habits?tab=review`), so a deep link, a notification or another screen can open it;
  * the old `?tab=wird` opens «اليوم» (hub-view `parseHabitsTab`). Members only: the tab bar asks a guest to sign in
  * first; this covers a link or a notification. The app header (wordmark and «لحظة مجاهدة») is first.
+ *
+ * In the trial layouts («المزيد» › «شكل التطبيق للتجربة», `homeLayout` a or b) the tabs are «صلواتي · عاداتي · توبتي ·
+ * السجل» (hub-view `parseLayoutHabitsTab`: the current keys still open the closest tab; `?tab=review` opens «محاسبتي»
+ * under «السجل»).
  */
 
 import React, { useCallback } from 'react';
@@ -11,11 +15,19 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useRequireSignIn } from '@/lib/auth/require-sign-in';
-import { HABITS_TABS, parseHabitsTab, type HabitsTab } from '@/lib/practice/hub-view';
+import {
+  HABITS_TABS,
+  LAYOUT_HABITS_TABS,
+  parseHabitsTab,
+  parseLayoutHabitsTab,
+  type HabitsTab,
+  type LayoutHabitsTab,
+} from '@/lib/practice/hub-view';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useHubDays } from '@/lib/practice/use-habits-hub';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { HabitsListTab } from '@/components/practice/habits/HabitsListTab';
+import { MyHabitsTab, PrayersTab, TawbaTab } from '@/components/practice/habits/LayoutTabs';
 import { PeriodicTab } from '@/components/practice/habits/PeriodicTab';
 import { RecordTab } from '@/components/practice/habits/RecordTab';
 import { ReviewTab } from '@/components/practice/habits/ReviewTab';
@@ -34,6 +46,13 @@ const TAB_LABEL_KEYS: Record<HabitsTab, string> = {
   record: 'habitsTab.tabs.record',
 };
 
+const LAYOUT_TAB_LABEL_KEYS: Record<LayoutHabitsTab, string> = {
+  prayers: 'homeLayout.habitsTabs.prayers',
+  habits: 'homeLayout.habitsTabs.habits',
+  tawba: 'homeLayout.habitsTabs.tawba',
+  record: 'homeLayout.habitsTabs.record',
+};
+
 const makeStyles = (t: Theme) => ({
   skeleton: { gap: space.md },
   skeletonRow: {
@@ -48,6 +67,11 @@ const makeStyles = (t: Theme) => ({
 });
 
 export default function HabitsScreen() {
+  const layout = usePracticeStore((s) => s.prefs.homeLayout);
+  return layout === 'current' ? <CurrentHabitsScreen /> : <LayoutHabitsScreen />;
+}
+
+function CurrentHabitsScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
   const tab = parseHabitsTab(params.tab);
@@ -70,6 +94,39 @@ export default function HabitsScreen() {
       ) : tab === 'periodic' ? (
         <PeriodicTab today={today} />
       ) : tab === 'review' ? (
+        <ReviewTab today={today} />
+      ) : (
+        <RecordTab />
+      )}
+    </Screen>
+  );
+}
+
+/** «عاداتي» of the trial layouts: four tabs; «محاسبتي» has no tab but still opens from its links, under «السجل». */
+function LayoutHabitsScreen() {
+  const { t } = useTranslation();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const tab = parseLayoutHabitsTab(params.tab);
+  const showsReview = tab === 'record' && parseHabitsTab(params.tab) === 'review';
+  const hydrated = usePracticeStore((s) => s.hydrated);
+  const signedIn = useRequireSignIn(`/habits?tab=${showsReview ? 'review' : tab}`);
+  const { today } = useHubDays();
+  const items: SegmentItem<LayoutHabitsTab>[] = LAYOUT_HABITS_TABS.map((key) => ({ key, label: t(LAYOUT_TAB_LABEL_KEYS[key]) }));
+  const handleTab = useCallback((next: LayoutHabitsTab) => router.setParams({ tab: next }), []);
+  const ready = signedIn && hydrated;
+  return (
+    <Screen>
+      <AppHeader />
+      <UnderlineTabs items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
+      {!ready ? (
+        <HabitsSkeleton />
+      ) : tab === 'prayers' ? (
+        <PrayersTab today={today} />
+      ) : tab === 'habits' ? (
+        <MyHabitsTab today={today} />
+      ) : tab === 'tawba' ? (
+        <TawbaTab />
+      ) : showsReview ? (
         <ReviewTab today={today} />
       ) : (
         <RecordTab />

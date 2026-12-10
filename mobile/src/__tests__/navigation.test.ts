@@ -7,9 +7,10 @@
 import { APP_MORE, NAV_FEATURES, navFeature, navName } from '@thekra/practice-core';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
-import { MORE_MENU, TABS, moreAction } from '../lib/nav/more-menu';
+import { LAYOUT_TABS, MORE_MENU, TABS, moreAction, moreTitleKey } from '../lib/nav/more-menu';
 import { TAB_PILL, tabIconLook } from '../lib/nav/tab-bar';
-import { HABITS_TABS, HABITS_TAB_FEATURE, parseHabitsTab } from '../lib/practice/hub-view';
+import { HABITS_TABS, HABITS_TAB_FEATURE, LAYOUT_HABITS_TABS, parseHabitsTab, parseLayoutHabitsTab } from '../lib/practice/hub-view';
+import { DEFAULT_PREFS, parsePrefs } from '../lib/practice/prefs';
 import { HABITS_TABS as CORE_HABITS_TABS } from '@thekra/practice-core';
 import { light } from '../theme/palette';
 import { SMALL_PHONE, TABLET, doorLayout } from '../lib/home/door-layout';
@@ -127,5 +128,45 @@ describe('home doors', () => {
     // The plant has its own square, smaller on small phones, and always leaves most of the width to the words.
     expect(small.art).toBeLessThan(phone.art);
     for (const [w, l] of [[320, small], [390, phone], [768, tablet]] as const) expect(l.art).toBeLessThan((w / l.columns) * 0.3);
+  });
+});
+
+describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
+  it('keeps the current app by default and reads only known layouts', () => {
+    expect(DEFAULT_PREFS.homeLayout).toBe('current');
+    expect(parsePrefs(null).homeLayout).toBe('current');
+    expect(parsePrefs({ v: 1 }).homeLayout).toBe('current');
+    expect(parsePrefs({ v: 1, homeLayout: 'x' }).homeLayout).toBe('current');
+    expect(parsePrefs({ v: 1, homeLayout: 'a' }).homeLayout).toBe('a');
+    expect(parsePrefs(JSON.stringify({ v: 1, homeLayout: 'b' })).homeLayout).toBe('b');
+  });
+
+  it('shows the current bar unchanged, and the trial bars with «الأبواب» and «حسابي»', () => {
+    expect(LAYOUT_TABS.current).toEqual(TABS.map((tab) => tab.name));
+    expect(LAYOUT_TABS.a).toEqual(['index', 'doors', 'more']);
+    expect(LAYOUT_TABS.b).toEqual(['index', 'doors', 'habits', 'more']);
+    expect(moreTitleKey('current')).toBe('tabs.more');
+    expect(moreTitleKey('a')).toBe('tabs.account');
+    expect(lookup(ar, 'tabs.account')).toBe('حسابي');
+    expect(lookup(ar, 'tabs.doors')).toBe('الأبواب');
+  });
+
+  it('opens the trial tabs of «عاداتي» from their keys and the current ones', () => {
+    for (const tab of LAYOUT_HABITS_TABS) expect(parseLayoutHabitsTab(tab)).toBe(tab);
+    expect(parseLayoutHabitsTab(undefined)).toBe('prayers');
+    expect(parseLayoutHabitsTab('nope')).toBe('prayers');
+    expect(parseLayoutHabitsTab('constructor')).toBe('prayers');
+    expect(parseLayoutHabitsTab('today')).toBe('habits');
+    expect(parseLayoutHabitsTab('wird')).toBe('habits');
+    expect(parseLayoutHabitsTab('periodic')).toBe('habits');
+    expect(parseLayoutHabitsTab('review')).toBe('record');
+    expect(parseLayoutHabitsTab(['record'])).toBe('record');
+    // Back in the current app, the trial keys open the closest current tab.
+    expect(parseHabitsTab('prayers')).toBe('today');
+    expect(parseHabitsTab('tawba')).toBe('habits');
+    for (const tab of LAYOUT_HABITS_TABS) {
+      expect(typeof lookup(ar, `homeLayout.habitsTabs.${tab}`)).toBe('string');
+      expect(typeof lookup(en, `homeLayout.habitsTabs.${tab}`)).toBe('string');
+    }
   });
 });

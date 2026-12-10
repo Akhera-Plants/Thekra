@@ -5,21 +5,25 @@
  * a wide screen they sit side by side (the reference's two columns, C-03a). A members-only row asks a guest to sign in
  * first. Rows show their current value where there is one (the account e-mail, the city in the UI language, the
  * language).
+ *
+ * At the top, «شكل التطبيق للتجربة» (device pref `homeLayout`): the current app or one of the two trial layouts; the
+ * tabs, the home and «عاداتي» follow it at once. In the trial layouts this screen is «حسابي».
  */
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Bell, Bookmark, Clock, Flower2, Info, Languages, Lightbulb, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react-native';
 import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
-import { MORE_MENU, moreAction, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
+import { MORE_MENU, moreAction, moreTitleKey, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
 import { cityLabel } from '@/lib/practice/city-name';
+import { HOME_LAYOUTS, type HomeLayout } from '@/lib/practice/prefs';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { space, useStyles, type Theme } from '@/theme';
-import { ListRow, PageHeader, ProfileMark, Screen, SectionDivider, SectionHeader } from '@/ui';
+import { ListRow, PageHeader, ProfileMark, Screen, SectionDivider, SectionHeader, SegmentTabs } from '@/ui';
 
 const ICONS: Record<MoreKey, LucideIcon> = {
   strategies: Lightbulb,
@@ -49,6 +53,7 @@ export default function MoreScreen() {
   const { width } = useWindowDimensions();
   const email = useAuthStore((s) => s.user?.email ?? null);
   const city = usePracticeStore((s) => s.prefs.prayer?.city ?? null);
+  const layout = usePracticeStore((s) => s.prefs.homeLayout);
   const english = i18n.language === 'en';
 
   const values: Partial<Record<MoreKey, string>> = {
@@ -86,7 +91,8 @@ export default function MoreScreen() {
   return (
     <Screen>
       <AppHeader />
-      <PageHeader title={t('tabs.more')} />
+      <LayoutSwitch />
+      <PageHeader title={t(moreTitleKey(layout))} />
       {width >= TWO_COLUMNS ? (
         <View style={styles.columns}>
           {groups.map((g, i) => (
@@ -104,5 +110,21 @@ export default function MoreScreen() {
         ))
       )}
     </Screen>
+  );
+}
+
+/** «شكل التطبيق للتجربة»: switches the layout on this device right away. */
+function LayoutSwitch() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const layout = usePracticeStore((s) => s.prefs.homeLayout);
+  const setPrefs = usePracticeStore((s) => s.setPrefs);
+  const items = HOME_LAYOUTS.map((key) => ({ key, label: t(`homeLayout.switch.${key}`) }));
+  const handleChange = useCallback((next: HomeLayout) => setPrefs((p) => ({ ...p, homeLayout: next })), [setPrefs]);
+  return (
+    <View style={styles.group}>
+      <SectionHeader title={t('homeLayout.switch.title')} lead={t('homeLayout.switch.lead')} size="heading" />
+      <SegmentTabs items={items} value={layout} onChange={handleChange} />
+    </View>
   );
 }

@@ -3,7 +3,46 @@
     "home": "Home",
     "browse": "Browse",
     "habits": "My habits",
-    "more": "More"
+    "more": "More",
+    "doors": "Doors",
+    "account": "My account"
+  },
+  "homeLayout": {
+    "switch": {
+      "title": "App layout (trial)",
+      "lead": "Changes on this device only; switch back to the current one any time.",
+      "current": "Current",
+      "a": "Option A",
+      "b": "Option B"
+    },
+    "day": {
+      "title": "Your day",
+      "manage": "Manage my habits"
+    },
+    "logDay": "Log your day",
+    "openHabits": "Open my habits",
+    "summary": {
+      "prayers": "Prayers {{done}} of {{total}}",
+      "habits": "Habits {{done}} of {{total}}",
+      "empty": "Log your prayers and habits from here"
+    },
+    "sheetEmpty": "You have not added a habit or turned on prayer logging yet. Start from “My habits”.",
+    "signIn": "Sign in to log your day",
+    "signInHint": "Your daily prayers and habits in one place",
+    "doors": {
+      "search": "What is on your heart now?",
+      "searchHint": "Search the sins"
+    },
+    "habitsTabs": {
+      "prayers": "My prayers",
+      "habits": "My habits",
+      "tawba": "My repentance",
+      "record": "Record"
+    },
+    "tawba": {
+      "lead": "A private place to help yourself leave one sin, step by step.",
+      "covered": "Nothing in it shows before you open it, nor in notifications."
+    }
   },
   "home": {
     "title": "Thekra",

@@ -271,7 +271,7 @@ function HabitRow({ plan, title, today, inCircle, last, onArchive }: { plan: Pla
 }
 
 /** A «تخفّف» program as a habit: covered (no name, a lock) by default; uncovered it shows the sin's name. */
-function LightenRow({ covered, program, last, onOpen }: { covered: boolean; program: SinProgram | null; last: boolean; onOpen: () => void }) {
+export function LightenRow({ covered, program, last, onOpen }: { covered: boolean; program: SinProgram | null; last: boolean; onOpen: () => void }) {
   const shortDate = useShortDate();
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);

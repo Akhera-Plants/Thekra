@@ -30,6 +30,10 @@ export const PREFS_KEY = 'thekra.practice.prefs.v1';
 export const ROLE_KEYS = ['parents', 'spouse', 'children', 'work', 'study', 'home'] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
 
+/** «شكل التطبيق للتجربة»: the current app, or one of the two layouts the owner is trying (t1 = `a`, t2 = `b`). */
+export const HOME_LAYOUTS = ['current', 'a', 'b'] as const;
+export type HomeLayout = (typeof HOME_LAYOUTS)[number];
+
 export interface PracticePrefs {
   v: 1;
   /**
@@ -101,6 +105,8 @@ export interface PracticePrefs {
   prayerCache: PrayerCache | null;
   /** «نص اليوم» of the home-screen widget: where its daily text comes from. */
   todayText: TodayTextSource;
+  /** «شكل التطبيق للتجربة» (switched in «المزيد»): the tabs, the home and «عاداتي» to show. The current app by default. */
+  homeLayout: HomeLayout;
 }
 
 export const DEFAULT_PREFS: PracticePrefs = {
@@ -133,6 +139,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   prayer: null,
   prayerCache: null,
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
+  homeLayout: 'current',
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -188,6 +195,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     prayer: parsePrayerSettings(raw.prayer),
     prayerCache: parsePrayerCache(raw.prayerCache),
     todayText: parseTodayTextSource(raw.todayText),
+    homeLayout: (HOME_LAYOUTS as readonly unknown[]).includes(raw.homeLayout) ? (raw.homeLayout as HomeLayout) : DEFAULT_PREFS.homeLayout,
     roles: Array.isArray(raw.roles)
       ? (raw.roles.filter((r) => (ROLE_KEYS as readonly string[]).includes(r as string)) as RoleKey[])
       : [],

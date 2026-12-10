@@ -431,7 +431,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
 }
 
 /** «الفرائض»: the five prayers when tracked (or the switch to track them), then «قضاء الفوائت». */
-function FardGroup({ today }: { today: LocalDate }) {
+export function FardGroup({ today }: { today: LocalDate }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const store = usePracticeStore((s) => s.store);

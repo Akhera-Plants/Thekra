@@ -8,6 +8,9 @@
  * 7, B9). The flower divider
  * sits between visible sections only. The device-local «شعبة الأسبوع» switch moves once into the synced sections
  * (src/lib/home/home-edit.ts).
+ *
+ * The trial layouts («المزيد» › «شكل التطبيق للتجربة», `homeLayout` a or b) draw their own home (`LayoutHome`); the
+ * current home above is untouched.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -19,6 +22,7 @@ import { useHubDays } from '@/lib/practice/use-habits-hub';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { HomeSection, useSectionShows } from '@/components/home/HomeSections';
+import { LayoutHome } from '@/components/home/LayoutHome';
 import { Screen, SectionDivider } from '@/ui';
 
 export default function HomeScreen() {
@@ -28,6 +32,7 @@ export default function HomeScreen() {
   const weekBranchPref = usePracticeStore((s) => s.prefs.weekBranch);
   const setStore = usePracticeStore((s) => s.setStore);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
+  const layout = usePracticeStore((s) => s.prefs.homeLayout);
   const { today } = useHubDays();
   const shows = useSectionShows(today);
   const qc = useQueryClient();
@@ -51,9 +56,11 @@ export default function HomeScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={handleRefresh}>
       <AppHeader />
-      {sections.map((name, i) => (
-        <HomeSection key={name} name={name} today={today} before={i > 0 ? <SectionDivider /> : null} />
-      ))}
+      {layout !== 'current' ? (
+        <LayoutHome layout={layout} today={today} />
+      ) : (
+        sections.map((name, i) => <HomeSection key={name} name={name} today={today} before={i > 0 ? <SectionDivider /> : null} />)
+      )}
     </Screen>
   );
 }

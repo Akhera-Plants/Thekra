@@ -52,7 +52,15 @@ export const HABITS_TAB_FEATURE: Readonly<Record<HabitsTab, string>> = {
  * Old `?tab=` values from earlier builds, notifications and links: «ورد اليوم» is «اليوم» now; the people page and the
  * kinship page are inside «الأعمال الدورية».
  */
-const TAB_ALIASES: Readonly<Record<string, HabitsTab>> = { wird: 'today', people: 'periodic', kinship: 'periodic', plan: 'habits' };
+const TAB_ALIASES: Readonly<Record<string, HabitsTab>> = {
+  wird: 'today',
+  people: 'periodic',
+  kinship: 'periodic',
+  plan: 'habits',
+  // The keys of the trial layouts' four tabs, for a link opened after switching back to the current app.
+  prayers: 'today',
+  tawba: 'habits',
+};
 
 /** The tab a link asks for; anything unknown (or none) opens «اليوم». */
 export function parseHabitsTab(raw: unknown): HabitsTab {
@@ -60,6 +68,31 @@ export function parseHabitsTab(raw: unknown): HabitsTab {
   if (typeof value !== 'string') return 'today';
   if ((HABITS_TABS as readonly string[]).includes(value)) return value as HabitsTab;
   return TAB_ALIASES[value] ?? 'today';
+}
+
+/**
+ * «عاداتي» in the trial layouts (`homeLayout` a and b, «المزيد» › «شكل التطبيق للتجربة»): «صلواتي · عاداتي · توبتي ·
+ * السجل». The day's quick log lives on the home there, so «اليوم» has no tab of its own.
+ */
+export const LAYOUT_HABITS_TABS = ['prayers', 'habits', 'tawba', 'record'] as const;
+export type LayoutHabitsTab = (typeof LAYOUT_HABITS_TABS)[number];
+
+/** The current app's tabs (and their old aliases) on the closest trial tab; «محاسبتي» opens inside «السجل». */
+const LAYOUT_TAB_OF: Readonly<Record<HabitsTab, LayoutHabitsTab>> = {
+  today: 'habits',
+  habits: 'habits',
+  periodic: 'habits',
+  review: 'record',
+  record: 'record',
+};
+
+/** The trial tab a link asks for: its own keys, or the current app's keys mapped; none (or unknown) opens «صلواتي». */
+export function parseLayoutHabitsTab(raw: unknown): LayoutHabitsTab {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== 'string') return 'prayers';
+  if ((LAYOUT_HABITS_TABS as readonly string[]).includes(value)) return value as LayoutHabitsTab;
+  const known = (HABITS_TABS as readonly string[]).includes(value) || Object.prototype.hasOwnProperty.call(TAB_ALIASES, value);
+  return known ? LAYOUT_TAB_OF[parseHabitsTab(value)] : 'prayers';
 }
 
 // ── «اليوم»: groups and bands ──────────────────────────────────────────────────────────────────────────────────

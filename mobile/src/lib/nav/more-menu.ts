@@ -10,6 +10,7 @@
 
 import type { Href } from 'expo-router';
 import { APP_MORE, navFeature } from '@thekra/practice-core';
+import type { HomeLayout } from '@/lib/practice/prefs';
 
 /** The nav-map keys «المزيد» lists (practice-core `APP_MORE`). */
 export type MoreKey =
@@ -67,3 +68,18 @@ export const TABS: readonly { name: 'index' | 'habits' | 'more'; key: 'home' | '
   { name: 'habits', key: 'habits', labelKey: 'tabs.habits', members: true },
   { name: 'more', key: 'more', labelKey: 'tabs.more', members: false },
 ];
+
+/**
+ * The bar of each «شكل التطبيق للتجربة» layout, in reading order. `current` is {@link TABS}; `a` moves the reading lists
+ * to «الأبواب» and opens «عاداتي» from the home only; `b` keeps «عاداتي» in the bar. Tabs not listed stay routable.
+ */
+export const LAYOUT_TABS: Readonly<Record<HomeLayout, readonly ('index' | 'doors' | 'habits' | 'more')[]>> = {
+  current: TABS.map((tab) => tab.name),
+  a: ['index', 'doors', 'more'],
+  b: ['index', 'doors', 'habits', 'more'],
+};
+
+/** «المزيد» is «حسابي» in the trial layouts. */
+export function moreTitleKey(layout: HomeLayout): 'tabs.more' | 'tabs.account' {
+  return layout === 'current' ? 'tabs.more' : 'tabs.account';
+}

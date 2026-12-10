@@ -8,6 +8,10 @@
  *
  * Height and bottom padding add the safe-area inset (home indicator, Android's edge-to-edge navigation bar): the tab
  * bar uses a custom height as is, so the inset has to be in it.
+ *
+ * «شكل التطبيق للتجربة» (device pref `homeLayout`, switched in «المزيد»): the trial layouts show «الأبواب» and retitle
+ * «المزيد» «حسابي»; layout a also takes «عاداتي» out of the bar (the home opens it). `LAYOUT_TABS` lists each bar; a
+ * tab not in it keeps its route (`href: null`). The current app's bar is unchanged.
  */
 
 import React from 'react';
@@ -15,9 +19,11 @@ import { View, type ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ellipsis, House, Sprout, type LucideIcon } from 'lucide-react-native';
+import { DoorOpen, Ellipsis, House, Sprout, UserRound, type LucideIcon } from 'lucide-react-native';
 import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
+import { LAYOUT_TABS, moreTitleKey } from '@/lib/nav/more-menu';
 import { TAB_PILL, tabIconLook } from '@/lib/nav/tab-bar';
+import { usePracticeStore } from '@/lib/practice/practice-store';
 import { radius, useTheme } from '@/theme';
 
 /**
@@ -52,6 +58,8 @@ const icon = (glyph: LucideIcon) =>
 const HomeIcon = icon(House);
 const HabitsIcon = icon(Sprout);
 const MoreIcon = icon(Ellipsis);
+const DoorsIcon = icon(DoorOpen);
+const AccountIcon = icon(UserRound);
 
 /** «عاداتي» is for members: a guest's tap opens «تسجيل الدخول», then the tab (owner, 2026-11-01). */
 const membersOnly = (next: string) => ({
@@ -69,6 +77,9 @@ export default function TabLayout() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const c = theme.colors;
+  const layout = usePracticeStore((s) => s.prefs.homeLayout);
+  const shown = LAYOUT_TABS[layout];
+  const inBar = (name: (typeof shown)[number]) => (shown.includes(name) ? {} : { href: null });
 
   return (
     <Tabs
@@ -91,8 +102,12 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: HomeIcon }} />
-      <Tabs.Screen name="habits" options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon }} listeners={membersOnly('/habits')} />
-      <Tabs.Screen name="more" options={{ title: t('tabs.more'), tabBarIcon: MoreIcon }} />
+      <Tabs.Screen name="doors" options={{ title: t('tabs.doors'), tabBarIcon: DoorsIcon, ...inBar('doors') }} />
+      <Tabs.Screen name="habits" options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon, ...inBar('habits') }} listeners={membersOnly('/habits')} />
+      <Tabs.Screen
+        name="more"
+        options={{ title: t(moreTitleKey(layout)), tabBarIcon: layout === 'current' ? MoreIcon : AccountIcon }}
+      />
       {/* Older routes, kept as redirects and out of the bar. */}
       <Tabs.Screen name="record" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
