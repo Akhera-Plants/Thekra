@@ -31,12 +31,13 @@ function shotStrip(spec, title) {
 }
 
 function convert(id, full) {
+  const name = `${id.replace(/\//g, '_')}${full ? '-full' : ''}.jpg`;
+  if (existsSync(join(OUT, 'shots', name))) return `shots/${name}`;
   if (!SHOTS_DIR) return null;
   const src = join(SHOTS_DIR, `${id}${full ? '-full' : ''}.png`);
   const fallback = join(SHOTS_DIR, `${id}.png`);
   const from = existsSync(src) ? src : existsSync(fallback) ? fallback : null;
   if (!from) return null;
-  const name = `${id.replace(/\//g, '_')}${full ? '-full' : ''}.jpg`;
   const dest = join(OUT, 'shots', name);
   if (!existsSync(dest)) {
     mkdirSync(join(OUT, 'shots'), { recursive: true });
