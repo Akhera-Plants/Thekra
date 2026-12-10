@@ -77,6 +77,7 @@
       "silatHint": "Relatives, parents, neighbours and friends",
       "silatLead": "Relatives, parents, neighbours and friends: a nickname for each, no phone numbers, each reminded on their own rhythm.",
       "heartTitle": "Deeds that leave a mark on the heart",
+      "worshipTitle": "Worship through the week and month",
       "virtue": "Its merit",
       "addOne": "Add “{{act}}”",
       "onEventHint": "This deed has no fixed time, so it reminds you once at the start of each month. Change it if you like.",
@@ -89,15 +90,21 @@
         "yatim": { "title": "Sponsoring an orphan and being kind to them", "rhythm": "Once a month" },
         "itam": { "title": "Feeding others", "rhythm": "Once a week" },
         "adha": { "title": "Removing harm from the road", "rhythm": "When you see it" },
-        "jar": { "title": "Being good to your neighbour", "rhythm": "Once a week" }
+        "jar": { "title": "Being good to your neighbour", "rhythm": "Once a week" },
+        "sirr": { "title": "Secret charity", "rhythm": "Once a week" },
+        "hadiya": { "title": "Giving a gift", "rhythm": "Once a month" },
+        "saqy": { "title": "Giving water to drink", "rhythm": "Once a month" },
+        "ghars": { "title": "Planting", "rhythm": "When you can" },
+        "salam": { "title": "Spreading salam and a cheerful face", "rhythm": "Once a week" },
+        "jumuaSunan": { "title": "The sunnahs of Friday", "rhythm": "Every Friday" },
+        "tasbih": { "title": "Salat al-Tasbih", "rhythm": "Once a month", "note": "Scholars differ on the authenticity of its hadith." }
       }
     },
     "fard": {
       "title": "Periodic obligations",
       "ramadan": "Ramadan fasting is not added here: “Ramadan mode” shows in “Record” when the month begins.",
       "items": {
-        "jumua": { "title": "Friday prayer", "rhythm": "Every Friday" },
-        "fitr": { "title": "Zakat al-Fitr", "rhythm": "Before the Eid prayer" }
+        "jumua": { "title": "Friday prayer", "rhythm": "Every Friday" }
       }
     }
   },

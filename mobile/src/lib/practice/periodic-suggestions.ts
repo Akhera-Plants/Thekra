@@ -30,15 +30,38 @@ const FIRST_OF_MONTH = 1;
 /** How often a suggestion comes back: weekly (Friday by default), monthly (the 1st), or when it happens. */
 export type SuggestionRhythm = 'weekly' | 'monthly' | 'onEvent';
 
-export const HEART_SUGGESTION_KEYS = ['iyada', 'janaza', 'islah', 'ziyara', 'hawaij', 'yatim', 'itam', 'adha', 'jar'] as const;
+export const HEART_SUGGESTION_KEYS = [
+  'iyada',
+  'janaza',
+  'islah',
+  'ziyara',
+  'hawaij',
+  'yatim',
+  'itam',
+  'sirr',
+  'hadiya',
+  'saqy',
+  'ghars',
+  'salam',
+  'adha',
+  'jar',
+  'jumuaSunan',
+  'tasbih',
+] as const;
 export type HeartSuggestionKey = (typeof HEART_SUGGESTION_KEYS)[number];
 
-export const FARD_PERIODIC_KEYS = ['jumua', 'fitr'] as const;
+export const FARD_PERIODIC_KEYS = ['jumua'] as const;
 export type FardPeriodicKey = (typeof FARD_PERIODIC_KEYS)[number];
+
+/** Where a suggestion sits in «أضف عملًا دوريًا»: deeds toward people, or acts of worship. */
+export type SuggestionGroup = 'heart' | 'worship';
 
 export interface HeartSuggestion {
   key: HeartSuggestionKey;
   rhythm: SuggestionRhythm;
+  group: SuggestionGroup;
+  /** Shows the muted line `homeLayout.periodic.suggestions.<key>.note` (a disputed narration). */
+  note?: boolean;
   /** The good-deed topic page (`/good-deeds/<topic>`); none when no topic speaks of it. */
   topic?: string;
 }
@@ -50,28 +73,34 @@ export interface FardSuggestion {
   topic?: string;
 }
 
-/** «أعمال تترك أثرًا في القلب», in the owner's order. Titles and rhythm words: `homeLayout.periodic.suggestions.<key>`. */
+/**
+ * The suggestions, with the catalog's own acts («صلة الرحم والأحباب»، «صدقة»، «صيام الاثنين والخميس»، «الأيام البيض»،
+ * «زيارة القبور») they make the report's eighteen (reports/الأعمال الدورية المناسبة.md; owner: «ضيف الـ18 كلهم»).
+ * Titles and rhythm words: `homeLayout.periodic.suggestions.<key>`. «الهدية»، «سقي الماء»، «الغرس» and «صلاة التسبيح»
+ * have no topic page with their texts yet, so no «فضلها» link; «صلاة التسبيح» says its narration is disputed.
+ */
 export const HEART_SUGGESTIONS: readonly HeartSuggestion[] = [
-  { key: 'iyada', rhythm: 'onEvent', topic: 'iyadat-marid' },
+  { key: 'iyada', rhythm: 'onEvent', group: 'heart', topic: 'iyadat-marid' },
   // «عيادة المريض واتباع الجنائز» is one topic (its theme «الصلاة على الميت واتباع الجنائز»).
-  { key: 'janaza', rhythm: 'onEvent', topic: 'iyadat-marid' },
-  { key: 'islah', rhythm: 'onEvent', topic: 'islah-bayn-nas' },
-  { key: 'ziyara', rhythm: 'monthly', topic: 'hubb-fillah' },
-  { key: 'hawaij', rhythm: 'weekly', topic: 'qada-hawaij' },
-  { key: 'yatim', rhythm: 'monthly', topic: 'kafalat-yatim' },
-  { key: 'itam', rhythm: 'weekly', topic: 'sadaqah' },
-  { key: 'adha', rhythm: 'onEvent', topic: 'imatat-adha' },
-  { key: 'jar', rhythm: 'weekly', topic: 'haqq-jar' },
+  { key: 'janaza', rhythm: 'onEvent', group: 'heart', topic: 'iyadat-marid' },
+  { key: 'islah', rhythm: 'onEvent', group: 'heart', topic: 'islah-bayn-nas' },
+  { key: 'ziyara', rhythm: 'monthly', group: 'heart', topic: 'hubb-fillah' },
+  { key: 'hawaij', rhythm: 'weekly', group: 'heart', topic: 'qada-hawaij' },
+  { key: 'yatim', rhythm: 'monthly', group: 'heart', topic: 'kafalat-yatim' },
+  { key: 'itam', rhythm: 'weekly', group: 'heart', topic: 'sadaqah' },
+  { key: 'sirr', rhythm: 'weekly', group: 'heart', topic: 'sadaqah' },
+  { key: 'hadiya', rhythm: 'monthly', group: 'heart' },
+  { key: 'saqy', rhythm: 'monthly', group: 'heart' },
+  { key: 'ghars', rhythm: 'onEvent', group: 'heart' },
+  { key: 'salam', rhythm: 'weekly', group: 'heart', topic: 'salam' },
+  { key: 'adha', rhythm: 'onEvent', group: 'heart', topic: 'imatat-adha' },
+  { key: 'jar', rhythm: 'weekly', group: 'heart', topic: 'haqq-jar' },
+  { key: 'jumuaSunan', rhythm: 'weekly', group: 'worship', topic: 'jumua' },
+  { key: 'tasbih', rhythm: 'monthly', group: 'worship', note: true },
 ];
 
-/**
- * «فرائض دورية» of «فرائضي». Zakat al-Fitr has no topic link: the «أداء الزكاة» topic has no theme on it. Zakat on
- * wealth is not offered: the form cannot pick a Hijri date yet.
- */
-export const FARD_SUGGESTIONS: readonly FardSuggestion[] = [
-  { key: 'jumua', rule: { kind: 'weekdays', days: [FRIDAY] }, topic: 'jumua' },
-  { key: 'fitr', rule: { kind: 'hijriYearly', month: 9, day: 28 } },
-];
+/** «فرائض دورية» of «فرائضي»: Friday prayer only (owner 2026-12-10: no zakat here). */
+export const FARD_SUGGESTIONS: readonly FardSuggestion[] = [{ key: 'jumua', rule: { kind: 'weekdays', days: [FRIDAY] }, topic: 'jumua' }];
 
 /**
  * What `/practice/kinship?circle=sick` (the «عيادة المريض» topic's «أضف إلى خطتك») opens in a trial layout: visiting the

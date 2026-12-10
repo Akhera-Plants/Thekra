@@ -13,7 +13,7 @@ import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Clock, HandCoins, Landmark, type LucideIcon } from 'lucide-react-native';
+import { Clock, Landmark, type LucideIcon } from 'lucide-react-native';
 import { habitListRows, periodicActs, type LocalDate } from '@thekra/practice-core';
 import { cityLabel } from '@/lib/practice/city-name';
 import { FARD_SUGGESTIONS, liveFardPlans, sameFardPlans, type FardPeriodicKey } from '@/lib/practice/periodic-suggestions';
@@ -33,7 +33,7 @@ const makeStyles = (_t: Theme) => ({
   fardPeriodic: { gap: space.xs },
 });
 
-const FARD_ICONS: Readonly<Record<FardPeriodicKey, LucideIcon>> = { jumua: Landmark, fitr: HandCoins };
+const FARD_ICONS: Readonly<Record<FardPeriodicKey, LucideIcon>> = { jumua: Landmark };
 
 export function PrayersTab({ today }: { today: LocalDate }) {
   const { t, i18n } = useTranslation();

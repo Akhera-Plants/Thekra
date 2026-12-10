@@ -10,7 +10,14 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Sprout, type LucideIcon } from 'lucide-react-native';
-import { offeredHeartSuggestions, suggestionTextKey, type FardPeriodicKey, type HeartSuggestionKey } from '@/lib/practice/periodic-suggestions';
+import {
+  offeredHeartSuggestions,
+  suggestionTextKey,
+  type FardPeriodicKey,
+  type HeartSuggestion,
+  type HeartSuggestionKey,
+  type SuggestionGroup,
+} from '@/lib/practice/periodic-suggestions';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Icon, SectionHeader, Text } from '@/ui';
@@ -36,13 +43,15 @@ interface ISuggestionRowProps {
   icon: LucideIcon;
   suggestion: HeartSuggestionKey | FardPeriodicKey;
   topic?: string;
+  /** A muted line under the rhythm (a disputed narration). */
+  note?: string;
   last: boolean;
   /** Runs the navigation after its own step (the add sheet closes first). */
   onPick?: (open: () => void) => void;
 }
 
 /** The title and its rhythm (a tap adds it), and «فضلها» beside them when a topic page exists. */
-export function SuggestionRow({ icon, suggestion, topic, last, onPick }: ISuggestionRowProps) {
+export function SuggestionRow({ icon, suggestion, topic, note, last, onPick }: ISuggestionRowProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const title = t(suggestionTextKey(suggestion, 'title'));
@@ -62,6 +71,11 @@ export function SuggestionRow({ icon, suggestion, topic, last, onPick }: ISugges
           <Text variant="caption" tone="muted">
             {rhythm}
           </Text>
+          {note ? (
+            <Text variant="caption" tone="muted">
+              {note}
+            </Text>
+          ) : null}
         </View>
       </Pressable>
       {topic ? (
@@ -80,19 +94,47 @@ export function SuggestionRow({ icon, suggestion, topic, last, onPick }: ISugges
   );
 }
 
-/** «أعمال تترك أثرًا في القلب» in «أضف عملًا دوريًا»: the ones not added yet. `onPick` closes the sheet first. */
+const GROUP_TITLE_KEYS: Readonly<Record<SuggestionGroup, string>> = {
+  heart: 'homeLayout.periodic.heartTitle',
+  worship: 'homeLayout.periodic.worshipTitle',
+};
+const SUGGESTION_GROUPS: readonly SuggestionGroup[] = ['heart', 'worship'];
+
+/**
+ * «أعمال تترك أثرًا في القلب» and «عبادات في الأسبوع والشهر» in «أضف عملًا دوريًا»: the ones not added yet. `onPick`
+ * closes the sheet first.
+ */
 export function HeartSuggestionsGroup({ onPick }: { onPick: (fn: () => void) => void }) {
+  const plans = usePracticeStore((s) => s.store.plans);
+  const { t } = useTranslation();
+  const offered = useMemo(() => offeredHeartSuggestions(plans, (key) => t(suggestionTextKey(key, 'title'))), [plans, t]);
+  return (
+    <>
+      {SUGGESTION_GROUPS.map((group) => (
+        <SuggestionGroupList key={group} group={group} items={offered.filter((s) => s.group === group)} onPick={onPick} />
+      ))}
+    </>
+  );
+}
+
+function SuggestionGroupList({ group, items, onPick }: { group: SuggestionGroup; items: HeartSuggestion[]; onPick: (fn: () => void) => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const plans = usePracticeStore((s) => s.store.plans);
-  const offered = useMemo(() => offeredHeartSuggestions(plans, (key) => t(suggestionTextKey(key, 'title'))), [plans, t]);
-  if (offered.length === 0) return null;
+  if (items.length === 0) return null;
   return (
     <View style={styles.group}>
-      <SectionHeader size="heading" title={t('homeLayout.periodic.heartTitle')} />
+      <SectionHeader size="heading" title={t(GROUP_TITLE_KEYS[group])} />
       <View>
-        {offered.map((s, i) => (
-          <SuggestionRow key={s.key} icon={Sprout} suggestion={s.key} topic={s.topic} last={i === offered.length - 1} onPick={onPick} />
+        {items.map((s, i) => (
+          <SuggestionRow
+            key={s.key}
+            icon={Sprout}
+            suggestion={s.key}
+            topic={s.topic}
+            note={s.note ? t(`homeLayout.periodic.suggestions.${s.key}.note`) : undefined}
+            last={i === items.length - 1}
+            onPick={onPick}
+          />
         ))}
       </View>
     </View>

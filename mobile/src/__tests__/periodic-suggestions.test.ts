@@ -41,7 +41,7 @@ const TODAY = '2026-12-10'; // a Thursday
 const THURSDAY = 4;
 
 /** Topic slugs checked against the public `GET /v1/good-deeds` (77 topics) on 2026-12-10. */
-const VERIFIED_TOPICS = new Set(['iyadat-marid', 'islah-bayn-nas', 'hubb-fillah', 'qada-hawaij', 'kafalat-yatim', 'sadaqah', 'imatat-adha', 'haqq-jar', 'jumua']);
+const VERIFIED_TOPICS = new Set(['iyadat-marid', 'islah-bayn-nas', 'hubb-fillah', 'qada-hawaij', 'kafalat-yatim', 'sadaqah', 'imatat-adha', 'haqq-jar', 'jumua', 'salam']);
 
 function lookup(dict: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined), dict);
@@ -80,8 +80,27 @@ describe('the add sheet of «الأعمال الدورية»', () => {
 });
 
 describe('«أعمال تترك أثرًا في القلب»', () => {
-  it('lists the owner’s nine acts, each with a title and a rhythm in both languages', () => {
-    expect(HEART_SUGGESTIONS.map((s) => s.key)).toEqual(['iyada', 'janaza', 'islah', 'ziyara', 'hawaij', 'yatim', 'itam', 'adha', 'jar']);
+  it('lists the owner’s acts (with the catalog’s, the report’s eighteen), each with a title and a rhythm in both languages', () => {
+    expect(HEART_SUGGESTIONS.map((s) => s.key)).toEqual([
+      'iyada',
+      'janaza',
+      'islah',
+      'ziyara',
+      'hawaij',
+      'yatim',
+      'itam',
+      'sirr',
+      'hadiya',
+      'saqy',
+      'ghars',
+      'salam',
+      'adha',
+      'jar',
+      'jumuaSunan',
+      'tasbih',
+    ]);
+    expect(typeof lookup(ar, 'homeLayout.periodic.suggestions.tasbih.note')).toBe('string');
+    expect(typeof lookup(en, 'homeLayout.periodic.suggestions.tasbih.note')).toBe('string');
     for (const s of [...HEART_SUGGESTIONS, ...FARD_SUGGESTIONS]) {
       for (const field of ['title', 'rhythm'] as const) {
         expect(typeof lookup(ar, suggestionTextKey(s.key, field))).toBe('string');
@@ -92,7 +111,9 @@ describe('«أعمال تترك أثرًا في القلب»', () => {
 
   it('links only verified topic pages', () => {
     for (const s of [...HEART_SUGGESTIONS, ...FARD_SUGGESTIONS]) if (s.topic) expect(VERIFIED_TOPICS.has(s.topic)).toBe(true);
-    expect(FARD_SUGGESTIONS.find((s) => s.key === 'fitr')?.topic).toBeUndefined();
+    expect(FARD_SUGGESTIONS.map((s) => s.key)).toEqual(['jumua']);
+    expect(HEART_SUGGESTIONS.find((s) => s.key === 'tasbih')).toMatchObject({ group: 'worship', note: true });
+    expect(HEART_SUGGESTIONS.find((s) => s.key === 'tasbih')?.topic).toBeUndefined();
   });
 
   it('opens weekly acts on Friday and monthly ones on the 1st', () => {
@@ -133,7 +154,7 @@ describe('«أعمال تترك أثرًا في القلب»', () => {
     const offered = offeredHeartSuggestions(plans, titleOf).map((s) => s.key);
     expect(offered).not.toContain('itam');
     expect(offered).toContain('iyada');
-    expect(offered).toHaveLength(8);
+    expect(offered).toHaveLength(HEART_SUGGESTIONS.length - 1);
   });
 
   it('sends the old «المرضى» add link to «عيادة المريض»', () => {
@@ -144,7 +165,7 @@ describe('«أعمال تترك أثرًا في القلب»', () => {
 describe('«فرائض دورية»', () => {
   it('keeps each فريضة on its own rule', () => {
     expect(suggestionPrefill('jumua', THURSDAY)).toMatchObject({ fixedRule: { kind: 'weekdays', days: [5] }, fard: 'jumua', onEvent: false });
-    expect(suggestionPrefill('fitr', THURSDAY)).toMatchObject({ fixedRule: { kind: 'hijriYearly', month: 9, day: 28 }, fard: 'fitr' });
+    expect(suggestionPrefill('fitr', THURSDAY)).toBeNull();
   });
 
   it('keeps a rule the form cannot draw, and lets the form decide the rest', () => {
@@ -169,20 +190,21 @@ describe('«فرائض دورية»', () => {
     expect(parsePrefs(null).fardPeriodicPlans).toEqual({});
     expect(parsePrefs({ v: 1 }).fardPeriodicPlans).toEqual({});
     expect(parsePrefs({ v: 1, fardPeriodicPlans: { jumua: 'p1', fitr: null } }).fardPeriodicPlans).toEqual({ jumua: 'p1' });
-    expect(parsePrefs(JSON.stringify({ v: 1, fardPeriodicPlans: { fitr: 'p2' } })).fardPeriodicPlans).toEqual({ fitr: 'p2' });
+    expect(parsePrefs(JSON.stringify({ v: 1, fardPeriodicPlans: { jumua: 'p2', fitr: 'p3' } })).fardPeriodicPlans).toEqual({ jumua: 'p2' });
   });
 
   it('drops ids whose plan is gone', () => {
-    const map = { jumua: 'p1', fitr: 'gone' };
+    const map = { jumua: 'gone' };
     const live = liveFardPlans(map, [{ id: 'p1' }, { id: 'p9' }]);
-    expect(live).toEqual({ jumua: 'p1' });
+    expect(live).toEqual({});
     expect(sameFardPlans(live, map)).toBe(false);
-    expect(sameFardPlans(live, { jumua: 'p1' })).toBe(true);
+    expect(liveFardPlans({ jumua: 'p1' }, [{ id: 'p1' }])).toEqual({ jumua: 'p1' });
+    expect(sameFardPlans({ jumua: 'p1' }, { jumua: 'p1' })).toBe(true);
     expect(sameFardPlans({}, {})).toBe(true);
   });
 
   it('finds the فريضة a plan was added as', () => {
-    expect(fardKeyOf({ jumua: 'p1', fitr: 'p2' }, 'p2')).toBe('fitr');
+    expect(fardKeyOf({ jumua: 'p1' }, 'p1')).toBe('jumua');
     expect(fardKeyOf({ jumua: 'p1' }, 'p3')).toBeNull();
   });
 
@@ -190,7 +212,7 @@ describe('«فرائض دورية»', () => {
     let store = emptyStore();
     for (const p of [custom('j', 'صلاة الجمعة'), custom('own', 'زيارة جدتي'), custom('f', 'زكاة الفطر', { kind: 'hijriYearly', month: 9, day: 28 })]) store = upsertPlan(store, p, NOW);
     const acts = activePeriodicActs(store);
-    expect(withoutFardActs(acts, { jumua: 'j', fitr: 'f' }).map((a) => a.key)).toEqual(['custom:own']);
+    expect(withoutFardActs(acts, { jumua: 'j' }).map((a) => a.key)).toEqual(['custom:own', 'custom:f']);
     expect(withoutFardActs(acts, {}).map((a) => a.key)).toEqual(['custom:j', 'custom:own', 'custom:f']);
   });
 });
