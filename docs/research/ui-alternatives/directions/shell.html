@@ -1,4 +1,4 @@
-<title>خمسة اتجاهات لذكرى</title>
+<title><!--TITLE--></title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
@@ -148,8 +148,8 @@ table.mx { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 
 
 <div class="page">
   <header class="mast">
-    <h1>خمسة اتجاهات لذكرى</h1>
-    <p class="lede">كل اتجاه إعادة ترتيب للتطبيق والموقع كاملين: أين يقع كل شيء، وما اسمه، وكيف يصل إليه المستخدم. اختر اتجاهًا من الشريط، وجرّب النموذجين باللمس: التبويبات والأزرار والصفوف تعمل. وإن ضغطت مكانًا لا يستجيب، تظهر لك الأماكن التي تستجيب.</p>
+    <h1><!--TITLE--></h1>
+    <p class="lede"><!--LEDE--></p>
   </header>
 
   <div class="bar">
@@ -183,7 +183,7 @@ table.mx { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 
   <section class="block" id="choose" aria-labelledby="pickH">
     <h2 id="pickH">اختيارك</h2>
     <form class="pick" id="pickForm">
-      <fieldset id="pickOpts"><legend>أيّ اتجاه نبني عليه؟</legend></fieldset>
+      <fieldset id="pickOpts"><legend>أيّ خيار نبني عليه؟</legend></fieldset>
       <label for="pickNote">ملاحظتك (اختياري): ما تأخذه من اتجاه آخر، أو ما لا تريده</label>
       <textarea id="pickNote" maxlength="2000"></textarea>
       <div class="row"><button type="submit" class="save" id="pickSave">احفظ اختياري</button><span class="status" id="pickStatus" role="status"></span></div>
@@ -237,6 +237,8 @@ table.mx { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 
     document.querySelectorAll('.devices').forEach((d) => { d.dataset.view = v.dataset.view; });
     requestAnimationFrame(fitAll);
   }));
+  /* On a phone the phone prototype comes first; the web one is one tap away. */
+  if (window.matchMedia('(max-width: 700px)').matches) document.querySelector('.seg [data-view="phone"]')?.click();
   const dm = document.getElementById('darkMocks');
   dm.addEventListener('click', () => {
     const on = dm.getAttribute('aria-pressed') !== 'true';
