@@ -72,6 +72,33 @@
         "2": "Steadiness",
         "3": "Protection"
       }
+    },
+    "periodic": {
+      "silatHint": "Relatives, parents, neighbours and friends",
+      "silatLead": "Relatives, parents, neighbours and friends: a nickname for each, no phone numbers, each reminded on their own rhythm.",
+      "heartTitle": "Deeds that leave a mark on the heart",
+      "virtue": "Its merit",
+      "addOne": "Add “{{act}}”",
+      "onEventHint": "This deed has no fixed time, so it reminds you once at the start of each month. Change it if you like.",
+      "suggestions": {
+        "iyada": { "title": "Visiting the sick", "rhythm": "When someone you know falls ill" },
+        "janaza": { "title": "Following funerals", "rhythm": "When one takes place" },
+        "islah": { "title": "Reconciling people", "rhythm": "When a dispute arises" },
+        "ziyara": { "title": "Visiting a brother for the sake of Allah", "rhythm": "Once a month" },
+        "hawaij": { "title": "Meeting people's needs", "rhythm": "Once a week" },
+        "yatim": { "title": "Sponsoring an orphan and being kind to them", "rhythm": "Once a month" },
+        "itam": { "title": "Feeding others", "rhythm": "Once a week" },
+        "adha": { "title": "Removing harm from the road", "rhythm": "When you see it" },
+        "jar": { "title": "Being good to your neighbour", "rhythm": "Once a week" }
+      }
+    },
+    "fard": {
+      "title": "Periodic obligations",
+      "ramadan": "Ramadan fasting is not added here: “Ramadan mode” shows in “Record” when the month begins.",
+      "items": {
+        "jumua": { "title": "Friday prayer", "rhythm": "Every Friday" },
+        "fitr": { "title": "Zakat al-Fitr", "rhythm": "Before the Eid prayer" }
+      }
     }
   },
   "home": {

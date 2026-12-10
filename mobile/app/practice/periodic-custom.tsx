@@ -4,6 +4,10 @@
  * practice-core `createCustomPeriodic` (always periodic: outside the habits, the streak and the commitment); `?id=`
  * edits one (its name, rhythm and times). Saving toasts and returns to «الأعمال الدورية»; deleting is the trash icon on
  * its row there.
+ *
+ * Trial layouts: `?suggestion=` opens on a suggestion of periodic-suggestions.ts (its name and rhythm, both editable).
+ * A فريضة of «فرائضي» keeps its own rule (shown in words, no rhythm picker) and its plan id joins the device's
+ * `fardPeriodicPlans`. A saved rule the form cannot draw (a Hijri date) is kept as is too.
  */
 
 import React, { useState } from 'react';
@@ -23,10 +27,13 @@ import {
   LIMITS,
 } from '@thekra/practice-core';
 import { SlotsEditor, WeekdayPicker, type SlotChoice } from '@/components/practice/editors';
+import { ruleWords } from '@/components/practice/habits/PeriodicTab';
 import { CUSTOM_RHYTHMS, customRhythmOf, customRule, type CustomRhythm, type CustomRhythmValues } from '@/lib/practice/hub-view';
+import { fardKeyOf, fixedRuleOf, suggestionPrefill } from '@/lib/practice/periodic-suggestions';
 import { parseLogAmount } from '@/lib/practice/format';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
-import { useLimits } from '@/lib/practice/use-habits-hub';
+import { useDateNames, useLimits } from '@/lib/practice/use-habits-hub';
+import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { space, useStyles } from '@/theme';
 import { ButtonPair, ErrorText, Field, Loading, Notice, PageHeader, Screen, SectionDivider, SegmentTabs, Text, toast } from '@/ui';
 
@@ -38,15 +45,21 @@ const makeStyles = () => ({
 export default function CustomPeriodicScreen() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const locale = useUiLocale();
+  const names = useDateNames();
+  const { id, suggestion } = useLocalSearchParams<{ id?: string; suggestion?: string }>();
   const hydrated = usePracticeStore((s) => s.hydrated);
   const plans = usePracticeStore((s) => s.store.plans);
+  const fardPlans = usePracticeStore((s) => s.prefs.fardPeriodicPlans);
   const setStore = usePracticeStore((s) => s.setStore);
+  const setPrefs = usePracticeStore((s) => s.setPrefs);
   const limits = useLimits();
   const existing = id ? plans.find((p) => p.id === id && isCustomPeriodic(p)) : undefined;
   const d = today();
-  const [name, setName] = useState(existing?.title ?? '');
-  const [values, setValues] = useState<CustomRhythmValues>(() => customRhythmOf(existing?.rule, weekday(d)));
+  const [prefill] = useState(() => (existing ? null : suggestionPrefill(suggestion, weekday(d))));
+  const fixedRule = fixedRuleOf(existing ? fardKeyOf(fardPlans, existing.id) : (prefill?.fard ?? null), existing?.rule);
+  const [name, setName] = useState(existing?.title ?? (prefill ? t(prefill.titleKey) : ''));
+  const [values, setValues] = useState<CustomRhythmValues>(() => prefill?.values ?? customRhythmOf(existing?.rule, weekday(d)));
   const [slots, setSlots] = useState<SlotChoice[]>(existing ? slotChoices(existing) : ['20:00']);
   const [error, setError] = useState<string | null>(null);
   if (!hydrated) return <Loading />;
@@ -56,7 +69,7 @@ export default function CustomPeriodicScreen() {
     setError(null);
     const title = name.trim();
     if (!title) return setError(t('habitsHub.custom.nameError'));
-    const rule = customRule(values, d);
+    const rule = fixedRule ?? customRule(values, d);
     if (!rule) return setError(t('habitsHub.custom.rhythmError'));
     if (slots.length === 0) return setError(t('practice.add.noSlots'));
     const ordered = orderedSlots(slots);
@@ -75,6 +88,8 @@ export default function CustomPeriodicScreen() {
         return setError(t('habitsHub.custom.rhythmError'));
       }
       setStore((s) => upsertPlan(s, plan));
+      const fard = prefill?.fard;
+      if (fard) setPrefs((p) => ({ ...p, fardPeriodicPlans: { ...p.fardPeriodicPlans, [fard]: plan.id } }));
       toast(t('habitsHub.custom.addedToast', { act: title }));
     }
     if (router.canGoBack()) router.back();
@@ -84,15 +99,28 @@ export default function CustomPeriodicScreen() {
   const setRhythm = (rhythm: CustomRhythm) => setValues((v) => ({ ...v, rhythm }));
   return (
     <Screen edges={['bottom']} keyboard>
-      <PageHeader title={existing ? t('habitsHub.custom.editTitle') : t('habitsHub.periodic.custom')} lead={t('habitsHub.custom.lead')} />
+      <PageHeader title={existing ? t('habitsHub.custom.editTitle') : prefill ? t('habitsHub.periodic.addTitle') : t('habitsHub.periodic.custom')} lead={t('habitsHub.custom.lead')} />
       {full ? <Notice>{t('habitsHub.periodic.full', { max: LIMITS.periodic })}</Notice> : null}
       <Field label={t('habitsHub.custom.name')} placeholder={t('habitsHub.custom.namePlaceholder')} value={name} onChangeText={setName} maxLength={200} />
       <View style={styles.group}>
         <Text variant="heading" accessibilityRole="header">
           {t('habitsHub.custom.rhythm')}
         </Text>
-        <SegmentTabs items={CUSTOM_RHYTHMS.map((r) => ({ key: r, label: t(`habitsHub.custom.rhythms.${r}`) }))} value={values.rhythm} onChange={setRhythm} />
-        {values.rhythm === 'weekly' ? (
+        {fixedRule ? (
+          <Text variant="body">
+            {fixedRule.kind === 'hijriYearly'
+              ? `${fixedRule.day} ${names.hijriMonth(fixedRule.month)} · ${ruleWords(fixedRule, t, locale, names.weekday)}`
+              : ruleWords(fixedRule, t, locale, names.weekday)}
+          </Text>
+        ) : (
+          <SegmentTabs items={CUSTOM_RHYTHMS.map((r) => ({ key: r, label: t(`habitsHub.custom.rhythms.${r}`) }))} value={values.rhythm} onChange={setRhythm} />
+        )}
+        {prefill?.onEvent ? (
+          <Text variant="small" tone="muted">
+            {t('homeLayout.periodic.onEventHint')}
+          </Text>
+        ) : null}
+        {fixedRule ? null : values.rhythm === 'weekly' ? (
           <WeekdayPicker value={values.days} onChange={(days) => setValues((v) => ({ ...v, days }))} />
         ) : values.rhythm === 'everyNDays' ? (
           <Field

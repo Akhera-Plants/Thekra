@@ -24,6 +24,7 @@ import {
   type Rule,
   type TodayTextSource,
 } from '@thekra/practice-core';
+import { parseFardPeriodicPlans, type FardPeriodicPlans } from './periodic-suggestions';
 
 export const PREFS_KEY = 'thekra.practice.prefs.v1';
 
@@ -127,6 +128,11 @@ export interface PracticePrefs {
   messagesPlace: TrialOption;
   /** Trial layouts only: the icon of «لحظة مجاهدة» in the header (1 HandHeart, 2 Anchor, 3 ShieldCheck). */
   momentIcon: TrialOption;
+  /**
+   * Trial layouts only: the plans added from «فرائضي › فرائض دورية» (a member's own periodic acts), by فريضة. «فرائضي»
+   * lists them and «الأعمال الدورية» leaves them out; an id whose plan is gone is dropped.
+   */
+  fardPeriodicPlans: FardPeriodicPlans;
 }
 
 export const DEFAULT_PREFS: PracticePrefs = {
@@ -163,6 +169,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   strategiesPlace: 1,
   messagesPlace: 1,
   momentIcon: 1,
+  fardPeriodicPlans: {},
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -175,10 +182,10 @@ export function parsePrefs(json: unknown): PracticePrefs {
     try {
       raw = JSON.parse(json);
     } catch {
-      return { ...DEFAULT_PREFS, myReminders: [] };
+      return { ...DEFAULT_PREFS, myReminders: [], fardPeriodicPlans: {} };
     }
   }
-  if (!isRecord(raw) || raw.v !== 1) return { ...DEFAULT_PREFS, myReminders: [] };
+  if (!isRecord(raw) || raw.v !== 1) return { ...DEFAULT_PREFS, myReminders: [], fardPeriodicPlans: {} };
   const bool = (k: keyof PracticePrefs) => (typeof raw[k] === 'boolean' ? (raw[k] as boolean) : (DEFAULT_PREFS[k] as boolean));
   const time = (k: 'kinshipTime' | 'sinReminderTime' | 'eveningTime' | 'fridayTime' | 'occasionTime' | 'strategyTime' | 'intentionTime') =>
     isValidTime(raw[k]) ? (raw[k] as string) : DEFAULT_PREFS[k];
@@ -222,6 +229,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     strategiesPlace: parseTrialOption(raw.strategiesPlace),
     messagesPlace: parseTrialOption(raw.messagesPlace),
     momentIcon: parseTrialOption(raw.momentIcon),
+    fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
     roles: Array.isArray(raw.roles)
       ? (raw.roles.filter((r) => (ROLE_KEYS as readonly string[]).includes(r as string)) as RoleKey[])
       : [],
