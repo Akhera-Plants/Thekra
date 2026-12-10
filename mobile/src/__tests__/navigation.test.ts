@@ -4,13 +4,14 @@
  * the home doors' sizes per screen width.
  */
 
-import { APP_MORE, NAV_FEATURES, navFeature, navName } from '@thekra/practice-core';
+import { APP_MORE, NAV_FEATURES, createPlan, listedStrategies, navFeature, navName, type Plan } from '@thekra/practice-core';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
-import { LAYOUT_TABS, MORE_MENU, TABS, moreAction, moreTitleKey } from '../lib/nav/more-menu';
+import { LAYOUT_TABS, MORE_MENU, TABS, moreAction, moreItem, moreMenuFor, moreTitleKey } from '../lib/nav/more-menu';
 import { TAB_PILL, tabIconLook } from '../lib/nav/tab-bar';
-import { HABITS_TABS, HABITS_TAB_FEATURE, LAYOUT_HABITS_TABS, parseHabitsTab, parseLayoutHabitsTab } from '../lib/practice/hub-view';
-import { DEFAULT_PREFS, parsePrefs } from '../lib/practice/prefs';
+import { HABITS_TABS, HABITS_TAB_FEATURE, LAYOUT_HABITS_TABS, byBand, dayPartOf, parseHabitsTab, parseLayoutHabitsTab } from '../lib/practice/hub-view';
+import { DEFAULT_PREFS, TRIAL_OPTIONS, parsePrefs, parseTrialOption } from '../lib/practice/prefs';
+import { strategyOfDay } from '../lib/practice/strategies';
 import { HABITS_TABS as CORE_HABITS_TABS } from '@thekra/practice-core';
 import { light } from '../theme/palette';
 import { SMALL_PHONE, TABLET, doorLayout } from '../lib/home/door-layout';
@@ -158,7 +159,10 @@ describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
     expect(parseLayoutHabitsTab('constructor')).toBe('prayers');
     expect(parseLayoutHabitsTab('today')).toBe('habits');
     expect(parseLayoutHabitsTab('wird')).toBe('habits');
-    expect(parseLayoutHabitsTab('periodic')).toBe('habits');
+    expect(parseLayoutHabitsTab('periodic')).toBe('periodic');
+    expect(parseLayoutHabitsTab('people')).toBe('periodic');
+    expect(parseLayoutHabitsTab('kinship')).toBe('periodic');
+    expect(parseLayoutHabitsTab('plan')).toBe('habits');
     expect(parseLayoutHabitsTab('review')).toBe('record');
     expect(parseLayoutHabitsTab(['record'])).toBe('record');
     // Back in the current app, the trial keys open the closest current tab.
@@ -168,5 +172,92 @@ describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
       expect(typeof lookup(ar, `homeLayout.habitsTabs.${tab}`)).toBe('string');
       expect(typeof lookup(en, `homeLayout.habitsTabs.${tab}`)).toBe('string');
     }
+  });
+
+  it('shows five tabs of «عاداتي» in reading order, «فرائضي» first', () => {
+    expect(LAYOUT_HABITS_TABS).toEqual(['prayers', 'habits', 'tawba', 'periodic', 'record']);
+    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['فرائضي', 'عاداتي', 'توبتي', 'الأعمال الدورية', 'السجل']);
+  });
+
+  it('keeps «المحفوظات» and the strategies out of «حسابي» in the trial layouts only', () => {
+    const keys = (layout: 'current' | 'a' | 'b') => moreMenuFor(layout).flatMap((g) => g.items.map((i) => i.key));
+    expect(moreMenuFor('current')).toBe(MORE_MENU);
+    for (const layout of ['a', 'b'] as const) {
+      expect(keys(layout)).not.toContain('saved');
+      expect(keys(layout)).not.toContain('strategies');
+      expect(keys(layout)).toEqual(keys('current').filter((k) => k !== 'saved' && k !== 'strategies'));
+    }
+    // «الأبواب» opens «المحفوظات» the way «المزيد» did: a guest signs in first.
+    expect(moreAction(moreItem('saved'), false)).toEqual({ kind: 'signIn', next: '/favorites' });
+    expect(moreAction(moreItem('saved'), true)).toEqual({ kind: 'open', href: '/favorites' });
+  });
+});
+
+describe('the trial options (strategies, messages, «لحظة مجاهدة» icon)', () => {
+  it('reads 1, 2 or 3 and falls back to 1 for anything else', () => {
+    for (const n of TRIAL_OPTIONS) expect(parseTrialOption(n)).toBe(n);
+    for (const raw of [undefined, null, 0, 4, -1, 1.5, '2', 'x', [2], { n: 2 }, NaN]) expect(parseTrialOption(raw)).toBe(1);
+  });
+
+  it('defaults every switch to option 1 and keeps a stored choice', () => {
+    expect([DEFAULT_PREFS.strategiesPlace, DEFAULT_PREFS.messagesPlace, DEFAULT_PREFS.momentIcon]).toEqual([1, 1, 1]);
+    const empty = parsePrefs({ v: 1 });
+    expect([empty.strategiesPlace, empty.messagesPlace, empty.momentIcon]).toEqual([1, 1, 1]);
+    const stored = parsePrefs(JSON.stringify({ v: 1, strategiesPlace: 3, messagesPlace: 2, momentIcon: 'shield' }));
+    expect([stored.strategiesPlace, stored.messagesPlace, stored.momentIcon]).toEqual([3, 2, 1]);
+  });
+
+  it('names every option in both languages', () => {
+    for (const group of ['strategies', 'messages', 'momentIcon']) {
+      for (const dict of [ar, en]) {
+        expect(typeof lookup(dict, `homeLayout.options.${group}.title`)).toBe('string');
+        for (const n of TRIAL_OPTIONS) expect(typeof lookup(dict, `homeLayout.options.${group}.${n}`)).toBe('string');
+      }
+    }
+  });
+
+  it('shows one listed strategy a day, the next one each day, each with its idea line', () => {
+    const list = listedStrategies();
+    expect(list).toContainEqual(strategyOfDay('2026-12-10'));
+    expect(strategyOfDay('2026-12-10')).toBe(strategyOfDay('2026-12-10'));
+    const next = list[(list.indexOf(strategyOfDay('2026-12-10')) + 1) % list.length];
+    expect(strategyOfDay('2026-12-11')).toBe(next);
+    for (const s of list) {
+      expect(typeof lookup(ar, `practice.strategies.items.${s.key}.idea`)).toBe('string');
+      expect(typeof lookup(en, `practice.strategies.items.${s.key}.idea`)).toBe('string');
+    }
+  });
+});
+
+describe('the trial «عاداتي» groups habits by part of the day', () => {
+  const T = '2026-12-01T08:00:00.000Z';
+  const plan = (id: string, slots: string[], slotAnchors?: ('after-fajr' | 'after-dhuhr' | 'after-maghrib' | null)[]): Plan => ({
+    ...createPlan({ id, deedSlug: 'x', title: id, unit: 'minutes', amount: 5, activeDaysPerWeek: 7, slots, createdOn: '2026-12-01' }, T),
+    ...(slotAnchors ? { slotAnchors } : {}),
+  });
+
+  it('uses the first slot: before 12:00 morning, before 18:00 daytime, then evening', () => {
+    expect(dayPartOf(plan('a', ['06:30', '20:00']))).toBe('start');
+    expect(dayPartOf(plan('b', ['11:59']))).toBe('start');
+    expect(dayPartOf(plan('c', ['12:00']))).toBe('during');
+    expect(dayPartOf(plan('d', ['17:59']))).toBe('during');
+    expect(dayPartOf(plan('e', ['18:00']))).toBe('end');
+    expect(dayPartOf({ ...plan('f', ['06:00']), slots: [] })).toBe('during');
+  });
+
+  it('resolves a prayer anchor with the day\'s prayer times', () => {
+    const anchored = plan('m', ['18:20'], ['after-maghrib']);
+    expect(dayPartOf(anchored)).toBe('end');
+    expect(dayPartOf(anchored, { fajr: '05:30', dhuhr: '11:40', asr: '14:30', maghrib: '18:10', isha: '19:30' })).toBe('end');
+    const dhuhr = plan('z', ['12:35'], ['after-dhuhr']);
+    expect(dayPartOf(dhuhr, { fajr: '05:30', dhuhr: '11:20', asr: '14:30', maghrib: '16:50', isha: '18:10' })).toBe('start');
+  });
+
+  it('leaves out empty parts and keeps the order inside each', () => {
+    const plans = [plan('e1', ['21:00']), plan('m1', ['06:00']), plan('m2', ['07:00'])];
+    const parts = byBand(plans, (p) => dayPartOf(p));
+    expect(parts.map((p) => p.band)).toEqual(['start', 'end']);
+    expect(parts[0].items.map((p) => p.id)).toEqual(['m1', 'm2']);
+    for (const band of ['start', 'during', 'end']) expect(typeof lookup(ar, `homeLayout.dayParts.${band}`)).toBe('string');
   });
 });

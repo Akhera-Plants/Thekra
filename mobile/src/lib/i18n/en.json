@@ -29,19 +29,49 @@
     "sheetEmpty": "You have not added a habit or turned on prayer logging yet. Start from “My habits”.",
     "signIn": "Sign in to log your day",
     "signInHint": "Your daily prayers and habits in one place",
-    "doors": {
-      "search": "What is on your heart now?",
-      "searchHint": "Search the sins"
-    },
     "habitsTabs": {
-      "prayers": "My prayers",
+      "prayers": "My obligations",
       "habits": "My habits",
       "tawba": "My repentance",
+      "periodic": "Periodic acts",
       "record": "Record"
     },
     "tawba": {
       "lead": "A private place to help yourself leave one sin, step by step.",
-      "covered": "Nothing in it shows before you open it, nor in notifications."
+      "covered": "Nothing in it shows before you open it, nor in notifications.",
+      "more": "Start another program"
+    },
+    "dayParts": {
+      "start": "Morning",
+      "during": "Daytime",
+      "end": "Evening"
+    },
+    "tools": "Tools that help",
+    "strategiesButton": "Strategies",
+    "idea": {
+      "title": "An idea for your habits",
+      "all": "All strategies"
+    },
+    "messagesButton": "My messages",
+    "options": {
+      "strategies": {
+        "title": "Strategies placement",
+        "1": "Next to add",
+        "2": "Tools that help",
+        "3": "An idea for your habits"
+      },
+      "messages": {
+        "title": "Messages to myself placement",
+        "1": "Top of my habits",
+        "2": "Tools that help",
+        "3": "In the page header"
+      },
+      "momentIcon": {
+        "title": "Moment of striving icon",
+        "1": "Help",
+        "2": "Steadiness",
+        "3": "Protection"
+      }
     }
   },
   "home": {

@@ -46,15 +46,16 @@ export interface MoreGroup {
 /** Rows a guest may open without signing in (reading and account rows). */
 const OPEN_TO_GUESTS: ReadonlySet<MoreKey> = new Set(['account', 'privacy', 'appearance', 'about']);
 
-function item(key: MoreKey): MoreItem {
+/** The row of a nav-map feature (also used where a trial layout moves the row out of «المزيد», like «المحفوظات»). */
+export function moreItem(key: MoreKey): MoreItem {
   const app = navFeature(key)?.app;
   if (!app) throw new RangeError(`No app route for ${key}`);
   return { key, labelKey: `more.items.${key}`, href: app as Href, path: app, members: !OPEN_TO_GUESTS.has(key) };
 }
 
 export const MORE_MENU: readonly MoreGroup[] = [
-  { key: 'mine', titleKey: 'more.groups.mine', items: APP_MORE.mine.map((k) => item(k as MoreKey)) },
-  { key: 'settings', titleKey: 'more.items.settings', items: APP_MORE.settings.map((k) => item(k as MoreKey)) },
+  { key: 'mine', titleKey: 'more.groups.mine', items: APP_MORE.mine.map((k) => moreItem(k as MoreKey)) },
+  { key: 'settings', titleKey: 'more.items.settings', items: APP_MORE.settings.map((k) => moreItem(k as MoreKey)) },
 ];
 
 /** What a tap does: open the screen, or ask a guest to sign in first (then the screen). */
@@ -82,4 +83,16 @@ export const LAYOUT_TABS: Readonly<Record<HomeLayout, readonly ('index' | 'doors
 /** «المزيد» is «حسابي» in the trial layouts. */
 export function moreTitleKey(layout: HomeLayout): 'tabs.more' | 'tabs.account' {
   return layout === 'current' ? 'tabs.more' : 'tabs.account';
+}
+
+/**
+ * Rows «حسابي» leaves out in the trial layouts, each kept in one place: «المحفوظات» lives on «الأبواب» and «استراتيجيات
+ * العادات» inside «عاداتي».
+ */
+const TRIAL_MOVED: ReadonlySet<MoreKey> = new Set(['saved', 'strategies']);
+
+/** «المزيد» as the layout shows it: the full menu in the current app; without the moved rows in the trial layouts. */
+export function moreMenuFor(layout: HomeLayout): readonly MoreGroup[] {
+  if (layout === 'current') return MORE_MENU;
+  return MORE_MENU.map((group) => ({ ...group, items: group.items.filter((entry) => !TRIAL_MOVED.has(entry.key)) }));
 }

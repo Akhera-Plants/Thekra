@@ -13,6 +13,7 @@ import {
   dayLogState,
   diffDays,
   isPrayerAnchor,
+  planSlotTimes,
   reflectionsOfPlan,
   slotChoices,
   showsInlineCounter,
@@ -27,6 +28,7 @@ import {
   type PlanDayOptions,
   type PlanUnit,
   type PrayerAnchor,
+  type PrayerTimes,
   type RakahCount,
   type Rule,
   type Store,
@@ -57,7 +59,7 @@ const TAB_ALIASES: Readonly<Record<string, HabitsTab>> = {
   people: 'periodic',
   kinship: 'periodic',
   plan: 'habits',
-  // The keys of the trial layouts' four tabs, for a link opened after switching back to the current app.
+  // The keys of the trial layouts' own tabs, for a link opened after switching back to the current app.
   prayers: 'today',
   tawba: 'habits',
 };
@@ -71,22 +73,26 @@ export function parseHabitsTab(raw: unknown): HabitsTab {
 }
 
 /**
- * «عاداتي» in the trial layouts (`homeLayout` a and b, «المزيد» › «شكل التطبيق للتجربة»): «صلواتي · عاداتي · توبتي ·
- * السجل». The day's quick log lives on the home there, so «اليوم» has no tab of its own.
+ * «عاداتي» in the trial layouts (`homeLayout` a and b, «المزيد» › «شكل التطبيق للتجربة»): «فرائضي · عاداتي · توبتي ·
+ * الأعمال الدورية · السجل» (the key `prayers` is «فرائضي»). The day's quick log lives on the home there, so «اليوم» has
+ * no tab of its own.
  */
-export const LAYOUT_HABITS_TABS = ['prayers', 'habits', 'tawba', 'record'] as const;
+export const LAYOUT_HABITS_TABS = ['prayers', 'habits', 'tawba', 'periodic', 'record'] as const;
 export type LayoutHabitsTab = (typeof LAYOUT_HABITS_TABS)[number];
 
 /** The current app's tabs (and their old aliases) on the closest trial tab; «محاسبتي» opens inside «السجل». */
 const LAYOUT_TAB_OF: Readonly<Record<HabitsTab, LayoutHabitsTab>> = {
   today: 'habits',
   habits: 'habits',
-  periodic: 'habits',
+  periodic: 'periodic',
   review: 'record',
   record: 'record',
 };
 
-/** The trial tab a link asks for: its own keys, or the current app's keys mapped; none (or unknown) opens «صلواتي». */
+/**
+ * The trial tab a link asks for: its own keys, or the current app's keys mapped (the old `people` and `kinship` open
+ * «الأعمال الدورية»); none (or unknown) opens «فرائضي».
+ */
 export function parseLayoutHabitsTab(raw: unknown): LayoutHabitsTab {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== 'string') return 'prayers';
@@ -129,6 +135,24 @@ export function bandOf(plan: Pick<Plan, 'slots' | 'slotAnchors'>): DayBand {
   const first = slotChoices(plan)[0];
   if (first === undefined) return 'during';
   return isPrayerAnchor(first) ? ANCHOR_BAND[first] : bandOfTime(first);
+}
+
+/**
+ * The part of the day a habit belongs to on the trial «عاداتي» (owner 2026-12-10): its first slot, a prayer anchor
+ * resolved with the day's prayer times (practice-core `planSlotTimes`). Before 12:00 «الصباح» (`start`), before 18:00
+ * «النهار» (`during`), then «المساء» (`end`); a habit tied to maghrib, isha or sleep is always «المساء». A habit without a
+ * slot is «النهار».
+ */
+const EVENING_ANCHORS: ReadonlySet<PrayerAnchor> = new Set(['after-maghrib', 'after-isha', 'before-sleep']);
+
+export function dayPartOf(plan: Plan, prayer?: PrayerTimes): DayBand {
+  // A habit tied to the evening prayers stays «المساء» in winter, when maghrib falls before 18:00.
+  const anchor = plan.slotAnchors?.[0];
+  if (anchor && EVENING_ANCHORS.has(anchor)) return 'end';
+  const first = planSlotTimes(plan, prayer)[0];
+  if (first === undefined) return 'during';
+  if (first < '12:00') return 'start';
+  return first < '18:00' ? 'during' : 'end';
 }
 
 /** Splits items into the three bands (each keeps its order); empty bands are left out. */

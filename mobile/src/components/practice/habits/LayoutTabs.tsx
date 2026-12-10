@@ -1,11 +1,11 @@
 /**
- * The bodies of «عاداتي» in the trial layouts (`homeLayout` a and b; docs/research/ui-alternatives/directions/t1.html
- * and t2.html): «صلواتي · عاداتي · توبتي» («السجل» is `RecordTab` as is). Each one reuses the current app's parts:
- * - «صلواتي»: «الفرائض» with «قضاء الفوائت» (`FardGroup` of «اليوم»), then «أوقات الصلاة»;
- * - «عاداتي»: «العادات» (with «أضف عادة») then «الأعمال الدورية»;
+ * Two bodies of «عاداتي» in the trial layouts (`homeLayout` a and b; docs/research/ui-alternatives/directions/t1.html
+ * and t2.html). «عاداتي» is `LayoutHabitsBody`, «الأعمال الدورية» is `PeriodicTab` and «السجل» is `RecordTab`, as is.
+ * Each one reuses the current app's parts:
+ * - «فرائضي»: «الفرائض» with «قضاء الفوائت» (`FardGroup` of «اليوم»), then «أوقات الصلاة»;
  * - «توبتي»: the «تخفّف» rows exactly as «العادات» draws them (covered, a tap asks the device lock first,
- *   `useProgramReveal`), or the start entry, which opens the program screen and its own guard. No sin name shows here
- *   before the unlock.
+ *   `useProgramReveal`) with a quiet «ابدأ برنامجًا آخر», or the start button. Both open the sins list (`/sins`), the
+ *   same list «الأبواب › تخفَّف من ذنب» opens (owner 2026-12-10). No sin name shows here before the unlock.
  */
 
 import React, { useMemo } from 'react';
@@ -18,9 +18,8 @@ import { cityLabel } from '@/lib/practice/city-name';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
 import { space, useStyles, type Theme } from '@/theme';
-import { Button, ListRow, SectionDivider, SectionHeader, Text } from '@/ui';
-import { HabitsListTab, LightenRow } from './HabitsListTab';
-import { PeriodicTab } from './PeriodicTab';
+import { Button, ListRow, SectionHeader, Text, TextLink } from '@/ui';
+import { LightenRow } from './HabitsListTab';
 import { FardGroup } from './TodayTab';
 
 const makeStyles = (_t: Theme) => ({
@@ -41,18 +40,7 @@ export function PrayersTab({ today }: { today: LocalDate }) {
   );
 }
 
-export function MyHabitsTab({ today }: { today: LocalDate }) {
-  const styles = useStyles(makeStyles);
-  return (
-    <View style={styles.root}>
-      <HabitsListTab today={today} />
-      <SectionDivider />
-      <PeriodicTab today={today} />
-    </View>
-  );
-}
-
-const openProgramScreen = () => router.push('/practice/sin-program');
+const openSins = () => router.push('/sins');
 
 export function TawbaTab() {
   const { t } = useTranslation();
@@ -72,12 +60,13 @@ export function TawbaTab() {
     return (
       <View style={styles.section}>
         <SectionHeader title={t('homeLayout.habitsTabs.tawba')} lead={t('homeLayout.tawba.lead')} />
-        <Button label={t('sinProgram.start')} onPress={openProgramScreen} arrow />
+        <Button label={t('sinProgram.start')} onPress={openSins} arrow />
       </View>
     );
   }
   return (
     <View style={styles.section}>
+      <SectionHeader title={t('homeLayout.habitsTabs.tawba')} action={<TextLink label={t('homeLayout.tawba.more')} onPress={openSins} />} />
       <View>
         {rows.map((r, i) =>
           r.kind === 'lighten' ? (

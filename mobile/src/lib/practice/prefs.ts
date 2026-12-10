@@ -34,6 +34,20 @@ export type RoleKey = (typeof ROLE_KEYS)[number];
 export const HOME_LAYOUTS = ['current', 'a', 'b'] as const;
 export type HomeLayout = (typeof HOME_LAYOUTS)[number];
 
+/**
+ * The three live options the owner compares inside the trial layouts (switched under «شكل التطبيق للتجربة»): where
+ * «استراتيجيات العادات» and «رسائلي إلى نفسي» sit in «عاداتي», and the icon of «لحظة مجاهدة» in the header.
+ */
+export const TRIAL_OPTIONS = [1, 2, 3] as const;
+export type TrialOption = (typeof TRIAL_OPTIONS)[number];
+/** The prefs that hold a trial option. */
+export type TrialPrefKey = 'strategiesPlace' | 'messagesPlace' | 'momentIcon';
+
+/** A stored trial option; anything else (a string, 4, null) is the first option. */
+export function parseTrialOption(raw: unknown): TrialOption {
+  return (TRIAL_OPTIONS as readonly unknown[]).includes(raw) ? (raw as TrialOption) : 1;
+}
+
 export interface PracticePrefs {
   v: 1;
   /**
@@ -107,6 +121,12 @@ export interface PracticePrefs {
   todayText: TodayTextSource;
   /** «شكل التطبيق للتجربة» (switched in «المزيد»): the tabs, the home and «عاداتي» to show. The current app by default. */
   homeLayout: HomeLayout;
+  /** Trial layouts only: «استراتيجيات العادات» beside «أضف عادة» (1), in «أدوات تعينك» (2), or as a daily idea card (3). */
+  strategiesPlace: TrialOption;
+  /** Trial layouts only: «رسائلي إلى نفسي» atop «عاداتي» (1), in «أدوات تعينك» (2), or as a button by the page title (3). */
+  messagesPlace: TrialOption;
+  /** Trial layouts only: the icon of «لحظة مجاهدة» in the header (1 HandHeart, 2 Anchor, 3 ShieldCheck). */
+  momentIcon: TrialOption;
 }
 
 export const DEFAULT_PREFS: PracticePrefs = {
@@ -140,6 +160,9 @@ export const DEFAULT_PREFS: PracticePrefs = {
   prayerCache: null,
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
   homeLayout: 'current',
+  strategiesPlace: 1,
+  messagesPlace: 1,
+  momentIcon: 1,
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -196,6 +219,9 @@ export function parsePrefs(json: unknown): PracticePrefs {
     prayerCache: parsePrayerCache(raw.prayerCache),
     todayText: parseTodayTextSource(raw.todayText),
     homeLayout: (HOME_LAYOUTS as readonly unknown[]).includes(raw.homeLayout) ? (raw.homeLayout as HomeLayout) : DEFAULT_PREFS.homeLayout,
+    strategiesPlace: parseTrialOption(raw.strategiesPlace),
+    messagesPlace: parseTrialOption(raw.messagesPlace),
+    momentIcon: parseTrialOption(raw.momentIcon),
     roles: Array.isArray(raw.roles)
       ? (raw.roles.filter((r) => (ROLE_KEYS as readonly string[]).includes(r as string)) as RoleKey[])
       : [],

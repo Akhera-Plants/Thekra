@@ -9,6 +9,8 @@
  *   — never a sin's name, never blurred — and a tap asks the device lock first (`useProgramReveal`);
  * - «الأرشيف (n من 10)»: each archived habit with what a restore does now («أعِدها»), deletion in its «⋯»;
  * - «استراتيجيات صناعة العادات والثبات»: the entry to the strategies screen (instead of «ما يساند خطتك»).
+ * The messages entry, the «رسخت؟» offers, a habit's row and the archive are exported for the trial layouts' «عاداتي»
+ * (`LayoutHabitsBody`).
  */
 
 import React, { useMemo, useState } from 'react';
@@ -86,8 +88,6 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const store = usePracticeStore((s) => s.store);
-  const setStore = usePracticeStore((s) => s.setStore);
-  const heart = usePracticeStore((s) => s.heart);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const limits = useLimits(today);
   const reveal = useProgramReveal();
@@ -109,7 +109,6 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
   const habitRows = rows.filter((r) => r.kind === 'habit');
   const lightenRows = rows.filter((r) => r.kind === 'lighten');
   const archived = archivedPlans(store);
-  const messages = selfMessages(heart);
   const ready = habitRows.map((r) => r.plan).filter((p) => graduationReady(p, today));
   const title = (p: Plan) => planTitleOf(p, habits, locale);
 
@@ -120,23 +119,7 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
 
   return (
     <View style={styles.root}>
-      <Pressable
-        onPress={() => router.push('/practice/self-messages')}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.messages, pressed && styles.pressed]}
-      >
-        <Icon icon={Mail} size={22} tone="link" />
-        <View style={styles.grow}>
-          <Text variant="body" weight="medium">
-            {t('habitsHub.messages.title')}
-          </Text>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {messages[0]?.text ?? t('habitsHub.messages.entryHint')}
-          </Text>
-        </View>
-        <Text variant="small" tone="muted">{`${messages.length}/${SELF_MESSAGES_MAX}`}</Text>
-        <ForwardArrow size={16} tone="muted" />
-      </Pressable>
+      <SelfMessagesRow />
 
       <View style={styles.section}>
         <SectionHeader
@@ -144,19 +127,7 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
           lead={t('habitsHub.habits.maxLine', { max: LIMITS.sapling, count: limits.sapling.count })}
           action={habitRows.length > 0 ? <Button label={t('habitsHub.habits.add')} icon={Plus} size="sm" onPress={add} /> : undefined}
         />
-        {ready.map((plan) => (
-          <View key={`g-${plan.id}`} style={styles.graduation}>
-            <Notice tone="muted">{`${title(plan)} · ${t('practice.graduation.offer')}`}</Notice>
-            <Button
-              label={t('practice.graduation.action')}
-              variant="outline"
-              onPress={() => {
-                setStore((s) => updatePlan(s, plan.id, (p) => establishPlan(p, today)));
-                toast(t('habitsTab.record.establishedToast'));
-              }}
-            />
-          </View>
-        ))}
+        <GraduationOffers plans={ready} today={today} title={title} />
         {habitRows.length === 0 ? (
           <EmptyState icon={Sprout} message={t('habitsHub.habits.empty')} actionLabel={t('habitsHub.habits.add')} onAction={add} />
         ) : (
@@ -214,7 +185,56 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
   );
 }
 
-function HabitRow({ plan, title, today, inCircle, last, onArchive }: { plan: Plan; title: string; today: LocalDate; inCircle: boolean; last: boolean; onArchive: () => void }) {
+const openSelfMessages = () => router.push('/practice/self-messages');
+
+/** «رسائلي إلى نفسي»: the entry to the list, with the first message (or a hint) and the count out of 10. */
+export function SelfMessagesRow() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const heart = usePracticeStore((s) => s.heart);
+  const messages = selfMessages(heart);
+  return (
+    <Pressable onPress={openSelfMessages} accessibilityRole="button" style={({ pressed }) => [styles.messages, pressed && styles.pressed]}>
+      <Icon icon={Mail} size={22} tone="link" />
+      <View style={styles.grow}>
+        <Text variant="body" weight="medium">
+          {t('habitsHub.messages.title')}
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {messages[0]?.text ?? t('habitsHub.messages.entryHint')}
+        </Text>
+      </View>
+      <Text variant="small" tone="muted">{`${messages.length}/${SELF_MESSAGES_MAX}`}</Text>
+      <ForwardArrow size={16} tone="muted" />
+    </Pressable>
+  );
+}
+
+/** «رسخت؟»: practice-core offers it for a habit kept long enough; «نعم» marks it established. */
+export function GraduationOffers({ plans, today, title }: { plans: Plan[]; today: LocalDate; title: (p: Plan) => string }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const setStore = usePracticeStore((s) => s.setStore);
+  return (
+    <>
+      {plans.map((plan) => (
+        <View key={`g-${plan.id}`} style={styles.graduation}>
+          <Notice tone="muted">{`${title(plan)} · ${t('practice.graduation.offer')}`}</Notice>
+          <Button
+            label={t('practice.graduation.action')}
+            variant="outline"
+            onPress={() => {
+              setStore((s) => updatePlan(s, plan.id, (p) => establishPlan(p, today)));
+              toast(t('habitsTab.record.establishedToast'));
+            }}
+          />
+        </View>
+      ))}
+    </>
+  );
+}
+
+export function HabitRow({ plan, title, today, inCircle, last, onArchive }: { plan: Plan; title: string; today: LocalDate; inCircle: boolean; last: boolean; onArchive: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const setStore = usePracticeStore((s) => s.setStore);
@@ -303,7 +323,7 @@ export function LightenRow({ covered, program, last, onOpen }: { covered: boolea
 }
 
 /** «الأرشيف»: collapsed by default; each habit with what restoring does now and «أعِدها». */
-function ArchiveSection({ plans, today, title }: { plans: Plan[]; today: LocalDate; title: (p: Plan) => string }) {
+export function ArchiveSection({ plans, today, title }: { plans: Plan[]; today: LocalDate; title: (p: Plan) => string }) {
   const shortDate = useShortDate();
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);

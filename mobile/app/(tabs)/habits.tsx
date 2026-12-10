@@ -5,15 +5,18 @@
  * the old `?tab=wird` opens «اليوم» (hub-view `parseHabitsTab`). Members only: the tab bar asks a guest to sign in
  * first; this covers a link or a notification. The app header (wordmark and «لحظة مجاهدة») is first.
  *
- * In the trial layouts («المزيد» › «شكل التطبيق للتجربة», `homeLayout` a or b) the tabs are «صلواتي · عاداتي · توبتي ·
- * السجل» (hub-view `parseLayoutHabitsTab`: the current keys still open the closest tab; `?tab=review` opens «محاسبتي»
- * under «السجل»).
+ * In the trial layouts («المزيد» › «شكل التطبيق للتجربة», `homeLayout` a or b) the tabs are «فرائضي · عاداتي · توبتي ·
+ * الأعمال الدورية · السجل» (hub-view `parseLayoutHabitsTab`: the current keys still open the closest tab; `?tab=review`
+ * opens «محاسبتي» under «السجل»). Five labels take the dense row, which fits a 360px phone and scrolls sideways when
+ * they do not fit (English, large text). With `messagesPlace` 3 the page title «عاداتي» carries a «رسائلي» button on
+ * every tab.
  */
 
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Mail } from 'lucide-react-native';
 import { useRequireSignIn } from '@/lib/auth/require-sign-in';
 import {
   HABITS_TABS,
@@ -27,13 +30,14 @@ import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useHubDays } from '@/lib/practice/use-habits-hub';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { HabitsListTab } from '@/components/practice/habits/HabitsListTab';
-import { MyHabitsTab, PrayersTab, TawbaTab } from '@/components/practice/habits/LayoutTabs';
+import { LayoutHabitsBody } from '@/components/practice/habits/LayoutHabitsBody';
+import { PrayersTab, TawbaTab } from '@/components/practice/habits/LayoutTabs';
 import { PeriodicTab } from '@/components/practice/habits/PeriodicTab';
 import { RecordTab } from '@/components/practice/habits/RecordTab';
 import { ReviewTab } from '@/components/practice/habits/ReviewTab';
 import { TodayTab } from '@/components/practice/habits/TodayTab';
 import { space, useStyles, type Theme } from '@/theme';
-import { Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
+import { Button, PageHeader, Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
 
 const SKELETON_ROWS = ['r1', 'r2', 'r3'];
 
@@ -50,6 +54,7 @@ const LAYOUT_TAB_LABEL_KEYS: Record<LayoutHabitsTab, string> = {
   prayers: 'homeLayout.habitsTabs.prayers',
   habits: 'homeLayout.habitsTabs.habits',
   tawba: 'homeLayout.habitsTabs.tawba',
+  periodic: 'homeLayout.habitsTabs.periodic',
   record: 'homeLayout.habitsTabs.record',
 };
 
@@ -102,7 +107,9 @@ function CurrentHabitsScreen() {
   );
 }
 
-/** «عاداتي» of the trial layouts: four tabs; «محاسبتي» has no tab but still opens from its links, under «السجل». */
+const openSelfMessages = () => router.push('/practice/self-messages');
+
+/** «عاداتي» of the trial layouts: five tabs; «محاسبتي» has no tab but still opens from its links, under «السجل». */
 function LayoutHabitsScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -113,19 +120,28 @@ function LayoutHabitsScreen() {
   const { today } = useHubDays();
   const items: SegmentItem<LayoutHabitsTab>[] = LAYOUT_HABITS_TABS.map((key) => ({ key, label: t(LAYOUT_TAB_LABEL_KEYS[key]) }));
   const handleTab = useCallback((next: LayoutHabitsTab) => router.setParams({ tab: next }), []);
+  const messagesInTitle = usePracticeStore((s) => s.prefs.messagesPlace === 3);
   const ready = signedIn && hydrated;
   return (
     <Screen>
       <AppHeader />
-      <UnderlineTabs items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
+      {messagesInTitle ? (
+        <PageHeader
+          title={t('tabs.habits')}
+          action={<Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" size="sm" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />}
+        />
+      ) : null}
+      <UnderlineTabs dense items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
       {!ready ? (
         <HabitsSkeleton />
       ) : tab === 'prayers' ? (
         <PrayersTab today={today} />
       ) : tab === 'habits' ? (
-        <MyHabitsTab today={today} />
+        <LayoutHabitsBody today={today} />
       ) : tab === 'tawba' ? (
         <TawbaTab />
+      ) : tab === 'periodic' ? (
+        <PeriodicTab today={today} />
       ) : showsReview ? (
         <ReviewTab today={today} />
       ) : (

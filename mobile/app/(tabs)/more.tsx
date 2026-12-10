@@ -7,7 +7,9 @@
  * language).
  *
  * At the top, «شكل التطبيق للتجربة» (device pref `homeLayout`): the current app or one of the two trial layouts; the
- * tabs, the home and «عاداتي» follow it at once. In the trial layouts this screen is «حسابي».
+ * tabs, the home and «عاداتي» follow it at once. In the trial layouts this screen is «حسابي», without «المحفوظات» (on
+ * «الأبواب») and «استراتيجيات العادات» (inside «عاداتي») (`moreMenuFor`), and three more switches show under the layout
+ * one: where the strategies and «رسائلي إلى نفسي» sit in «عاداتي», and the icon of «لحظة مجاهدة».
  */
 
 import React, { useCallback } from 'react';
@@ -16,14 +18,14 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Bell, Bookmark, Clock, Flower2, Info, Languages, Lightbulb, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react-native';
 import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
-import { MORE_MENU, moreAction, moreTitleKey, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
+import { moreAction, moreMenuFor, moreTitleKey, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
 import { cityLabel } from '@/lib/practice/city-name';
-import { HOME_LAYOUTS, type HomeLayout } from '@/lib/practice/prefs';
+import { HOME_LAYOUTS, parseTrialOption, TRIAL_OPTIONS, type HomeLayout, type PracticePrefs, type TrialPrefKey } from '@/lib/practice/prefs';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { space, useStyles, type Theme } from '@/theme';
-import { ListRow, PageHeader, ProfileMark, Screen, SectionDivider, SectionHeader, SegmentTabs } from '@/ui';
+import { ListRow, PageHeader, ProfileMark, Screen, SectionDivider, SectionHeader, SegmentTabs, Text } from '@/ui';
 
 const ICONS: Record<MoreKey, LucideIcon> = {
   strategies: Lightbulb,
@@ -41,8 +43,18 @@ const ICONS: Record<MoreKey, LucideIcon> = {
 /** From this width the two groups share a row (tablets, foldables open). */
 const TWO_COLUMNS = 720;
 
+/** The trial switches under «شكل التطبيق للتجربة»: the pref each one sets and its i18n group. */
+const TRIAL_SWITCHES: readonly { pref: TrialPrefKey; labels: string }[] = [
+  { pref: 'strategiesPlace', labels: 'homeLayout.options.strategies' },
+  { pref: 'messagesPlace', labels: 'homeLayout.options.messages' },
+  { pref: 'momentIcon', labels: 'homeLayout.options.momentIcon' },
+];
+
+const OPTION_ITEMS = TRIAL_OPTIONS.map((n) => ({ key: String(n), label: String(n) }));
+
 const makeStyles = (_t: Theme) => ({
   group: { gap: space.xs },
+  option: { gap: space.xs, paddingTop: space.sm },
   columns: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: space['3xl'] },
   column: { flex: 1, minWidth: 0 },
 });
@@ -68,7 +80,7 @@ export default function MoreScreen() {
     else router.push(action.href);
   }
 
-  const groups = MORE_MENU.map((group) => (
+  const groups = moreMenuFor(layout).map((group) => (
     <View key={group.key} style={styles.group}>
       <SectionHeader title={t(group.titleKey)} size="heading" />
       <View>
@@ -125,6 +137,28 @@ function LayoutSwitch() {
     <View style={styles.group}>
       <SectionHeader title={t('homeLayout.switch.title')} lead={t('homeLayout.switch.lead')} size="heading" />
       <SegmentTabs items={items} value={layout} onChange={handleChange} />
+      {layout === 'current' ? null : TRIAL_SWITCHES.map((entry) => <TrialSwitch key={entry.pref} pref={entry.pref} labels={entry.labels} />)}
+    </View>
+  );
+}
+
+/** One compact «1 · 2 · 3» switch of the trial layouts, with the name of the current option under it. */
+function TrialSwitch({ pref, labels }: { pref: TrialPrefKey; labels: string }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const value = usePracticeStore((s) => s.prefs[pref]);
+  const setPrefs = usePracticeStore((s) => s.setPrefs);
+  const handleChange = useCallback(
+    (next: string) => setPrefs((p): PracticePrefs => ({ ...p, [pref]: parseTrialOption(Number(next)) })),
+    [setPrefs, pref],
+  );
+  return (
+    <View style={styles.option}>
+      <Text variant="label">{t(`${labels}.title`)}</Text>
+      <SegmentTabs items={OPTION_ITEMS} value={String(value)} onChange={handleChange} />
+      <Text variant="caption" tone="muted">
+        {t(`${labels}.${value}`)}
+      </Text>
     </View>
   );
 }
