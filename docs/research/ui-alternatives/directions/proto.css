@@ -1,0 +1,44 @@
+/* Clickable prototypes on top of kit/mock.css.
+   A prototype is <div class="m m-phone|m-web" data-proto>. It holds screens (.scr[data-screen]),
+   one shown at a time, plus shared chrome (status bar, tab bar or web nav) and sheets (.overlay). */
+
+.m[data-proto] { user-select: none; -webkit-tap-highlight-color: transparent; }
+.m[data-proto] .scr { display: none; flex: 1; min-height: 0; flex-direction: column; background: var(--m-bg); }
+.m[data-proto] .scr.on { display: flex; }
+.m[data-proto] .scrollable { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.m[data-proto] .scrollable::-webkit-scrollbar { display: none; }
+.m[data-proto] :is([data-go], [data-back], [data-open], [data-close], [data-toggle], [data-one] > *, .seg-btn) { cursor: pointer; }
+.m[data-proto].no-tabbar .m-tabbar { display: none; }
+.m[data-proto] .m-tabbar > [data-tab-btn] .i { transition: transform .16s cubic-bezier(.2, 0, 0, 1); }
+.m[data-proto] .m-tabbar > .on .pill { background: var(--m-soft); }
+.m[data-proto] .m-tabbar .pill { width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; }
+
+/* Sheets and full overlays */
+.m[data-proto] .overlay { position: absolute; inset: 0; display: none; z-index: 30; }
+.m[data-proto] .overlay.on { display: block; }
+.m[data-proto] .overlay .m-sheet { max-height: 86%; overflow-y: auto; }
+.m[data-proto] .overlay.full { background: var(--m-bg); display: none; flex-direction: column; }
+.m[data-proto] .overlay.full.on { display: flex; }
+@media (prefers-reduced-motion: no-preference) {
+  .m[data-proto] .overlay.on .m-sheet { animation: proto-up .22s cubic-bezier(.2, 0, 0, 1); }
+  .m[data-proto] .scr.on.pushed-in { animation: proto-in .2s cubic-bezier(.2, 0, 0, 1); }
+}
+@keyframes proto-up { from { transform: translateY(24px); opacity: .6; } }
+@keyframes proto-in { from { transform: translateX(-14px); opacity: .5; } }
+
+/* Toggled states */
+.m[data-proto] .done-strike.on { color: var(--m-ink-2); }
+.m[data-proto] .ring { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--m-ctl); flex: none; display: grid; place-items: center; color: transparent; }
+.m[data-proto] .on > .ring, .m[data-proto] .ring.on { background: var(--m-green); border-color: var(--m-green); color: var(--m-on-green); }
+.m[data-proto] [data-one] > .on { background: var(--m-ink); color: var(--m-bg); border-color: var(--m-ink); }
+
+/* Where to tap: a tap on a dead area briefly outlines everything that responds. */
+.m[data-proto].hint :is([data-go], [data-back], [data-open], [data-toggle], .seg-btn) { outline: 2px solid #d9a441; outline-offset: -2px; border-radius: 8px; }
+
+/* Shared pieces a direction may reuse */
+.m .eyebrow-none { display: none; }
+.m .lockrow { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--m-soft); }
+.m .blur { filter: blur(5px); }
+.m .badge-n { min-width: 18px; height: 18px; padding-inline: 5px; border-radius: 9px; background: var(--m-green); color: var(--m-on-green); font-size: 11px; display: inline-grid; place-items: center; font-weight: 600; }
+.m .m-web-body { flex: 1; min-height: 0; display: flex; }
+.m .m-web-body > .scr { flex: 1; }

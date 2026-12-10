@@ -1,0 +1,887 @@
+<section class="dir" id="d4" data-name="يومٌ بالصلوات" data-solves="n1 n2 n3 n4 ~n5 n6 n7 n8 n9 n10 n11 n12 ~n13 n15 n16 n17 n18 n19 n20 n21 n22 ~n23">
+<style>
+/* Direction 4: the five prayers are the spine. Phone: a vertical timeline with rings on a line.
+   Web: the same day laid out as five columns, one per prayer stretch, with a side panel. */
+#d4 .pv { display: none; }
+#d4 .pv.on { display: block; }
+#d4 .m button.m-li { width: 100%; text-align: start; }
+#d4 .m .scrollable { padding-bottom: 28px; }
+
+/* Phone app bars */
+#d4 .m-appbar.top { height: 64px; padding-inline: 20px; gap: 12px; }
+#d4 .m-appbar.top .ttl { flex: 1; min-width: 0; font-size: 21px; font-weight: 700; line-height: 1.3; }
+#d4 .m-appbar .sp { width: 44px; flex: none; }
+#d4 .segw { width: 150px; flex: none; }
+#d4 .m .seg-btn { display: grid; place-items: center; }
+
+/* Timeline header */
+#d4 .tlh { margin-top: 4px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#d4 .city { font-size: 14px; color: var(--m-ink); display: inline-flex; align-items: center; gap: 6px; min-height: 40px; white-space: nowrap; }
+#d4 .city .m-link { font-weight: 600; }
+
+/* Timeline: one line on the inline-start edge, prayer rings sit on it, habits hang under each prayer */
+#d4 .tl { position: relative; margin-top: 10px; margin-inline: -8px; padding-inline: 8px; isolation: isolate; }
+#d4 .tl::before { content: ""; position: absolute; top: 26px; bottom: 32px; inset-inline-start: 31px; width: 2px; border-radius: 1px; background: var(--m-rule); }
+#d4 .pr { width: 100%; min-height: 64px; padding-block: 8px; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; position: relative; text-align: start; }
+#d4 .pr .ring { width: 40px; height: 40px; border-width: 2px; justify-self: center; background: var(--m-bg); }
+#d4 .pr.on .ring { background: var(--m-green); }
+#d4 .pr .ring .i { width: 20px; height: 20px; }
+#d4 .pr .tx { display: grid; min-width: 0; }
+#d4 .pr .nm { font-size: 17px; font-weight: 600; line-height: 1.4; }
+#d4 .pr .tm { font-size: 14px; color: var(--m-ink-2); line-height: 1.4; }
+#d4 .pr .soon { font-size: 14px; font-weight: 600; color: var(--m-green-ink); white-space: nowrap; }
+#d4 .pr.next::after { content: ""; position: absolute; inset-block: 2px; inset-inline: -8px -8px; border-radius: 14px; background: var(--m-soft); z-index: -1; }
+#d4 .pr.next .ring { background: var(--m-card); }
+#d4 .pr.next:not(.on) .ring { border-color: var(--m-green-ink); }
+#d4 .pr.next.on .ring { background: var(--m-green); }
+#d4 .pr.any .ring { border-style: dashed; color: var(--m-ink-2); }
+
+#d4 .past { width: 100%; min-height: 52px; display: grid; grid-template-columns: 48px minmax(0, 1fr) 20px; column-gap: 12px; align-items: center; text-align: start; }
+#d4 .past .ring { width: 30px; height: 30px; justify-self: center; }
+#d4 .past .pt { font-size: 15px; color: var(--m-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#d4 .past .pt b { color: var(--m-ink); font-weight: 600; }
+#d4 .past .cv { color: var(--m-ink-2); transition: transform .16s cubic-bezier(.2, 0, 0, 1); }
+#d4 .past.on .cv { transform: rotate(180deg); }
+#d4 .past + .pb { display: none; }
+#d4 .past.on + .pb { display: block; }
+
+#d4 .hb { width: 100%; min-height: 52px; padding-block: 6px; display: grid; grid-template-columns: 48px 26px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; text-align: start; }
+#d4 .hb > :first-child { grid-column: 2; }
+#d4 .hb .tx { display: grid; min-width: 0; }
+#d4 .hb .tx b { font-size: 16px; font-weight: 600; line-height: 1.45; }
+#d4 .hb .tx span { font-size: 13px; color: var(--m-ink-2); line-height: 1.45; }
+#d4 .hb .ic { width: 26px; height: 26px; border-radius: 50%; border: 1.5px dashed var(--m-ctl); display: grid; place-items: center; color: var(--m-ink-2); }
+#d4 .in { padding-inline-start: 60px; padding-block: 4px 8px; }
+#d4 .az { width: 100%; text-align: start; padding: 12px 14px; }
+#d4 .az .tx { display: grid; flex: 1; min-width: 0; }
+#d4 .az .tx b { font-size: 16px; font-weight: 600; line-height: 1.45; }
+#d4 .az .tx span { font-size: 13px; color: var(--m-ink-2); }
+
+#d4 .now { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 12px; align-items: center; height: 30px; }
+#d4 .now .dot { justify-self: center; width: 12px; height: 12px; border-radius: 50%; background: var(--m-green-ink); box-shadow: 0 0 0 4px var(--m-bg); }
+#d4 .now .lbl { font-size: 13px; font-weight: 600; color: var(--m-green-ink); display: flex; align-items: center; gap: 8px; }
+#d4 .now .lbl::after { content: ""; flex: 1; height: 1px; background: var(--m-green-ink); opacity: .45; }
+#d4 .any-note { font-size: 14px; color: var(--m-ink-2); line-height: 1.6; }
+
+/* Featured text and reading */
+#d4 .txt { padding: 14px 16px 6px; }
+#d4 .m-hadith.md { font-size: 18px; line-height: 1.9; }
+#d4 .src { font-size: 13px; color: var(--m-ink-2); margin-top: 6px; }
+#d4 .src .g { color: var(--m-green-ink); font-weight: 600; }
+#d4 .acts { display: flex; align-items: center; gap: 4px; margin-top: 4px; margin-inline-start: -10px; }
+#d4 .acts button { min-height: 40px; padding-inline: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--m-green-ink); border-radius: 8px; }
+#d4 .acts .gap { flex: 1; }
+#d4 .ent { padding-block: 18px; border-top: 1px solid var(--m-rule); }
+#d4 .ent:first-child { border-top: 0; }
+#d4 .m-quran.md { font-size: 23px; line-height: 2.05; }
+
+/* Week grid: six days ago on the right, today on the left */
+#d4 .wk { display: grid; grid-template-columns: 92px repeat(7, minmax(0, 1fr)); align-items: center; text-align: center; margin-top: 12px; }
+#d4 .wk .h { font-size: 12px; color: var(--m-ink-2); line-height: 1.35; padding-block: 6px; }
+#d4 .wk .h b { display: block; font-size: 15px; color: var(--m-ink); font-weight: 600; }
+#d4 .wk .lb { text-align: start; font-size: 14px; height: 38px; display: flex; align-items: center; white-space: nowrap; }
+#d4 .wk .c { height: 38px; display: grid; place-items: center; }
+#d4 .wk .c::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--m-ctl); box-sizing: border-box; }
+#d4 .wk .c.d::before { background: var(--m-green); border-color: var(--m-green); }
+#d4 .wk .c.l::before { width: 10px; height: 2px; border: 0; border-radius: 1px; background: var(--m-ctl); }
+#d4 .wk .t { background: var(--m-soft); }
+#d4 .wk .h.t { border-radius: 10px 10px 0 0; }
+#d4 .wk .t.last { border-radius: 0 0 10px 10px; }
+#d4 .wk .sep { grid-column: 1 / -1; height: 1px; background: var(--m-rule); margin-block: 6px; }
+#d4 .lg:not(.m-hadith, .m-quran) { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--m-ink-2); margin-top: 14px; }
+#d4 .lg:not(.m-hadith, .m-quran) span { display: inline-flex; align-items: center; gap: 6px; }
+#d4 .lg:not(.m-hadith, .m-quran) i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--m-ctl); }
+#d4 .lg:not(.m-hadith, .m-quran) i.d { background: var(--m-green); border-color: var(--m-green); }
+#d4 .lg:not(.m-hadith, .m-quran) i.l { width: 10px; height: 2px; border: 0; border-radius: 1px; background: var(--m-ctl); }
+
+/* Lists and groups */
+#d4 .gh { font-size: 15px; font-weight: 600; color: var(--m-ink-2); margin-top: 24px; margin-bottom: 4px; }
+#d4 .rw { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding-block: 10px; text-align: start; }
+#d4 .rw .tx { flex: 1; min-width: 0; display: grid; }
+#d4 .rw .tx b { font-size: 16px; font-weight: 600; line-height: 1.45; }
+#d4 .rw .tx span { font-size: 13px; color: var(--m-ink-2); line-height: 1.5; }
+#d4 .rw .v { font-size: 14px; color: var(--m-ink-2); white-space: nowrap; }
+#d4 .rw > .i { color: var(--m-green-ink); }
+#d4 .rw > .i.s:last-child, #d4 .rw > .ch { color: var(--m-ink-2); }
+#d4 .grp { padding-inline: 16px; }
+#d4 .when { min-height: 34px; padding-inline: 12px; border-radius: 999px; border: 1px solid var(--m-ctl); display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; color: var(--m-ink); }
+
+/* Program and urge */
+#d4 .step { padding: 16px; }
+#d4 .step .adv { font-size: 17px; line-height: 1.7; font-weight: 600; }
+#d4 .step .who { font-size: 13px; color: var(--m-ink-2); margin-top: 4px; }
+#d4 .did { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 8px; font-size: 15px; text-align: start; }
+#d4 .note { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--m-ink-2); line-height: 1.6; }
+#d4 .note .i { color: var(--m-green-ink); margin-top: 1px; }
+#d4 .urge { padding: 24px 24px 32px; display: flex; flex-direction: column; flex: 1; }
+#d4 .lead { font-size: 19px; line-height: 1.7; margin-top: 8px; }
+#d4 .ua { width: 100%; min-height: 72px; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--m-rule); background: var(--m-card); text-align: start; font-size: 17px; font-weight: 600; }
+#d4 .ua .tx { flex: 1; display: grid; }
+#d4 .ua .tx span { font-size: 13px; font-weight: 400; color: var(--m-ink-2); }
+#d4 .ua + .ua, #d4 .reveal + .ua { margin-top: 10px; }
+#d4 .ua.on { border-color: var(--m-green); }
+#d4 .ua.rd + .reveal { display: none; }
+#d4 .ua.rd.on + .reveal { display: block; }
+#d4 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#d4 .chips > * { min-height: 40px; padding-inline: 14px; border-radius: 999px; border: 1px solid var(--m-ctl); font-size: 14px; display: inline-flex; align-items: center; }
+#d4 .bio { text-align: center; display: grid; justify-items: center; gap: 4px; }
+#d4 .bio .key { width: 56px; height: 56px; border-radius: 50%; background: var(--m-soft); display: grid; place-items: center; color: var(--m-green-ink); margin-bottom: 6px; }
+#d4 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; margin-top: 12px; }
+#d4 .cal .h { font-size: 12px; color: var(--m-ink-2); }
+#d4 .cal .c { height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; }
+#d4 .cal .c.f { background: var(--m-green); color: var(--m-on-green); }
+#d4 .cal .c.p { box-shadow: inset 0 0 0 1.5px var(--m-green-ink); }
+#d4 .cal .c.t { outline: 2px solid var(--m-ink); outline-offset: -2px; }
+
+/* Web */
+#d4 .m-web .m-webpad { padding-inline: 64px; }
+#d4 .m-nav .links button { min-height: 40px; font-size: 15px; }
+#d4 .m-nav .navact { display: flex; gap: 10px; }
+#d4 .wpad { padding: 28px 64px 40px; }
+#d4 .whead { display: flex; align-items: flex-end; gap: 24px; }
+#d4 .whead .ttl { flex: 1; min-width: 0; }
+#d4 .wday { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 28px; margin-top: 44px; align-items: start; }
+#d4 .wcols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--m-rule); border-radius: 14px; background: var(--m-card); position: relative; }
+#d4 .wcol { padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; position: relative; min-height: 300px; }
+#d4 .wcol + .wcol { border-inline-start: 1px solid var(--m-rule); }
+#d4 .wcol.next { background: var(--m-soft); }
+#d4 .wcol.next::before { content: ""; position: absolute; top: -1px; bottom: -1px; inset-inline-start: -1px; width: 2px; background: var(--m-green-ink); }
+#d4 .nowtag { position: absolute; top: -30px; inset-inline-start: 0; transform: translateX(50%); font-size: 13px; font-weight: 600; color: var(--m-green-ink); white-space: nowrap; background: var(--m-bg); padding-inline: 6px; }
+#d4 .wpr { width: 100%; display: flex; align-items: center; gap: 10px; text-align: start; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--m-rule); min-height: 64px; }
+#d4 .wpr .ring { width: 36px; height: 36px; border-width: 2px; }
+#d4 .wpr .ring .i { width: 18px; height: 18px; }
+#d4 .wcol.next .wpr:not(.on) .ring { border-color: var(--m-green-ink); background: var(--m-card); }
+#d4 .wpr .tx { display: grid; min-width: 0; }
+#d4 .wpr .tx b { font-size: 17px; font-weight: 600; line-height: 1.35; }
+#d4 .wpr .tx span { font-size: 13px; color: var(--m-ink-2); }
+#d4 .wpr .tx .soon { color: var(--m-green-ink); font-weight: 600; }
+#d4 .wit { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding-block: 4px; text-align: start; }
+#d4 .wit .ring { width: 24px; height: 24px; }
+#d4 .wit .tx { display: grid; min-width: 0; }
+#d4 .wit .tx b { font-size: 15px; font-weight: 600; line-height: 1.4; }
+#d4 .wit .tx span { font-size: 13px; color: var(--m-ink-2); }
+#d4 .wit .ic { width: 24px; height: 24px; border-radius: 50%; border: 1.5px dashed var(--m-ctl); display: grid; place-items: center; color: var(--m-ink-2); flex: none; }
+#d4 .wsub { font-size: 13px; font-weight: 600; color: var(--m-green-ink); display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+#d4 .wempty { font-size: 13px; color: var(--m-ink-2); margin-top: 6px; }
+#d4 .wlink { font-size: 14px; color: var(--m-green-ink); display: inline-flex; align-items: center; gap: 4px; min-height: 36px; align-self: flex-start; }
+#d4 .wlock { width: 100%; text-align: start; padding: 10px 12px; border-radius: 12px; background: var(--m-soft-2); display: grid; gap: 2px; margin-top: 4px; }
+#d4 .wcol.next .wlock { background: var(--m-card); }
+#d4 .wlock .hd { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+#d4 .wlock .hd .i { color: var(--m-green-ink); }
+#d4 .wlock .ms { font-size: 13px; color: var(--m-ink-2); }
+#d4 .wanyrow { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 12px 16px; border: 1px dashed var(--m-rule); border-radius: 12px; font-size: 14px; color: var(--m-ink-2); }
+#d4 .wanyrow b { color: var(--m-ink); font-weight: 600; }
+#d4 .nextp { padding: 18px 20px; }
+#d4 .nextp .big { font-size: 24px; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+#d4 .wk.web { grid-template-columns: 150px repeat(7, minmax(0, 1fr)); max-width: 820px; }
+#d4 .wk.web .c, #d4 .wk.web .lb { height: 44px; }
+#d4 .wk.web .lb { font-size: 15px; }
+#d4 .wk.web .c::before { width: 16px; height: 16px; }
+#d4 .wk.web .c.l::before { width: 12px; height: 2px; }
+#d4 .wgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; margin-top: 28px; align-items: start; }
+#d4 .crumb { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--m-ink-2); }
+#d4 .crumb button { color: var(--m-green-ink); min-height: 32px; }
+#d4 .panel { padding: 20px; }
+#d4 .wside { position: sticky; top: 0; display: grid; gap: 16px; }
+#d4 .lst { border-top: 1px solid var(--m-rule); }
+#d4 .lst > .rw, #d4 .lst > .sub { border-bottom: 1px solid var(--m-rule); }
+#d4 .lst.big .rw { min-height: 76px; }
+#d4 .lst.big > .rw .tx b { font-size: 18px; }
+#d4 .lst .ch.open { transform: rotate(180deg); }
+#d4 .lst .sub { padding: 4px 0 12px; padding-inline-start: 34px; }
+#d4 .lst .sub .rw { min-height: 52px; }
+#d4 .lst .sub .rw .tx b { font-size: 16px; }
+#d4 .idx { position: sticky; top: 0; display: grid; gap: 2px; align-content: start; }
+#d4 .idx button { min-height: 44px; padding-inline: 14px; border-radius: 10px; text-align: start; font-size: 15px; color: var(--m-ink-2); }
+#d4 .m [data-one].idx > .on { background: var(--m-soft); color: var(--m-ink); font-weight: 600; border-color: transparent; }
+#d4 .me-grid { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 56px; margin-top: 28px; }
+#d4 .sec + .sec { margin-top: 36px; }
+#d4 .sec > h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+#d4 .tbl { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+#d4 .tbl > * { border-bottom: 1px solid var(--m-rule); min-height: 60px; display: flex; align-items: center; }
+#d4 .tbl > :nth-child(2n) { justify-content: flex-end; }
+#d4 .m-web .overlay .m-sheet { inset: auto; top: 104px; inset-inline: 0; margin-inline: auto; width: 480px; border-radius: 16px; border: 1px solid var(--m-rule); padding: 22px 24px 24px; }
+#d4 .m-web .overlay .m-sheet::before { display: none; }
+#d4 .m-web .overlay.full .ucol { width: 520px; margin-inline: auto; padding-top: 56px; }
+#d4 .ufoot { margin-top: auto; padding-top: 24px; }
+#d4 .tight { max-width: 34ch; }
+</style>
+  <header class="dir-head">
+    <p class="k">الاتجاه 4</p>
+    <h2>يومٌ بالصلوات</h2>
+    <p class="idea">الصلوات الخمس عمود التطبيق كله: اليوم خمس فترات، وكل عادة وقراءة ومحاسبة، والبرنامج الخاص أيضًا، تُعلَّق بالصلاة التي تأتي بعدها. يفتح المستخدم التطبيق فيرى أين هو من يومه وما الذي ينتظره قبل الصلاة القادمة.</p>
+    <div class="navmap"><span class="lbl">تبويبات الجوال:</span><span class="t new">اليوم</span><span class="t new">الأبواب</span><span class="t new">حسابي</span> <span class="lbl">روابط الويب:</span><span class="t new">اليوم</span><span class="t new">الأبواب</span><span class="t new">حسابي</span><span class="t">لحظة مجاهدة</span><span class="t">أضف</span></div>
+  </header>
+  <div class="devices" data-view="both">
+    <div class="dev phone"><div class="cap"><span>الجوال</span><span>اضغط التبويبات والصفوف</span></div>
+      <div class="fit"><div class="m m-phone" data-proto>
+        <div class="m-status"><span>2:01</span><span>●●● ▮</span></div>
+
+        <!-- اليوم -->
+        <div class="scr on" data-screen="home" data-tab="home" data-seg-group>
+          <div class="m-appbar top">
+            <h1 class="ttl">الخميس 10 ديسمبر</h1>
+            <div class="m-seg segw"><button class="seg-btn on" data-seg="day">اليوم</button><button class="seg-btn" data-seg="week">الأسبوع</button></div>
+          </div>
+          <div class="scrollable m-pad">
+            <div class="pv on" data-pane="day">
+              <div class="tlh">
+                <button class="city" data-open="city"><svg class="i s m-muted"><use href="#i-clock"/></svg>أوقات عمّان التقريبية · <span class="m-link">غيّر</span></button>
+                <button class="m-btn o sm" data-open="add"><svg class="i s"><use href="#i-plus"/></svg>أضف</button>
+              </div>
+              <div class="tl">
+                <button class="past" data-toggle><span class="ring on"><svg class="i s"><use href="#i-check"/></svg></span><span class="pt"><b>الفجر</b> 5:42 ص · ورد القرآن</span><svg class="i s cv"><use href="#i-chev-d"/></svg></button>
+                <div class="pb">
+                  <button class="hb on" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx"><b>ورد القرآن</b><span>عشر دقائق بعد الفجر</span></span></button>
+                </div>
+                <button class="past" data-toggle><span class="ring on"><svg class="i s"><use href="#i-check"/></svg></span><span class="pt"><b>الضحى</b> · صلاة الضحى، ركعتان</span><svg class="i s cv"><use href="#i-chev-d"/></svg></button>
+                <div class="pb">
+                  <button class="hb on" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx"><b>صلاة الضحى</b><span>ركعتان</span></span></button>
+                </div>
+
+                <button class="pr on" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><span class="nm">الظهر</span><span class="tm">11:51 ص</span></span></button>
+                <div class="in">
+                  <div class="m-card txt">
+                    <p class="m-hadith md"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                    <p class="src">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+                    <div class="acts"><button data-go="text">الشرح</button><span class="gap"></span><button><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button><svg class="i s"><use href="#i-share"/></svg>انشر</button></div>
+                  </div>
+                </div>
+                <div class="now"><span class="dot"></span><span class="lbl">الآن 2:01 م</span></div>
+
+                <button class="pr next" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><span class="nm">العصر</span><span class="tm">2:39 م</span></span><span class="soon">بعد 38 دقيقة</span></button>
+
+                <button class="pr" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><span class="nm">المغرب</span><span class="tm">4:59 م</span></span></button>
+                <button class="hb" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx"><b>أذكار المساء</b><span>بعد المغرب</span></span></button>
+
+                <button class="pr" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><span class="nm">العشاء</span><span class="tm">6:24 م</span></span></button>
+                <div class="in">
+                  <button class="lockrow az" data-open="bio"><svg class="i m-green-t"><use href="#i-lock"/></svg><span class="tx"><b>عزيمتي</b><span>مغطّى لخصوصيتك</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></button>
+                </div>
+                <button class="hb" data-open="eve"><span class="ic"><svg class="i s"><use href="#i-pen"/></svg></span><span class="tx"><b>محاسبة المساء</b><span>بعد العشاء · دقيقتان</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></button>
+
+                <div class="pr any"><span class="ring"></span><span class="tx"><span class="nm">أي وقت</span><span class="tm">لا عادة هنا</span></span></div>
+              </div>
+              <div class="in">
+                <p class="any-note">العادة التي لا ترتبط بصلاة تظهر في هذا الموضع.</p>
+                <button class="m-link m-small" data-open="add">أضف عادة</button>
+              </div>
+              <p class="m-meta m-mt24">اضغط الحلقة إذا صلّيت في الوقت، واضغطها مطوّلًا للقضاء.</p>
+            </div>
+
+            <div class="pv" data-pane="week">
+              <p class="m-meta" style="margin-top:8px">من الجمعة 4 ديسمبر إلى اليوم</p>
+              <div class="wk">
+                <span></span>
+                <span class="h">ج<b>4</b></span><span class="h">س<b>5</b></span><span class="h">ح<b>6</b></span><span class="h">ن<b>7</b></span><span class="h">ث<b>8</b></span><span class="h">ر<b>9</b></span><span class="h t">اليوم<b>10</b></span>
+                <span class="lb">الفجر</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                <span class="lb">الظهر</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                <span class="lb">العصر</span><span class="c d"></span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c l t"></span>
+                <span class="lb">المغرب</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c l t"></span>
+                <span class="lb">العشاء</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c l t"></span>
+                <span class="sep"></span>
+                <span class="lb">ورد القرآن</span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                <span class="lb">صلاة الضحى</span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                <span class="lb">أذكار المساء</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c l t last"></span>
+              </div>
+              <div class="lg"><span><i class="d"></i>تمّ</span><span><i></i>لم يُعلَّم</span><span><i class="l"></i>لم يحن وقته</span></div>
+              <button class="rw m-mt24" data-go="log" style="border-top:1px solid var(--m-rule)"><svg class="i"><use href="#i-calendar"/></svg><span class="tx"><b>سجلّي</b><span>الشهر كله ومحاسباتك</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- عزيمتي مفتوحة -->
+        <div class="scr" data-screen="prog" data-tab="home">
+          <div class="m-appbar"><button class="m-icbtn" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">عزيمتي</span><button class="m-icbtn" data-back aria-label="أغلقها"><svg class="i"><use href="#i-lock"/></svg></button></div>
+          <div class="scrollable m-pad">
+            <h2 class="m-h1 m-mt8">التخفّف من الغضب</h2>
+            <p class="m-meta">بدأتها في 25 نوفمبر · مكانها في يومك: بعد العشاء</p>
+            <h3 class="m-h3 m-mt24">خطوة اليوم</h3>
+            <div class="m-soft step m-mt8">
+              <p class="adv">إذا غضبت وأنت قائم فاجلس، وأخّر الردّ حتى تهدأ.</p>
+              <p class="who">نصيحة من ذكرى</p>
+              <button class="did" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span>فعلتها اليوم</button>
+            </div>
+            <p class="m-hadith md m-mt16"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+            <p class="src">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+            <button class="m-btn full m-mt24" data-go="urge"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</button>
+            <p class="m-meta m-mt8" style="text-align:center">حين تشتدّ عليك اللحظة</p>
+            <div class="m-rows m-mt16" style="border-top:1px solid var(--m-rule)">
+              <button class="rw"><svg class="i"><use href="#i-pen"/></svg><span class="tx"><b>دفتري</b><span>3 ملاحظات · آخرها أمس</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-flag"/></svg><span class="tx"><b>رحلتي</b><span>اليوم السادس عشر · أتممت 11 خطوة</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+            <p class="note m-mt16"><svg class="i s"><use href="#i-eye-off"/></svg>لا يظهر ما في عزيمتك خارج هذه الشاشة، ولا في أي إشعار. تُغطّى من جديد حين تغادرها.</p>
+          </div>
+        </div>
+
+        <!-- لحظة مجاهدة -->
+        <div class="scr" data-screen="urge" data-tab="home" data-full>
+          <div class="m-appbar"><span class="sp"></span><span class="t"></span><button class="m-icbtn" data-back aria-label="أغلق"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <div class="urge">
+            <h2 class="m-h1">لحظة مجاهدة</h2>
+            <p class="lead">خذ نفَسًا. هذه اللحظة تمرّ.</p>
+            <div class="m-mt24">
+              <button class="ua" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx">توضّأ وصلِّ ركعتين</span></button>
+              <button class="ua" data-go="text"><svg class="i m-green-t"><use href="#i-book"/></svg><span class="tx">اقرأ ما يذكّرك<span>حديث واحد، يُقرأ في دقيقة</span></span><svg class="i s m-muted"><use href="#i-arrow"/></svg></button>
+              <button class="ua" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx">ابتعد عن المكان الآن</span></button>
+            </div>
+            <div class="ufoot">
+              <button class="m-btn q full" data-back>انتهت اللحظة</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- نص -->
+        <div class="scr" data-screen="text" data-tab="doors">
+          <div class="m-appbar"><button class="m-icbtn" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">حديث</span><span class="sp"></span></div>
+          <div class="scrollable m-pad">
+            <p class="m-hadith lg m-mt16"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+            <p class="src">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+            <div class="acts m-mt8"><button>الشرح</button><span class="gap"></span><button><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button><svg class="i s"><use href="#i-share"/></svg>انشر</button></div>
+            <div class="m-hr m-mt16"></div>
+            <button class="rw" data-go="topic"><svg class="i"><use href="#i-door"/></svg><span class="tx"><b>الغضب</b><span>18 نصًّا في هذا الباب</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+
+        <!-- الأبواب -->
+        <div class="scr" data-screen="doors" data-tab="doors">
+          <div class="m-appbar top"><h1 class="ttl">الأبواب</h1></div>
+          <div class="scrollable m-pad">
+            <div class="m-input"><svg class="i"><use href="#i-search"/></svg>ما الذي في قلبك الآن؟</div>
+            <h2 class="m-h3 m-mt24">في لحظاتٍ مثل هذه</h2>
+            <div class="m-rows m-mt8">
+              <button class="rw" data-go="topic"><span class="tx"><b>قبل أن تردّ وأنت غاضب</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><span class="tx"><b>حين تتثاقل عن الصلاة</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><span class="tx"><b>قبل أن تنشر كلامًا عن شخص</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><span class="tx"><b>حين تريد جبر خاطر أحد</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+            <h2 class="m-h3 m-mt24">القوائم</h2>
+            <div class="m-rows m-mt8">
+              <button class="rw" data-go="lighten"><svg class="i"><use href="#i-leaf"/></svg><span class="tx"><b>تخفَّف من ذنب</b><span>83 ذنبًا</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-sprout"/></svg><span class="tx"><b>أعنّي على فعل طاعة</b><span>77 طاعة</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-heart"/></svg><span class="tx"><b>شُعَب الإيمان</b><span>77 شعبة</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- تخفَّف من ذنب -->
+        <div class="scr" data-screen="lighten" data-tab="doors">
+          <div class="m-appbar"><button class="m-icbtn" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">تخفَّف من ذنب</span><span class="sp"></span></div>
+          <div class="scrollable m-pad">
+            <p class="m-small m-muted m-mt8">83 ذنبًا، ومع كل ذنب ما ورد فيه من القرآن والحديث.</p>
+            <div class="m-input m-mt16"><svg class="i"><use href="#i-search"/></svg>ابحث في الذنوب</div>
+            <div class="m-rows m-mt16">
+              <button class="rw" data-go="topic"><span class="tx"><b>الغضب</b></span><span class="v">18 نصًّا</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><span class="tx"><b>الغيبة</b></span><span class="v">38 نصًّا</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><span class="tx"><b>الحسد والغل</b></span><span class="v">14 نصًّا</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+            <button class="m-btn o full m-mt16">اعرض الذنوب كلها</button>
+          </div>
+        </div>
+
+        <!-- الغضب -->
+        <div class="scr" data-screen="topic" data-tab="doors">
+          <div class="m-appbar"><button class="m-icbtn" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">تخفَّف من ذنب</span><span class="sp"></span></div>
+          <div class="scrollable m-pad">
+            <h2 class="m-h1 m-mt8">الغضب</h2>
+            <p class="m-meta">18 نصًّا</p>
+            <div class="m-mt8"><div class="ent">
+              <p class="m-quran md">«ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ»</p>
+              <p class="src">سورة آل عمران، الآية 134</p>
+            </div>
+            <div class="ent">
+              <p class="m-hadith md"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+              <p class="src">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+              <div class="acts"><button data-go="text">الشرح</button><span class="gap"></span><button><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button><svg class="i s"><use href="#i-share"/></svg>انشر</button></div>
+            </div>
+            <div class="ent">
+              <p class="m-hadith md"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رجلا قال للنبي صلى الله عليه وسلم: أوصني، قال:</span> «لا تغضب» فردد مرارا، قال: «لا تغضب»</p>
+              <p class="src">صحيح البخاري، رقم 6116 · <span class="g">صحيح</span></p>
+              <div class="acts"><span class="gap"></span><button><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button><svg class="i s"><use href="#i-share"/></svg>انشر</button></div>
+            </div></div>
+            <div class="m-soft m-mt8" style="padding:16px">
+              <p class="m-small">برنامج خاص بك: خطوة صغيرة كل يوم، يظهر في يومك بعد الصلاة التي تختارها، ومغطّى عمّن حولك.</p>
+              <button class="m-btn full m-mt16" data-go="start">ابدأ عزيمتك على التخفّف منه</button>
+            </div>
+            <button class="m-btn o full m-mt16">اعرض 15 نصًّا آخر</button>
+          </div>
+        </div>
+
+        <!-- بدء عزيمة -->
+        <div class="scr" data-screen="start" data-tab="doors">
+          <div class="m-appbar"><button class="m-icbtn" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">عزيمة جديدة</span><span class="sp"></span></div>
+          <div class="scrollable m-pad">
+            <h2 class="m-h1 m-mt8">عزيمتك على التخفّف من الغضب</h2>
+            <div class="m-rows m-mt16">
+              <div class="rw"><svg class="i"><use href="#i-lock"/></svg><span class="tx"><b>مغطّاة في يومك</b><span>تفتحها ببصمتك، ولا يراها غيرك.</span></span></div>
+              <div class="rw"><svg class="i"><use href="#i-eye-off"/></svg><span class="tx"><b>بلا اسم في الخارج</b><span>لا يظهر الذنب في أي إشعار ولا عنوان.</span></span></div>
+              <div class="rw"><svg class="i"><use href="#i-sprout"/></svg><span class="tx"><b>خطوة كل يوم</b><span>ولحظة مجاهدة حين تحتاجها.</span></span></div>
+            </div>
+            <h3 class="m-h3 m-mt24">أين تكون في يومك؟</h3>
+            <div class="chips m-mt8" data-one><button>بعد الفجر</button><button>بعد العصر</button><button class="on">بعد العشاء</button><button>أي وقت</button></div>
+            <button class="m-btn full m-mt32" data-go="prog">ابدأ</button>
+          </div>
+        </div>
+
+        <!-- حسابي -->
+        <div class="scr" data-screen="me" data-tab="me">
+          <div class="m-appbar top"><h1 class="ttl">حسابي</h1></div>
+          <div class="scrollable m-pad">
+            <h2 class="gh" style="margin-top:4px">يومك</h2>
+            <div class="m-card grp m-rows">
+              <button class="rw" data-go="log"><svg class="i"><use href="#i-calendar"/></svg><span class="tx"><b>سجلّي</b><span>أيامك ومحاسباتك</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw" data-go="habits"><svg class="i"><use href="#i-list"/></svg><span class="tx"><b>عاداتي كلها</b><span>3 عادات، وبعد أي صلاة تكون</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-users"/></svg><span class="tx"><b>صحبة</b><span>من يرافقك في يومك</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+            <h2 class="gh">ما تحتفظ به</h2>
+            <div class="m-card grp m-rows">
+              <button class="rw"><svg class="i"><use href="#i-bookmark"/></svg><span class="tx"><b>المحفوظات</b><span>النصوص التي حفظتها</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-mail"/></svg><span class="tx"><b>رسائلي إلى نفسي</b><span>تذكيراتك ورسائلك في قائمة واحدة</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+            <h2 class="gh">الإعدادات</h2>
+            <div class="m-card grp m-rows">
+              <button class="rw"><svg class="i"><use href="#i-bell"/></svg><span class="tx"><b>التنبيهات</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw" data-open="city"><svg class="i"><use href="#i-clock"/></svg><span class="tx"><b>أوقات الصلاة</b></span><span class="v">عمّان</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-shield"/></svg><span class="tx"><b>الخصوصية</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-type"/></svg><span class="tx"><b>اللغة والمظهر</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-user"/></svg><span class="tx"><b>الحساب</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><svg class="i"><use href="#i-info"/></svg><span class="tx"><b>عن ذكرى</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- عاداتي كلها -->
+        <div class="scr" data-screen="habits" data-tab="me">
+          <div class="m-appbar"><button class="m-icbtn" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">عاداتي كلها</span><span class="sp"></span></div>
+          <div class="scrollable m-pad">
+            <p class="m-small m-muted m-mt8">كل عادة تظهر في يومك بعد الصلاة التي تختارها. اضغط الصلاة لتغيّرها.</p>
+            <div class="m-rows m-mt16">
+              <div class="rw"><span class="tx"><b>ورد القرآن</b><span>عشر دقائق</span></span><button class="when" data-open="when">بعد الفجر<svg class="i s"><use href="#i-chev-d"/></svg></button></div>
+              <div class="rw"><span class="tx"><b>صلاة الضحى</b><span>ركعتان</span></span><button class="when" data-open="when">الضحى<svg class="i s"><use href="#i-chev-d"/></svg></button></div>
+              <div class="rw"><span class="tx"><b>أذكار المساء</b><span>كل يوم</span></span><button class="when" data-open="when">بعد المغرب<svg class="i s"><use href="#i-chev-d"/></svg></button></div>
+              <div class="rw"><span class="tx"><b>محاسبة المساء</b><span>دقيقتان</span></span><span class="v">بعد العشاء</span></div>
+            </div>
+            <div class="m-rows m-mt24" style="border-top:1px solid var(--m-rule)">
+              <button class="rw"><svg class="i"><use href="#i-leaf"/></svg><span class="tx"><b>استراتيجيات العادات</b><span>طرق تعينك على الثبات</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+            <button class="m-btn full m-mt24" data-open="add"><svg class="i s"><use href="#i-plus"/></svg>أضف عادة</button>
+          </div>
+        </div>
+
+        <!-- سجلّي -->
+        <div class="scr" data-screen="log" data-tab="me">
+          <div class="m-appbar"><button class="m-icbtn" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><span class="t">سجلّي</span><span class="sp"></span></div>
+          <div class="scrollable m-pad">
+            <h2 class="m-h2 m-mt8">ديسمبر 2026</h2>
+            <p class="m-meta">لون اليوم الكامل: صلّيت الخمس وأتممت عاداتك.</p>
+            <div class="cal">
+              <span class="h">س</span><span class="h">ح</span><span class="h">ن</span><span class="h">ث</span><span class="h">ر</span><span class="h">خ</span><span class="h">ج</span>
+              <span></span><span></span><span></span><span class="c f">1</span><span class="c f">2</span><span class="c p">3</span><span class="c f">4</span>
+              <span class="c p">5</span><span class="c p">6</span><span class="c f">7</span><span class="c p">8</span><span class="c f">9</span><span class="c t">10</span><span></span>
+            </div>
+            <div class="lg"><span><i class="d"></i>يوم كامل</span><span><i></i>بعضه</span></div>
+            <h3 class="m-h3 m-mt32">محاسباتك</h3>
+            <div class="m-rows m-mt8">
+              <button class="rw"><span class="tx"><b>الأربعاء 9 ديسمبر</b><span>أعانني: ورد الفجر · لغدٍ: أذكار المساء في وقتها</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+              <button class="rw"><span class="tx"><b>الثلاثاء 8 ديسمبر</b><span>أعانني: صحبة أخي · لغدٍ: الضحى قبل العمل</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <nav class="m-tabbar">
+          <button data-go="home" data-tab-btn="home" class="on"><span class="pill"><svg class="i"><use href="#i-sun"/></svg></span>اليوم</button>
+          <button data-go="doors" data-tab-btn="doors"><span class="pill"><svg class="i"><use href="#i-door"/></svg></span>الأبواب</button>
+          <button data-go="me" data-tab-btn="me"><span class="pill"><svg class="i"><use href="#i-user"/></svg></span>حسابي</button>
+        </nav>
+
+        <div class="overlay" data-sheet="city"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <h2 class="m-h2">اختر مدينتك لنحسب أوقات الصلاة</h2>
+          <p class="m-small m-muted m-mt8">تُرتَّب عاداتك على هذه الأوقات.</p>
+          <p class="m-small m-b m-mt16">المدينة</p>
+          <div class="m-input m-mt8"><svg class="i"><use href="#i-search"/></svg>اكتب اسم مدينتك</div>
+          <div class="m-rows m-mt8"><div class="rw"><svg class="i"><use href="#i-check"/></svg><span class="tx"><b>عمّان</b><span>الأردن</span></span></div></div>
+          <p class="m-meta m-mt8">الأوقات تقريبية، وتعدّلها متى شئت من «أوقات الصلاة» في حسابي.</p>
+          <button class="m-btn full m-mt16" data-close>احفظ المدينة</button>
+        </div></div>
+
+        <div class="overlay" data-sheet="add"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <h2 class="m-h2">أضف</h2>
+          <div class="m-rows m-mt8">
+            <button class="rw" data-go="habits"><svg class="i"><use href="#i-sprout"/></svg><span class="tx"><b>عادة</b><span>طاعة تداوم عليها، تربطها بصلاة.</span></span></button>
+            <button class="rw"><svg class="i"><use href="#i-calendar"/></svg><span class="tx"><b>عمل دوري</b><span>عمل أسبوعي أو شهري، أو شخص تتفقّده.</span></span></button>
+            <button class="rw" data-go="lighten"><svg class="i"><use href="#i-lock"/></svg><span class="tx"><b>عزيمة على التخفّف من ذنب</b><span>برنامج خاص مغطّى. تختار الذنب من «تخفَّف من ذنب».</span></span></button>
+            <button class="rw"><svg class="i"><use href="#i-check"/></svg><span class="tx"><b>الفرائض</b><span>صلاة أو صيام عليك قضاؤه.</span></span></button>
+          </div>
+        </div></div>
+
+        <div class="overlay" data-sheet="bio"><div class="m-scrim" data-close></div><div class="m-sheet bio">
+          <span class="key"><svg class="i l"><use href="#i-key"/></svg></span>
+          <h2 class="m-h2">عزيمتي</h2>
+          <p class="m-small m-muted">مغطّى لخصوصيتك. لا يظهر ما فيها إلا لك.</p>
+          <button class="m-btn full m-mt16" data-go="prog">افتحها ببصمتك</button>
+          <button class="m-btn q full m-mt8" data-close>ليس الآن</button>
+        </div></div>
+
+        <div class="overlay" data-sheet="eve"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <div class="m-row m-between"><h2 class="m-h2">محاسبة المساء</h2><button class="m-icbtn" data-close aria-label="إغلاق"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <p class="m-meta">دقيقتان. لا يراها غيرك.</p>
+          <p class="m-small m-b m-mt16">ما الذي أعانك اليوم؟</p>
+          <div class="m-input m-mt8">سطر واحد</div>
+          <p class="m-small m-b m-mt16">خطوة واحدة لغدك</p>
+          <div class="m-input m-mt8">سطر واحد</div>
+          <button class="m-btn full m-mt24" data-close>احفظ المحاسبة</button>
+        </div></div>
+
+        <div class="overlay" data-sheet="when"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <h2 class="m-h2">متى يكون ورد القرآن؟</h2>
+          <p class="m-meta m-mt8">بحسب أوقات عمّان التقريبية</p>
+          <div class="chips m-mt16" data-one><button class="on">بعد الفجر</button><button>الضحى</button><button>بعد الظهر</button><button>بعد العصر</button><button>بعد المغرب</button><button>بعد العشاء</button><button>أي وقت</button></div>
+          <button class="m-btn full m-mt24" data-close>احفظ</button>
+        </div></div>
+      </div></div></div>
+
+    <div class="dev web"><div class="cap"><span>الويب</span><span>اضغط الروابط</span></div>
+      <div class="fit"><div class="m m-web" data-proto>
+        <nav class="m-nav m-webpad">
+          <span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span>
+          <div class="links">
+            <button data-go="w-home" data-tab-btn="w-home" class="on">اليوم</button>
+            <button data-go="w-doors" data-tab-btn="w-doors">الأبواب</button>
+            <button data-go="w-me" data-tab-btn="w-me">حسابي</button>
+          </div>
+          <span class="m-grow"></span>
+          <div class="navact">
+            <button class="m-btn o sm" data-open="urge"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</button>
+            <button class="m-btn q sm" data-open="add"><svg class="i s"><use href="#i-plus"/></svg>أضف</button>
+          </div>
+        </nav>
+        <div class="m-web-body">
+
+          <!-- اليوم -->
+          <div class="scr on" data-screen="w-home" data-tab="w-home" data-seg-group>
+            <div class="scrollable"><div class="wpad">
+              <div class="whead">
+                <div class="ttl"><h1 class="m-h1">الخميس 10 ديسمبر</h1>
+                  <button class="city" data-open="city"><svg class="i s m-muted"><use href="#i-clock"/></svg>أوقات عمّان التقريبية · <span class="m-link">غيّر</span></button></div>
+                <div class="m-seg" style="width:220px"><button class="seg-btn on" data-seg="day">اليوم</button><button class="seg-btn" data-seg="week">الأسبوع</button></div>
+              </div>
+              <div class="pv on" data-pane="day">
+                <div class="wday">
+                  <div>
+                    <div class="wcols">
+                      <div class="wcol">
+                        <button class="wpr on" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><b>الفجر</b><span>5:42 ص</span></span></button>
+                        <button class="wit on" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx"><b>ورد القرآن</b><span>عشر دقائق</span></span></button>
+                        <p class="wsub"><svg class="i s"><use href="#i-sun"/></svg>الضحى</p>
+                        <button class="wit on" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx"><b>صلاة الضحى</b><span>ركعتان</span></span></button>
+                      </div>
+                      <div class="wcol">
+                        <button class="wpr on" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><b>الظهر</b><span>11:51 ص</span></span></button>
+                        <p class="wempty">لا عادة بعد الظهر.</p>
+                        <button class="wlink" data-open="add"><svg class="i s"><use href="#i-plus"/></svg>اربط عادة</button>
+                      </div>
+                      <div class="wcol next">
+                        <span class="nowtag">الآن 2:01 م</span>
+                        <button class="wpr" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><b>العصر</b><span>2:39 م</span><span class="soon">بعد 38 دقيقة</span></span></button>
+                        <p class="wempty">لا عادة بعد العصر.</p>
+                        <button class="wlink" data-open="add"><svg class="i s"><use href="#i-plus"/></svg>اربط عادة</button>
+                      </div>
+                      <div class="wcol">
+                        <button class="wpr" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><b>المغرب</b><span>4:59 م</span></span></button>
+                        <button class="wit" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx"><b>أذكار المساء</b><span>كل يوم</span></span></button>
+                      </div>
+                      <div class="wcol">
+                        <button class="wpr" data-toggle><span class="ring"><svg class="i"><use href="#i-check"/></svg></span><span class="tx"><b>العشاء</b><span>6:24 م</span></span></button>
+                        <button class="wlock" data-open="bio"><span class="hd"><svg class="i s"><use href="#i-lock"/></svg>عزيمتي</span><span class="ms">مغطّى لخصوصيتك</span></button>
+                        <button class="wit" data-open="eve"><span class="ic"><svg class="i s"><use href="#i-pen"/></svg></span><span class="tx"><b>محاسبة المساء</b><span>دقيقتان</span></span></button>
+                      </div>
+                    </div>
+                    <div class="wanyrow"><b>أي وقت</b><span class="m-grow">لا عادة هنا. العادة التي لا ترتبط بصلاة تظهر في هذا الموضع.</span><button class="wlink" data-open="add">أضف عادة</button></div>
+                    <p class="m-meta m-mt16">اضغط الحلقة إذا صلّيت في الوقت، واضغطها مطوّلًا للقضاء.</p>
+                  </div>
+                  <aside class="wside">
+                    <div class="m-soft nextp">
+                      <p class="big">العصر <span class="m-green-t">بعد 38 دقيقة</span></p>
+                      <p class="m-body m-mt8">2:39 م، ثم المغرب 4:59 م</p>
+                    </div>
+                    <div class="m-card txt">
+                      <p class="m-hadith md"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                      <p class="src">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+                      <div class="acts"><button data-go="w-topic">الشرح</button><span class="gap"></span><button><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button><svg class="i s"><use href="#i-share"/></svg>انشر</button></div>
+                    </div>
+                  </aside>
+                </div>
+              </div>
+              <div class="pv" data-pane="week">
+                <div class="wgrid">
+                  <div>
+                    <p class="m-meta">من الجمعة 4 ديسمبر إلى اليوم</p>
+                    <div class="wk web">
+                      <span></span>
+                      <span class="h">الجمعة<b>4</b></span><span class="h">السبت<b>5</b></span><span class="h">الأحد<b>6</b></span><span class="h">الإثنين<b>7</b></span><span class="h">الثلاثاء<b>8</b></span><span class="h">الأربعاء<b>9</b></span><span class="h t">اليوم<b>10</b></span>
+                      <span class="lb">الفجر</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                      <span class="lb">الظهر</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                      <span class="lb">العصر</span><span class="c d"></span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c l t"></span>
+                      <span class="lb">المغرب</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c l t"></span>
+                      <span class="lb">العشاء</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c l t"></span>
+                      <span class="sep"></span>
+                      <span class="lb">ورد القرآن</span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                      <span class="lb">صلاة الضحى</span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c d"></span><span class="c d t"></span>
+                      <span class="lb">أذكار المساء</span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c d"></span><span class="c"></span><span class="c d"></span><span class="c l t last"></span>
+                    </div>
+                    <div class="lg"><span><i class="d"></i>تمّ</span><span><i></i>لم يُعلَّم</span><span><i class="l"></i>لم يحن وقته</span></div>
+                  </div>
+                  <aside class="wside">
+                    <div class="m-card panel">
+                      <h2 class="m-h3">سجلّي</h2>
+                      <p class="m-small m-muted m-mt8">الشهر كله، ومحاسباتك مساءً بعد مساء.</p>
+                      <button class="m-btn o sm m-mt16" data-go="w-me">افتح سجلّي</button>
+                    </div>
+                  </aside>
+                </div>
+              </div>
+            </div></div>
+          </div>
+
+          <!-- الأبواب -->
+          <div class="scr" data-screen="w-doors" data-tab="w-doors">
+            <div class="scrollable"><div class="wpad">
+              <h1 class="m-h1">الأبواب</h1>
+              <div class="m-input m-mt16" style="max-width:680px;min-height:52px"><svg class="i"><use href="#i-search"/></svg>ما الذي في قلبك الآن؟</div>
+              <div class="wgrid">
+                <div class="lst big">
+                  <button class="rw"><svg class="i"><use href="#i-leaf"/></svg><span class="tx"><b>تخفَّف من ذنب</b><span>ما ورد في كل ذنب من القرآن والحديث</span></span><span class="v">83 ذنبًا</span><svg class="i s ch open"><use href="#i-chev-d"/></svg></button>
+                  <div class="sub">
+                    <button class="rw" data-go="w-topic"><span class="tx"><b>الغضب</b></span><span class="v">18 نصًّا</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    <button class="rw"><span class="tx"><b>الغيبة</b></span><span class="v">38 نصًّا</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    <button class="rw"><span class="tx"><b>الحسد والغل</b></span><span class="v">14 نصًّا</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    <button class="wlink">اعرض الذنوب كلها</button>
+                  </div>
+                  <button class="rw"><svg class="i"><use href="#i-sprout"/></svg><span class="tx"><b>أعنّي على فعل طاعة</b><span>ما يعينك على كل طاعة</span></span><span class="v">77 طاعة</span><svg class="i s ch"><use href="#i-chev-d"/></svg></button>
+                  <button class="rw"><svg class="i"><use href="#i-heart"/></svg><span class="tx"><b>شُعَب الإيمان</b><span>شعب الإيمان وما ورد فيها</span></span><span class="v">77 شعبة</span><svg class="i s ch"><use href="#i-chev-d"/></svg></button>
+                </div>
+                <aside>
+                  <h2 class="m-h3">في لحظاتٍ مثل هذه</h2>
+                  <div class="m-rows m-mt8">
+                    <button class="rw" data-go="w-topic"><span class="tx"><b>قبل أن تردّ وأنت غاضب</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    <button class="rw"><span class="tx"><b>حين تتثاقل عن الصلاة</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    <button class="rw"><span class="tx"><b>قبل أن تنشر كلامًا عن شخص</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    <button class="rw"><span class="tx"><b>حين تريد جبر خاطر أحد</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                  </div>
+                </aside>
+              </div>
+            </div></div>
+          </div>
+
+          <!-- الغضب -->
+          <div class="scr" data-screen="w-topic" data-tab="w-doors">
+            <div class="scrollable"><div class="wpad">
+              <div class="crumb"><button data-go="w-doors">الأبواب</button><span>/</span><button data-go="w-doors">تخفَّف من ذنب</button><span>/</span><span>الغضب</span></div>
+              <div class="wgrid" style="margin-top:12px">
+                <div>
+                  <h1 class="m-h1" style="font-size:30px">الغضب</h1>
+                  <p class="m-meta">18 نصًّا</p>
+                  <div class="m-mt16">
+                    <div class="ent">
+                      <p class="m-quran">«ٱلَّذِينَ يُنفِقُونَ فِى ٱلسَّرَّآءِ وَٱلضَّرَّآءِ وَٱلْكَـٰظِمِينَ ٱلْغَيْظَ وَٱلْعَافِينَ عَنِ ٱلنَّاسِ ۗ وَٱللَّهُ يُحِبُّ ٱلْمُحْسِنِينَ»</p>
+                      <p class="src">سورة آل عمران، الآية 134</p>
+                    </div>
+                    <div class="ent">
+                      <p class="m-hadith"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                      <p class="src">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+                      <div class="acts"><button>الشرح</button><span class="gap"></span><button><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button><svg class="i s"><use href="#i-share"/></svg>انشر</button></div>
+                    </div>
+                    <div class="ent">
+                      <p class="m-hadith"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رجلا قال للنبي صلى الله عليه وسلم: أوصني، قال:</span> «لا تغضب» فردد مرارا، قال: «لا تغضب»</p>
+                      <p class="src">صحيح البخاري، رقم 6116 · <span class="g">صحيح</span></p>
+                      <div class="acts"><span class="gap"></span><button><svg class="i s"><use href="#i-bookmark"/></svg>احفظ</button><button><svg class="i s"><use href="#i-share"/></svg>انشر</button></div>
+                    </div>
+                    <button class="m-btn o m-mt8">اعرض 15 نصًّا آخر</button>
+                  </div>
+                </div>
+                <aside class="wside">
+                  <div class="m-soft panel">
+                    <p class="m-small">برنامج خاص بك: خطوة صغيرة كل يوم، يظهر في يومك بعد الصلاة التي تختارها، ومغطّى عمّن حولك.</p>
+                    <button class="m-btn full m-mt16" data-open="start">ابدأ عزيمتك على التخفّف منه</button>
+                  </div>
+                  <button class="rw" style="border-bottom:1px solid var(--m-rule)"><span class="tx"><b>قبل أن تردّ وأنت غاضب</b><span>من «في لحظاتٍ مثل هذه»</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                </aside>
+              </div>
+            </div></div>
+          </div>
+
+          <!-- عزيمتي مفتوحة -->
+          <div class="scr" data-screen="w-prog" data-tab="w-home">
+            <div class="scrollable"><div class="wpad">
+              <div class="whead">
+                <div class="ttl"><h1 class="m-h1">عزيمتي: الغضب</h1><p class="m-meta">بدأتها في 25 نوفمبر · مكانها في يومك: بعد العشاء</p></div>
+                <button class="m-btn o sm" data-go="w-home"><svg class="i s"><use href="#i-lock"/></svg>أغلقها</button>
+              </div>
+              <div class="wgrid">
+                <div>
+                  <h2 class="m-h2">خطوة اليوم</h2>
+                  <div class="m-soft step m-mt8">
+                    <p class="adv">إذا غضبت وأنت قائم فاجلس، وأخّر الردّ حتى تهدأ.</p>
+                    <p class="who">نصيحة من ذكرى</p>
+                    <button class="did" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span>فعلتها اليوم</button>
+                  </div>
+                  <p class="m-hadith md m-mt16"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                  <p class="src">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+                  <h2 class="m-h2 m-mt32">دفتري</h2>
+                  <div class="m-input m-mt8" style="min-height:88px;align-items:flex-start;padding-top:12px">اكتب ما في نفسك. لا يقرؤه غيرك.</div>
+                  <div class="m-rows m-mt8">
+                    <div class="m-li"><span class="m-grow"><b class="m-b" style="display:block">أمس</b><span class="m-small">أخّرت ردّي على رسالة أغضبتني حتى الصباح.</span></span></div>
+                    <div class="m-li"><span class="m-grow"><b class="m-b" style="display:block">الإثنين 7 ديسمبر</b><span class="m-small">جلست حين علا صوتي في البيت.</span></span></div>
+                  </div>
+                </div>
+                <aside class="wside">
+                  <button class="m-btn full" data-open="urge"><svg class="i s"><use href="#i-shield"/></svg>لحظة مجاهدة</button>
+                  <div class="m-card panel">
+                    <h2 class="m-h3">رحلتي</h2>
+                    <p class="m-body m-mt8">اليوم السادس عشر</p>
+                    <p class="m-small m-muted">أتممت 11 خطوة منذ بدأت.</p>
+                  </div>
+                  <p class="note"><svg class="i s"><use href="#i-eye-off"/></svg>لا يظهر ما في عزيمتك خارج هذه الصفحة، ولا في أي إشعار. تُغطّى من جديد حين تغادرها.</p>
+                </aside>
+              </div>
+            </div></div>
+          </div>
+
+          <!-- حسابي -->
+          <div class="scr" data-screen="w-me" data-tab="w-me">
+            <div class="scrollable"><div class="wpad">
+              <h1 class="m-h1">حسابي</h1>
+              <div class="me-grid">
+                <nav class="idx" data-one aria-label="أقسام حسابي"><button class="on">يومك</button><button>ما تحتفظ به</button><button>الإعدادات</button></nav>
+                <div>
+                  <section class="sec">
+                    <h2>يومك</h2>
+                    <div class="lst">
+                      <button class="rw"><svg class="i"><use href="#i-calendar"/></svg><span class="tx"><b>سجلّي</b><span>أيامك ومحاسباتك</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    </div>
+                    <h3 class="m-h3 m-mt24">عاداتي كلها</h3>
+                    <p class="m-small m-muted">كل عادة تظهر في يومك بعد الصلاة التي تختارها.</p>
+                    <div class="tbl m-mt8">
+                      <div><span class="m-grow"><b class="m-b">ورد القرآن</b> <span class="m-meta">· عشر دقائق</span></span></div><div><button class="when">بعد الفجر<svg class="i s"><use href="#i-chev-d"/></svg></button></div>
+                      <div><span class="m-grow"><b class="m-b">صلاة الضحى</b> <span class="m-meta">· ركعتان</span></span></div><div><button class="when">الضحى<svg class="i s"><use href="#i-chev-d"/></svg></button></div>
+                      <div><span class="m-grow"><b class="m-b">أذكار المساء</b> <span class="m-meta">· كل يوم</span></span></div><div><button class="when">بعد المغرب<svg class="i s"><use href="#i-chev-d"/></svg></button></div>
+                      <div><span class="m-grow"><b class="m-b">محاسبة المساء</b> <span class="m-meta">· دقيقتان</span></span></div><div><span class="m-small m-muted">بعد العشاء</span></div>
+                    </div>
+                    <div class="m-row m-g16 m-mt16"><button class="m-btn sm" data-open="add"><svg class="i s"><use href="#i-plus"/></svg>أضف عادة</button><button class="wlink"><svg class="i s"><use href="#i-leaf"/></svg>استراتيجيات العادات</button></div>
+                    <div class="lst m-mt24">
+                      <button class="rw"><svg class="i"><use href="#i-users"/></svg><span class="tx"><b>صحبة</b><span>من يرافقك في يومك</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    </div>
+                  </section>
+                  <section class="sec">
+                    <h2>ما تحتفظ به</h2>
+                    <div class="lst">
+                      <button class="rw"><svg class="i"><use href="#i-bookmark"/></svg><span class="tx"><b>المحفوظات</b><span>النصوص التي حفظتها</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                      <button class="rw"><svg class="i"><use href="#i-mail"/></svg><span class="tx"><b>رسائلي إلى نفسي</b><span>تذكيراتك ورسائلك في قائمة واحدة</span></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    </div>
+                  </section>
+                  <section class="sec">
+                    <h2>الإعدادات</h2>
+                    <div class="lst">
+                      <button class="rw"><svg class="i"><use href="#i-bell"/></svg><span class="tx"><b>التنبيهات</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                      <button class="rw" data-open="city"><svg class="i"><use href="#i-clock"/></svg><span class="tx"><b>أوقات الصلاة</b></span><span class="v">عمّان</span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                      <button class="rw"><svg class="i"><use href="#i-shield"/></svg><span class="tx"><b>الخصوصية</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                      <button class="rw"><svg class="i"><use href="#i-type"/></svg><span class="tx"><b>اللغة والمظهر</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                      <button class="rw"><svg class="i"><use href="#i-user"/></svg><span class="tx"><b>الحساب</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                      <button class="rw"><svg class="i"><use href="#i-info"/></svg><span class="tx"><b>عن ذكرى</b></span><svg class="i s"><use href="#i-arrow"/></svg></button>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div></div>
+          </div>
+        </div>
+
+        <div class="overlay" data-sheet="add"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <div class="m-row m-between"><h2 class="m-h2">أضف</h2><button class="m-icbtn" data-close aria-label="إغلاق"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <div class="m-rows m-mt8">
+            <button class="rw" data-go="w-me"><svg class="i"><use href="#i-sprout"/></svg><span class="tx"><b>عادة</b><span>طاعة تداوم عليها، تربطها بصلاة.</span></span></button>
+            <button class="rw"><svg class="i"><use href="#i-calendar"/></svg><span class="tx"><b>عمل دوري</b><span>عمل أسبوعي أو شهري، أو شخص تتفقّده.</span></span></button>
+            <button class="rw" data-go="w-doors"><svg class="i"><use href="#i-lock"/></svg><span class="tx"><b>عزيمة على التخفّف من ذنب</b><span>برنامج خاص مغطّى. تختار الذنب من «تخفَّف من ذنب».</span></span></button>
+            <button class="rw"><svg class="i"><use href="#i-check"/></svg><span class="tx"><b>الفرائض</b><span>صلاة أو صيام عليك قضاؤه.</span></span></button>
+          </div>
+        </div></div>
+
+        <div class="overlay" data-sheet="city"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <h2 class="m-h2">اختر مدينتك لنحسب أوقات الصلاة</h2>
+          <p class="m-small m-muted m-mt8">تُرتَّب عاداتك على هذه الأوقات.</p>
+          <p class="m-small m-b m-mt16">المدينة</p>
+          <div class="m-input m-mt8"><svg class="i"><use href="#i-search"/></svg>اكتب اسم مدينتك</div>
+          <div class="m-rows m-mt8"><div class="rw"><svg class="i"><use href="#i-check"/></svg><span class="tx"><b>عمّان</b><span>الأردن</span></span></div></div>
+          <p class="m-meta m-mt8">الأوقات تقريبية، وتعدّلها متى شئت من «أوقات الصلاة» في حسابي.</p>
+          <button class="m-btn full m-mt16" data-close>احفظ المدينة</button>
+        </div></div>
+
+        <div class="overlay" data-sheet="bio"><div class="m-scrim" data-close></div><div class="m-sheet bio">
+          <span class="key"><svg class="i l"><use href="#i-key"/></svg></span>
+          <h2 class="m-h2">عزيمتي</h2>
+          <p class="m-small m-muted">مغطّى لخصوصيتك. لا يظهر ما فيها إلا لك.</p>
+          <button class="m-btn full m-mt16" data-go="w-prog">افتحها ببصمتك</button>
+          <button class="m-btn q full m-mt8" data-close>ليس الآن</button>
+        </div></div>
+
+        <div class="overlay" data-sheet="start"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <h2 class="m-h2">عزيمتك على التخفّف من الغضب</h2>
+          <p class="m-small m-muted m-mt8">مغطّاة في يومك وتفتحها ببصمتك، ولا يظهر الذنب في أي إشعار ولا عنوان.</p>
+          <p class="m-small m-b m-mt16">أين تكون في يومك؟</p>
+          <div class="chips m-mt8" data-one><button>بعد الفجر</button><button>بعد العصر</button><button class="on">بعد العشاء</button><button>أي وقت</button></div>
+          <button class="m-btn full m-mt24" data-go="w-prog">ابدأ</button>
+        </div></div>
+
+        <div class="overlay" data-sheet="eve"><div class="m-scrim" data-close></div><div class="m-sheet">
+          <div class="m-row m-between"><h2 class="m-h2">محاسبة المساء</h2><button class="m-icbtn" data-close aria-label="إغلاق"><svg class="i"><use href="#i-x"/></svg></button></div>
+          <p class="m-meta">دقيقتان. لا يراها غيرك.</p>
+          <p class="m-small m-b m-mt16">ما الذي أعانك اليوم؟</p>
+          <div class="m-input m-mt8">سطر واحد</div>
+          <p class="m-small m-b m-mt16">خطوة واحدة لغدك</p>
+          <div class="m-input m-mt8">سطر واحد</div>
+          <button class="m-btn full m-mt24" data-close>احفظ المحاسبة</button>
+        </div></div>
+
+        <div class="overlay full" data-sheet="urge">
+          <div class="ucol">
+            <div class="m-row m-between"><h2 class="m-h1">لحظة مجاهدة</h2><button class="m-icbtn" data-close aria-label="أغلق"><svg class="i"><use href="#i-x"/></svg></button></div>
+            <p class="lead">خذ نفَسًا. هذه اللحظة تمرّ.</p>
+            <div class="m-mt24">
+              <button class="ua" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx">توضّأ وصلِّ ركعتين</span></button>
+              <button class="ua rd" data-toggle><svg class="i m-green-t"><use href="#i-book"/></svg><span class="tx">اقرأ ما يذكّرك<span>يُفتح هنا، في دقيقة</span></span><svg class="i s m-muted"><use href="#i-chev-d"/></svg></button>
+              <div class="reveal m-card txt" style="margin-top:10px">
+                <p class="m-hadith md"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                <p class="src" style="padding-bottom:10px">صحيح البخاري، رقم 6114 · <span class="g">صحيح</span></p>
+              </div>
+              <button class="ua" data-toggle><span class="ring"><svg class="i s"><use href="#i-check"/></svg></span><span class="tx">ابتعد عن المكان الآن</span></button>
+            </div>
+            <button class="m-btn q full m-mt32" data-close>انتهت اللحظة</button>
+          </div>
+        </div>
+      </div></div></div>
+  </div>
+  <div class="dir-notes">
+    <section><h3>ما يحلّه</h3><div class="solves"></div></section>
+    <section><h3>أين يقع كل شيء</h3><ul>
+      <li>«اليوم»: الصلوات الخمس على خطّ واحد، وتحت كل صلاة عاداتها. الفترات التي مضت تُطوى في سطر، والصلاة القادمة مميّزة بوقتها المتبقّي.</li>
+      <li>التذكرة: نصّ واحد في الفترة الحاضرة، بلا زرّ ممتلئ تحته.</li>
+      <li>«عزيمتي»: صفّ مغطّى في الفترة التي اختارها صاحبها (هنا بعد العشاء)، يُفتح بالبصمة. «لحظة مجاهدة» داخلها على الجوال، وفي رأس الويب باسمها.</li>
+      <li>محاسبة المساء آخر بند تحت العشاء. و«أي وقت» آخر الخطّ للعادة التي لا ترتبط بصلاة.</li>
+      <li>«الأسبوع»: سبعة أيام تنتهي باليوم، ولا يظهر فيها يوم لم يأتِ. الشهر كله في «سجلّي».</li>
+      <li>المدينة تُضبط من رأس الخطّ نفسه («غيّر»)، وتظهر «عمّان» في الإعدادات.</li>
+      <li>«حسابي»: سجلّي، وعاداتي كلها (وفيها اختيار الصلاة واستراتيجيات العادات)، وصحبة، والمحفوظات، ورسائلي إلى نفسي، ثم الإعدادات، في شاشة واحدة.</li>
+    </ul></section>
+    <section><h3>ما يخسره</h3><ul>
+      <li>مثاليّ لمن يدور يومه على الصلاة، وأقلّ وضوحًا لمن لا يتابع صلواته في التطبيق.</li>
+      <li>العادة التي لا ترتبط بصلاة تحتاج فترة «أي وقت»، وهي أضعف مكان في الخطّ.</li>
+      <li>يعتمد كله على صحة أوقات الصلاة: مدينة خاطئة تعني يومًا مرتّبًا خطأ.</li>
+      <li>الخطّ طويل على الهواتف الصغيرة، فطيّ الفترات الماضية ضرورة لا زينة. وعلى الويب تضيق الأعمدة الخمسة إذا كثرت العادات تحت صلاة واحدة.</li>
+    </ul></section>
+    <section><h3>المراجع</h3><ul class="refs">
+      <li><a href="https://help.structured.app/en/articles/3232066">Structured</a>: يفتح على خطّ زمني لليوم.</li>
+      <li><a href="https://support.muslimpro.com/hc/en-us/articles/49726715851545-Guide-to-the-Updated-and-Enhanced-App">Muslim Pro</a>: صفحة «اليوم» وفي رأسها وقت الصلاة والمتابعة.</li>
+      <li><a href="https://developer.apple.com/news/?id=fkfnhq8u">Headspace</a>: «اليوم» مرتّب صباحًا وظهرًا ومساءً بدل تبويبات المواضيع.</li>
+      <li><a href="https://developer.apple.com/design/human-interface-guidelines/tab-bars">Apple HIG</a>: تبويبات قليلة بأسماء من كلمة واحدة.</li>
+    </ul></section>
+  </div>
+</section>
