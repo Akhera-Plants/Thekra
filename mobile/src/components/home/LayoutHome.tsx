@@ -4,7 +4,8 @@
  * lists moved to «الأبواب». The day:
  * - a «الرئيسية هي يومك»: «يومك» right on the page: the five prayers (when tracked), «ورد اليوم» with its quick log,
  *   and «إدارة عاداتي»;
- * - b «زرّ سجّل يومك»: one line of where the day stands and ONE «سجّل يومك», a sheet with the same quick log.
+ * - b «زرّ سجّل يومك»: a slim bar at the top, under the app header and above «تذكرة مختارة» (owner 2026-12-10): where
+ *   the day stands and a small «سجّل يومك» opposite it, which opens a sheet with the same quick log.
  * A guest sees a sign-in row in place of the day. Every part is the current home's or «عاداتي»'s own component.
  */
 
@@ -12,7 +13,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { LogIn, Settings2 } from 'lucide-react-native';
+import { ListChecks, LogIn, Settings2 } from 'lucide-react-native';
 import { dayCompletion, fardEnabled, fardOn, FARD_PRAYERS, type LocalDate } from '@thekra/practice-core';
 import { openSignIn } from '@/lib/auth/require-sign-in';
 import type { HomeLayout } from '@/lib/practice/prefs';
@@ -24,8 +25,18 @@ import { FardSection } from '@/components/practice/habits/FardSection';
 import { space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, ButtonPair, ListRow, SectionDivider, SectionHeader, Text } from '@/ui';
 
-const makeStyles = (_t: Theme) => ({
+const makeStyles = (t: Theme) => ({
   day: { gap: space.lg },
+  bar: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: space.md,
+    paddingBottom: space.md,
+    marginBottom: space.md,
+    borderBottomWidth: 1,
+    borderBottomColor: t.colors.border,
+  },
+  barText: { flex: 1 },
 });
 
 const openHabits = () => router.push('/habits');
@@ -34,17 +45,21 @@ const signIn = () => openSignIn('/');
 export function LayoutHome({ layout, today }: { layout: Exclude<HomeLayout, 'current'>; today: LocalDate }) {
   const { t } = useTranslation();
   const member = useAuthStore((s) => s.user !== null);
+  const middle = !member ? (
+    <ListRow icon={LogIn} title={t('homeLayout.signIn')} hint={t('homeLayout.signInHint')} onPress={signIn} last />
+  ) : layout === 'a' ? (
+    <DayInline today={today} />
+  ) : null;
   return (
     <>
+      {member && layout === 'b' ? <DayBar today={today} /> : null}
       <HomeSection name="featured" today={today} />
-      <SectionDivider />
-      {!member ? (
-        <ListRow icon={LogIn} title={t('homeLayout.signIn')} hint={t('homeLayout.signInHint')} onPress={signIn} last />
-      ) : layout === 'a' ? (
-        <DayInline today={today} />
-      ) : (
-        <DaySummary today={today} />
-      )}
+      {middle ? (
+        <>
+          <SectionDivider />
+          {middle}
+        </>
+      ) : null}
       <HomeSection name="moments" today={today} before={<SectionDivider />} />
     </>
   );
@@ -74,8 +89,8 @@ function DayInline({ today }: { today: LocalDate }) {
   );
 }
 
-/** Layout b: where the day stands, and «سجّل يومك». */
-function DaySummary({ today }: { today: LocalDate }) {
+/** Layout b: the top bar, where the day stands and «سجّل يومك» opposite it. */
+function DayBar({ today }: { today: LocalDate }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const store = usePracticeStore((s) => s.store);
@@ -99,9 +114,11 @@ function DaySummary({ today }: { today: LocalDate }) {
   }, []);
 
   return (
-    <View style={styles.day}>
-      <SectionHeader title={t('homeLayout.day.title')} lead={parts.length > 0 ? parts.join(' · ') : t('homeLayout.summary.empty')} />
-      <Button label={t('homeLayout.logDay')} size="lg" onPress={handleOpen} />
+    <View style={styles.bar}>
+      <Text variant="small" tone="muted" style={styles.barText} numberOfLines={2}>
+        {parts.length > 0 ? parts.join(' · ') : t('homeLayout.summary.empty')}
+      </Text>
+      <Button label={t('homeLayout.logDay')} icon={ListChecks} size="sm" onPress={handleOpen} />
       <BottomSheet
         visible={open}
         title={t('homeLayout.logDay')}
