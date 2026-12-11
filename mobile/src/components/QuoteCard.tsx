@@ -22,6 +22,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BookMarked, BookOpen, Bookmark, BookmarkCheck, Check, CheckCheck, ChevronDown, ChevronUp, MessageSquareQuote, Share2, type LucideIcon } from 'lucide-react-native';
 import { isQuoteId, setRead } from '@thekra/practice-core';
+import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { ShareSheet } from '@/components/share/ShareSheet';
 import { radius, space, useStyles, type Theme } from '@/theme';
@@ -138,9 +139,12 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
     [quote.id, linkId],
   );
   const [sharing, setSharing] = useState(false);
-  const read = usePracticeStore((s) => (showRead ? (s.store.reads ?? []).some((m) => m.quoteId === quote.id.toLowerCase() && m.read) : false));
+  // Marks linked to an account are not shown or changed without its sign-in (a guest's own are).
+  const access = usePracticeAccess();
+  const showsRead = showRead && access === 'open';
+  const read = usePracticeStore((s) => (showsRead ? (s.store.reads ?? []).some((m) => m.quoteId === quote.id.toLowerCase() && m.read) : false));
   const setStore = usePracticeStore((s) => s.setStore);
-  const canMarkRead = showRead && isQuoteId(quote.id);
+  const canMarkRead = showsRead && isQuoteId(quote.id);
   const [isLong, setIsLong] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const isCollapsed = !detail && isLong && !expanded;

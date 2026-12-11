@@ -6,14 +6,16 @@
  * take the dense row, which scrolls sideways on a phone. The app header (wordmark and «لحظة مجاهدة») is first, then the
  * page title «عاداتي» with the «رسائلي» button on every tab. The app is local-first: a guest uses «عاداتي» with the data
  * on this device (no sign-in gate; sync runs only for a member), and a calm card asks a guest with data to sign in, at
- * most weekly.
+ * most weekly. A copy linked to an account is not a guest's: without a session it is not shown, and the tab asks for the
+ * sign-in in its place.
  */
 
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Mail } from 'lucide-react-native';
+import { LogIn, Mail } from 'lucide-react-native';
+import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { LAYOUT_HABITS_TABS, parseHabitsTab, parseLayoutHabitsTab, type LayoutHabitsTab } from '@/lib/practice/hub-view';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useHubDays } from '@/lib/practice/use-habits-hub';
@@ -26,7 +28,7 @@ import { RecordTab } from '@/components/practice/habits/RecordTab';
 import { ReviewTab } from '@/components/practice/habits/ReviewTab';
 import { TodayTab } from '@/components/practice/habits/TodayTab';
 import { space, useStyles, type Theme } from '@/theme';
-import { Button, PageHeader, Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
+import { Button, EmptyState, PageHeader, Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
 
 const SKELETON_ROWS = ['r1', 'r2', 'r3'];
 
@@ -53,19 +55,35 @@ const makeStyles = (t: Theme) => ({
 });
 
 const openSelfMessages = () => router.push('/practice/self-messages');
+const signInForHabits = () => openSignIn('/habits', 'habits');
 
 /** Six tabs; «محاسبتي» has no tab but still opens from its links, under «السجل». */
 export default function HabitsScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
   const hydrated = usePracticeStore((s) => s.hydrated);
+  const access = usePracticeAccess();
   const tab = parseLayoutHabitsTab(params.tab);
   const showsReview = tab === 'record' && parseHabitsTab(params.tab) === 'review';
   const { today } = useHubDays();
   const items: SegmentItem<LayoutHabitsTab>[] = LAYOUT_HABITS_TABS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) }));
   const handleTab = useCallback((next: LayoutHabitsTab) => router.setParams({ tab: next }), []);
   // The device store first: the sign-in reminder decides once from the stored time when it last showed.
-  if (!hydrated) {
+  if (access === 'signIn') {
+    return (
+      <Screen>
+        <AppHeader />
+        <EmptyState
+          icon={LogIn}
+          message={t('auth.prompt.habits.title')}
+          hint={t('auth.prompt.habits.message')}
+          actionLabel={t('auth.signInNow')}
+          onAction={signInForHabits}
+        />
+      </Screen>
+    );
+  }
+  if (!hydrated || access === 'pending') {
     return (
       <Screen>
         <AppHeader />

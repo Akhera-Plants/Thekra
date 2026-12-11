@@ -246,6 +246,27 @@ export function signInReminderDue(lastShownAt: string | null, now: Date): boolea
   return elapsed < 0 || elapsed >= SIGN_IN_REMINDER_DAYS * DAY_MS;
 }
 
+/**
+ * Whether the practice data on this device may be shown: `open`, `pending` (wait for the session) or `signIn` (ask for
+ * the sign-in instead).
+ */
+export type PracticeAccess = 'open' | 'pending' | 'signIn';
+
+/**
+ * Local-first is for a copy that belongs to no account (practice-core `ownerRelation` «guest»): the guest's own data, open
+ * with or without a session. A copy linked to an account (`owner`, practice-store `SYNC_META_KEY`) is that member's: with
+ * nobody signed in (an expired session, a sign-out that did not finish, someone else holding the phone) it is never
+ * shown, and the sign-in is asked for. With a session it opens: the same account's data, or another account's, which the
+ * sync wipes first (sync-runner `ensureAccount`). `account` is the signed-in user's id, null for nobody, undefined while
+ * the session is not known yet. «تخفَّف» programs are always an account's (they start only after a sign-in and live in its
+ * vault): a copy that holds any (`holdsPrograms`) counts as linked even before its first sync names the owner.
+ */
+export function practiceAccess(owner: string | null | undefined, account: string | null | undefined, holdsPrograms = false): PracticeAccess {
+  if (!owner && !holdsPrograms) return 'open';
+  if (account === undefined) return 'pending';
+  return account === null ? 'signIn' : 'open';
+}
+
 /** Fields of the first prefs version that moved into the synced Store (migrated once by practice-store). */
 export function legacyPrefs(json: unknown): { planRules: Record<string, Rule>; freeMinutesPerDay: number | null } {
   let raw: unknown = json;

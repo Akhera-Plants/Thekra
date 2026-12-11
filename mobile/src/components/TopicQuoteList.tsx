@@ -13,6 +13,7 @@ import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { readSet } from '@thekra/practice-core';
 import { useToggleFavorite } from '@/lib/api/favorites';
+import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { filterSectionsByRead, type ReadFilter, type TopicSection } from '@/lib/topics';
 import type { QuoteDto } from '@/lib/types/api';
@@ -190,7 +191,9 @@ export function TopicQuoteList({
   // «مقروء» / «غير مقروء» (round 6): a filter over the loaded texts; the marks are the member's (practice-core reads.ts).
   const [readFilter, setReadFilter] = useState<ReadFilter>('all');
   const reads = usePracticeStore((s) => s.store.reads);
-  const readIds = useMemo(() => readSet({ reads }), [reads]);
+  // Marks linked to an account are not shown without its sign-in (a guest's own are).
+  const isReadShown = usePracticeAccess() === 'open';
+  const readIds = useMemo(() => readSet({ reads: isReadShown ? reads : [] }), [reads, isReadShown]);
   const shownSections = useMemo(() => filterSectionsByRead(sections, readFilter, readIds), [sections, readFilter, readIds]);
   const readFilters: ReadFilter[] = ['all', 'unread', 'read'];
   // The filter shows once a text of this page is read (before that every text is unread: nothing to filter).

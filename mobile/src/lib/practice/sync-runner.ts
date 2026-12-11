@@ -19,9 +19,7 @@ import { create } from 'zustand';
 import { applyServerChanges, buildSyncRequest, countChanges, localChanges, ownerRelation, type SyncResponse } from '@thekra/practice-core';
 import { getPracticeChanges, postPracticeSync } from '../api/practice';
 import { ApiError } from '../types/api';
-import { usePracticeStore } from './practice-store';
-
-export const SYNC_META_KEY = 'thekra.practice.sync.v1';
+import { SYNC_META_KEY, parseSyncOwner, usePracticeStore } from './practice-store';
 /** Upper bound of POST rounds in one run (500 items each). */
 const MAX_ROUNDS = 20;
 
@@ -49,9 +47,7 @@ export function assertNoPrograms(body: unknown): void {
 
 async function loadAccount(): Promise<string | null> {
   try {
-    const raw = await AsyncStorage.getItem(SYNC_META_KEY);
-    const m = raw ? (JSON.parse(raw) as { userId?: unknown }) : null;
-    return typeof m?.userId === 'string' ? m.userId : null;
+    return parseSyncOwner(await AsyncStorage.getItem(SYNC_META_KEY));
   } catch {
     return null;
   }
@@ -59,6 +55,7 @@ async function loadAccount(): Promise<string | null> {
 
 /** Forgets which account this device synced with (sign-out, account deletion: the data is wiped with it). */
 export async function clearSyncMeta(): Promise<void> {
+  usePracticeStore.setState({ owner: null });
   try {
     await AsyncStorage.removeItem(SYNC_META_KEY);
   } catch {
@@ -69,12 +66,16 @@ export async function clearSyncMeta(): Promise<void> {
 async function ensureAccount(userId: string): Promise<void> {
   const owner = await loadAccount();
   const relation = ownerRelation(owner, userId);
-  if (relation === 'same') return;
+  if (relation === 'same') {
+    usePracticeStore.setState({ owner: userId });
+    return;
+  }
   // Another account's copy must not be shown to, or uploaded into, this account.
   if (relation === 'other') await usePracticeStore.getState().wipeAll();
   // New account for this device: the server holds none of our items yet.
   usePracticeStore.getState().setStore((s) => ({ ...s, sync: { lastSyncedAt: null, acked: {} } }));
   await AsyncStorage.setItem(SYNC_META_KEY, JSON.stringify({ userId }));
+  usePracticeStore.setState({ owner: userId });
 }
 
 function apply(response: SyncResponse): void {

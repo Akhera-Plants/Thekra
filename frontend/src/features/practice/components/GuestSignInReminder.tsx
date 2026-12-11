@@ -8,7 +8,7 @@ import { ActionPair } from '@/components/shared/kit/action-pair';
 import { Button } from '@/components/shared/kit/button';
 import { useSession } from '@/features/auth/hooks/useSession';
 import { signInReminderDue, updatePrefs } from '@/lib/practice/local-store';
-import { usePracticeStore } from '../hooks/usePracticeStore';
+import { useShownPracticeStore } from '../hooks/usePracticeStore';
 import { useSignInHrefs } from '../hooks/useSignInHref';
 
 const noSubscribe = () => () => {};
@@ -19,13 +19,14 @@ const noSubscribe = () => () => {};
  * (anything a first sign-in would upload, practice-core `localChanges`), this card says it lives in this browser only, at
  * most once every `SIGN_IN_REMINDER_DAYS` days (device pref `signInReminderAt`, stamped when it shows). «سجّل الدخول»
  * opens the sign-in and comes back to this tab; «لاحقًا» closes it until it is due again. After the sign-in the account
- * sync adopts the browser's data (sync-controller: a copy with no owner is the guest's and is pushed).
+ * sync adopts the browser's data (sync-controller: a copy with no owner is the guest's and is pushed). Never for a store
+ * linked to an account: that one is not shown at all without its sign-in (`useShownPracticeStore`).
  */
 export function GuestSignInReminder() {
   const t = useTranslations('practice.guestReminder');
   const { isAuthenticated, isLoading } = useSession();
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const snapshot = usePracticeStore();
+  const snapshot = useShownPracticeStore();
   const hrefs = useSignInHrefs();
   const store = snapshot?.store;
   const hasLocalData = useMemo(() => (store ? countChanges(localChanges(store)) > 0 : false), [store]);

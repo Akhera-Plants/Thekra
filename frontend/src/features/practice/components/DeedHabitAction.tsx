@@ -6,7 +6,7 @@ import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { SICK_VISIT_SUGGESTION } from '@/lib/practice/periodic-suggestions';
 import type { PracticeHabit } from '@/lib/types/practice';
-import { usePracticeStore } from '../hooks/usePracticeStore';
+import { useShownPracticeStore } from '../hooks/usePracticeStore';
 
 /**
  * The action on a good-deed page's title line, opposite its name (owner round 6, C-12): «أضف إلى خطتك» opens the add
@@ -17,7 +17,7 @@ import { usePracticeStore } from '../hooks/usePracticeStore';
  */
 export function DeedHabitAction({ habits }: { habits: readonly PracticeHabit[] | undefined }) {
   const t = useTranslations('topic');
-  const snapshot = usePracticeStore();
+  const snapshot = useShownPracticeStore();
   const habit = habits?.find((h) => !h.people && h.kind !== 'periodic') ?? habits?.[0];
   if (!habit) return null;
   const plan = snapshot?.store.plans.find((p) => (p.habitKey ?? p.id) === habit.key);

@@ -13,6 +13,7 @@ import { router, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BookCheck, WifiOff } from 'lucide-react-native';
 import { useQuote } from '@/lib/api/quotes';
+import { useLocalFirstScreen } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useIsOffline } from '@/lib/query-client';
 import { readQuoteIds } from '@/lib/topics';
@@ -73,9 +74,11 @@ export default function ReadsScreen() {
   const styles = useStyles(makeStyles);
   const hydrated = usePracticeStore((s) => s.hydrated);
   const reads = usePracticeStore((s) => s.store.reads);
+  // Marks linked to an account wait for its sign-in (a guest's own are open).
+  const canOpen = useLocalFirstScreen('/reads');
   // Taken once the device store is read, then kept for the visit.
   const [ids, setIds] = useState<string[] | null>(null);
-  if (hydrated && ids === null) setIds(readQuoteIds(reads));
+  if (hydrated && canOpen && ids === null) setIds(readQuoteIds(reads));
   const total = ids?.length ?? 0;
   const [shown, setShown] = useState(PAGE_SIZE);
   const data = useMemo(() => (ids ?? []).slice(0, shown), [ids, shown]);
@@ -88,6 +91,7 @@ export default function ReadsScreen() {
       <EmptyState icon={BookCheck} message={t('reads.page.empty')} hint={t('reads.page.emptyHint')} actionLabel={t('tabs.doors')} onAction={openDoors} />
     );
 
+  if (!canOpen) return null;
   return (
     <Screen edges={['bottom']} scroll={false} contentStyle={styles.frame}>
       <Stack.Screen options={{ title: t('reads.page.title') }} />

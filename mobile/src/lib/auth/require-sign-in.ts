@@ -7,6 +7,8 @@ import { useEffect } from 'react';
 import { router, type Href } from 'expo-router';
 import { confirm } from '@/ui/ConfirmDialog';
 import i18n from '../i18n';
+import { practiceAccess, type PracticeAccess } from '../practice/prefs';
+import { usePracticeStore } from '../practice/practice-store';
 import { useAuthStore } from '../stores/auth-store';
 
 export const isSignedIn = () => useAuthStore.getState().user !== null;
@@ -67,4 +69,26 @@ export function useRequireSignIn(next: string, required = true): boolean {
     router.replace({ pathname: '/(auth)/login', params: why ? { next, why } : { next } });
   }, [required, loading, signedIn, next]);
   return signedIn || !required;
+}
+
+/**
+ * Whether the practice data on this device may be shown to whoever holds it (prefs `practiceAccess`): a guest's own copy
+ * is open; a copy linked to an account (or holding «تخفَّف» programs) waits for the session and, with nobody signed in,
+ * asks for the sign-in. The owner is read with the store, so nothing shows before it is known.
+ */
+export function usePracticeAccess(): PracticeAccess {
+  const owner = usePracticeStore((s) => s.owner);
+  const holdsPrograms = usePracticeStore((s) => s.store.programs.length > 0);
+  const account = useAuthStore((s) => s.user?.id ?? (s.isLoading ? undefined : null));
+  return practiceAccess(owner, account, holdsPrograms);
+}
+
+/**
+ * For a local-first screen reached directly (a link, a notification): open to a guest whose copy belongs to no account;
+ * a copy linked to an account sends the visitor to sign in (`next` brings them back). True when the screen may render.
+ */
+export function useLocalFirstScreen(next: string): boolean {
+  const access = usePracticeAccess();
+  useRequireSignIn(next, access === 'signIn');
+  return access === 'open';
 }

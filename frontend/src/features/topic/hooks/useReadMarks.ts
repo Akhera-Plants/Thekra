@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { isQuoteId, markRead, readSet, setRead } from '@thekra/practice-core';
-import { usePracticeStore } from '@/features/practice/hooks/usePracticeStore';
+import { useShownPracticeStore } from '@/features/practice/hooks/usePracticeStore';
 import { updateStore } from '@/lib/practice/local-store';
 
 const noSubscribe = () => () => {};
@@ -11,6 +11,7 @@ export interface ReadMarks {
   /**
    * Marks are shown once the device store is read. Local-first (owner 2026-12-11, as in the app): a guest keeps them in
    * this browser; a member's sync with the account (practice-core `reads.ts`), and a first sign-in adopts a guest's.
+   * Marks linked to an account are not shown or changed without its sign-in (`useShownPracticeStore`).
    */
   enabled: boolean;
   isRead: (quoteId: string) => boolean;
@@ -22,7 +23,7 @@ export interface ReadMarks {
  * synced with the account (practice-core `reads.ts`, last writer wins). Only Quote ids, never a text or a topic.
  */
 export function useReadMarks(): ReadMarks {
-  const snapshot = usePracticeStore();
+  const snapshot = useShownPracticeStore();
   // Same as the server render until mounted.
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const enabled = mounted && snapshot !== null;

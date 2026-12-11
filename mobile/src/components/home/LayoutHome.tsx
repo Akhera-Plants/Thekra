@@ -3,6 +3,7 @@
  * «تذكرة مختارة» (owner 2026-12-10): where the day stands and a small «سجّل يومك» opposite it, which opens a sheet with
  * the quick log (the prayers when tracked, «ورد اليوم»). Then «تذكرة مختارة» and «في لحظات مثل هذه»; the reading lists
  * are on «الأبواب». A guest sees the same day: the app is local-first (owner 2026-12-11), its log is kept on this device.
+ * A copy linked to an account is not a guest's: without a session the bar asks for the sign-in instead (SignInBar).
  * Every part is a home section's or «عاداتي»'s own component.
  */
 
@@ -10,8 +11,9 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ListChecks } from 'lucide-react-native';
+import { ListChecks, LogIn } from 'lucide-react-native';
 import { dayCompletion, fardEnabled, fardOn, FARD_PRAYERS, type LocalDate } from '@thekra/practice-core';
+import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
@@ -34,11 +36,13 @@ const makeStyles = (t: Theme) => ({
 });
 
 const openHabits = () => router.push('/habits');
+const signInForDay = () => openSignIn(undefined, 'habits');
 
 export function LayoutHome({ today }: { today: LocalDate }) {
+  const access = usePracticeAccess();
   return (
     <>
-      <DayBar today={today} />
+      {access === 'open' ? <DayBar today={today} /> : access === 'signIn' ? <SignInBar /> : null}
       <HomeSection name="featured" today={today} />
       <HomeSection name="moments" today={today} before={<SectionDivider />} />
     </>
@@ -53,6 +57,20 @@ function DayLog({ today }: { today: LocalDate }) {
       {tracksPrayers ? <FardSection today={today} /> : null}
       <HomeSection name="wird" today={today} />
     </>
+  );
+}
+
+/** The top bar for a copy linked to an account while nobody is signed in: nothing of the day, a sign-in opposite. */
+function SignInBar() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={styles.bar}>
+      <Text variant="small" tone="muted" style={styles.barText} numberOfLines={2}>
+        {t('auth.prompt.habits.title')}
+      </Text>
+      <Button label={t('auth.signInNow')} icon={LogIn} size="sm" variant="outline" onPress={signInForDay} />
+    </View>
   );
 }
 

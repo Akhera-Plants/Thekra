@@ -82,6 +82,28 @@ export function signInReminderDue(lastShownAt: string | undefined, now: Date): b
   return elapsed < 0 || elapsed >= SIGN_IN_REMINDER_DAYS * DAY_MS;
 }
 
+/**
+ * Whether this browser's practice data may be shown to the visitor: `open`, `pending` (wait for the session) or `signIn`
+ * (show the sign-in instead).
+ */
+export type PracticeAccess = 'open' | 'pending' | 'signIn';
+
+/**
+ * Local-first is for a store that belongs to no account (practice-core `ownerRelation` «guest»): that is the guest's own
+ * data, open with or without a session. A store linked to an account (`owner` = `prefs.syncedUserId`) is that member's:
+ * with nobody signed in (an expired session, a sign-out that did not finish, someone else at a shared computer) it is
+ * never shown, and the visitor is asked to sign in. With a session it opens: the same account's data, or another
+ * account's, which the sync removes before it pulls (sync-controller `setSyncAccount`). `account` is the signed-in
+ * user's id, null for nobody, undefined while the session is not known yet. «تخفَّف» programs are always an account's
+ * (they start only on the members-only page and live in its vault): a store that holds any (`holdsPrograms`) is treated
+ * as linked to an account even before its first sync names the owner.
+ */
+export function practiceAccess(owner: string | undefined, account: string | null | undefined, holdsPrograms = false): PracticeAccess {
+  if (!owner && !holdsPrograms) return 'open';
+  if (account === undefined) return 'pending';
+  return account === null ? 'signIn' : 'open';
+}
+
 /** This browser's notification switches, with the practice-core defaults for anything never set. */
 export function notificationPrefsOf(prefs: PracticePrefs): NotificationPrefs {
   return prefs.notify ?? { ...DEFAULT_NOTIFICATION_PREFS };

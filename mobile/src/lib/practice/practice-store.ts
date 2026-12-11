@@ -43,6 +43,18 @@ export const STORE_KEY = 'thekra.practice.v1';
 export const SIN_KEY = 'thekra.practice.sin.v1';
 /** «المقامات» (practice-core `HeartData`): «نية اليوم», reviews, pledges. Device-local, never synced. */
 export const HEART_KEY = 'thekra.practice.heart.v1';
+/** The account this device's copy was synced with (`{ userId }`, sync-runner.ts); absent = a guest's own copy. */
+export const SYNC_META_KEY = 'thekra.practice.sync.v1';
+
+/** The account id kept under {@link SYNC_META_KEY}, or null (none, or unreadable). */
+export function parseSyncOwner(raw: string | null): string | null {
+  try {
+    const meta = raw ? (JSON.parse(raw) as { userId?: unknown }) : null;
+    return typeof meta?.userId === 'string' && meta.userId.length > 0 ? meta.userId : null;
+  } catch {
+    return null;
+  }
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -80,6 +92,11 @@ interface PracticeState {
   store: Store;
   prefs: PracticePrefs;
   heart: HeartData;
+  /**
+   * The account this copy belongs to ({@link SYNC_META_KEY}), null for a guest's own. Read with the store, so a screen
+   * never shows an account's data before it knows whose it is; sync-runner.ts keeps it in step.
+   */
+  owner: string | null;
   hydrate: () => Promise<void>;
   /** Applies `fn` (practice-core heart helpers) and persists. Errors from invalid edits are swallowed. */
   setHeart: (fn: (h: HeartData) => HeartData) => void;
@@ -210,6 +227,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   store: emptyStore(),
   prefs: { ...DEFAULT_PREFS },
   heart: emptyHeart(),
+  owner: null,
 
   hydrate: async () => {
     if (get().hydrated) return;
@@ -218,14 +236,17 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     let rawPrefs: string | null = null;
     let heart = emptyHeart();
     let rawSin: string | null = null;
+    let owner: string | null = null;
     try {
-      const [rawStore, p, rawHeart, sealed] = await Promise.all([
+      const [rawStore, p, rawHeart, sealed, rawMeta] = await Promise.all([
         AsyncStorage.getItem(STORE_KEY),
         AsyncStorage.getItem(PREFS_KEY),
         AsyncStorage.getItem(HEART_KEY),
         AsyncStorage.getItem(SIN_KEY),
+        AsyncStorage.getItem(SYNC_META_KEY),
       ]);
       rawSin = sealed;
+      owner = parseSyncOwner(rawMeta);
       rawPrefs = p;
       if (rawHeart) heart = parseHeart(rawHeart);
       if (rawStore) store = parseStore(rawStore);
@@ -251,7 +272,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       const sealed = await readSealedPrograms(rawSin);
       if (sealed.programs.length > 0) next = { ...next, programs: sealed.programs };
     }
-    set({ hydrated: true, store: next, prefs, heart });
+    set({ hydrated: true, store: next, prefs, heart, owner });
     if (rewrite) {
       void persist(STORE_KEY, plainStoreText(next));
       void persist(PREFS_KEY, JSON.stringify(prefs));

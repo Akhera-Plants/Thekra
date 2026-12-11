@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
+import { MembersOnly } from '@/features/auth/components/MembersOnly';
 import { ReadsList } from '@/features/quran-hadith-browser/components/ReadsList';
 
 /**
  * «المقروء» (owner 2026-12-11): every text marked read, beside «المحفوظات» in «المزيد». A static shell: the marks are read
  * from this browser's practice store and the texts are fetched in the browser. Personal, so not indexed and not in the
- * sitemap (robots keeps `/reads` out).
+ * sitemap (robots keeps `/reads` out). Local-first like the practice pages: marks linked to an account wait for its sign-in.
  */
 export async function generateMetadata({ params }: PageProps<'/[locale]/reads'>): Promise<Metadata> {
   const { locale } = await params;
@@ -29,7 +30,9 @@ export default async function ReadsPage({ params }: PageProps<'/[locale]/reads'>
         </h1>
         <p className="page-lead">{t('lead')}</p>
       </header>
-      <ReadsList />
+      <MembersOnly localFirst>
+        <ReadsList />
+      </MembersOnly>
     </div>
   );
 }

@@ -3,13 +3,14 @@
  * first sign-in would upload, practice-core `localChanges`), this card says it lives on this device only, at most once
  * every `SIGN_IN_REMINDER_DAYS` days (device pref `signInReminderAt`, stamped when it shows). «سجّل الدخول» opens the
  * sign-in and comes back here; «لاحقًا» closes it until it is due again. After the sign-in the account sync adopts the
- * device data (sync-runner.ts `ensureAccount`: a guest copy is pushed once).
+ * device data (sync-runner.ts `ensureAccount`: a guest copy is pushed once). Never for a copy linked to an account: that
+ * one is not a guest's and is not shown without its sign-in (`usePracticeAccess`).
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { countChanges, localChanges } from '@thekra/practice-core';
-import { openSignIn } from '@/lib/auth/require-sign-in';
+import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { signInReminderDue } from '@/lib/practice/prefs';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
@@ -25,7 +26,8 @@ const signIn = () => openSignIn('/habits', 'sync');
 export function GuestSignInReminder() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const isGuest = useAuthStore((s) => s.user === null && !s.isLoading);
+  const isSignedOut = useAuthStore((s) => s.user === null && !s.isLoading);
+  const isGuest = usePracticeAccess() === 'open' && isSignedOut;
   const store = usePracticeStore((s) => s.store);
   const lastShownAt = usePracticeStore((s) => s.prefs.signInReminderAt);
   const setPrefs = usePracticeStore((s) => s.setPrefs);

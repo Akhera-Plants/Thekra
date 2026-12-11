@@ -12,7 +12,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BookCheck, Bookmark } from 'lucide-react-native';
 import { readSet } from '@thekra/practice-core';
-import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
+import { isSignedIn, openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { moreAction, moreItem } from '@/lib/nav/more-menu';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useHubDays } from '@/lib/practice/use-habits-hub';
@@ -40,7 +40,9 @@ export default function DoorsScreen() {
   const styles = useStyles(makeStyles);
   const { today } = useHubDays();
   const reads = usePracticeStore((s) => s.store.reads);
-  const readCount = useMemo(() => readSet({ reads }).size, [reads]);
+  // Marks linked to an account are not counted without its sign-in (a guest's own are).
+  const isReadShown = usePracticeAccess() === 'open';
+  const readCount = useMemo(() => (isReadShown ? readSet({ reads }).size : 0), [reads, isReadShown]);
   return (
     <Screen>
       <AppHeader />

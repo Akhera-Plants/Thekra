@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { BookMarked, Share2, WifiOff } from 'lucide-react-native';
 import { isQuoteId, markRead } from '@thekra/practice-core';
 import { useQuote, useQuoteReader, type QuoteReaderDto } from '@/lib/api/quotes';
+import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { availableStudyTabs, pickTabRows, type ExplanationRow } from '@/lib/study/tabs';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
@@ -66,6 +67,8 @@ export default function QuoteReaderScreen() {
   const styles = useStyles(makeStyles);
   const setStore = usePracticeStore((s) => s.setStore);
   const hydrated = usePracticeStore((s) => s.hydrated);
+  // A copy linked to an account is not written to without its sign-in.
+  const canMarkRead = usePracticeAccess() === 'open';
   const [reporting, setReporting] = useState(false);
 
   const { data: quote, isLoading, isError, refetch } = useQuote(quoteId);
@@ -74,8 +77,8 @@ export default function QuoteReaderScreen() {
 
   // Opening the reader is reading: the text is marked «مقروء» once the store is ready.
   useEffect(() => {
-    if (hydrated && quote && isQuoteId(quote.id)) setStore((s) => markRead(s, quote.id));
-  }, [hydrated, quote, setStore]);
+    if (hydrated && canMarkRead && quote && isQuoteId(quote.id)) setStore((s) => markRead(s, quote.id));
+  }, [hydrated, canMarkRead, quote, setStore]);
 
   const handleRetry = useCallback(() => {
     void refetch();

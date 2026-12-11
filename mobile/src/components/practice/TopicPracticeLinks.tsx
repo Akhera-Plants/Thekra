@@ -16,7 +16,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Check, LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-react-native';
 import { OWN_SIN_NAME_MAX, cleanOwnSinName, isActiveProgram } from '@thekra/practice-core';
-import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
+import { isSignedIn, openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { setPendingOwnSin, setPendingProgram, usePracticeStore } from '@/lib/practice/practice-store';
 import { isVaultUnlocked, useVaultState } from '@/lib/practice/vault-runner';
 import { BottomSheet, Button, ButtonPair, Field, Notice, Text } from '@/ui';
@@ -38,7 +38,10 @@ function openProgramPage() {
  */
 export function SinProgramStart({ sin }: { sin: string }) {
   const { t } = useTranslation();
-  const isActive = usePracticeStore((s) => s.store.programs.some((p) => p.sinSlug === sin && isActiveProgram(p)));
+  // A program on a copy linked to an account is never hinted at without its sign-in.
+  const isProgramShown = usePracticeAccess() === 'open';
+  const hasProgram = usePracticeStore((s) => s.store.programs.some((p) => p.sinSlug === sin && isActiveProgram(p)));
+  const isActive = isProgramShown && hasProgram;
   const status = useVaultState((s) => s.status);
   const unlocked = isVaultUnlocked() || status === 'unlocked';
   const [asking, setAsking] = useState(false);

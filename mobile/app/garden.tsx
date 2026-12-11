@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, Moon, Plus } from 'lucide-react-native';
 import { GardenPlantTile } from '@/components/garden/GardenPlantTile';
 import { SeedBed } from '@/components/garden/PlantArt';
+import { useLocalFirstScreen } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useGardenPlants } from '@/lib/practice/use-garden';
 import { useHeavyDay } from '@/lib/practice/use-habits-hub';
@@ -41,6 +42,9 @@ function useLayoutWidths() {
 export default function GardenScreen() {
   const hydrated = usePracticeStore((s) => s.hydrated);
   const { t } = useTranslation();
+  // A garden linked to an account waits for its sign-in (a guest's own is open).
+  const canOpen = useLocalFirstScreen('/garden');
+  if (!canOpen) return null;
   return (
     <Screen edges={['bottom']}>
       <Stack.Screen options={{ title: t('garden.title') }} />
