@@ -10,7 +10,7 @@ export type MomentTopicType = 'sin' | 'good-deed' | 'branch';
 /** One row of GET /home-moments, in the requested language. */
 export interface HomeMomentDto {
   key: string;
-  /** Help for the moment («تعينك على التخفّف من الغضب»). */
+  /** Help for the moment («تعينك على الهدوء والتخلّص من الغضب»). */
   label: string;
   /** The situation line («قبل أن تردّ وأنت غاضب»), or null. */
   situation: string | null;
