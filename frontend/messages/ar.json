@@ -265,7 +265,12 @@
     "hadithSource": "السنّة النبوية",
     "showWholeText": "اعرض النص كله",
     "hideWholeText": "اطوِ النص",
-    "wholeTextLabel": "النص كله"
+    "wholeTextLabel": "النص كله",
+    "sourcesHeading": "تذكير تعرف مصدره",
+    "sourcesLead": "من كتاب الله، وصحيح السنّة، وكلام أهل العلم.",
+    "sourcesAria": "مصادر النصوص",
+    "sourcesPause": "أوقف الحركة",
+    "sourcesPlay": "شغّل الحركة"
   },
   "sinRank": {
     "KABIRA": "كبيرة",

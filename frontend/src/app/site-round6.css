@@ -14,7 +14,7 @@
 @media(max-width:1120px){.site-public .header-auth .auth-register{display:none}}
 @media(max-width:1023px){.header-links{display:none}.main-nav .menu-toggle{display:inline-flex}}
 
-/* ── Home (owner, 2026-12): the reminder of the day opens the page, alone on its row, with the doors' top spacing; the text keeps
+/* ── Home (owner, 2026-12): the reminder of the day sits under the doors, alone on its row; the text keeps
    a reading measure on a wide screen instead of running the full row. ── */
 .home-reminder{padding-top:43px}
 .home-reminder .featured-body{inline-size:100%;max-inline-size:60rem;margin-inline:auto}
@@ -81,3 +81,42 @@
 .page-heading:has(.title-line)>:not(.title-line){max-width:800px}
 /* ── Topic pages (owner round 7, B1): the title and «آيات وأحاديث تعينك…» sit close — 24px, not 31px + the article's 40px gap. ── */
 .topic-page .page-heading{margin-bottom:-16px}
+
+/* ── Home sources (owner, 2026-12): «تذكير تعرف مصدره» returns at the foot of the home as a slow manuscript band.
+   Two lanes move in step: the muted one shows everywhere, the green one only through a window in the middle, so a
+   name lights up as it passes the centre. The stars between names turn as they travel. The plain list stays for
+   screen readers and is the whole section under reduced motion. ── */
+.src-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.src-toggle{display:inline-flex;align-items:center;gap:7px;min-block-size:44px;padding-inline:12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted-proto);font-size:13px;cursor:pointer;transition:color .2s,border-color .2s}
+.src-toggle:hover{color:var(--green);border-color:var(--brand)}
+.src-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.src-toggle svg{inline-size:15px;block-size:15px}
+.src-static{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.src-loop{position:relative;overflow:hidden;padding-block:14px;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)}
+.src-lane{color:color-mix(in oklab,var(--ink) 38%,transparent)}
+.src-lit{position:absolute;inset:0;padding-block:14px;color:var(--green);mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%);-webkit-mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%)}
+.src-track{display:flex;inline-size:max-content;animation:src-drift var(--src-duration,40s) linear infinite;will-change:transform}
+.src-loop[data-dir=ltr] .src-track{animation-direction:reverse}
+.src-lap{display:flex;align-items:center}
+.src-item{display:inline-flex;align-items:center;gap:40px;padding-inline-end:40px;direction:rtl}
+.src-item:lang(en){direction:ltr}
+.src-item .source-mark-title{line-height:1.6}
+.src-star{inline-size:14px;block-size:14px;fill:currentColor;opacity:.55;animation:src-turn 14s linear infinite}
+.src-loop:hover .src-track,.src-loop:hover .src-star,.src-loop[data-paused=true] .src-track,.src-loop[data-paused=true] .src-star{animation-play-state:paused}
+@keyframes src-drift{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@keyframes src-turn{to{transform:rotate(360deg)}}
+@supports (animation-timeline:view()){
+  .sources-section{animation:src-arrive linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+  @keyframes src-arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+  .src-loop,.src-toggle{display:none}
+  .src-static{position:static;inline-size:auto;block-size:auto;overflow:visible;clip-path:none;white-space:normal}
+  .sources-section{animation:none}
+}
+@media(max-width:650px){
+  .src-item{gap:26px;padding-inline-end:26px}
+  .src-lit{mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%);-webkit-mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%)}
+  .src-toggle span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+  .src-toggle{min-inline-size:44px;justify-content:center;padding:0}
+}
