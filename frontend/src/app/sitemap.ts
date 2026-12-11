@@ -39,6 +39,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // «عاداتي» and its tabs (round 5 §1); the settings pages are not listed (robots keeps /settings out).
     entry('/practice', 0.6),
     entry('/practice/habits', 0.4),
+    entry('/practice/prayers', 0.4),
+    entry('/practice/tawba', 0.3),
     entry('/practice/periodic', 0.4),
     entry('/practice/review', 0.3),
     entry('/practice/record', 0.4),

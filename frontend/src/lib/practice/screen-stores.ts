@@ -4,6 +4,7 @@
  * - Prayer times: the chosen city/country/method/offsets and a 30-day AlAdhan cache. The browser sends only the
  *   resolved anchor times of the next days with its push subscription (`anchorTimesForPush`), so the server can plan
  *   «بعد الفجر» reminders without calling AlAdhan.
+ * - «قضاء الصيام» (owner 2026-12-11): the days owed and made up, in this browser only until it syncs (`qada.ts`).
  */
 import { useSyncExternalStore } from 'react';
 import {
@@ -32,18 +33,25 @@ import {
   prayerTimesOn,
 } from '@thekra/practice-core';
 import { createDeviceStore } from './device-store';
+import { parseFastingQada, type FastingQada } from './qada';
 import { sunrisesFromAlAdhan } from './windows';
 
 export const MY_REMINDERS_KEY = 'thekra.practice.my-reminders.v1';
 export const PRAYER_SETTINGS_KEY = 'thekra.practice.prayer-settings.v1';
 export const PRAYER_CACHE_KEY = 'thekra.practice.prayer-cache.v1';
+export const FASTING_QADA_KEY = 'thekra.practice.fasting-qada.v1';
 
 export const myRemindersStore = createDeviceStore<MyReminder[]>(MY_REMINDERS_KEY, parseMyReminders);
 export const prayerSettingsStore = createDeviceStore<PrayerSettings | null>(PRAYER_SETTINGS_KEY, parsePrayerSettings);
 export const prayerCacheStore = createDeviceStore<PrayerCache | null>(PRAYER_CACHE_KEY, parsePrayerCache);
+export const fastingQadaStore = createDeviceStore<FastingQada | null>(FASTING_QADA_KEY, parseFastingQada);
 
 export function useMyReminders(): MyReminder[] | null {
   return useSyncExternalStore(myRemindersStore.subscribe, myRemindersStore.get, myRemindersStore.getServer);
+}
+
+export function useFastingQada(): FastingQada | null {
+  return useSyncExternalStore(fastingQadaStore.subscribe, fastingQadaStore.get, fastingQadaStore.getServer);
 }
 
 const noop = () => () => {};

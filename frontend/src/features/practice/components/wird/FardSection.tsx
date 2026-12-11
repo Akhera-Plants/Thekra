@@ -18,6 +18,7 @@ import { Button } from '@/components/shared/kit/button';
 import { TitleRow } from '@/components/shared/kit/title-row';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { updateStore } from '@/lib/practice/local-store';
+import { PRAYER_ICONS } from '@/lib/practice/row-icons';
 import { cn } from '@/lib/utils';
 import { EvidenceButton } from '../EvidenceButton';
 import { QadaSection } from './QadaSection';
@@ -25,9 +26,16 @@ import { QadaSection } from './QadaSection';
 /**
  * «الفرائض» (round 5, F-05 a; round 6 adds «قضاء الفوائت» under the rows): opt-in rows of the five prayers on «ورد اليوم», each with «في وقتها» and «قضاء» (a second
  * tap clears it). Not a habit: outside the limit of 3 and the streak. The evidence opens behind «المعينات»; the section's
- * «⋯» hides it again (the marks are kept). Turned on from «أضف».
+ * «⋯» hides it again (the marks are kept). Turned on from «أضف» or «فرائضي». Each prayer carries its icon (row-icons.ts).
+ * «فرائضي» draws «قضاء الصلوات» as a section of its own (`showQada={false}`).
  */
-export function FardSection({ store, today }: { store: Store; today: string }) {
+interface IFardSectionProps {
+  store: Store;
+  today: string;
+  showQada?: boolean;
+}
+
+export function FardSection({ store, today, showQada = true }: IFardSectionProps) {
   const t = useTranslations('practice.fard');
   const lang = useLocale() === 'en' ? 'en' : 'ar';
   const labels = FARD_LABELS[lang];
@@ -69,33 +77,41 @@ export function FardSection({ store, today }: { store: Store; today: string }) {
         </h2>
       </TitleRow>
       <ul className="flex flex-col divide-y divide-border border-b border-border">
-        {FARD_PRAYERS.map((prayer) => (
-          <li key={prayer} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
-            <span className="text-base font-medium">{labels.prayers[prayer]}</span>
-            <div role="group" aria-label={labels.prayers[prayer]} className="flex gap-2">
-              {(['onTime', 'qada'] as const).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  aria-pressed={marks[prayer] === status}
-                  onClick={() => mark(prayer, status)}
-                  className={cn(
-                    'touch-44 inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors',
-                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none',
-                    marks[prayer] === status ? 'border-primary bg-secondary font-medium text-primary-text' : 'border-border hover:bg-muted',
-                  )}
-                >
-                  {status === 'onTime' ? t('onTime') : t('qada')}
-                </button>
-              ))}
-            </div>
-          </li>
-        ))}
+        {FARD_PRAYERS.map((prayer) => {
+          const Icon = PRAYER_ICONS[prayer];
+          return (
+            <li key={prayer} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+              <span className="flex items-center gap-3 text-base font-medium">
+                <Icon aria-hidden className="size-6 shrink-0 text-primary-text" strokeWidth={1.5} />
+                {labels.prayers[prayer]}
+              </span>
+              <div role="group" aria-label={labels.prayers[prayer]} className="flex gap-2">
+                {(['onTime', 'qada'] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    aria-pressed={marks[prayer] === status}
+                    onClick={() => mark(prayer, status)}
+                    className={cn(
+                      'touch-44 inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors',
+                      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none',
+                      marks[prayer] === status ? 'border-primary bg-secondary font-medium text-primary-text' : 'border-border hover:bg-muted',
+                    )}
+                  >
+                    {status === 'onTime' ? t('onTime') : t('qada')}
+                  </button>
+                ))}
+              </div>
+            </li>
+          );
+        })}
       </ul>
-      {/* «قضاء الفوائت» (round 6 §5): old prayers owed, inside «الفرائض». */}
-      <div className="pt-3">
-        <QadaSection store={store} today={today} />
-      </div>
+      {/* «قضاء الصلوات» (round 6 §5): old prayers owed, inside «الفرائض» on «الكل». */}
+      {showQada ? (
+        <div className="pt-3">
+          <QadaSection store={store} today={today} />
+        </div>
+      ) : null}
     </section>
   );
 }

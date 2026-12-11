@@ -33,7 +33,7 @@ import { newUuid } from '@/lib/practice/ids';
 import { useHeart } from '../../hooks/useHeart';
 
 /**
- * «رسائلي إلى نفسي» (round 6, C-02c): a button at the top of «عاداتي» opening the member's own list — add, edit, delete,
+ * «رسائلي إلى نفسي» (round 6, C-02c): the pill «رسائلي» in the header of «عاداتي», on every tab (owner 2026-12-11), opening the member's own list — add, edit, delete,
  * at most 10 (practice-core `SELF_MESSAGES_MAX`). Device-local heart data (never sent). After a save: a toast, back to
  * the list. Delete asks first.
  */
@@ -44,7 +44,15 @@ export function SelfMessagesButton() {
   const count = heart?.messages?.length ?? 0;
   return (
     <>
-      <Button variant="outline" tone="primary" size="sm" icon={<MailOpen aria-hidden />} onClick={() => setOpen(true)} disabled={!heart}>
+      <Button
+        variant="outline"
+        tone="primary"
+        className="rounded-full text-base"
+        icon={<MailOpen aria-hidden />}
+        aria-label={count > 0 ? t('buttonLabelCount', { n: formatDigits(count) }) : t('title')}
+        onClick={() => setOpen(true)}
+        disabled={!heart}
+      >
         {t('button')}
         {count > 0 ? <span className="text-xs tabular-nums text-muted-foreground">{formatDigits(count)}</span> : null}
       </Button>

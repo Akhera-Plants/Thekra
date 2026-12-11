@@ -2186,7 +2186,13 @@
       "minute": "Minute"
     },
     "tabs": {
-      "label": "Sections of My habits"
+      "label": "Sections of My habits",
+      "all": "All",
+      "habits": "My habits",
+      "prayers": "My obligations",
+      "tawba": "My repentance",
+      "periodic": "Periodic acts",
+      "record": "Record"
     },
     "dayState": {
       "label": "My day",
@@ -2237,12 +2243,14 @@
     "fard": {
       "title": "Obligatory prayers",
       "options": "Options for the obligatory prayers",
-      "hide": "Hide them from «Today»",
-      "hidden": "Hidden. Bring them back from «Add».",
-      "shown": "The obligatory prayers are on «Today».",
+      "hide": "Hide the obligatory prayers",
+      "hidden": "Hidden. Bring them back from «My obligations» or «Add».",
+      "shown": "The obligatory prayers are on «All» and «My obligations».",
       "addHint": "Mark your five prayers: on time or made up",
       "onTime": "On time",
-      "qada": "Made up"
+      "qada": "Made up",
+      "offLine": "The obligatory prayers are hidden. Show them to mark your five prayers: on time or made up.",
+      "turnOn": "Show the obligatory prayers"
     },
     "evidenceButton": {
       "evidence": "What helps",
@@ -2480,7 +2488,7 @@
       "written": "You wrote on it"
     },
     "selfMessages": {
-      "button": "My messages to myself",
+      "button": "My messages",
       "title": "My messages to myself",
       "lead": "Words you write to yourself and come back to when you need them. Up to {max} messages, on this device only.",
       "add": "Add a message",
@@ -2502,7 +2510,8 @@
         "empty": "Write your message first.",
         "full": "You have {max} messages, the limit.",
         "unknown": "This message was not found."
-      }
+      },
+      "buttonLabelCount": "My messages to myself, {n}"
     },
     "covered": {
       "title": "Lighten",
@@ -2616,9 +2625,9 @@
       "all": "All"
     },
     "qada": {
-      "title": "Making up missed prayers",
+      "title": "Making up prayers",
       "emptyLead": "Do you owe prayers? Enter how many and choose a daily pace that suits you; we help you make them up calmly.",
-      "start": "Start making them up",
+      "start": "Start making up prayers",
       "edit": "Edit",
       "ringLabel": "{done} of {total} made up",
       "doneOf": "{done} of {total} made up",
@@ -2632,7 +2641,7 @@
       "logOne": "Made up one: {prayer}",
       "undoOne": "Take one back: {prayer}",
       "logged": "Logged. May Allah accept it from you.",
-      "startTitle": "Making up missed prayers",
+      "startTitle": "Making up prayers",
       "editTitle": "Edit your make-up plan",
       "formLead": "Enter what you owe for each prayer, or one total if you do not know the detail. Yours alone, saved to your account.",
       "modeLegend": "How do you know what you owe?",
@@ -2652,7 +2661,22 @@
       "removeConfirmLead": "The plan is deleted; what you logged stays.",
       "removeConfirm": "Delete it",
       "keep": "Keep it",
-      "removed": "The make-up plan is deleted."
+      "removed": "The make-up plan is deleted.",
+      "removedOne": "Removed a make-up of {prayer}",
+      "undo": "Undo",
+      "paceCapped": "Less than this is left, so it is saved as {n} a day.",
+      "estimate": {
+        "open": "I don't know the exact number",
+        "title": "Rough estimate",
+        "question": "About how long a span do you need to make up?",
+        "years": "Years",
+        "months": "Months",
+        "result": "About {n} prayers",
+        "range": "Enter a span from one month to {max} years.",
+        "note": "Counted as five prayers for each day of the span. It is an estimate to help you organise, not a religious ruling; change it before saving and whenever you like.",
+        "use": "Use this number",
+        "cancel": "Cancel"
+      }
     },
     "archive": {
       "confirmTitle": "Archive «{title}»?",
@@ -2698,8 +2722,14 @@
       "restore": "Bring it back",
       "restoredKept": "The habit is back, with its progress.",
       "restoredReset": "The habit is back, and its progress starts again. May Allah help you.",
-      "strategiesTitle": "Strategies for building habits and keeping on",
-      "strategiesAll": "All strategies"
+      "strategiesTitle": "Habit strategies",
+      "parts": {
+        "start": "Morning",
+        "during": "Daytime",
+        "end": "Evening"
+      },
+      "toolsTitle": "Tools that help",
+      "strategiesHint": "Short ideas to start a habit, keep it and come back to it."
     },
     "addFlow": {
       "steps": {
@@ -2734,6 +2764,50 @@
         "timesCount": "{count, plural, one {once a day} other {{n} times a day}}",
         "edit": "Edit"
       }
+    },
+    "fastingQada": {
+      "title": "Making up fasts",
+      "lead": "If you owe days of Ramadan, note how many and log the ones you make up.",
+      "edit": "Edit",
+      "owedLabel": "How many days do you owe?",
+      "owedError": "Enter the number of days (1 to {max}).",
+      "start": "Start",
+      "save": "Save",
+      "cancel": "Cancel",
+      "remove": "Delete fasting make-up",
+      "removedAll": "Fasting make-up deleted.",
+      "doneOf": "Done {done} of {owed}",
+      "days": "Days made up",
+      "less": "One day fewer",
+      "more": "One more day",
+      "loggedToast": "Logged a make-up day.",
+      "removedToast": "Removed a make-up day.",
+      "undo": "Undo",
+      "left": "{count, plural, one {{n} day left} other {{n} days left}}",
+      "untilRamadan": "{count, plural, one {{n} day until Ramadan} other {{n} days until Ramadan}}",
+      "finished": "You have completed it, by the grace of Allah. May Allah accept it from you.",
+      "deviceOnly": "Saved in this browser only"
+    },
+    "fardPeriodic": {
+      "title": "Periodic obligations",
+      "ramadan": "Ramadan fasting is not added here: «Ramadan mode» shows in «Record» when the month begins.",
+      "jumua": {
+        "title": "Friday prayer",
+        "rhythm": "Every Friday"
+      },
+      "virtue": "Its merit",
+      "virtueNamed": "Its merit: {title}",
+      "add": "Add",
+      "addNamed": "Add: {title}",
+      "added": "Friday prayer added; it reminds you every Friday."
+    },
+    "tawba": {
+      "title": "My repentance",
+      "lead": "A private place to help yourself leave one sin, step by step.",
+      "start": "Start the program",
+      "more": "Start another program",
+      "covered": "Nothing in it shows before you open it, nor in notifications.",
+      "noneOpen": "No program is running now."
     }
   },
   "calendarPage": {

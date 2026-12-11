@@ -27,12 +27,16 @@ import { Input } from '@/components/ui/input';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { updateStore } from '@/lib/practice/local-store';
+import { cappedPace } from '@/lib/practice/qada';
 import { cn } from '@/lib/utils';
+import { QadaEstimate } from './QadaEstimate';
 
 /**
  * «قضاء الفوائت» (round 6 §5, C-01a): inside «الفرائض». A member who owes prayers enters how many (per prayer, or one
  * total), picks a pace (prayers a day) and logs what he makes up; a circular chart shows how much is done. Synced with
  * the account (practice-core `qada.ts`). Kind wording only: what is done and what is left, never a count of failures.
+ * Owner 2026-12-11: each − / + offers «تراجع»; the daily pace is held at what is left; the form offers an optional
+ * estimate («لا أعرف العدد بالضبط», QadaEstimate.tsx).
  */
 export function QadaSection({ store, today }: { store: Store; today: string }) {
   const t = useTranslations('practice.qada');
@@ -60,10 +64,15 @@ export function QadaSection({ store, today }: { store: Store; today: string }) {
   const perPrayer = FARD_PRAYERS.filter((p) => plan.owed[p] > 0);
   const keys: QadaKey[] = perPrayer.length > 0 ? [...perPrayer, ...(plan.owed.any > 0 ? (['any'] as const) : [])] : ['any'];
   const done = progress.remaining === 0;
+  const pace = cappedPace(progress.perDay, progress.remaining + progress.today);
+  const prayerName = (key: QadaKey) => (key === 'any' ? t('anyPrayer') : FARD_LABELS[lang].prayers[key]);
 
-  function log(key: QadaKey, add: number) {
-    updateStore((s) => logQada(s, { date: today, prayer: key, add, today }));
-    if (add > 0) toast.success(t('logged'));
+  function log(key: QadaKey, add: 1 | -1) {
+    const change = (n: number) => updateStore((s) => logQada(s, { date: today, prayer: key, add: n, today }));
+    change(add);
+    toast.success(add > 0 ? t('logged') : t('removedOne', { prayer: prayerName(key) }), {
+      action: { label: t('undo'), onClick: () => change(-add) },
+    });
   }
 
   return (
@@ -89,10 +98,10 @@ export function QadaSection({ store, today }: { store: Store; today: string }) {
             <>
               <p className="text-muted-foreground">{t('remaining', { n: formatDigits(progress.remaining) })}</p>
               <p className="text-muted-foreground">
-                {t('pace', { n: formatDigits(progress.perDay) })}
+                {t('pace', { n: formatDigits(pace) })}
                 {progress.finishOn ? ` · ${t('finishOn', { date: formatGregorian(progress.finishOn, lang) })}` : null}
               </p>
-              <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(progress.perDay) })}</p>
+              <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(pace) })}</p>
             </>
           )}
         </div>
@@ -102,16 +111,23 @@ export function QadaSection({ store, today }: { store: Store; today: string }) {
           {keys.map((key) => {
             const left = key === 'any' ? progress.remaining : progress.perKey[key].owed - progress.perKey[key].done;
             const todayCount = qadaCountOn(store, today, key);
-            const name = key === 'any' ? t('anyPrayer') : FARD_LABELS[lang].prayers[key];
+            const name = prayerName(key);
             return (
               <li key={key} className="flex items-center gap-1 rounded-2xl border border-border bg-card ps-3">
                 <span className="text-sm">
                   {name}
                   {todayCount > 0 ? <span className="text-muted-foreground"> · {formatDigits(todayCount)}</span> : null}
                 </span>
-                {todayCount > 0 ? (
-                  <Button variant="ghost" tone="neutral" size="sm" iconOnly icon={<Minus aria-hidden />} aria-label={t('undoOne', { prayer: name })} onClick={() => log(key, -1)} />
-                ) : null}
+                <Button
+                  variant="ghost"
+                  tone="neutral"
+                  size="sm"
+                  iconOnly
+                  disabled={todayCount === 0}
+                  icon={<Minus aria-hidden />}
+                  aria-label={t('undoOne', { prayer: name })}
+                  onClick={() => log(key, -1)}
+                />
                 <Button
                   variant="ghost"
                   tone="primary"
@@ -183,26 +199,42 @@ function QadaDialog({ open, onOpenChange, plan, store, today }: { open: boolean;
   );
 }
 
-function QadaForm({ plan, today, onDone }: { plan: QadaPlan | null; store: Store; today: string; onDone: () => void }) {
+const owedText = (owed: Record<QadaKey, number> | undefined) =>
+  Object.fromEntries(QADA_KEYS.map((k) => [k, owed && owed[k] > 0 ? String(owed[k]) : ''])) as Record<QadaKey, string>;
+const hasPerPrayer = (owed: Record<QadaKey, number>) => FARD_PRAYERS.some((p) => owed[p] > 0);
+
+function QadaForm({ plan, store, today, onDone }: { plan: QadaPlan | null; store: Store; today: string; onDone: () => void }) {
   const t = useTranslations('practice.qada');
   const lang = useLocale() === 'en' ? 'en' : 'ar';
-  const startMode: Mode = plan && FARD_PRAYERS.some((p) => plan.owed[p] > 0) ? 'perPrayer' : 'total';
+  const startMode: Mode = plan && hasPerPrayer(plan.owed) ? 'perPrayer' : 'total';
   const [mode, setMode] = useState<Mode>(startMode);
-  const [owed, setOwed] = useState<Record<QadaKey, string>>(() =>
-    Object.fromEntries(QADA_KEYS.map((k) => [k, plan && plan.owed[k] > 0 ? String(plan.owed[k]) : ''])) as Record<QadaKey, string>,
-  );
+  const [owed, setOwed] = useState<Record<QadaKey, string>>(() => owedText(plan?.owed));
   const [perDay, setPerDay] = useState(String(plan?.perDay ?? 5));
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [estimating, setEstimating] = useState(false);
   const modeName = useId();
   const num = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : 0);
+  const owedNumbers = Object.fromEntries(
+    QADA_KEYS.map((k) => [k, mode === 'total' ? (k === 'any' ? num(owed.any) : 0) : k === 'any' ? 0 : num(owed[k])]),
+  ) as Record<QadaKey, number>;
+  const owedTotal = QADA_KEYS.reduce((sum, k) => sum + owedNumbers[k], 0);
+  const doneTotal = plan ? (qadaProgress(store, today)?.doneTotal ?? 0) : 0;
+  // Once a count is typed, the pace is held at what is left to make up.
+  const remaining = owedTotal > 0 ? Math.max(1, owedTotal - doneTotal) : null;
+  const capped = remaining !== null && num(perDay) > remaining;
+
+  function applyEstimate(estimated: Record<QadaKey, number>) {
+    setMode(hasPerPrayer(estimated) ? 'perPrayer' : 'total');
+    setOwed(owedText(estimated));
+    setEstimating(false);
+    setError(null);
+  }
 
   function save() {
     const next: QadaPlan = {
-      owed: Object.fromEntries(
-        QADA_KEYS.map((k) => [k, mode === 'total' ? (k === 'any' ? num(owed.any) : 0) : k === 'any' ? 0 : num(owed[k])]),
-      ) as Record<QadaKey, number>,
-      perDay: num(perDay),
+      owed: owedNumbers,
+      perDay: capped && remaining !== null ? remaining : num(perDay),
       startedOn: plan?.startedOn ?? today,
     };
     if (validateQadaPlan(next) !== null) {
@@ -234,7 +266,19 @@ function QadaForm({ plan, today, onDone }: { plan: QadaPlan | null; store: Store
       ) : (
         <NumberField label={t('totalLabel')} value={owed.any} onChange={(v) => setOwed((o) => ({ ...o, any: v }))} max={QADA_OWED_MAX} />
       )}
+      {estimating ? (
+        <QadaEstimate onUse={applyEstimate} onClose={() => setEstimating(false)} />
+      ) : (
+        <Button variant="link" tone="primary" size="sm" className="self-start px-0" onClick={() => setEstimating(true)}>
+          {t('estimate.open')}
+        </Button>
+      )}
       <NumberField label={t('perDayLabel')} hint={t('perDayHint')} value={perDay} onChange={setPerDay} max={QADA_PER_DAY_MAX} />
+      {capped && remaining !== null ? (
+        <p className="text-sm leading-7 text-muted-foreground" aria-live="polite">
+          {t('paceCapped', { n: formatDigits(remaining) })}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

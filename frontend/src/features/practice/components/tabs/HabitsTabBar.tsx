@@ -6,17 +6,16 @@ import { cn } from '@/lib/utils';
 import { HABITS_TABS, habitsTabOf } from './habits-tabs';
 
 /**
- * The tab bar of «عاداتي» (round 6 §2, reference underline tabs): «اليوم · العادات · الأعمال الدورية · محاسبتي ·
- * سجلّي». Each tab is a link to its own route (so it is a `<nav>` with `aria-current`, not an ARIA tablist). On a narrow
+ * The tab bar of «عاداتي» (owner 2026-12-11, reference underline tabs): «الكل · عاداتي · فرائضي · توبتي · الأعمال
+ * الدورية · السجل». Each tab is a link to its own route (so it is a `<nav>` with `aria-current`, not an ARIA tablist). On a narrow
  * phone the row scrolls sideways instead of cutting a label; the current tab is scrolled into view by the browser's
  * focus order, and the hairline under the row is the reference's.
  */
 export function HabitsTabBar() {
-  const t = useTranslations('nav.menuItems');
-  const tTabs = useTranslations('practice.tabs');
+  const t = useTranslations('practice.tabs');
   const current = habitsTabOf(usePathname());
   return (
-    <nav aria-label={tTabs('label')} className="w-full">
+    <nav aria-label={t('label')} className="w-full">
       <ul className="-mb-px flex w-full gap-1 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden">
         {HABITS_TABS.map((tab) => {
           const active = current === tab.key;

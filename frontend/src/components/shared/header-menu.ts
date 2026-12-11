@@ -1,7 +1,7 @@
 /**
  * The site header (owner round 6, C-07 b / C-05 a; docs/plan/2026-11-09-owner-round-6.md §1), built from practice-core
  * `WEB_HEADER` and `WEB_ACCOUNT_MENU`: the links «الرئيسية · الطاعات · تخفّف من ذنب · شعب الإيمان · عاداتي», then
- * «المزيد ▾» (الاستراتيجيات، المحفوظات، «صحبة (في التطبيق)»), then the account avatar menu (الحساب، الإعدادات،
+ * «المزيد ▾» (الاستراتيجيات، المحفوظات؛ «صحبة (في التطبيق)» is hidden for now: `CIRCLES_SHOWN`), then the account avatar menu (الحساب، الإعدادات،
  * تسجيل الخروج). An item of «المزيد» is never also a header link, and the settings live only in the account menu.
  * Every item is a `NAV_FEATURES` key: its route comes from the shared map, and `header-menu.spec.ts` checks the labels
  * in the message files against it. On a phone the drawer holds the same links and «المزيد» items.
@@ -26,7 +26,12 @@ function item<K extends string>(key: K): HeaderMenuItem<K> {
 }
 
 export const HEADER_LINKS: readonly HeaderMenuItem<HeaderLinkKey>[] = (WEB_HEADER.links as readonly HeaderLinkKey[]).map(item);
-export const HEADER_MORE: readonly HeaderMenuItem<HeaderMoreKey>[] = (WEB_HEADER.more as readonly HeaderMoreKey[]).map(item);
+/** «صحبة» is not shown on the web for now (owner 2026-12-11, as in the app's trial layouts); its dialog stays. */
+export const CIRCLES_SHOWN = false;
+
+export const HEADER_MORE: readonly HeaderMenuItem<HeaderMoreKey>[] = (WEB_HEADER.more as readonly HeaderMoreKey[])
+  .filter((key) => CIRCLES_SHOWN || key !== 'circles')
+  .map(item);
 /**
  * The account menu's pages. «الحساب» and «الإعدادات» share the settings page in the map; «الحساب» opens it at its
  * account group (`#account`).

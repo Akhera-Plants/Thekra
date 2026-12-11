@@ -28,6 +28,7 @@ import { DayDetailsDialog } from '../day/DayDetails';
 import { usePlanWords } from '../plan-words';
 import { SyncStatus } from '../SyncStatus';
 import { AsksCard } from '../today/AsksCard';
+import { habitsTabRoute } from '../tabs/habits-tabs';
 import { WeekStrip } from '../today/WeekStrip';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
 import { DayStateLine, DayStateMenu } from '../wird/DayStateMenu';
@@ -39,7 +40,7 @@ import { DayDoneCard, TallySection, WeekCard } from './KnowledgeCards';
 import { TodayList } from './TodayList';
 
 /**
- * «عاداتي › اليوم» (round 6 §2, C-01r / C-02a / C-03b; reference «اليوم» layout with our visuals):
+ * «عاداتي › الكل», the day's overview (round 6 §2 «اليوم»; first tab since owner 2026-12-11; C-01r / C-02a / C-03b; reference «اليوم» layout with our visuals):
  * - the week strip from the review day (past days open their details, future days are view-only);
  * - the day's title row: the date (Hijri and the next prayer when set), «حال يومي» (a list of states) and «أضف»;
  * - «هل فعلتها؟» for recent days without a log; the gentle line of a hard day;
@@ -63,6 +64,11 @@ export function WirdView() {
       if (result === 'updated') void resendPushPrefs(locale);
     });
   }, [locale]);
+  // An older link or the app's `?tab=` (today, wird, review, people…) opens its tab's route.
+  const tabRoute = habitsTabRoute(params.get('tab'));
+  useEffect(() => {
+    if (tabRoute && tabRoute !== '/practice') router.replace(tabRoute);
+  }, [tabRoute, router]);
 
   if (!context) return <WirdSkeleton />;
   const { store } = context.snapshot;

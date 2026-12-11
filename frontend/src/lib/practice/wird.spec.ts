@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createCustomPeriodic,
+  pausePlan,
   checkIn,
   createPlan,
   createRelative,
@@ -17,7 +19,20 @@ import {
 import type { PracticeHabit } from '@/lib/types/practice';
 import { limitOptions, periodicTemplates, planFromTemplate } from './limits';
 import { planDayOptions } from './plans';
-import { periodicActsOnly, periodicHref, splitWirdDay, wirdDay, wirdSummary, type WirdDay } from './wird';
+import ar from '../../../messages/ar.json';
+import en from '../../../messages/en.json';
+import {
+  JUMUA_REMINDER,
+  JUMUA_RULE,
+  JUMUA_TITLES,
+  jumuaPlanOf,
+  periodicActsOnly,
+  periodicHref,
+  splitWirdDay,
+  wirdDay,
+  wirdSummary,
+  type WirdDay,
+} from './wird';
 
 const HABIT: PracticeHabit = {
   key: 'duha',
@@ -143,5 +158,23 @@ describe('«ورد اليوم» lists (round 5)', () => {
     expect(habits.done).toHaveLength(1);
     expect(habits.offDay.map((i) => i.planId)).toEqual(['h3']);
     expect(periodic.open.map((i) => (i.kind === 'habit' ? i.planId : i.kind))).toEqual(['p1', 'relative']);
+  });
+});
+
+describe('«صلاة الجمعة» in «فرائض دورية»', () => {
+  const jumua = (title: string, id = 'j1') =>
+    createCustomPeriodic({ id, title, rule: JUMUA_RULE, slots: [JUMUA_REMINDER], createdOn: '2026-12-01' }, '2026-12-01T08:00:00.000Z');
+
+  it('names the act as the messages do, in both languages', () => {
+    expect(JUMUA_TITLES).toContain(ar.practice.fardPeriodic.jumua.title);
+    expect(JUMUA_TITLES).toContain(en.practice.fardPeriodic.jumua.title);
+  });
+
+  it('finds the member’s live act by either title, and nothing else', () => {
+    const arabic = jumua(' صلاة الجمعة ');
+    expect(jumuaPlanOf([arabic])).toBe(arabic);
+    expect(jumuaPlanOf([jumua('Friday prayer')])?.title).toBe('Friday prayer');
+    expect(jumuaPlanOf([jumua('زيارة مريض')])).toBeUndefined();
+    expect(jumuaPlanOf([pausePlan(arabic, '2026-12-02')])).toBeUndefined();
   });
 });

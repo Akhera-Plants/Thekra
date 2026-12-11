@@ -34,7 +34,7 @@ import { newUuid } from '@/lib/practice/ids';
 import { limitOptions, planFromTemplate } from '@/lib/practice/limits';
 import { updateStore } from '@/lib/practice/local-store';
 import { habitOf } from '@/lib/practice/plans';
-import { periodicActsOnly } from '@/lib/practice/wird';
+import { jumuaPlanOf, periodicActsOnly } from '@/lib/practice/wird';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DayChips } from '../DayChips';
@@ -75,7 +75,12 @@ function PeriodicBody({ context }: { context: WirdContext }) {
     return map;
   }, [store, today, planDays, habits]);
   const silat = acts.find((a) => a.key === 'silat');
-  const others = acts.filter((a) => a.key !== 'silat').flatMap((a) => a.plans.map((plan) => ({ act: a, plan })));
+  // «صلاة الجمعة» lives in «فرائضي › فرائض دورية».
+  const jumuaId = jumuaPlanOf(store.plans)?.id;
+  const others = acts
+    .filter((a) => a.key !== 'silat')
+    .flatMap((a) => a.plans.map((plan) => ({ act: a, plan })))
+    .filter(({ plan }) => plan.id !== jumuaId);
   const silatInfo = PERIODIC_ACTS[0];
 
   return (
@@ -160,7 +165,7 @@ function PeriodicBody({ context }: { context: WirdContext }) {
 }
 
 /** One act: its next date large (reference), its name and rhythm, «سجّل العمل», «تعديل» (the habit page) and a trash icon. */
-function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: string | null; context: WirdContext; onDelete: () => void }) {
+export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: string | null; context: WirdContext; onDelete: () => void }) {
   const t = useTranslations('practice.periodic');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { today, habits } = context;

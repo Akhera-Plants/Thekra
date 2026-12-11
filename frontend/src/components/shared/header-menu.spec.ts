@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { NAV_FEATURES, WEB_ACCOUNT_MENU, WEB_HEADER } from '@thekra/practice-core';
 import ar from '../../../messages/ar.json';
 import en from '../../../messages/en.json';
-import { currentHeaderItem, HEADER_ACCOUNT, HEADER_LINKS, HEADER_MENU_ITEMS, HEADER_MORE, isMoreCurrent } from './header-menu';
+import { CIRCLES_SHOWN, currentHeaderItem, HEADER_ACCOUNT, HEADER_LINKS, HEADER_MENU_ITEMS, HEADER_MORE, isMoreCurrent } from './header-menu';
 
 describe('header (round 6, C-07 b / C-05 a)', () => {
   it('has the links, «المزيد» and the account menu in the shared order', () => {
     expect(HEADER_LINKS.map((i) => i.key)).toEqual([...WEB_HEADER.links]);
     expect(HEADER_LINKS.map((i) => i.key)).toEqual(['home', 'good-deeds', 'sins', 'branches', 'habits']);
-    expect(HEADER_MORE.map((i) => i.key)).toEqual(['strategies', 'saved', 'circles']);
+    // «صحبة» is hidden on the web for now (owner 2026-12-11).
+    expect(CIRCLES_SHOWN).toBe(false);
+    expect(HEADER_MORE.map((i) => i.key)).toEqual(['strategies', 'saved']);
     expect(HEADER_ACCOUNT.map((i) => i.key)).toEqual([...WEB_ACCOUNT_MENU]);
   });
 
@@ -34,8 +36,8 @@ describe('header (round 6, C-07 b / C-05 a)', () => {
     expect(ar.nav.menuItems.circles).toBe('صحبة');
   });
 
-  it('only «صحبة» has no web page (it opens a note that it lives in the app)', () => {
-    expect(HEADER_MENU_ITEMS.filter((i) => i.href === null).map((i) => i.key)).toEqual(['circles']);
+  it('shows no item without a web page while «صحبة» (app only) is hidden', () => {
+    expect(HEADER_MENU_ITEMS.filter((i) => i.href === null).map((i) => i.key)).toEqual([]);
   });
 
   it('marks the deepest matching item', () => {
