@@ -110,9 +110,9 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
    name lights up as it passes the centre. The stars between names turn as they travel. The plain list stays for
    screen readers and is the whole section under reduced motion. ── */
 .src-static{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.src-loop{position:relative;overflow:hidden;padding-block:10px;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)}
+.src-loop{position:relative;overflow:hidden;padding-block:10px;mask-image:linear-gradient(to right,transparent,black 12%,black 88%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,black 12%,black 88%,transparent)}
 .src-lane{color:color-mix(in oklab,var(--ink) 38%,transparent)}
-.src-lit{position:absolute;inset:0;padding-block:10px;color:var(--green);mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%);-webkit-mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%)}
+.src-lit{position:absolute;inset:0;padding-block:10px;color:var(--green);mask-image:linear-gradient(to right,transparent 34%,black 46%,black 54%,transparent 66%);-webkit-mask-image:linear-gradient(to right,transparent 34%,black 46%,black 54%,transparent 66%)}
 .src-track{display:flex;inline-size:max-content;animation:src-drift var(--src-duration,40s) linear infinite;will-change:transform}
 .src-loop[data-dir=ltr] .src-track{animation-direction:reverse}
 .src-lap{display:flex;align-items:center}
@@ -135,7 +135,7 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
   .src-item{gap:22px;padding-inline-end:22px}
   .src-item .source-mark-title{font-size:20px}
   .src-star{inline-size:12px;block-size:12px}
-  .src-lit{mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%);-webkit-mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%)}
+  .src-lit{mask-image:linear-gradient(to right,transparent 26%,black 42%,black 58%,transparent 74%);-webkit-mask-image:linear-gradient(to right,transparent 26%,black 42%,black 58%,transparent 74%)}
     }
 
 /* ── Brand line (owner, 2026-12-12): «ذكرى | لِمَن كان له قلب» keeps a clear separator in the header and the footer, in
@@ -149,4 +149,4 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
    base layer, so a control's own radius (rounded-2xl, .icon-button) is never squared off while it has focus. ── */
 @layer base{.site-public :is(a,button):focus-visible{border-radius:4px}}
 /* The kit button's own 1px focus ring would sit inside this outline as a second line: on the site, one ring only. */
-.site-public [data-slot=thekra-button]:focus-visible{--tw-ring-shadow:0 0 #0000}
+.site-public [data-slot=thekra-button]:focus-visible{--tw-ring-shadow:0 0 transparent}

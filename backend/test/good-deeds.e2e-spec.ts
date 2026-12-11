@@ -92,8 +92,8 @@ describe('Good-deeds endpoints (e2e)', () => {
       name: 'Guarding the Tongue',
       nameAr: 'حفظ اللسان',
       slug: 'hifz-al-lisan',
-      // deed-schedules.yaml has no habit or occasion for this deed.
-      schedule: { habits: [], occasions: [] },
+      // deed-schedules.yaml writes no habit or occasion for this deed, so the catalog offers its generic daily habit.
+      schedule: { habits: [expect.objectContaining({ key: 'deed-hifz-al-lisan', generic: true })], occasions: [] },
     });
     // «الميزان» is always present: the deed's top published text, or null when it has none.
     expect(res.body.data).toHaveProperty('mizan');
