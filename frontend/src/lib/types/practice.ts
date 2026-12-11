@@ -41,6 +41,8 @@ export interface PracticeHabit {
   window?: DeedWindow;
   basis: ScheduleBasis;
   evidence: string[];
+  /** A habit made from a good deed's topic (owner round 7): once a day, no evidence of its own. Absent on written ones. */
+  generic?: true;
 }
 
 export interface SinStageContent {

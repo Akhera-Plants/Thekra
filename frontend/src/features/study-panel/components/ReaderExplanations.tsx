@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The reader's sections after the text (owner round 6, C-13 / C-01n), parted by the flower divider: «وجه التذكير» (only
- * when written for this topic↔text link; clearly labelled as our editorial line, «أبلغ عن خطأ» under it), then the
+ * when written for this topic↔text link; «أبلغ عن خطأ» on its title row), then the
  * explanations — a verse's المختصر، السعدي، ابن عاشور (التحرير والتنوير), a hadith's sharh, fawaid and word meanings —
  * side by side as tabs, the reader picking one (owner round 7, B6: never stacked under each other, as before round 6). Everything comes from the database (`GET /quotes/:id/reader`); nothing is generated.
  * The English view shows only English rows (no Arabic prose on /en).
@@ -74,9 +74,14 @@ export function ReaderExplanations({ quoteId, linkId, isHadith }: { quoteId: str
         <>
           <SectionDivider />
           <section aria-labelledby="reader-angle" className="flex flex-col gap-3">
-            <h2 id="reader-angle" className="text-xl font-medium">
-              {t('angleTitle')}
-            </h2>
+            {/* «أبلغ عن خطأ» on the title's row, at the far end (owner round 7), for every text: the report endpoint
+                takes any type. The ghost button's own padding is pulled back so its text lines up with the section edge. */}
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="reader-angle" className="text-xl font-medium">
+                {t('angleTitle')}
+              </h2>
+              <ReportMistakeButton quoteId={quoteId} className="-me-3 shrink-0" />
+            </div>
             <p
               lang={data.reminderAngle.languageCode}
               dir={data.reminderAngle.languageCode === 'ar' ? 'rtl' : 'ltr'}
@@ -84,9 +89,6 @@ export function ReaderExplanations({ quoteId, linkId, isHadith }: { quoteId: str
             >
               {data.reminderAngle.text}
             </p>
-            <p className="text-sm text-muted-foreground">{t('angleNote')}</p>
-            {/* «أبلغ عن خطأ» under the line (C-01n), for every text: the report endpoint takes any type. */}
-            <ReportMistakeButton quoteId={quoteId} className="self-start" />
           </section>
         </>
       ) : null}

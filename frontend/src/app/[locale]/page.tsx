@@ -60,9 +60,12 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       <h1 className="sr-only">{tApp('name')}</h1>
       <Pathways />
       {reminder ? (
-        <div className="home-reminder">
-          <FeaturedReminder quote={reminder} />
-        </div>
+        <>
+          <OrnamentalDivider />
+          <div className="home-reminder">
+            <FeaturedReminder quote={reminder} />
+          </div>
+        </>
       ) : null}
       {moments.length > 0 ? (
         <>

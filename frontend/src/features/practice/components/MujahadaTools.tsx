@@ -1,9 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, Plus, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { formatCountdown, logMinimum, minimumToLog, updatePlan, type HabitItem, type Plan, type UrgeProgress } from '@thekra/practice-core';
+import {
+  formatCountdown,
+  logMinimum,
+  minimumToLog,
+  SELF_MESSAGES_MAX,
+  selfMessages,
+  updatePlan,
+  type HabitItem,
+  type Plan,
+  type UrgeProgress,
+} from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { QuoteCard } from '@/components/shared/quote';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -15,7 +25,9 @@ import { wirdDay } from '@/lib/practice/wird';
 import type { QuoteDto } from '@/lib/types/api';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
+import { useHeart } from '../hooks/useHeart';
 import type { WirdContext } from '../hooks/useWirdContext';
+import { AddSelfMessageDialog } from './messages/SelfMessages';
 import { usePlanWords } from './plan-words';
 
 const PHRASES = ['subhan', 'hamd', 'tahlil', 'takbir', 'istighfar'] as const;
@@ -172,5 +184,59 @@ function ShortRow({ plan, habit, today }: { plan: Plan; habit: PracticeHabit | u
         </span>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * «رسائلي إلى نفسي» inside the moment (owner round 7), after the first act: the member's own words, one at a time
+ * (newest first) with «رسالة أخرى» for the next, so each is read whole and the screen stays short. The text only: never
+ * the habit a message was written for (the moment names nothing). «أضف رسالة» opens the list's add form in a dialog
+ * and returns here, showing the new message. Device-local heart data, the same for a visitor and a member.
+ */
+export function MomentMessages() {
+  const t = useTranslations('leaveSin.moment');
+  const tm = useTranslations('practice.selfMessages');
+  const heart = useHeart();
+  const [index, setIndex] = useState(0);
+  const [adding, setAdding] = useState(false);
+  if (!heart) return null;
+  const list = selfMessages(heart);
+  const at = list.length > 0 ? index % list.length : 0;
+  const shown = list[at];
+  return (
+    <section aria-labelledby="moment-messages" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 id="moment-messages" className="text-xl font-medium">
+          {tm('title')}
+        </h2>
+        {list.length < SELF_MESSAGES_MAX ? (
+          <Button variant="ghost" tone="primary" size="sm" icon={<Plus aria-hidden />} aria-haspopup="dialog" onClick={() => setAdding(true)}>
+            {tm('add')}
+          </Button>
+        ) : null}
+      </div>
+      {shown ? (
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card px-5 py-4">
+          <div aria-live="polite">
+            <p key={shown.id} dir="auto" className="text-lg leading-9 break-words whitespace-pre-line motion-safe:animate-reveal-up">
+              {shown.text}
+            </p>
+          </div>
+          {list.length > 1 ? (
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {tm('count', { n: formatDigits(at + 1), max: formatDigits(list.length) })}
+              </span>
+              <Button variant="ghost" tone="neutral" size="sm" onClick={() => setIndex(at + 1)}>
+                {t('messageNext')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <p className="text-sm leading-7 text-muted-foreground">{t('messagesEmpty')}</p>
+      )}
+      <AddSelfMessageDialog open={adding} onOpenChange={setAdding} onAdded={() => setIndex(0)} />
+    </section>
   );
 }

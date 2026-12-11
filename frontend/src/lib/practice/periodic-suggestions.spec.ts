@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createCustomPeriodic, PERIODIC_ACTS } from '@thekra/practice-core';
 import ar from '../../../messages/ar.json';
 import en from '../../../messages/en.json';
+import type { PracticeHabit } from '@/lib/types/practice';
 import {
+  deedPeriodicOf,
   HIDDEN_PERIODIC_ACTS,
   isSuggestionKey,
   offeredCatalogActs,
@@ -58,5 +60,40 @@ describe('«أضف عملًا دوريًا»', () => {
     expect(isSuggestionKey('iyada')).toBe(true);
     expect(isSuggestionKey('khatma')).toBe(false);
     expect(isSuggestionKey(null)).toBe(false);
+  });
+
+  it('gives every periodic deed its «اجعلها عملًا دوريًا» target (owner round 7)', () => {
+    const template = (key: string, deed: string, people?: PracticeHabit['people']): PracticeHabit => ({
+      key,
+      kind: 'periodic',
+      ...(people ? { people } : {}),
+      titleAr: key,
+      titleEn: key,
+      deed,
+      unit: 'times',
+      unitLabelAr: 'مرة',
+      unitLabelEn: 'time',
+      start: { far: 1, near: 1 },
+      defaultRule: { kind: 'weekdays', days: [5] },
+      defaultSlots: ['18:00'],
+      basis: 'organizational',
+      evidence: [],
+    });
+    const habits = [
+      template('silat-ar-rahim', 'silat-ar-rahim', 'kin'),
+      template('iyadat-marid', 'iyadat-marid', 'sick'),
+      template('siyam-ayyam-bid', 'siyam'),
+      template('khatma', 'quran'),
+      { ...template('deed-dua', 'dua'), kind: undefined },
+    ];
+    expect(deedPeriodicOf('silat-ar-rahim', habits)).toEqual({ kind: 'template', habit: habits[0] });
+    expect(deedPeriodicOf('iyadat-marid', habits)).toEqual({ kind: 'suggestion', key: 'iyada' });
+    expect(deedPeriodicOf('siyam', habits)).toEqual({ kind: 'template', habit: habits[2] });
+    // «ختمة القرآن» is no longer offered, and a daily habit is not a periodic form.
+    expect(deedPeriodicOf('quran', habits)).toBeNull();
+    expect(deedPeriodicOf('dua', habits)).toBeNull();
+    // A deed with a suggestion and no template opens the suggestion; every suggestion topic has one.
+    expect(deedPeriodicOf('islah-bayn-nas', habits)).toEqual({ kind: 'suggestion', key: 'islah' });
+    for (const s of PERIODIC_SUGGESTIONS) if (s.topic) expect(deedPeriodicOf(s.topic, habits), s.topic).not.toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode, Ref } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ActionPair } from '@/components/shared/kit/action-pair';
 import { Button } from '@/components/shared/kit/button';
@@ -59,6 +60,25 @@ export interface StepAction {
   onClick: () => void;
 }
 
+/**
+ * «السابق» (or «إلغاء» on a first step) at the top of a step (owner round 7: the flow needs a back control you see
+ * first): a quiet button whose arrow points back, to the right in Arabic.
+ */
+export function StepBack({ action }: { action: StepAction }) {
+  return (
+    <Button
+      variant="ghost"
+      tone="neutral"
+      size="sm"
+      className="-ms-3 self-start text-muted-foreground"
+      icon={<ArrowLeft aria-hidden className="rtl:-scale-x-100" />}
+      onClick={action.onClick}
+    >
+      {action.label}
+    </Button>
+  );
+}
+
 interface StepFrameProps<S extends string> extends StepIndicatorProps<S> {
   headingRef: Ref<HTMLHeadingElement>;
   eyebrow?: string;
@@ -73,15 +93,15 @@ interface StepFrameProps<S extends string> extends StepIndicatorProps<S> {
   last?: boolean;
   /** One second action beside the main one («اختر لي»، «احفظ بالمقترح»، «تخطَّ»). */
   secondary?: StepAction | null;
-  /** «السابق» (or «إلغاء» on the first step); none when there is nowhere to go back to. */
+  /** «السابق» (or «إلغاء» on the first step), above the indicator; none when there is nowhere to go back to. */
   back?: StepAction | null;
 }
 
 /**
  * One step of a short stepper (the app's StepFrame, our web kit): the indicator, the step's question (focused when the
- * step changes, `headingRef`), one lead line and one example, the fields, then the main action, an optional second one
- * and «السابق». The step is a form, so Enter in a field moves on; the parent keeps every value, so going back loses
- * nothing. Used by «أضف عادة» and the periodic-act form.
+ * step changes, `headingRef`), one lead line and one example, the fields, then the main action and an optional second
+ * one; «السابق» sits above the indicator ({@link StepBack}). The step is a form, so Enter in a field moves on; the
+ * parent keeps every value, so going back loses nothing. Used by «أضف عادة» and the periodic-act form.
  */
 export function StepFrame<S extends string>({
   steps,
@@ -102,6 +122,11 @@ export function StepFrame<S extends string>({
 }: StepFrameProps<S>) {
   return (
     <div className="flex max-w-3xl flex-col gap-7">
+      {back ? (
+        <div className="-mb-3 flex">
+          <StepBack action={back} />
+        </div>
+      ) : null}
       <StepIndicator steps={steps} step={step} labelOf={labelOf} label={label} />
       <form
         noValidate
@@ -135,11 +160,6 @@ export function StepFrame<S extends string>({
               </Button>
             ) : null}
           </ActionPair>
-          {back ? (
-            <Button variant="ghost" tone="neutral" className="self-start sm:ms-auto" onClick={back.onClick}>
-              {back.label}
-            </Button>
-          ) : null}
         </div>
       </form>
     </div>

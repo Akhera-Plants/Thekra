@@ -81,7 +81,7 @@ function SelfMessagesList({ list }: { list: SelfMessage[] }) {
         <MessageForm
           onCancel={list.length > 0 ? () => setEditing(null) : undefined}
           onSave={(text) => {
-            updateHeart((h) => addSelfMessage(h, { id: newUuid(), text }));
+            addMessage(text);
             toast.success(t('added'));
             setEditing(null);
           }}
@@ -149,6 +149,43 @@ function SelfMessagesList({ list }: { list: SelfMessage[] }) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+function addMessage(text: string): void {
+  updateHeart((h) => addSelfMessage(h, { id: newUuid(), text }));
+}
+
+interface AddSelfMessageDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** After the save (the dialog closes on its own). */
+  onAdded?: () => void;
+}
+
+/** «أضف رسالة» on its own (the moment screen, owner round 7): the list's add form in a dialog, then back where it opened. */
+export function AddSelfMessageDialog({ open, onOpenChange, onAdded }: AddSelfMessageDialogProps) {
+  const t = useTranslations('practice.selfMessages');
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+        <DialogHeader className="pe-8">
+          <DialogTitle className="leading-8">{t('add')}</DialogTitle>
+          <DialogDescription className="leading-7">{t('lead', { max: formatDigits(SELF_MESSAGES_MAX) })}</DialogDescription>
+        </DialogHeader>
+        {open ? (
+          <MessageForm
+            onCancel={() => onOpenChange(false)}
+            onSave={(text) => {
+              addMessage(text);
+              toast.success(t('added'));
+              onOpenChange(false);
+              onAdded?.();
+            }}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }
 

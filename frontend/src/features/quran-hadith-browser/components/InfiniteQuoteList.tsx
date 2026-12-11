@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { QuoteCard, QuoteCardSkeleton } from '@/components/shared/quote';
+import { QuoteCard, QuoteCardSkeleton, QuoteCardSkeletonList } from '@/components/shared/quote';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { Button } from '@/components/shared/kit/button';
@@ -68,13 +68,14 @@ export function InfiniteQuoteList({ params }: InfiniteQuoteListProps) {
           <QuoteCard quote={quote} detailHref={`/quotes/${quote.id}`} clamp {...favoriteProps(quote)} />
         )}
       />
-      {hasNextPage && (
+      {hasNextPage && isFetchingNextPage ? <QuoteCardSkeletonList /> : null}
+      {hasNextPage && !isFetchingNextPage ? (
         <div className="flex justify-center py-4">
-          <Button variant="outline" tone="neutral" size="md" loading={isFetchingNextPage} onClick={() => fetchNextPage()}>
+          <Button variant="outline" tone="neutral" onClick={() => fetchNextPage()}>
             {tBrowse('loadMore')}
           </Button>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

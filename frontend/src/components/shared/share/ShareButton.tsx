@@ -7,9 +7,8 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type KeyboardEvent,
 } from 'react';
-import { AtSign, Check, Copy, Globe, ImageDown, Link2, MessageCircle, Send, Share2 } from 'lucide-react';
+import { AtSign, Check, Copy, Globe, ImageDown, ImageUp, Link2, MessageCircle, Send, Share2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/shared/kit/button';
 import {
@@ -53,7 +52,23 @@ function useCanNativeShare(): boolean {
   );
 }
 
-/** Touch-first device: the button opens the system share sheet directly. */
+/** The system sheet takes a PNG file (most phones; not every desktop browser). */
+function useCanShareFiles(): boolean {
+  return useSyncExternalStore(
+    noSubscription,
+    () => {
+      if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') return false;
+      try {
+        return navigator.canShare({ files: [new File([''], 'thekra.png', { type: 'image/png' })] });
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
+}
+
+/** Touch-first device: the menu keeps only the two choices, text or image, both through the system sheet. */
 function useCoarsePointer(): boolean {
   return useSyncExternalStore(
     subscribeCoarsePointer,
@@ -69,10 +84,10 @@ function shareOrigin(): string {
 type ImageState = 'pending' | 'fits' | 'too-long' | 'error';
 
 /**
- * Share action for one public text. Touch devices with the Web Share API get the system sheet;
- * everything else (or a failed sheet) gets a small menu: device share (when available),
- * WhatsApp, Telegram, X, Facebook, copy link, copy text, download image. The image option shows
- * only once the whole text is known to fit the image at a readable size.
+ * Share action for one public text. The menu opens on the two choices first (owner round 7: «as text or as image»):
+ * the text through the system sheet (or copied, where there is none) and the image through the sheet (or downloaded).
+ * Touch devices with the sheet stop there; elsewhere WhatsApp, Telegram, X, Facebook and copy link follow. The image
+ * choice shows unless the whole text is known not to fit the image at a readable size.
  */
 export function ShareButton({
   payload,
@@ -84,6 +99,7 @@ export function ShareButton({
   const t = useTranslations('share');
   const uiLocale = useLocale() === 'en' ? 'en' : 'ar';
   const canNative = useCanNativeShare();
+  const canShareFiles = useCanShareFiles();
   const coarse = useCoarsePointer();
   const nativeFirst = canNative && coarse;
 
@@ -92,6 +108,7 @@ export function ShareButton({
   const [copied, setCopied] = useState(false);
   const [image, setImage] = useState<{ key: string; state: ImageState } | null>(null);
   const prepared = useRef<{ key: string; promise: Promise<PreparedShareImage> } | null>(null);
+  const drawn = useRef<{ key: string; promise: Promise<Blob> } | null>(null);
   const statusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const imageKey = useMemo(
@@ -132,19 +149,35 @@ export function ShareButton({
   }, [imageKey, payload, uiLocale]);
 
   const warmImage = useCallback(() => {
-    if (!nativeFirst) void prepareImage().catch(() => undefined);
-  }, [nativeFirst, prepareImage]);
+    void prepareImage().catch(() => undefined);
+  }, [prepareImage]);
+
+  /** The PNG, drawn once per text. Drawn when the menu opens, so the sheet can open while the tap still counts. */
+  const imageBlob = useCallback((): Promise<Blob> => {
+    if (drawn.current?.key === imageKey) return drawn.current.promise;
+    const promise = prepareImage().then((ready) => {
+      if (!ready.layout.fits) throw new Error('text too long for the image');
+      return ready.draw();
+    });
+    drawn.current = { key: imageKey, promise };
+    return promise;
+  }, [imageKey, prepareImage]);
 
   const shareNative = useCallback(async () => {
     try {
       await navigator.share({ title: payload.title, text: shareText(payload), url: urlNow() });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      // The sheet failed (no permission, unsupported data): offer the menu instead.
-      warmImage();
-      setOpen(true);
+      // The sheet failed (no permission, unsupported data): the text is copied instead.
+      try {
+        if (!navigator.clipboard) throw new Error('clipboard unavailable');
+        await navigator.clipboard.writeText(shareText(payload, urlNow()));
+        announce(t('textCopied'), true);
+      } catch {
+        announce(t('copyFailed'));
+      }
     }
-  }, [payload, urlNow, warmImage]);
+  }, [announce, payload, t, urlNow]);
 
   const copy = useCallback(
     async (value: string, done: string) => {
@@ -159,51 +192,51 @@ export function ShareButton({
     [announce, t],
   );
 
-  const downloadImage = useCallback(async () => {
-    try {
-      const ready = await prepareImage();
-      const blob = await ready.draw();
-      const href = URL.createObjectURL(blob);
+  const saveImage = useCallback((blob: Blob) => {
+    const href = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = href;
       anchor.download = `${fileName}.png`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(href), 1000);
-      announce(t('imageSaved'), true);
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    announce(t('imageSaved'), true);
+  }, [announce, fileName, t]);
+
+  /** The image through the system sheet where it takes files, else downloaded; a refused sheet downloads too. */
+  const shareImage = useCallback(async () => {
+    let blob: Blob;
+    try {
+      blob = await imageBlob();
     } catch {
       announce(t('imageFailed'));
+      return;
     }
-  }, [announce, fileName, prepareImage, t]);
+    if (!canShareFiles) {
+      saveImage(blob);
+      return;
+    }
+    try {
+      await navigator.share({ files: [new File([blob], `${fileName}.png`, { type: 'image/png' })], title: payload.title });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      saveImage(blob);
+    }
+  }, [announce, canShareFiles, fileName, imageBlob, payload.title, saveImage, t]);
 
   const onOpenChange = useCallback(
     (next: boolean) => {
-      if (next) warmImage();
+      if (next) void imageBlob().catch(() => undefined);
       setOpen(next);
     },
-    [warmImage],
+    [imageBlob],
   );
 
-  // Touch-first: the system sheet replaces the menu. Radix skips its own handler when ours
-  // calls preventDefault; the sheet then opens from the click (a valid user activation).
-  const nativeTriggerProps = nativeFirst
-    ? {
-        onPointerDown: (event: { preventDefault: () => void }) => event.preventDefault(),
-        onClick: () => void shareNative(),
-        onKeyDown: (event: KeyboardEvent) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            void shareNative();
-          } else if (event.key === 'ArrowDown') {
-            event.preventDefault();
-          }
-        },
-      }
-    : { onPointerEnter: warmImage, onFocus: warmImage };
-
   const TriggerIcon = copied ? Check : Share2;
-  const imageFits = image?.key === imageKey && image.state === 'fits';
+  // Offered until the text is known not to fit (or the drawing failed); a tap while it is measured waits for it.
+  const imageState = image?.key === imageKey ? image.state : 'pending';
+  const imageOffered = imageState === 'fits' || imageState === 'pending';
   // Links are built only while the menu is open (client only, after a user action).
   const url = open ? urlNow() : '';
   const intents = open ? shareIntents(payload, url) : null;
@@ -212,7 +245,7 @@ export function ShareButton({
   return (
     <>
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
-        <DropdownMenuTrigger asChild {...nativeTriggerProps}>
+        <DropdownMenuTrigger asChild onPointerEnter={warmImage} onFocus={warmImage}>
           {appearance === 'site' ? (
             <button
               type="button"
@@ -240,60 +273,69 @@ export function ShareButton({
         <DropdownMenuContent align="end" className="w-auto min-w-52">
           {intents ? (
             <>
-              {canNative && !nativeFirst ? (
-                <>
-                  <DropdownMenuItem className={itemClass} onSelect={() => void shareNative()}>
-                    <Share2 aria-hidden />
-                    {t('device')}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              ) : null}
-              <DropdownMenuItem asChild className={itemClass}>
-                <a href={intents.whatsapp} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle aria-hidden />
-                  {t('whatsapp')}
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className={itemClass}>
-                <a href={intents.telegram} target="_blank" rel="noopener noreferrer">
-                  <Send aria-hidden />
-                  {t('telegram')}
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className={itemClass}>
-                <a href={intents.x} target="_blank" rel="noopener noreferrer">
-                  <AtSign aria-hidden />
-                  {t('x')}
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className={itemClass}>
-                <a href={intents.facebook} target="_blank" rel="noopener noreferrer">
-                  <Globe aria-hidden />
-                  {t('facebook')}
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className={itemClass}
-                onSelect={() => void copy(url, t('linkCopied'))}
-              >
-                <Link2 aria-hidden />
-                {t('copyLink')}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className={itemClass}
-                onSelect={() => void copy(shareText(payload, url), t('textCopied'))}
-              >
-                <Copy aria-hidden />
-                {t('copyText')}
-              </DropdownMenuItem>
-              {imageFits ? (
-                <DropdownMenuItem className={itemClass} onSelect={() => void downloadImage()}>
-                  <ImageDown aria-hidden />
-                  {t('downloadImage')}
+              {canNative ? (
+                <DropdownMenuItem className={itemClass} onSelect={() => void shareNative()}>
+                  <Share2 aria-hidden />
+                  {t('shareText')}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  className={itemClass}
+                  onSelect={() => void copy(shareText(payload, url), t('textCopied'))}
+                >
+                  <Copy aria-hidden />
+                  {t('copyText')}
+                </DropdownMenuItem>
+              )}
+              {imageOffered ? (
+                <DropdownMenuItem className={itemClass} onSelect={() => void shareImage()}>
+                  {canShareFiles ? <ImageUp aria-hidden /> : <ImageDown aria-hidden />}
+                  {canShareFiles ? t('shareImage') : t('downloadImage')}
                 </DropdownMenuItem>
               ) : null}
+              {nativeFirst ? null : (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild className={itemClass}>
+                    <a href={intents.whatsapp} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle aria-hidden />
+                      {t('whatsapp')}
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className={itemClass}>
+                    <a href={intents.telegram} target="_blank" rel="noopener noreferrer">
+                      <Send aria-hidden />
+                      {t('telegram')}
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className={itemClass}>
+                    <a href={intents.x} target="_blank" rel="noopener noreferrer">
+                      <AtSign aria-hidden />
+                      {t('x')}
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className={itemClass}>
+                    <a href={intents.facebook} target="_blank" rel="noopener noreferrer">
+                      <Globe aria-hidden />
+                      {t('facebook')}
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className={itemClass} onSelect={() => void copy(url, t('linkCopied'))}>
+                    <Link2 aria-hidden />
+                    {t('copyLink')}
+                  </DropdownMenuItem>
+                  {canNative ? (
+                    <DropdownMenuItem
+                      className={itemClass}
+                      onSelect={() => void copy(shareText(payload, url), t('textCopied'))}
+                    >
+                      <Copy aria-hidden />
+                      {t('copyText')}
+                    </DropdownMenuItem>
+                  ) : null}
+                </>
+              )}
             </>
           ) : null}
         </DropdownMenuContent>

@@ -4,7 +4,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { BookOpen, DoorOpen, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { isValidTime, upsertPlan, updatePlan, type Plan } from '@thekra/practice-core';
+import { isValidTime, upsertPlan } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -16,7 +16,9 @@ import { isPeriodicTemplate } from '@/lib/practice/limits';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useFocusOnChange } from '../../hooks/useFocusOnChange';
+import { HabitChoices } from '../add/AddFields';
 import { amountLabel } from '../amount-label';
+import { StepBack } from '../steps/StepFrame';
 import { TimeField } from '../TimeField';
 
 /** Per-device: the three steps show once (a second device of the same member already has habits, so they never show). */
@@ -55,61 +57,60 @@ export function useOnboardingDone(): boolean | null {
 type Goal = 'deed' | 'sin' | 'read';
 type Step = 'goal' | 'habit' | 'time';
 
-/** How many habits the second step offers (the catalog's own order: the easiest to start first). */
-const OFFERED = 6;
+const DEFAULT_TIME = '08:00';
 
 /**
  * The start after «إنشاء حساب» (round 5, F-26 a): three short steps, each skippable, the same on the app.
  * 1. «ماذا تريد الآن؟»: a good deed · leaving a sin (never named) · reading only.
- * 2. One habit at its smallest amount, or «ابدأ تخفَّف».
- * 3. Its reminder time.
+ * 2. One habit at its smallest amount (every habit of the catalog: the written ones, then «سائر الطاعات», owner round 7),
+ *    or «ابدأ تخفَّف».
+ * 3. Its reminder time; the habit is saved here (with its first suggested time when this step is skipped), so «السابق»
+ *    at the top of steps 2 and 3 never leaves a habit behind.
  * Then «ورد اليوم» with the habit in it. Shown once per device, and never to a member who already has a habit.
  */
 export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]; today: string }) {
   const t = useTranslations('practice.start');
   const tSetup = useTranslations('practice.onboarding');
+  const tSteps = useTranslations('practice.setup');
   const english = useLocale() === 'en';
   const [step, setStep] = useState<Step>('goal');
   const [goal, setGoal] = useState<Goal | null>(null);
   const [habitKey, setHabitKey] = useState<string | null>(null);
-  const [planId, setPlanId] = useState<string | null>(null);
   const [time, setTime] = useState('');
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const timeId = useId();
-  const offered = habits.filter((h) => !isPeriodicTemplate(h)).slice(0, OFFERED);
+  const offered = habits.filter((h) => !isPeriodicTemplate(h));
   const chosen = offered.find((h) => h.key === habitKey);
   const index = step === 'goal' ? 1 : step === 'habit' ? 2 : 3;
+  const back = step === 'goal' ? null : { label: tSteps('back'), onClick: () => setStep(step === 'time' ? 'habit' : 'goal') };
+  const firstTime = (habit: PracticeHabit) => habit.defaultSlots.find(isValidTime) ?? DEFAULT_TIME;
 
   function finish(message?: string) {
     markOnboardingDone();
     if (message) toast.success(message);
   }
 
-  function createHabit() {
+  function chooseHabit() {
     if (!chosen) return;
-    // The smallest start («بعيد عنها») and the catalog's first time; the days are every day.
-    const plan = planFromHabit(chosen, { distance: 'far', slots: chosen.defaultSlots.slice(0, 1), activeDaysPerWeek: 7 }, today);
-    updateStore((s) => upsertPlan(s, plan));
-    setPlanId(plan.id);
-    setTime(chosen.defaultSlots[0] && isValidTime(chosen.defaultSlots[0]) ? chosen.defaultSlots[0] : '08:00');
+    setTime(firstTime(chosen));
     setStep('time');
   }
 
-  function saveTime() {
-    if (planId && isValidTime(time)) {
-      updateStore((s) =>
-        updatePlan(s, planId, (p) => {
-          const next: Plan = { ...p, slots: [time] };
-          delete next.slotAnchors;
-          return next;
-        }),
-      );
-    }
+  /** The smallest start («بعيد عنها») at one time a day (the chosen one, else the catalog's first); every day. */
+  function saveHabit(at: string) {
+    if (!chosen) return;
+    const slot = isValidTime(at) ? at : firstTime(chosen);
+    updateStore((s) => upsertPlan(s, planFromHabit(chosen, { distance: 'far', slots: [slot], activeDaysPerWeek: 7 }, today)));
     finish(t('ready'));
   }
 
   return (
     <section aria-labelledby="start-title" className="flex max-w-3xl flex-col gap-6 rounded-2xl border border-border bg-card p-5 md:p-7">
+      {back ? (
+        <div className="-mb-3 flex">
+          <StepBack action={back} />
+        </div>
+      ) : null}
       <div className="flex items-center justify-between gap-3">
         <p className="eyebrow">{tSetup('stepOf', { step: formatDigits(index) })}</p>
         <Button variant="ghost" tone="neutral" size="sm" onClick={() => finish()}>
@@ -188,34 +189,17 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
           ) : (
             <>
               <p className="text-base leading-8 text-muted-foreground">{t('habit.lead')}</p>
-              <fieldset>
-                <legend className="sr-only">{t('habit.title')}</legend>
-                <ul className="grid gap-3 sm:grid-cols-2">
-                  {offered.map((h) => (
-                    <li key={h.key}>
-                      <label className="flex h-full cursor-pointer items-start gap-3 rounded-xl border border-border p-4 has-[:checked]:border-primary has-[:checked]:bg-secondary has-[:focus-visible]:border-primary">
-                        <input
-                          type="radio"
-                          name="start-habit"
-                          className="mt-1.5 size-4 shrink-0 accent-primary"
-                          checked={habitKey === h.key}
-                          onChange={() => setHabitKey(h.key)}
-                        />
-                        <span className="flex flex-col gap-0.5">
-                          <span className="text-base font-medium">{english ? h.titleEn : h.titleAr}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {t('habit.amount', {
-                              amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah),
-                            })}
-                          </span>
-                        </span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
+              <HabitChoices
+                habits={offered}
+                value={habitKey ?? ''}
+                onChange={setHabitKey}
+                detail={(h) =>
+                  // A deed's own habit always starts at once a day: the line would repeat on every card.
+                  h.generic ? undefined : t('habit.amount', { amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah) })
+                }
+              />
               <ActionPair layout="hug">
-                <Button disabled={!chosen} onClick={createHabit}>
+                <Button disabled={!chosen} onClick={chooseHabit}>
                   {t('habit.add')} <DirectionalArrow />
                 </Button>
                 <Button variant="outline" tone="neutral" onClick={() => finish()}>
@@ -240,8 +224,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
             <TimeField id={timeId} label={t('time.label')} value={time} onChange={setTime} />
           </div>
           <ActionPair layout="hug">
-            <Button onClick={saveTime}>{t('time.save')}</Button>
-            <Button variant="outline" tone="neutral" onClick={() => finish(t('ready'))}>
+            <Button onClick={() => saveHabit(time)}>{t('time.save')}</Button>
+            <Button variant="outline" tone="neutral" onClick={() => saveHabit('')}>
               {tSetup('skip')}
             </Button>
           </ActionPair>

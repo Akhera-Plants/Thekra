@@ -8,7 +8,8 @@
  * public `GET /v1/good-deeds`) whose verified texts speak of it. The rhythms are organizational suggestions. Pure.
  */
 
-import { isCustomPeriodic, type PeriodicActInfo, type Plan } from '@thekra/practice-core';
+import { isCustomPeriodic, PERIODIC_ACTS, type PeriodicActInfo, type Plan } from '@thekra/practice-core';
+import type { PracticeHabit } from '@/lib/types/practice';
 import type { ReminderChoice } from './reminder-interval';
 
 /** Catalog acts no longer offered: annual occasions or an ordinary habit. Plans already added keep working. */
@@ -103,4 +104,20 @@ export function suggestionChoice(rhythm: SuggestionRhythm): ReminderChoice {
 export function offeredSuggestions(plans: readonly Plan[], titleOf: (key: SuggestionKey) => string): PeriodicSuggestion[] {
   const titles = new Set(plans.filter(isCustomPeriodic).map((p) => p.title.trim()));
   return PERIODIC_SUGGESTIONS.filter((s) => !titles.has(titleOf(s.key).trim()));
+}
+
+/**
+ * How a good deed becomes a periodic act from its page (owner round 7, «اجعلها عملًا دوريًا» at the top): the deed's
+ * catalog template that «أضف عملًا دوريًا» still offers (a people list, or a dated act such as «صيام الأيام البيض»),
+ * else the first suggestion whose topic is this deed. Visiting the sick is the suggestion «عيادة المريض», not a people
+ * list. Null when the deed has no periodic form.
+ */
+export type DeedPeriodic = { kind: 'template'; habit: PracticeHabit } | { kind: 'suggestion'; key: SuggestionKey };
+
+export function deedPeriodicOf(deed: string, habits: readonly PracticeHabit[]): DeedPeriodic | null {
+  const hidden = (key: string) => PERIODIC_ACTS.some((act) => HIDDEN_PERIODIC_ACTS.has(act.key) && act.templates.includes(key));
+  const template = habits.find((h) => h.deed === deed && h.kind === 'periodic' && !hidden(h.key));
+  if (template) return template.people === 'sick' ? { kind: 'suggestion', key: SICK_VISIT_SUGGESTION } : { kind: 'template', habit: template };
+  const suggestion = PERIODIC_SUGGESTIONS.find((s) => s.topic === deed);
+  return suggestion ? { kind: 'suggestion', key: suggestion.key } : null;
 }

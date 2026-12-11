@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { TopicCatalog, type TopicEntry } from '@/components/shared/editorial/TopicCatalog';
+import { AKHIRA_TOPIC } from '@/components/shared/header-menu';
 import { reportFailure } from '@/lib/errors';
 import { getGoodDeeds } from '@/lib/api/good-deeds';
 import { getTopicThemes } from '@/lib/api/topic-themes';
@@ -42,9 +43,9 @@ export default async function GoodDeedsPage({ params }: PageProps<'/[locale]/goo
     throw error;
   }
 
-  // Theme labels for the search (a theme hit opens its page with that chip on). Optional.
+  // Theme labels for the search (a theme hit opens its page with that chip on), without «تذكّر الآخرة». Optional.
   const themes = await getTopicThemes()
-    .then((res) => res.data)
+    .then((res) => res.data.filter((theme) => theme.pages.goodDeeds !== AKHIRA_TOPIC))
     .catch((error: unknown) => {
       reportFailure('topic themes', error);
       return [];
@@ -58,7 +59,8 @@ export default async function GoodDeedsPage({ params }: PageProps<'/[locale]/goo
       return new Set<string>();
     });
 
-  const entries: TopicEntry[] = deeds.map((deed) => ({
+  // «تذكّر الآخرة» is a header link of its own, not one of «الطاعات» (owner round 7).
+  const entries: TopicEntry[] = deeds.filter((deed) => deed.slug !== AKHIRA_TOPIC).map((deed) => ({
     href: `/good-deeds/${deed.slug}`,
     nameAr: deed.pair?.titleAr ?? deed.nameAr,
     name: deed.pair?.titleEn ?? deed.name,

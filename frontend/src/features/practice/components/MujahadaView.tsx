@@ -39,7 +39,7 @@ import { EasyDeedsDialog } from './EasyDeedsDialog';
 import { FixItSheet } from './FixItSheet';
 import { PracticeLoading } from './PracticeLoading';
 import { ProgressRing } from './ProgressRing';
-import { ShortWirdDialog, TasbihDialog } from './MujahadaTools';
+import { MomentMessages, ShortWirdDialog, TasbihDialog } from './MujahadaTools';
 import { SinLoops } from './LoopBuilder';
 import { CoveredGate } from './lighten/CoveredGate';
 import { useSinVault } from '../hooks/useSinVault';
@@ -279,6 +279,9 @@ export function MujahadaView({ verse }: MujahadaViewProps) {
         </div>
       </section>
       <p className="-mt-4 text-sm text-muted-foreground">{t('timerNote')}</p>
+
+      {/* The member's own words right after the first act (owner round 7), never above it. */}
+      <MomentMessages />
 
       <section aria-labelledby="moment-tools" className="flex flex-col gap-3">
         <h2 id="moment-tools" className="text-xl font-medium">

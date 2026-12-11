@@ -1,8 +1,5 @@
-'use client';
-
-import { useState, type CSSProperties } from 'react';
-import { Pause, Play } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import type { CSSProperties } from 'react';
+import { getTranslations } from 'next-intl/server';
 
 interface SourceStripProps {
   locale: 'ar' | 'en';
@@ -38,18 +35,16 @@ function Lap({ entries }: { entries: readonly { key: string; name: string }[] })
 /**
  * «تذكير تعرف مصدره» at the foot of the home: the source names drift by like a manuscript band. Two identical lanes
  * move in step; the upper one is green and visible only through a window in the middle, so each name lights up as it
- * passes the centre and dims as it leaves. Reduced motion shows the plain list; a button stops the drift (WCAG 2.2.2).
+ * passes the centre and dims as it leaves. Reduced motion shows the plain list; hovering stops the drift.
  */
-export function SourceStrip({ locale, names }: SourceStripProps) {
-  const t = useTranslations('home');
-  const [isPaused, setIsPaused] = useState(false);
+export async function SourceStrip({ locale, names }: SourceStripProps) {
+  const t = await getTranslations('home');
 
   const repeats = Math.max(1, Math.ceil(MIN_NAMES_PER_LAP / names.length));
   const entries = Array.from({ length: repeats }, (_, round) =>
     names.map((name) => ({ key: `${round}-${name}`, name })),
   ).flat();
   const loopStyle = { '--src-duration': `${entries.length * SECONDS_PER_NAME}s` } as CSSProperties;
-  const handleToggle = () => setIsPaused((paused) => !paused);
 
   return (
     <section className="sources-section mt-6 md:mt-8" aria-labelledby="sources-title">
@@ -58,10 +53,6 @@ export function SourceStrip({ locale, names }: SourceStripProps) {
           <h2 id="sources-title">{t('sourcesHeading')}</h2>
           <p>{t('sourcesLead')}</p>
         </div>
-        <button type="button" className="src-toggle" aria-pressed={isPaused} onClick={handleToggle}>
-          {isPaused ? <Play aria-hidden /> : <Pause aria-hidden />}
-          <span>{isPaused ? t('sourcesPlay') : t('sourcesPause')}</span>
-        </button>
       </div>
 
       <ul className="source-group src-static" aria-label={t('sourcesAria')}>
@@ -74,7 +65,7 @@ export function SourceStrip({ locale, names }: SourceStripProps) {
 
       {/* The drift is decoration over the list above, which screen readers and reduced motion get instead. The lanes
           are LTR so the loop's geometry is simple; Arabic names inside still read right-to-left. */}
-      <div className="src-loop" data-paused={isPaused} data-dir={locale === 'ar' ? 'rtl' : 'ltr'} style={loopStyle} aria-hidden dir="ltr">
+      <div className="src-loop" data-dir={locale === 'ar' ? 'rtl' : 'ltr'} style={loopStyle} aria-hidden dir="ltr">
         <div className="src-lane">
           <div className="src-track">
             <Lap entries={entries} />

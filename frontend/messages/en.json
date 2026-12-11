@@ -33,6 +33,7 @@
     "menuItems": {
       "leave-sin": "Lighten",
       "good-deeds": "Good deeds",
+      "akhira": "The Hereafter",
       "branches": "The Branches of Faith",
       "habits": "My habits",
       "people": "Ties of kinship and loved ones",
@@ -63,15 +64,19 @@
   },
   "about": {
     "pageTitle": "About Thekra",
-    "lead": "Every book named, every narration graded.",
-    "intro": "Thekra cites the book and the person who graded a narration. A book is never given one grade for every hadith in it.",
-    "methodologyTitle": "Content methodology",
-    "methodologyBody": "Every text names its source. A verse shows its surah and ayah; a hadith shows its book, number, and the grade given by the authority that graded it. Quoted words stay distinct from any explanation Thekra adds.",
-    "openitiTitle": "OpenITI",
-    "openitiBody": "Digital texts imported from OpenITI are used under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 licence. Attribution: OpenITI. Thekra does not sell this text and does not run ads on it. If the dataset is shared, it stays under the same licence.",
-    "texts": "texts",
-    "imported": "imported",
-    "published": "published",
+    "lead": "Verses of the Quran and authentic hadith, each with its source and grade, then a step that helps you do good.",
+    "doorsLead": "Choose a gateway, then a topic, and read the verses and hadith on it. A good deed's page starts a habit; a sin's page starts \"Lighten\".",
+    "habitsLead": "Start a small habit and keep at it. \"Today\" holds what your day asks of your habits and ties of kinship, \"Periodic acts\" what comes on its days, and \"My self-review\" and \"My record\" look back on what has passed.",
+    "habitsCta": "Open My habits",
+    "momentBody": "For the hour when your self pulls hard: open it to find one thing to do right now, and close it whenever you like.",
+    "privacyTitle": "Your privacy",
+    "privacyLead": "You can read every text without an account, and what you record stays with you.",
+    "privacy": {
+      "device": "Your habits are saved on your device. Sign in and they stay in step with your account, so you reach them from any device.",
+      "encrypted": "The \"Lighten\" program is saved encrypted in your account, so no one else can read it; without a privacy code it stays on your device alone.",
+      "notifications": "Nothing in \"Lighten\" shows before you open it, and it never appears in browser notifications.",
+      "kinship": "For ties of kinship you write a name or nickname only, no phone numbers."
+    },
     "philosophyTitle": "Thekra's philosophy",
     "philosophyLead": "Thekra takes its name from this verse, and everything in it serves one of its four conditions:",
     "conditions": {
@@ -92,9 +97,33 @@
         "line": "A present heart and honest self-review, with no points, ranks or comparisons."
       }
     },
-    "pathsNav": "Site sections",
+    "methodologyTitle": "Content methodology",
+    "methodologyLead": "Every text names its source.",
+    "methodology": {
+      "verse": {
+        "title": "A verse",
+        "line": "Shows its surah and ayah."
+      },
+      "hadith": {
+        "title": "A hadith",
+        "line": "Shows its book and number, and the grade given by the authority that graded it."
+      },
+      "book": {
+        "title": "A book",
+        "line": "Is never given one grade for every hadith in it."
+      },
+      "quoted": {
+        "title": "Quoted words",
+        "line": "Stay distinct from any explanation Thekra adds."
+      }
+    },
+    "openitiTitle": "OpenITI",
+    "openitiBody": "Digital texts imported from OpenITI are used under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 licence. Attribution: OpenITI. Thekra does not sell this text and does not run ads on it. If the dataset is shared, it stays under the same licence.",
+    "booksToggle": "The books we drew from ({n})",
     "publishedTexts": "{count, plural, one {1 published text} other {{n} published texts}}",
-    "booksToggle": "The books we drew from ({n})"
+    "texts": "texts",
+    "imported": "imported",
+    "published": "published"
   },
   "branches": {
     "pageTitle": "The Branches of Faith",
@@ -268,9 +297,7 @@
     "wholeTextLabel": "The whole text",
     "sourcesHeading": "Reminders you can source",
     "sourcesLead": "From the Book of Allah, authentic Sunnah, and the words of the scholars.",
-    "sourcesAria": "Text sources",
-    "sourcesPause": "Pause motion",
-    "sourcesPlay": "Play motion"
+    "sourcesAria": "Text sources"
   },
   "sinRank": {
     "KABIRA": "Major sin",
@@ -369,7 +396,8 @@
       "added": "In your habits",
       "startLine": "Start very small, keep at it, and increase only once it is steady."
     },
-    "evidenceHeading": "Verses and hadith to help you with this good deed"
+    "evidenceHeading": "Verses and hadith to help you with this good deed",
+    "akhiraHeading": "Verses and hadith that remind you of the Hereafter"
   },
   "browse": {
     "loadMore": "Load more",
@@ -448,7 +476,8 @@
   },
   "share": {
     "button": "Share",
-    "device": "Share via device",
+    "shareText": "Share text",
+    "shareImage": "Share image",
     "whatsapp": "WhatsApp",
     "telegram": "Telegram",
     "x": "X",
@@ -1095,8 +1124,7 @@
     "pathsHeading": "Gateways of good",
     "aboutHeading": "About the project",
     "methodology": "Content methodology",
-    "copyright": "© 2026 Thekra",
-    "sourceNote": "Every text names its source."
+    "copyright": "© 2026 Thekra"
   },
   "catalog": {
     "search": "Search",
@@ -3150,7 +3178,9 @@
       "loopLead": "What comes before it, and what you do instead.",
       "timerHint": "Minutes you choose",
       "startTimer": "Start ten minutes",
-      "timerNote": "The timer never starts by itself, and it records no achievement or reward."
+      "timerNote": "The timer never starts by itself, and it records no achievement or reward.",
+      "messagesEmpty": "Write yourself a few words to read in a moment like this.",
+      "messageNext": "Another message"
     },
     "triggers": {
       "title": "What came before it? (optional)",
@@ -3260,7 +3290,9 @@
     "branchesTitle": "From the branches of faith",
     "branchRelatedTitle": "Linked to this branch",
     "makeHabit": "Add to your plan",
-    "habitAdded": "Added to your plan"
+    "habitAdded": "Added to your plan",
+    "makePeriodic": "Make it a periodic act",
+    "periodicAdded": "In your periodic acts"
   },
   "infoTip": {
     "label": "More information"
@@ -3286,7 +3318,6 @@
     "loading": "Loading the explanation",
     "error": "The explanation could not be loaded right now.",
     "angleTitle": "Why it reminds",
-    "angleNote": "An editorial line by Thekra linking the text to the topic; not a tafsir or an explanation attributed to a scholar.",
     "tafsirTitle": "Tafsir",
     "sharhTitle": "Explanation",
     "tafsirTabs": {

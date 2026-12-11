@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { BookOpen, Check, CheckCheck, ChevronDown, ChevronUp, MessageSquareQuote } from 'lucide-react';
+import { BookOpen, BookOpenText, Check, CheckCheck, ChevronDown, ChevronUp, MessageSquareQuote } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
@@ -34,6 +34,24 @@ const QUOTE_TYPE_CONFIG = {
   QuoteType,
   { typeKey: string; Icon: typeof BookOpen }
 >;
+
+/** «اقرأ كاملًا» opens and closes the text with a short height reveal (owner round 7); instant under reduced motion. */
+const REVEAL_MS = 240;
+const REVEAL_EASING = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+function revealHeight(node: HTMLElement, from: number, to: number): Animation {
+  node.style.overflow = 'hidden';
+  const animation = node.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+    duration: REVEAL_MS,
+    easing: REVEAL_EASING,
+  });
+  const release = () => {
+    node.style.overflow = '';
+  };
+  animation.addEventListener('finish', release);
+  animation.addEventListener('cancel', release);
+  return animation;
+}
 
 const quoteCardVariants = cva(
   [
@@ -130,7 +148,44 @@ export function QuoteCard({
   const [fits, setFits] = useState<boolean | null>(null);
   const [expanded, setExpanded] = useState(false);
   const isClamped = clamp && fits !== true && !expanded;
-  const handleToggleExpanded = useCallback(() => setExpanded((value) => !value), []);
+  /** The body's 4-line height, read before opening: where closing eases back to. */
+  const clampedHeight = useRef<number | null>(null);
+  /** Set by the click that opens the text, read once the whole text is laid out. */
+  const revealFrom = useRef<number | null>(null);
+  const reveal = useRef<Animation | null>(null);
+
+  const handleToggleExpanded = useCallback(() => {
+    const node = bodyRef.current;
+    const instant =
+      !node || typeof node.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (instant) {
+      setExpanded((value) => !value);
+      return;
+    }
+    const current = node.getBoundingClientRect().height;
+    reveal.current?.cancel();
+    if (!expanded) {
+      clampedHeight.current = current;
+      revealFrom.current = current;
+      setExpanded(true);
+      return;
+    }
+    // Closing: the whole text stays while the box eases to the 4-line height, and is clamped once it gets there.
+    const animation = revealHeight(node, current, clampedHeight.current ?? current);
+    reveal.current = animation;
+    animation.addEventListener('finish', () => setExpanded(false));
+  }, [expanded]);
+
+  // Opening: the text is whole now; ease the box from the 4-line height to the full one.
+  useLayoutEffect(() => {
+    const node = bodyRef.current;
+    const from = revealFrom.current;
+    revealFrom.current = null;
+    if (!expanded || !node || from === null) return;
+    reveal.current = revealHeight(node, from, node.getBoundingClientRect().height);
+  }, [expanded]);
+
+  useEffect(() => () => reveal.current?.cancel(), []);
 
   // Is the 4-line cut hiding text? Measured after layout and on resize (fonts, width); false until then.
   useEffect(() => {
@@ -169,6 +224,8 @@ export function QuoteCard({
   // Round 6 (C-12): no «لماذا هذه الآية؟» panel on the card; the link's note and «وجه التذكير» live in the reader.
   void link;
   const showViewLink = Boolean(detailHref);
+  /** The reader action opens a tafsir (verse) or a sharh (hadith, not athar). */
+  const opensCommentary = isQuran || (isHadith && !isAthar);
   const showFavorite = Boolean(
     showFavoriteButton && onToggleFavorite,
   );
@@ -389,33 +446,44 @@ export function QuoteCard({
         </div>
 
         {clamp && cut ? (
-          <Button
-            type="button"
-            variant="outline"
-            tone="primary"
-            size="sm"
-            aria-expanded={expanded}
-            aria-controls={`quote-${quote.id}-text`}
-            onClick={handleToggleExpanded}
-            icon={expanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
-            className={cn('self-start', arabic && 'font-arabic-ui')}
-          >
-            {expanded ? t('showLess') : t('readFull')}
-          </Button>
+          // Full width on a phone (owner round 7), its own size from `sm` up. The wrapper sets the face the action row
+          // uses: the site's `button { font: inherit }` outranks a class on the button itself.
+          <div className={cn('text-sm font-medium', arabic && 'font-arabic-ui')}>
+            <Button
+              type="button"
+              variant="outline"
+              tone="primary"
+              size="sm"
+              aria-expanded={expanded}
+              aria-controls={`quote-${quote.id}-text`}
+              onClick={handleToggleExpanded}
+              icon={expanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+              className="w-full sm:w-auto"
+            >
+              {expanded ? t('showLess') : t('readFull')}
+            </Button>
+          </div>
         ) : null}
 
         {/* ONE action (round 6, C-12): «عرض التفسير» (a verse) / «عرض الشرح» (a hadith) opens the reader, where the text,
             «وجه التذكير» and the explanations read inline; other texts «اقرأ كاملًا». Owner round 7 (B5): that action is the
-            card's solid primary, and «تعليم كمقروء» sits beside it as a clear bordered button of the same size. */}
+            card's solid primary, «تعليم كمقروء» a bordered button of the same height. Round 7 notes: the two share one row
+            at its two ends, and the reader action carries an open book with text, the sign of a commentary. */}
         {(showViewLink && detailHref) || onToggleRead ? (
           // text-sm font-medium on the row: the site's `button { font: inherit }` would otherwise give the read button a
           // larger face than the link beside it.
-          <div className={cn('flex flex-wrap items-center gap-3 text-sm font-medium', arabic && 'font-arabic-ui')}>
+          <div
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-3 text-sm font-medium',
+              arabic && 'font-arabic-ui',
+            )}
+          >
             {showViewLink && detailHref ? (
-              <Button asChild variant="solid" tone="primary" size="md" className="min-w-0 flex-1 sm:flex-none">
+              <Button asChild variant="solid" tone="primary" size="md">
                 <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref}>
-                  {isQuran ? t('openReaderTafsir') : isHadith && !isAthar ? t('openReaderSharh') : t('viewFull')}
-                  <DirectionalArrow className="size-3.5" />
+                  {opensCommentary ? <BookOpenText aria-hidden /> : null}
+                  {isQuran ? t('openReaderTafsir') : opensCommentary ? t('openReaderSharh') : t('viewFull')}
+                  {opensCommentary ? null : <DirectionalArrow className="size-3.5" />}
                 </Link>
               </Button>
             ) : null}
@@ -428,11 +496,8 @@ export function QuoteCard({
                 aria-pressed={Boolean(read)}
                 onClick={() => onToggleRead(!read)}
                 icon={read ? <CheckCheck aria-hidden /> : <Check aria-hidden />}
-                className={cn(
-                  'min-w-0 flex-1 sm:flex-none',
-                  // Read: the same border, a soft fill, so the state reads at a glance without a second solid button.
-                  read && 'bg-primary/10',
-                )}
+                // Read: the same border, a soft fill, so the state reads at a glance without a second solid button.
+                className={cn(read && 'bg-primary/10')}
               >
                 {read ? t('read') : t('markRead')}
               </Button>

@@ -4,6 +4,7 @@ import { useMemo, useState, useId, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown } from 'lucide-react';
 import { QuoteCard } from '@/components/shared/quote/QuoteCard';
+import { QuoteCardSkeletonList } from '@/components/shared/quote/QuoteCardSkeleton';
 import { NarrationList } from '@/components/shared/quote/NarrationList';
 import { Button } from '@/components/shared/kit/button';
 import { SegmentTabs } from '@/components/shared/kit/segment-tabs';
@@ -56,7 +57,7 @@ interface ReminderReaderProps {
   countsByKind?: CountsByKind;
   /** Called when the user switches tabs; parent fetches new items for that kind. */
   onKindChange?: (kind: TypeFilter) => void;
-  /** True while the parent is fetching the next page (show more spinner). */
+  /** True while the parent is fetching the next page (card skeletons stand in for «show more»). */
   loadingNextPage?: boolean;
   /** True when more pages are available for the current kind. */
   hasNextPage?: boolean;
@@ -417,14 +418,16 @@ export function ReminderReader({
         ))}
       </div>
 
-      {canShowMore ? (
+      {/* Owner round 7: while the next texts load, cards shaped like them stand where they will appear. The first
+          «show more» of a server page has no next-page flag yet, so the skeleton follows the fetch alone. */}
+      {loadingMore ? <QuoteCardSkeletonList /> : null}
+      {canShowMore && !loadingMore ? (
         <div className="flex justify-center pt-2">
           <Button
             type="button"
             variant="outline"
             tone="neutral"
             size="md"
-            loading={loadingMore}
             icon={<ChevronDown aria-hidden />}
             iconPosition="end"
             onClick={handleShowMore}

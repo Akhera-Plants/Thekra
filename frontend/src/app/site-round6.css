@@ -13,12 +13,18 @@
 @media(max-width:1240px){.brand-message{display:none}.header-links{gap:18px}}
 @media(max-width:1120px){.site-public .header-auth .auth-register{display:none}}
 @media(max-width:1023px){.header-links{display:none}.main-nav .menu-toggle{display:inline-flex}}
+/* Owner round 7: «تذكّر الآخرة» is a sixth header link. Slightly tighter gaps keep the Arabic row inside the page
+   width, and the tagline gives way below 1280px. The English labels are much longer and overflowed the row even
+   before this link (measured: 136px at 1280px), so on /en the links live in the menu at every width. */
+@media(min-width:1024px){.header-links{gap:16px}.site-public .main-nav{gap:22px}}
+@media(max-width:1279px){.brand-message{display:none}}
+html:lang(en) .header-links{display:none}
+html:lang(en) .main-nav .menu-toggle{display:inline-flex}
 
 /* ── Home (owner, 2026-12): the reminder of the day sits under the doors, alone on its row; the text keeps
    a reading measure on a wide screen instead of running the full row. ── */
-.home-reminder{padding-top:43px}
+.home-reminder{padding-top:0}
 .home-reminder .featured-body{inline-size:100%;max-inline-size:60rem;margin-inline:auto}
-@media(max-width:650px){.home-reminder{padding-top:29px}}
 
 /* ── Home doors (C-06): three cards of one size, the reference drawings in the corner behind the text. ── */
 .pathways{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -67,12 +73,29 @@
 @media(min-width:900px){.moment-panel{grid-template-columns:minmax(0,1fr) 260px;padding:40px;align-items:center}}
 @media(max-width:650px){.moment-panel{padding:22px 18px}}
 
-/* ── About (C-21): one reading column, short sections parted by hairlines. ── */
-.about-column{display:flex;flex-direction:column;max-inline-size:760px}
-.about-block{display:flex;flex-direction:column;gap:14px;padding-block:28px;border-bottom:1px solid var(--line)}
-.about-block:first-child{padding-top:0}
+/* ── About (owner round 7): «عن ذكرى» explains the site in sections parted by hairlines, each a heading, a short lead
+   at reading measure, then its content: the home's own door cards, a sage panel for «لحظة مجاهدة», and fact lists
+   (privacy, the four conditions, «منهجية المحتوى») in two columns on a wide screen. ── */
 .about-text{font-size:17px;line-height:2;color:var(--ink)}
-.about-page .about-paths{margin-top:32px}
+.about-measure{max-inline-size:760px}
+.about-section{display:flex;flex-direction:column;gap:16px;padding-block:40px;border-top:1px solid var(--line);scroll-margin-top:24px}
+.about-page .page-heading+.about-section{border-top:0;padding-top:8px}
+.about-section>.pathways,.about-section>.about-facts,.about-section>.about-verse{margin-top:8px}
+.about-panel{display:flex;flex-direction:column;gap:8px;padding:24px 28px;border-radius:12px;background:var(--sage);max-inline-size:760px}
+.about-facts{display:grid;grid-template-columns:minmax(0,1fr);column-gap:48px;list-style:none;margin:0;padding:0}
+.about-fact{display:flex;flex-direction:column;gap:2px;padding-block:16px;border-top:1px solid var(--line)}
+.about-fact__title{font-size:17px;font-weight:500;color:var(--green)}
+.about-fact__line{font-size:16px;line-height:1.95;color:var(--ink);margin:0}
+.about-verse{display:flex;flex-direction:column;gap:8px}
+.about-subsection{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.about-page summary:focus-visible{outline:2px solid color-mix(in oklab,var(--green) 55%,transparent);outline-offset:3px;border-radius:6px}
+@media(min-width:900px){.about-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  .about-section{padding-block:32px;gap:14px}
+  .about-text{font-size:16px}
+  .about-panel{padding:20px 18px}
+  .about-fact__line{font-size:15px}
+}
 
 /* ── 404 (C-22): one centred block under the page title. ── */
 .not-found-block{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-block:48px 72px}
@@ -86,11 +109,6 @@
    Two lanes move in step: the muted one shows everywhere, the green one only through a window in the middle, so a
    name lights up as it passes the centre. The stars between names turn as they travel. The plain list stays for
    screen readers and is the whole section under reduced motion. ── */
-.src-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.src-toggle{display:inline-flex;align-items:center;gap:7px;min-block-size:44px;padding-inline:12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted-proto);font-size:13px;cursor:pointer;transition:color .2s,border-color .2s}
-.src-toggle:hover{color:var(--green);border-color:var(--brand)}
-.src-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-.src-toggle svg{inline-size:15px;block-size:15px}
 .src-static{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .src-loop{position:relative;overflow:hidden;padding-block:10px;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)}
 .src-lane{color:color-mix(in oklab,var(--ink) 38%,transparent)}
@@ -102,7 +120,7 @@
 .src-item:lang(en){direction:ltr}
 .src-item .source-mark-title{font-size:23px;line-height:1.7}
 .src-star{inline-size:14px;block-size:14px;fill:currentColor;opacity:.55;animation:src-turn 14s linear infinite}
-.src-loop:hover .src-track,.src-loop:hover .src-star,.src-loop[data-paused=true] .src-track,.src-loop[data-paused=true] .src-star{animation-play-state:paused}
+.src-loop:hover .src-track,.src-loop:hover .src-star{animation-play-state:paused}
 @keyframes src-drift{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 @keyframes src-turn{to{transform:rotate(360deg)}}
 @supports (animation-timeline:view()){
@@ -110,8 +128,7 @@
   @keyframes src-arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 }
 @media(prefers-reduced-motion:reduce){
-  .src-loop,.src-toggle{display:none}
-  .src-static{position:static;inline-size:auto;block-size:auto;overflow:visible;clip-path:none;white-space:normal}
+  .src-loop,  .src-static{position:static;inline-size:auto;block-size:auto;overflow:visible;clip-path:none;white-space:normal}
   .sources-section{animation:none}
 }
 @media(max-width:650px){
@@ -119,6 +136,17 @@
   .src-item .source-mark-title{font-size:20px}
   .src-star{inline-size:12px;block-size:12px}
   .src-lit{mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%);-webkit-mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%)}
-  .src-toggle span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
-  .src-toggle{min-inline-size:44px;justify-content:center;padding:0}
-}
+    }
+
+/* ── Brand line (owner, 2026-12-12): «ذكرى | لِمَن كان له قلب» keeps a clear separator in the header and the footer, in
+   both themes. --line is too faint for a 1px rule beside text, so the rule takes the muted ink at half strength. ── */
+.site-public .brand-message,.footer-logo span{border-inline-start:1px solid color-mix(in oklab,var(--muted-proto) 55%,transparent)}
+.footer-logo{gap:14px}
+.footer-logo span{padding-inline-start:14px;line-height:1.5}
+
+/* ── Focus ring (owner round 7: «the focus effect is harsh»). The ring itself is in site-public.css: keyboard focus only,
+   2px, the green at reduced strength, 2px away. A link or button without its own corners gets soft ones here, in the
+   base layer, so a control's own radius (rounded-2xl, .icon-button) is never squared off while it has focus. ── */
+@layer base{.site-public :is(a,button):focus-visible{border-radius:4px}}
+/* The kit button's own 1px focus ring would sit inside this outline as a second line: on the site, one ring only. */
+.site-public [data-slot=thekra-button]:focus-visible{--tw-ring-shadow:0 0 #0000}
