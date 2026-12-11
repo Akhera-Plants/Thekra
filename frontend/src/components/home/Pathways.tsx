@@ -5,7 +5,7 @@ import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { DoorArt } from './DoorArt';
 
 /**
- * «أبواب الخير» (`#paths`), the home's reading entry under the reminder of the day; there is no separate doors page.
+ * «أبواب الخير» (`#paths`), the home's first section, above the reminder of the day; there is no separate doors page.
  * In the owner's order: «أعنّي على فعل طاعة» (the primary card) · «تخفّف من معصية» · «شُعَب الإيمان». Round 6 (C-06):
  * the three cards are the same size, each with the reference preview's line drawing (leaf, arch-door, open book) in its
  * corner behind the text (`DoorArt`); colours stay the site's. «مواسم الخير» is gone (round 5, F-17: the occasions live

@@ -4,8 +4,10 @@ import { FeaturedReminder } from '@/components/home/FeaturedReminder';
 import { Moments } from '@/components/home/Moments';
 import { OrnamentalDivider } from '@/components/home/OrnamentalDivider';
 import { Pathways } from '@/components/home/Pathways';
+import { SourceStrip } from '@/components/home/SourceStrip';
 import { getHomeMoments } from '@/lib/api/home-moments';
 import { getReminderOfTheDay } from '@/lib/api/quotes';
+import { getSourceStripNames } from '@/lib/api/source-strip';
 import { reportFailure } from '@/lib/errors';
 import { localeAlternates } from '@/lib/seo';
 
@@ -24,8 +26,9 @@ export async function generateMetadata({ params }: PageProps<'/[locale]'>): Prom
 export const revalidate = 300;
 
 /**
- * The home (owner, 2026-12): one fixed page for visitors and members alike — the reminder of the day, the doors
- * («أعنّي على فعل طاعة» · «تخفَّف من ذنب» · «شُعَب الإيمان», each opening its list page) and «في لحظاتٍ مثل هذه».
+ * The home (owner, 2026-12): one fixed page for visitors and members alike — the doors («أعنّي على فعل طاعة» ·
+ * «تخفَّف من ذنب» · «شُعَب الإيمان», each opening its list page), the reminder of the day under them,
+ * «في لحظاتٍ مثل هذه», and the drifting source names at the foot.
  * No habit sections: the member's habits live in «عاداتي».
  */
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
@@ -34,7 +37,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const lang = locale === 'en' ? 'en' : 'ar';
   const tApp = await getTranslations('app');
 
-  const [reminderResult, moments] = await Promise.all([
+  const [reminderResult, moments, sourceNames] = await Promise.all([
     getReminderOfTheDay(lang).then(
       (result) => ({ ok: true as const, reminder: result.data }),
       (error: unknown) => {
@@ -43,6 +46,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       },
     ),
     getHomeMoments(lang),
+    getSourceStripNames(lang),
   ]);
   // With the reminder and the moments both down the API is unreachable: show the retry (error.tsx) instead of
   // caching a page of doors only for everyone.
@@ -54,12 +58,12 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   return (
     <div className="page-width flex flex-1 flex-col pb-10">
       <h1 className="sr-only">{tApp('name')}</h1>
+      <Pathways />
       {reminder ? (
         <div className="home-reminder">
           <FeaturedReminder quote={reminder} />
         </div>
       ) : null}
-      <Pathways />
       {moments.length > 0 ? (
         <>
           <OrnamentalDivider />
@@ -68,6 +72,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           </div>
         </>
       ) : null}
+      <SourceStrip locale={lang} names={sourceNames} />
     </div>
   );
 }

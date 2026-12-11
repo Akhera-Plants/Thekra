@@ -265,7 +265,12 @@
     "hadithSource": "The Prophetic Sunnah",
     "showWholeText": "Show the whole text",
     "hideWholeText": "Fold the text",
-    "wholeTextLabel": "The whole text"
+    "wholeTextLabel": "The whole text",
+    "sourcesHeading": "Reminders you can source",
+    "sourcesLead": "From the Book of Allah, authentic Sunnah, and the words of the scholars.",
+    "sourcesAria": "Text sources",
+    "sourcesPause": "Pause motion",
+    "sourcesPlay": "Play motion"
   },
   "sinRank": {
     "KABIRA": "Major sin",
