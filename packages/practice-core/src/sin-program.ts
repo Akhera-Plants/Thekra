@@ -91,7 +91,13 @@ export interface CheckIn {
 }
 
 export interface SinProgram {
+  /** A catalog sin's slug, or `own:<id>` for a sin the member named ({@link isOwnSin}). */
   sinSlug: string;
+  /**
+   * «ذنب غير موجود في القائمة»: the member's own name for the sin (≤ {@link OWN_SIN_NAME_MAX}), only on an own sin that
+   * has not ended. Like the rest of the program it lives only inside the encrypted vault.
+   */
+  ownName?: string;
   category: SinCategory;
   path: Path;
   startedOn: LocalDate;
@@ -291,19 +297,69 @@ export function pathFor(category: SinCategory, hardToLeaveAtOnce: boolean): Path
   return category === 'haqq_allah' && hardToLeaveAtOnce ? 'gradual' : 'cut';
 }
 
+// ── «ذنب غير موجود في القائمة» ────────────────────────────────────────────────────────────────────────────────
+//
+// Owner decision 2026-12-11: a member may name a sin that is not in the list and follow a private program for it. Its
+// slug is `own:<id>` (never a catalog slug, so no catalog text, step or page belongs to it) and the name is the
+// member's own words in `ownName`. Both travel only inside the encrypted vault; the name is shown only where the
+// unlocked program is shown, never in a route, a tab, a header, a notification or a widget.
+
+export const OWN_SIN_PREFIX = 'own:';
+/** Characters (Unicode code points) of an own sin's name. */
+export const OWN_SIN_NAME_MAX = 40;
+const OWN_SIN_SLUG = /^own:[A-Za-z0-9_-]{1,64}$/;
+/** Control characters and the bidi embeddings, overrides and isolates (they can disguise the shown text). */
+const NAME_HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+/** A program for a sin the member named (not a catalog sin). */
+export function isOwnSin(sinSlug: string): boolean {
+  return OWN_SIN_SLUG.test(sinSlug);
+}
+
+/** The slug of a new own sin from a client id (1–64 characters of `A–Z a–z 0–9 _ -`, e.g. a UUID). */
+export function ownSinSlug(id: string): string {
+  const slug = `${OWN_SIN_PREFIX}${id}`;
+  if (!isOwnSin(slug)) throw new RangeError('Invalid own sin id');
+  return slug;
+}
+
+/**
+ * An own sin's name as stored: spaces and line breaks folded to one space, hidden characters dropped, trimmed, and cut
+ * to {@link OWN_SIN_NAME_MAX} characters. `null` when nothing is left (or it is not a string).
+ */
+export function cleanOwnSinName(name: unknown): string | null {
+  if (typeof name !== 'string') return null;
+  const folded = name.replace(/\s+/g, ' ').replace(NAME_HIDDEN_CHARS, '').trim();
+  const cut = Array.from(folded).slice(0, OWN_SIN_NAME_MAX).join('').trim();
+  return cut.length > 0 ? cut : null;
+}
+
+/** The member's name for a running own program of `sinSlug`, or `null` (a catalog sin, no such program, no name). */
+export function ownSinName(programs: readonly SinProgram[], sinSlug: string): string | null {
+  if (!isOwnSin(sinSlug)) return null;
+  return programs.find((p) => p.sinSlug === sinSlug && p.endedAt === undefined)?.ownName ?? null;
+}
+
 export interface StartProgramInput {
   sinSlug: string;
   category: SinCategory;
   hardToLeaveAtOnce: boolean;
   startedOn: LocalDate;
+  /** Required for an own sin ({@link isOwnSin}), refused for a catalog sin. Cleaned by {@link cleanOwnSinName}. */
+  ownName?: string;
 }
 
 export function startProgram(input: StartProgramInput, now: IsoTime = nowIso()): SinProgram {
   if (!input.sinSlug) throw new RangeError('sinSlug is required');
   if (input.category !== 'haqq_allah' && input.category !== 'haqq_ibad') throw new RangeError('Invalid category');
   if (!isValidDate(input.startedOn)) throw new RangeError('Invalid startedOn');
+  const own = isOwnSin(input.sinSlug);
+  const ownName = own ? cleanOwnSinName(input.ownName) : null;
+  if (own && ownName === null) throw new RangeError('An own sin needs a name');
+  if (!own && input.ownName !== undefined) throw new RangeError('Only an own sin has a name');
   return {
     sinSlug: input.sinSlug,
+    ...(ownName !== null ? { ownName } : {}),
     category: input.category,
     path: pathFor(input.category, input.hardToLeaveAtOnce),
     startedOn: input.startedOn,
@@ -312,7 +368,10 @@ export function startProgram(input: StartProgramInput, now: IsoTime = nowIso()):
   };
 }
 
-/** Ends one program: its check-ins and notes are dropped, and only an end marker is kept ({@link SinProgram.endedAt}). */
+/**
+ * Ends one program: its check-ins, notes and an own sin's name are dropped, and only an end marker is kept
+ * ({@link SinProgram.endedAt}).
+ */
 export function endProgram(program: SinProgram, now: IsoTime = nowIso()): SinProgram {
   return { sinSlug: program.sinSlug, category: program.category, path: program.path, startedOn: program.startedOn, checkIns: [], updatedAt: now, endedAt: now };
 }
@@ -364,6 +423,9 @@ function mergeProgram(mine: SinProgram, theirs: SinProgram): SinProgram {
   }
   const fields = started(theirs) > started(mine) ? theirs : mine;
   const out: SinProgram = { ...fields, checkIns: [...dates.values()].sort(byDate) };
+  // An older client drops a field it does not know: the own sin's name then survives from the other copy.
+  const other = fields === mine ? theirs : mine;
+  if (out.ownName === undefined && other.ownName !== undefined) out.ownName = other.ownName;
   const loops = mergeSinLoops(mine.loops ?? [], theirs.loops ?? []);
   if (loops.length > 0) out.loops = loops;
   else delete out.loops;
@@ -382,6 +444,11 @@ export function validateProgram(program: unknown): string | null {
   if (!Array.isArray(p.checkIns)) return 'checkIns must be an array';
   if (p.updatedAt !== undefined && !isIsoTime(p.updatedAt)) return 'updatedAt must be an ISO time';
   if (p.endedAt !== undefined && !isIsoTime(p.endedAt)) return 'endedAt must be an ISO time';
+  if (p.ownName !== undefined) {
+    if (!isOwnSin(p.sinSlug)) return 'ownName belongs to an own sin only';
+    if (p.endedAt !== undefined) return 'an ended program keeps no ownName';
+    if (cleanOwnSinName(p.ownName) !== p.ownName) return `ownName must be 1–${OWN_SIN_NAME_MAX} characters, trimmed, on one line`;
+  }
   if (p.loops !== undefined) {
     const e = validateSinLoops(p.loops);
     if (e) return e;

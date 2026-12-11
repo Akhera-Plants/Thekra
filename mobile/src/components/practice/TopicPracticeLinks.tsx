@@ -6,19 +6,28 @@
  *   the common five stages), or — once its program runs — its state, as on the website: «مقفل ✓» while «تخفّف» is
  *   locked, «في خطتك» while it is open (round 6, C-15), the page's ONE action on its title line. The sin goes to the
  *   program page in memory (`setPendingProgram`), never in the route (roadmap §0.2).
+ * - `OwnSinStart`: «ذنب آخر» on the sins list (trial layouts): a sin the member names, for a private program.
  * «لحظة مجاهدة» is not on the sin page (C-15: one title-line action, as on the website): it opens from the program, the
  * header button and «عاداتي».
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Check, LockKeyholeOpen } from 'lucide-react-native';
-import { isActiveProgram } from '@thekra/practice-core';
+import { Check, LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-react-native';
+import { OWN_SIN_NAME_MAX, cleanOwnSinName, isActiveProgram } from '@thekra/practice-core';
 import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
-import { setPendingProgram, usePracticeStore } from '@/lib/practice/practice-store';
+import { setPendingOwnSin, setPendingProgram, usePracticeStore } from '@/lib/practice/practice-store';
 import { isVaultUnlocked, useVaultState } from '@/lib/practice/vault-runner';
-import { BottomSheet, Button, ButtonPair, Text } from '@/ui';
+import { BottomSheet, Button, ButtonPair, Field, Notice, Text } from '@/ui';
+
+const PROGRAM_PATH = '/practice/sin-program';
+
+/** The program page, after sign-in for a guest (practice is for members). */
+function openProgramPage() {
+  if (isSignedIn()) router.push(PROGRAM_PATH);
+  else openSignIn(PROGRAM_PATH);
+}
 
 /**
  * The title line of a sin page (owner round 6, C-15 / C-12): «تخفّف من هذه المعصية» (solid) when no program for it runs,
@@ -37,8 +46,7 @@ export function SinProgramStart({ sin }: { sin: string }) {
   function handleOpen() {
     setAsking(false);
     setPendingProgram(sin);
-    if (isSignedIn()) router.push('/practice/sin-program');
-    else openSignIn('/practice/sin-program');
+    openProgramPage();
   }
 
   if (!isActive) return <Button label={t('topic.lightenThisSin')} size="sm" onPress={handleOpen} />;
@@ -66,6 +74,60 @@ export function SinProgramStart({ sin }: { sin: string }) {
         }
       >
         <Text variant="body">{t('sinLock.lockedHint')}</Text>
+      </BottomSheet>
+    </>
+  );
+}
+
+/**
+ * «ذنب آخر» (owner, 2026-12-11: «ذنب غير موجود في القائمة»), on the sins list's title line in the trial layouts: a sheet
+ * where the member names a sin of their own (1–40 characters) and starts a private program for it. The name goes to the
+ * program page in memory (`setPendingOwnSin`), never in a route; from there the flow is the catalog one (a guest signs
+ * in, the vault opens, «هل فيها حقٌّ لأحد من الناس؟», the privacy code when the account has none). The name is then kept
+ * only inside the program, sealed on the device and in the vault.
+ */
+export function OwnSinStart() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const cleaned = cleanOwnSinName(name);
+
+  const handleOpen = useCallback(() => setOpen(true), []);
+  const handleClose = useCallback(() => {
+    setOpen(false);
+    setName('');
+  }, []);
+  const handleStart = useCallback(() => {
+    if (!cleaned) return;
+    setOpen(false);
+    setName('');
+    setPendingOwnSin(cleaned);
+    openProgramPage();
+  }, [cleaned]);
+
+  return (
+    <>
+      <Button label={t('sinPicker.own.button')} icon={Plus} variant="outline" size="sm" onPress={handleOpen} />
+      <BottomSheet
+        visible={open}
+        title={t('sinPicker.own.title')}
+        onClose={handleClose}
+        footer={<Button label={t('sinPicker.own.start')} size="lg" onPress={handleStart} disabled={!cleaned} />}
+      >
+        <Field
+          label={t('sinPicker.own.nameLabel')}
+          value={name}
+          onChangeText={setName}
+          maxLength={OWN_SIN_NAME_MAX}
+          autoFocus
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="off"
+          importantForAutofill="no"
+          returnKeyType="done"
+          onSubmitEditing={handleStart}
+        />
+        <Notice icon={LockKeyhole}>{t('sinPicker.own.privacy')}</Notice>
       </BottomSheet>
     </>
   );

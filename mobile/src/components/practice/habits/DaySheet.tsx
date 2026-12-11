@@ -33,7 +33,7 @@ import {
   type LocalDate,
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { useSins } from '@/lib/api/sins';
+import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { shortDayTitle } from '@/lib/practice/calendar-grid';
 import { reviewWeekOf, slipPath, type SlipPath } from '@/lib/practice/hub-view';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
@@ -324,16 +324,10 @@ function SlipBlock({ path, title, onOpen }: { path: SlipPath; title: string; onO
 function ProgramsOfDay({ date }: { date: LocalDate }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const locale = useUiLocale();
   const programs = usePracticeStore((s) => s.store.programs);
   const { hasPrograms, revealed, reveal } = useProgramReveal();
-  const sins = useSins({ limit: 100 });
+  const { name: sinName } = useSinName();
   if (!hasPrograms) return null;
-  const sinName = (slug: string) => {
-    const s = sins.data?.find((x) => x.slug === slug);
-    if (!s) return t('sinProgram.unnamed');
-    return locale === 'en' ? s.name || s.nameAr : s.nameAr || s.name;
-  };
   const days = revealed ? programDayDetails(programs, date) : [];
   return (
     <>

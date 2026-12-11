@@ -41,7 +41,7 @@ import {
 } from '@thekra/practice-core';
 import { useMyCircles } from '@/lib/api/circles';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { useSins } from '@/lib/api/sins';
+import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { archiveLine, milestoneLines, restoreToastKey } from '@/lib/practice/hub-view';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { habitFor } from '@/lib/practice/reminders';
@@ -306,15 +306,9 @@ export function LightenRow({ covered, program, last, onOpen }: { covered: boolea
   const shortDate = useShortDate();
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const locale = useUiLocale();
-  const sins = useSins({ limit: 100 });
+  const { name: sinName } = useSinName();
   const { colors } = useTheme();
-  const name = (() => {
-    if (covered || !program) return t('habitsHub.lighten.covered');
-    const s = sins.data?.find((x) => x.slug === program.sinSlug);
-    if (!s) return t('sinProgram.unnamed');
-    return locale === 'en' ? s.name || s.nameAr : s.nameAr || s.name;
-  })();
+  const name = covered || !program ? t('habitsHub.lighten.covered') : sinName(program.sinSlug);
   return (
     <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${t('habitsHub.lighten.type')}: ${name}`} style={({ pressed }) => [styles.row, last && styles.rowLast, pressed && { backgroundColor: colors.accent }]}>
       <View style={styles.covered}>

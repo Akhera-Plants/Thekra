@@ -3,7 +3,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, limits, programEntryFor, type SinProgram } from '@thekra/practice-core';
+import { activePrograms, limits, ownSinName, programEntryFor, type SinProgram } from '@thekra/practice-core';
 import { BrandLoader } from '@/components/shared/feedback/BrandLoader';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { Button } from '@/components/shared/kit/button';
@@ -122,6 +122,8 @@ export function LeaveSinView() {
   const canStart = active.length === 0 || programLimits.canAdd('program');
   const showChooser = active.length === 0 || (canStart && (choosing ?? preselectNew !== null));
   const current = active.find((a) => a.program.sinSlug === focus) ?? active[0];
+  // A sin the member named in the app («ذنب غير موجود في القائمة», `own:<id>`) is not in the public list: its own name.
+  const nameOf = (slug: string) => names.get(slug) ?? ownSinName(snapshot.store.programs, slug) ?? undefined;
   const canAddAnother = active.length < names.size;
 
   /** Starts a program: kept on this device, and sealed into the account when a privacy code is open in this tab. */
@@ -174,7 +176,7 @@ export function LeaveSinView() {
             program={current.program}
             entry={current.entry}
             common={common}
-            name={names.get(current.program.sinSlug)}
+            name={nameOf(current.program.sinSlug)}
             habits={habits}
             quotes={evidence.data ?? []}
             today={clock.today}
@@ -219,7 +221,7 @@ export function LeaveSinView() {
                     {on ? <Check className="size-3" /> : null}
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-medium">{names.get(program.sinSlug) ?? t('program.unnamed')}</span>
+                    <span className="font-medium">{nameOf(program.sinSlug) ?? t('program.unnamed')}</span>
                     <span className="text-sm text-muted-foreground">
                       {program.category === 'haqq_ibad' ? t('program.categoryIbad') : t('program.categoryAllah')}
                     </span>

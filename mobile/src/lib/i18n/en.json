@@ -189,7 +189,14 @@
     "recentLabel": "Recently used",
     "allLabel": "All sins",
     "empty": "No results",
-    "eyebrow": "A door of return"
+    "eyebrow": "A door of return",
+    "own": {
+      "button": "Another sin",
+      "title": "A sin not in the list",
+      "nameLabel": "Name it as you like; only you will see it",
+      "privacy": "The name stays encrypted inside “Lighten”. It never shows in a tab, a title, a notification or a home-screen widget.",
+      "start": "Start"
+    }
   },
   "reminders": {
     "title": "Reminders",
@@ -1363,6 +1370,11 @@
     "privacyShort": "Saved encrypted in your account",
     "switchTitle": "Your programs",
     "switchLabel": "{{name}}. Switch the program or start another",
+    "own": {
+      "chooseTitle": "A sin you named",
+      "hint": "Only you see this name, here inside “Lighten”.",
+      "tawbaLink": "Read about repentance and seeking forgiveness"
+    },
     "loopTask": {
       "title": "Fill in “Its loop” once: what starts it, what you feel, and the alternative.",
       "fill": "Fill in the loop",

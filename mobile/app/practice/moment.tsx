@@ -29,6 +29,7 @@ import {
   addSinLoop,
   formatCountdown,
   isLightenCovered,
+  isOwnSin,
   momentProgram,
   recordWavePassed,
   removeSinLoop,
@@ -218,14 +219,16 @@ function MujahadaContent() {
   const progress = startedAt === null ? null : urgeProgress(startedAt, now);
   const asking = Boolean(progress?.done) || early;
   const shown = acts.tools.find((x) => x.key === main) ?? acts.tools[0];
-  // «نصوص تذكّرها»: the program's texts for this sin (public quotes by id), else this sin's own page.
+  // «نصوص تذكّرها»: the program's texts for this sin (public quotes by id), else this sin's own page. A sin the member
+  // named (practice-core `isOwnSin`) has neither.
   const textIds = entry?.evidence ?? [];
+  const sinPage = sinForActs && !isOwnSin(sinForActs) ? sinForActs : null;
   const loops = program ? sinLoops(program) : [];
   const editProgram = (change: (p: SinProgram) => SinProgram) =>
     setStore((s) => ({ ...s, programs: s.programs.map((p) => (program && p.sinSlug === program.sinSlug && p.endedAt === undefined ? change(p) : p)) }));
 
   // «نصوص تذكّرها» and «حلقة المعصية», both outlined (the panel holds the one solid button).
-  const textsAction = textIds.length > 0 || sinForActs ? { label: t('sinProgram.moment.texts'), icon: BookOpen, onPress: openTexts, variant: 'outline' as const } : null;
+  const textsAction = textIds.length > 0 || sinPage ? { label: t('sinProgram.moment.texts'), icon: BookOpen, onPress: openTexts, variant: 'outline' as const } : null;
   const loopAction = program ? { label: t('loops.sin.title'), icon: Repeat, onPress: () => void openLoop(), variant: 'outline' as const } : null;
   const pairFirst = textsAction ?? loopAction;
   const pairSecond = textsAction ? loopAction : null;
@@ -237,7 +240,7 @@ function MujahadaContent() {
 
   function openTexts() {
     if (textIds.length > 0) setSheet('texts');
-    else if (sinForActs) router.push(`/sins/${sinForActs}`);
+    else if (sinPage) router.push(`/sins/${sinPage}`);
   }
   const canFix = Boolean(program && entry && common);
   const wave = strategyByKey('ride-wave');
@@ -434,7 +437,7 @@ function MujahadaContent() {
           error={evidence.isError}
           title={t('sinProgram.textsTitle')}
           size="heading"
-          moreHref={sinForActs ? `/sins/${sinForActs}` : undefined}
+          moreHref={sinPage ? `/sins/${sinPage}` : undefined}
         />
       </BottomSheet>
       <BottomSheet visible={sheet === 'loop'} title={t('loops.sin.title')} onClose={() => setSheet(null)}>

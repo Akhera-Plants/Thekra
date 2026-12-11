@@ -4,6 +4,15 @@ import {
   afterFall,
   checkIn,
   activePrograms,
+  cleanOwnSinName,
+  isOwnSin,
+  openPrograms,
+  OWN_SIN_NAME_MAX,
+  ownSinName,
+  ownSinSlug,
+  parsePrograms,
+  randomBytes,
+  sealPrograms,
   currentStage,
   endProgram,
   mergePrograms,
@@ -164,5 +173,107 @@ describe('endProgram / mergePrograms', () => {
       expect(merged[0]?.checkIns).toHaveLength(3);
       expect(merged[0]?.checkIns[2]).toMatchObject({ date: '2026-11-03', value: 'weak', note: 'تعديل اليوم' });
     }
+  });
+});
+
+describe('«ذنب غير موجود في القائمة»: a sin the member names (owner, 2026-12-11)', () => {
+  const T = '2026-12-11T10:00:00.000Z';
+  const SLUG = 'own:3f2b8c1e-0d4a-4c55-9a77-2b1c0e9f6a10';
+  const own = (name = 'السهر على الهاتف', now = T) =>
+    startProgram({ sinSlug: SLUG, ownName: name, category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: START }, now);
+
+  it('tells an own sin from a catalog slug', () => {
+    expect(isOwnSin(SLUG)).toBe(true);
+    expect(isOwnSin('ghibah')).toBe(false);
+    expect(isOwnSin('own:')).toBe(false);
+    expect(isOwnSin('own:a b')).toBe(false);
+    expect(isOwnSin(`own:${'x'.repeat(65)}`)).toBe(false);
+  });
+
+  it('builds the slug from a client id and refuses a bad one', () => {
+    expect(ownSinSlug('abc_1-2')).toBe('own:abc_1-2');
+    expect(() => ownSinSlug('')).toThrow(RangeError);
+    expect(() => ownSinSlug('a/b')).toThrow(RangeError);
+  });
+
+  it('cleans the name: one line, no hidden characters, at most 40 characters', () => {
+    const rlo = String.fromCharCode(0x202e);
+    expect(cleanOwnSinName('  السهر\n على   الهاتف  ')).toBe('السهر على الهاتف');
+    expect(cleanOwnSinName(`a${rlo}b${String.fromCharCode(0)}c`)).toBe('abc');
+    expect(cleanOwnSinName('ب'.repeat(OWN_SIN_NAME_MAX + 5))).toBe('ب'.repeat(OWN_SIN_NAME_MAX));
+    // Characters, not UTF-16 units: a pair is never cut in half.
+    expect(Array.from(cleanOwnSinName('😀'.repeat(50)) ?? '')).toHaveLength(OWN_SIN_NAME_MAX);
+    expect(cleanOwnSinName('   ')).toBeNull();
+    expect(cleanOwnSinName(42)).toBeNull();
+  });
+
+  it('starts an own program with its cleaned name, the cut path, and refuses a missing or misplaced name', () => {
+    const p = own('  سرّي  ');
+    expect(p).toMatchObject({ sinSlug: SLUG, ownName: 'سرّي', path: 'cut', checkIns: [] });
+    expect(validateProgram(p)).toBeNull();
+    expect(() => startProgram({ sinSlug: SLUG, category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: START })).toThrow(RangeError);
+    expect(() =>
+      startProgram({ sinSlug: 'ghibah', ownName: 'x', category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: START }),
+    ).toThrow(RangeError);
+    // A catalog program is unchanged: no name field at all.
+    expect('ownName' in startProgram({ sinSlug: 'ghibah', category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: START })).toBe(false);
+  });
+
+  it('validates the name only where it belongs', () => {
+    expect(validateProgram({ ...own(), ownName: undefined })).toBeNull();
+    expect(validateProgram({ ...own(), ownName: 'x'.repeat(OWN_SIN_NAME_MAX + 1) })).toMatch(/ownName/);
+    expect(validateProgram({ ...own(), ownName: ' padded ' })).toMatch(/ownName/);
+    expect(validateProgram({ ...own(), ownName: 7 })).toMatch(/ownName/);
+    expect(validateProgram({ ...own(), sinSlug: 'ghibah' })).toMatch(/own sin only/);
+    expect(validateProgram({ ...own(), endedAt: T })).toMatch(/ended/);
+  });
+
+  it('names a running own program only', () => {
+    const p = own();
+    expect(ownSinName([p], SLUG)).toBe('السهر على الهاتف');
+    expect(ownSinName([endProgram(p, T)], SLUG)).toBeNull();
+    expect(ownSinName([p], 'ghibah')).toBeNull();
+    expect(ownSinName([], SLUG)).toBeNull();
+  });
+
+  it('ending it drops the name with the notes', () => {
+    const ended = endProgram(checkIn(own(), START, 'held', 'ملاحظة'), T);
+    expect(ended.ownName).toBeUndefined();
+    expect(validateProgram(ended)).toBeNull();
+  });
+
+  it('keeps the name through storage, cleaning it, and drops a misplaced one without losing the program', () => {
+    const p = checkIn(own(), START, 'weak');
+    expect(parsePrograms([p])).toEqual([p]);
+    const long = parsePrograms([{ ...p, ownName: `  ${'ب'.repeat(60)}\n` }]);
+    expect(long[0]?.ownName).toBe('ب'.repeat(OWN_SIN_NAME_MAX));
+    const blank = parsePrograms([{ ...p, ownName: '   ' }]);
+    expect(blank).toHaveLength(1);
+    expect(blank[0]?.ownName).toBeUndefined();
+    const catalog = startProgram({ sinSlug: 'ghibah', category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: START });
+    const misplaced = parsePrograms([{ ...catalog, ownName: 'x' }]);
+    expect(misplaced).toHaveLength(1);
+    expect(misplaced[0]).toEqual(catalog);
+    const marker = parsePrograms([{ ...endProgram(p, T), ownName: 'x' }]);
+    expect(marker[0]?.endedAt).toBe(T);
+    expect(marker[0]?.ownName).toBeUndefined();
+  });
+
+  it('keeps the name when the other copy lost it (an older client) and lets an end win as before', () => {
+    const mine = own();
+    const stripped: SinProgram = { ...checkIn(mine, START, 'held', undefined, T) };
+    delete stripped.ownName;
+    const [merged] = mergePrograms([stripped], [mine]);
+    expect(merged?.ownName).toBe('السهر على الهاتف');
+    expect(merged?.checkIns).toHaveLength(1);
+    const [ended] = mergePrograms([mine], [endProgram(mine, '2026-12-12T10:00:00.000Z')]);
+    expect(ended?.endedAt).toBeDefined();
+    expect(ended?.ownName).toBeUndefined();
+  });
+
+  it('travels inside the sealed vault with its name', () => {
+    const key = randomBytes(32);
+    const p = checkIn(own(), START, 'held', 'سرّ');
+    expect(openPrograms(sealPrograms([p], key), key)).toEqual([p]);
   });
 });

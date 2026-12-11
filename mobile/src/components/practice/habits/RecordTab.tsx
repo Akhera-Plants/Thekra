@@ -38,7 +38,7 @@ import {
   type Plan,
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { useSins } from '@/lib/api/sins';
+import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { pick } from '@/lib/practice/catalog-types';
 import { monthEnd, weekRangeTitle } from '@/lib/practice/calendar-grid';
 import { splitOccasions, weeklyLabel } from '@/lib/practice/habits-view';
@@ -510,14 +510,9 @@ function ProgramsTotal({ today }: { today: LocalDate }) {
   const stages = usePracticeCatalog(locale).data?.sinPrograms.common.stages;
   const { hasPrograms, revealed, reveal } = useProgramReveal();
   const { colors } = useTheme();
-  const sins = useSins({ limit: 100 });
+  const { name: sinName } = useSinName();
   const rows = useMemo(() => programRows(activePrograms(programs), today), [programs, today]);
   if (!hasPrograms) return null;
-  const sinName = (slug: string) => {
-    const s = sins.data?.find((x) => x.slug === slug);
-    if (!s) return t('sinProgram.unnamed');
-    return locale === 'en' ? s.name || s.nameAr : s.nameAr || s.name;
-  };
   return (
     <>
       <SectionDivider />

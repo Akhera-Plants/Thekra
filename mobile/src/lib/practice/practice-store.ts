@@ -176,6 +176,21 @@ export function pendingProgram(): string | null {
 }
 
 /**
+ * «ذنب غير موجود في القائمة»: the name the member typed on the sins list, handed to the sin-program chooser. Memory
+ * only, like {@link setPendingProgram}: never persisted, never in a route param; the name is kept only inside the
+ * program it starts (the vault).
+ */
+let pendingOwnSinName: string | null = null;
+
+export function setPendingOwnSin(name: string | null): void {
+  pendingOwnSinName = name;
+}
+
+export function pendingOwnSin(): string | null {
+  return pendingOwnSinName;
+}
+
+/**
  * Where «لحظة مجاهدة» was opened from, in memory only (never persisted, never a route param): a sin page passes its slug
  * (the screen then uses that sin's program only if the user follows it, and nothing personal otherwise); «ورد اليوم»
  * and «تخفَّف» pass `null` (the program in focus, practice-core `momentProgram`). `undefined` when nothing was handed.
@@ -277,6 +292,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     const next: Store = { ...get().store, programs: [] };
     const prefs: PracticePrefs = { ...get().prefs, sinReminders: false, rememberVaultKey: false };
     pendingProgramSlug = null;
+    pendingOwnSinName = null;
     momentSourceSlug = undefined;
     plainPending = false;
     set({ store: next, prefs });
@@ -288,6 +304,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   wipeAll: async () => {
     const prefs: PracticePrefs = { ...get().prefs, sinReminders: false, rememberVaultKey: false };
     pendingProgramSlug = null;
+    pendingOwnSinName = null;
     momentSourceSlug = undefined;
     plainPending = false;
     set({ store: emptyStore(), heart: emptyHeart(), prefs });
