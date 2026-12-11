@@ -8,9 +8,9 @@ import { useSession } from '../hooks/useSession';
 const noSubscribe = () => () => {};
 
 /**
- * «ورد اليوم», «السجل» and every practice page are for signed-in members (owner, 2026-11-01). A guest is sent to
- * «تسجيل الدخول» and comes back to the same page after signing in or up (`?next=`). The session is restored on the
- * client (httpOnly cookie, `/api/auth/refresh`), so the loader shows until it is known.
+ * A page that needs the account (owner 2026-12-11: «تخفَّف» and «التنبيهات»; the other practice pages are local-first).
+ * A guest is sent to «تسجيل الدخول» and comes back to the same page after signing in or up (`?next=`). The session is
+ * restored on the client (httpOnly cookie, `/api/auth/refresh`), so the loader shows until it is known.
  */
 export function MembersOnly({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useSession();

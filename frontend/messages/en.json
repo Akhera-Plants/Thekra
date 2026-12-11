@@ -37,6 +37,7 @@
       "habits": "My habits",
       "people": "Ties of kinship and loved ones",
       "saved": "Saved",
+      "reads": "Read",
       "settings": "Settings",
       "circles": "Companions",
       "wird": "Today's practice",
@@ -161,7 +162,7 @@
     "privacyPolicy": "Privacy policy",
     "why": {
       "bookmark": "Saved texts are kept in your account, so you find them on all your devices.",
-      "habits": "Your habits are kept in your account and synced across your devices, so we need an account to start with you.",
+      "sync": "What you logged in this browser moves to your account once you sign in, so you can reach it from any device.",
       "moment": "\"A moment of striving\" works on your own program, which is kept encrypted in your account.",
       "sin": "The \"Lighten\" program is kept encrypted in your account, so nobody else can read it.",
       "reminders": "Your reminders belong to your account, so each reaches you on time."
@@ -241,7 +242,6 @@
     }
   },
   "home": {
-    "title": "Thekra",
     "sinEntryLabel": "Lighten a sin",
     "sinEntryDescription": "Read about sins and their cure, then start \"Lighten\" from its page.",
     "deedEntryLabel": "Help me do a good deed",
@@ -249,39 +249,7 @@
     "branchEntryLabel": "The Branches of Faith",
     "branchEntryDescription": "Meanings that build the heart and the deed.",
     "todayHeading": "A chosen reminder",
-    "save": "Save",
-    "share": "Share",
-    "shared": "Copied",
-    "heavyHeading": "What weighs on your heart?",
-    "deedHeading": "A good deed for today",
-    "branchesHeading": "The branches of faith",
-    "branchToday": "Today's branch",
-    "sourcesHeading": "Reminders you can source",
-    "volumeLabel": "Volume",
-    "searchPlaceholder": "What is on your heart?",
-    "searchLabel": "Search for a sin or a good deed",
-    "searching": "Searching…",
-    "noResults": "Nothing by that name.",
-    "searchError": "The search did not go through.",
-    "retry": "Try again",
-    "sinKind": "Sin",
-    "deedKind": "Good deed",
     "verseCitation": "{surah} {chapter}:{ayah}",
-    "pathsLabel": "Where to start",
-    "chainLabel": "Chain of narration",
-    "openText": "Open the full text",
-    "heavyNote": "Ordered by how many texts each holds.",
-    "reminderCount": "{count, plural, one {# reminder} other {# reminders}}",
-    "allSins": "All sins",
-    "contemporaryLead": "On screens, too",
-    "deedOpen": "Texts on this deed",
-    "branchOf": "Branch {number} of {total}",
-    "branchesAll": "All {total} branches",
-    "branchesNote": "Seventy-seven branches across the thirteen volumes of al-Bayhaqi's Shu'ab al-Iman. Today's is the lit one.",
-    "branchesMap": "Seventy-seven branches in thirteen volumes; branch {number} is today’s.",
-    "publishedCount": "{count, plural, one {# text published} other {# texts published}}",
-    "sourcesNote": "The books whose texts you read here, and how many of each are published.",
-    "sourcesAll": "About the sources",
     "eyebrow": "A reminder for every step",
     "entryTitle": "Gateways of good",
     "sinOverline": "A door of return",
@@ -295,52 +263,9 @@
     "readFull": "Read the full text",
     "quranSource": "The Noble Quran",
     "hadithSource": "The Prophetic Sunnah",
-    "deedCardEyebrow": "A door of good",
-    "deedCardCta": "Read about its virtue",
-    "reflectionHeading": "A word worth pausing for",
-    "reflectionCta": "Reflect on the meaning",
-    "reflectionAuthorFallback": "A scholar",
-    "sourcesLead": "From the Book of Allah, authentic Sunnah, and the words of the scholars.",
-    "sourcesAria": "Text sources",
-    "readingPairLabel": "A reminder and a door to good",
     "showWholeText": "Show the whole text",
     "hideWholeText": "Fold the text",
-    "wholeTextLabel": "The whole text",
-    "wird": {
-      "empty": "No habit yet. Start with a small seedling.",
-      "rest": "No habit is asked for today.",
-      "done": "Today's practice is done. May Allah accept from you.",
-      "progress": "{done} of {total} done",
-      "start": "Start small",
-      "open": "Open today's practice",
-      "openList": "Still to do today",
-      "log": "Log «{title}»",
-      "logged": "«{title}» logged. May Allah accept from you."
-    },
-    "occasion": {
-      "label": "Coming occasion",
-      "today": "Today",
-      "tomorrow": "Tomorrow",
-      "inDays": "in {n} days · {date}"
-    },
-    "customize": {
-      "open": "Customize home",
-      "lead": "Choose what shows on your home and its order. It follows you to the app too.",
-      "saved": "Your home is saved.",
-      "done": "Done",
-      "up": "Move «{title}» up",
-      "down": "Move «{title}» down",
-      "show": "Show «{title}»",
-      "sections": {
-        "wird": "Today's practice",
-        "week-branch": "Branch of the week",
-        "occasion": "Coming occasion",
-        "doors": "Gateways of good",
-        "moments": "In moments like these",
-        "featured": "A chosen reminder",
-        "sources": "Sources"
-      }
-    }
+    "wholeTextLabel": "The whole text"
   },
   "sinRank": {
     "KABIRA": "Major sin",
@@ -360,7 +285,17 @@
     "openPicker": "Choose a sin",
     "showAll": "Show all",
     "showPublished": "Published only",
-    "kabiraOnly": "Major sins"
+    "kabiraOnly": "Major sins",
+    "own": {
+      "button": "Another sin",
+      "title": "A sin not in the list",
+      "nameLabel": "Name it as you like; only you will see it",
+      "limit": "Up to {max} characters.",
+      "required": "Write a name for it.",
+      "privacy": "The name stays encrypted inside “Lighten”. It never shows in a link, a title or a notification.",
+      "start": "Start",
+      "cancel": "Cancel"
+    }
   },
   "sinDetail": {
     "showAll": "Show all",
@@ -2945,6 +2880,12 @@
       "more": "Start another program",
       "covered": "Nothing in it shows before you open it, nor in notifications.",
       "noneOpen": "No program is running now."
+    },
+    "guestReminder": {
+      "label": "Keeping your data",
+      "text": "Your data is saved in this browser only. Sign in to keep it in your account and reach it from any device.",
+      "signIn": "Sign in",
+      "later": "Later"
     }
   },
   "calendarPage": {
@@ -3018,7 +2959,11 @@
       "categoryQuestion": "Does it involve a right of another person?",
       "categoryYes": "Yes",
       "categoryNo": "No",
-      "change": "Change"
+      "change": "Change",
+      "own": {
+        "title": "A sin you named",
+        "hint": "Only you see this name, here inside “Lighten”."
+      }
     },
     "program": {
       "unnamed": "Your program",
@@ -3321,7 +3266,16 @@
     "unread": "Unread",
     "read": "Read",
     "noneRead": "You have not read any of these texts yet.",
-    "noneUnread": "You have read everything shown here. Press “Show more” if it is there."
+    "noneUnread": "You have read everything shown here. Press “Show more” if it is there.",
+    "page": {
+      "title": "Read",
+      "lead": "Every text you marked as read, latest first.",
+      "count": "Count: {count}",
+      "empty": "You have not marked a text as read yet",
+      "emptyHint": "You find “Mark as read” under every text on the good deeds, “Lighten a sin” and branches of faith pages.",
+      "emptyAction": "Choose a door of good",
+      "showMore": "Show more"
+    }
   },
   "reader": {
     "loading": "Loading the explanation",

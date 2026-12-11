@@ -5,12 +5,16 @@ import {
   STORE_KEY,
   getPracticeSnapshot,
   parsePrefs,
+  pendingOwnSin,
   plannedNotificationPrefs,
   resetPracticeSnapshotForTests,
+  setPendingOwnSin,
   setPendingProgram,
+  signInReminderDue,
   takePendingProgram,
   updatePrefs,
   updateStore,
+  wipeLocalPractice,
   wipeSinPrograms,
 } from './local-store';
 
@@ -139,5 +143,35 @@ describe('practice local store', () => {
     // Saved once, so other tabs and the next load read v2.
     expect(JSON.parse(storage.getItem(STORE_KEY) ?? '{}').v).toBe(2);
     expect(storage.getItem('thekra.practice.prefs.v1')).toBe('{}');
+  });
+});
+
+describe('guest sign-in reminder (local-first, owner 2026-12-11)', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z');
+
+  it('is due when never shown, seven days after the last time, or when the clock went back', () => {
+    expect(signInReminderDue(undefined, now)).toBe(true);
+    expect(signInReminderDue('2026-12-04T12:00:00.000Z', now)).toBe(true);
+    expect(signInReminderDue('2026-12-05T12:00:00.000Z', now)).toBe(false);
+    expect(signInReminderDue('2026-12-12T12:00:00.000Z', now)).toBe(true);
+  });
+
+  it('keeps a valid last-shown time in the prefs and drops anything else', () => {
+    expect(parsePrefs('{"signInReminderAt":"2026-12-04T12:00:00.000Z"}').prefs).toEqual({ signInReminderAt: '2026-12-04T12:00:00.000Z' });
+    expect(parsePrefs('{"signInReminderAt":"soon"}').prefs).toEqual({});
+    expect(parsePrefs('{"signInReminderAt":5}').prefs).toEqual({});
+  });
+});
+
+describe('«ذنب آخر» hand-off', () => {
+  afterEach(() => {
+    resetPracticeSnapshotForTests();
+  });
+
+  it('is held in memory only and cleared with the device data', async () => {
+    setPendingOwnSin('اسم');
+    expect(pendingOwnSin()).toBe('اسم');
+    await wipeLocalPractice().catch(() => undefined);
+    expect(pendingOwnSin()).toBeNull();
   });
 });

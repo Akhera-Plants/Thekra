@@ -1,3 +1,5 @@
+import type { ReadMark } from '@thekra/practice-core';
+
 /**
  * Texts per page on a topic reader: the first (server) page and every «show more». Small enough
  * for a fast first paint, large enough that most themes fit on one page.
@@ -19,4 +21,12 @@ export function interleaveReading<T extends ReadingPiece>(warning: T[], reward: 
     if (right) items.push(right);
   }
   return items;
+}
+
+/** «المقروء»: the ids of every text marked read, the latest mark first. */
+export function latestReadIds(reads: readonly ReadMark[] | undefined): string[] {
+  return (reads ?? [])
+    .filter((mark) => mark.read)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .map((mark) => mark.quoteId);
 }

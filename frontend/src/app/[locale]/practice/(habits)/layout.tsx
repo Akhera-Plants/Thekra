@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { TitleRow } from '@/components/shared/kit/title-row';
+import { GuestSignInReminder } from '@/features/practice/components/GuestSignInReminder';
 import { SelfMessagesButton } from '@/features/practice/components/messages/SelfMessages';
 import { HabitsTabBar } from '@/features/practice/components/tabs/HabitsTabBar';
 
@@ -9,7 +10,8 @@ import { HabitsTabBar } from '@/features/practice/components/tabs/HabitsTabBar';
  * underline tabs «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل» over six routes (`/practice`,
  * `/practice/habits`, `/practice/prayers`, `/practice/tawba`, `/practice/periodic`, `/practice/record`; «محاسبتي» at
  * `/practice/review` sits under «السجل»). Each tab is a page of its own, so a link, a reload or a notification opens it
- * directly; the bar stays while the next tab loads.
+ * directly; the bar stays while the next tab loads. Under the tabs, a guest with data in this browser sees the calm
+ * sign-in reminder at most once a week (GuestSignInReminder).
  */
 export default async function HabitsLayout({ children, params }: LayoutProps<'/[locale]/practice'>) {
   // Static like every practice shell: the locale comes from the route, never from the request headers.
@@ -27,6 +29,7 @@ export default async function HabitsLayout({ children, params }: LayoutProps<'/[
         </TitleRow>
         <HabitsTabBar />
       </header>
+      <GuestSignInReminder />
       {children}
     </div>
   );

@@ -5,7 +5,7 @@ import { ChevronDown, Search } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
-import { programEntryFor, startProgram, type SinProgram } from '@thekra/practice-core';
+import { ownSinSlug, programEntryFor, startProgram, type SinProgram } from '@thekra/practice-core';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -15,6 +15,7 @@ import { TOPIC_DOMAINS } from '@/lib/topic-domains';
 import { Form, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { updateStore } from '@/lib/practice/local-store';
+import { newUuid } from '@/lib/practice/ids';
 import { chosenPath } from '@/lib/practice/programs';
 import { groupSinsForChooser, type SinOption } from '@/lib/practice/sin-choice';
 import type { SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
@@ -32,6 +33,11 @@ interface ProgramChooserProps {
   names: ReadonlyMap<string, string>;
   /** Slug handed over from a sin page (never via the URL). */
   preselected: string | null;
+  /**
+   * «ذنب آخر»: the member's own name for a sin that is not in the list (handed over in memory). The list gives way to
+   * that name and only the category question is asked; the program gets a private `own:<id>` slug.
+   */
+  ownName?: string | null;
   today: string;
   /** Called after the program is saved. */
   onDone: () => void;
@@ -46,9 +52,10 @@ interface ProgramChooserProps {
 /**
  * «تخفَّف من ذنب» for any sin (owner, 2026-11-01): choose the sin (grouped and searchable), answer one question, start.
  * A sin with a written program may ask the willpower question; any other sin asks «هل فيها حقٌّ لأحد من الناس؟» and
- * starts the common five stages. Saved in the account, encrypted (the page seals it).
+ * starts the common five stages. Saved in the account, encrypted (the page seals it). With `ownName` the list gives way
+ * to that name (shown as plain text, never a heading or the tab title).
  */
-export function ProgramChooser({ entries, common, sins, names, preselected, today, onDone, onCancel, onStart }: ProgramChooserProps) {
+export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, today, onDone, onCancel, onStart }: ProgramChooserProps) {
   const t = useTranslations('leaveSin.choose');
   const locale = useLocale();
   const english = locale === 'en';
@@ -64,7 +71,9 @@ export function ProgramChooser({ entries, common, sins, names, preselected, toda
     [t, entries],
   );
   type Values = z.infer<typeof schema>;
-  const initial = preselected && names.has(preselected) ? preselected : '';
+  // An own sin gets its slug once, so the privacy-code step that may follow «ابدأ» starts the same program.
+  const [ownSlug] = useState(() => (ownName !== null ? ownSinSlug(newUuid()) : null));
+  const initial = ownSlug ?? (preselected && names.has(preselected) ? preselected : '');
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { sin: initial, veryHard: '', people: '' } });
   const sin = useWatch({ control: form.control, name: 'sin' });
   const people = useWatch({ control: form.control, name: 'people' });
@@ -102,6 +111,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, toda
       category: chosen.category,
       hardToLeaveAtOnce: path === 'gradual',
       startedOn: today,
+      ...(ownName !== null && chosen.sin === ownSlug ? { ownName } : {}),
     });
     if (onStart) {
       onStart(program);
@@ -120,8 +130,15 @@ export function ProgramChooser({ entries, common, sins, names, preselected, toda
           render={({ field }) => (
             <FormItem>
               <fieldset className="flex flex-col gap-3">
-                <legend className="mb-2 text-2xl font-medium">{t('title')}</legend>
-                {!browsing && field.value ? (
+                <legend className="mb-2 text-2xl font-medium">{ownName !== null ? t('own.title') : t('title')}</legend>
+                {ownName !== null ? (
+                  <div className="flex flex-col gap-1 rounded-xl border border-primary bg-card p-4">
+                    <span className="text-lg font-medium" dir="auto">
+                      {ownName}
+                    </span>
+                    <span className="text-sm leading-6 text-muted-foreground">{t('own.hint')}</span>
+                  </div>
+                ) : !browsing && field.value ? (
                   <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary bg-card p-4">
                     <span className="flex-1 text-lg font-medium">{names.get(field.value) ?? t('unnamed')}</span>
                     <Button variant="outline" tone="primary" size="sm" onClick={() => setBrowsing(true)}>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { TopicCatalog, type TopicEntry } from '@/components/shared/editorial/TopicCatalog';
+import { OwnSinStart } from '@/features/practice/components/OwnSinStart';
 import { reportFailure } from '@/lib/errors';
 import { getSins } from '@/lib/api/sins';
 import { getTopicThemes } from '@/lib/api/topic-themes';
@@ -76,6 +77,7 @@ export default async function SinsPage({ params }: PageProps<'/[locale]/sins'>) 
       contemporaryLabel={t('contemporary')}
       themes={themes}
       flag={{ kind: 'kabira', label: t('kabiraOnly') }}
+      titleAction={<OwnSinStart />}
     />
   );
 }
