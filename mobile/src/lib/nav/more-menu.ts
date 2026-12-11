@@ -86,13 +86,13 @@ export function moreTitleKey(layout: HomeLayout): 'tabs.more' | 'tabs.account' {
 }
 
 /**
- * Rows «حسابي» leaves out in the trial layouts, each kept in one place: «المحفوظات» lives on «الأبواب» and «استراتيجيات
- * العادات» inside «عاداتي».
+ * Rows «حسابي» leaves out in the trial layouts: «المحفوظات» lives on «الأبواب» and «استراتيجيات العادات» inside
+ * «عاداتي»; «أوقات الصلاة» and «صحبة» are not shown there for now (owner 2026-12-11; their screens stay).
  */
-const TRIAL_MOVED: ReadonlySet<MoreKey> = new Set(['saved', 'strategies']);
+const TRIAL_HIDDEN: ReadonlySet<MoreKey> = new Set(['saved', 'strategies', 'prayer-times', 'circles']);
 
-/** «المزيد» as the layout shows it: the full menu in the current app; without the moved rows in the trial layouts. */
+/** «المزيد» as the layout shows it: the full menu in the current app; without the hidden rows in the trial layouts. */
 export function moreMenuFor(layout: HomeLayout): readonly MoreGroup[] {
   if (layout === 'current') return MORE_MENU;
-  return MORE_MENU.map((group) => ({ ...group, items: group.items.filter((entry) => !TRIAL_MOVED.has(entry.key)) }));
+  return MORE_MENU.map((group) => ({ ...group, items: group.items.filter((entry) => !TRIAL_HIDDEN.has(entry.key)) }));
 }

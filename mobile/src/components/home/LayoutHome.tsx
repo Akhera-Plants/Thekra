@@ -6,20 +6,19 @@
  *   and «إدارة عاداتي»;
  * - b «زرّ سجّل يومك»: a slim bar at the top, under the app header and above «تذكرة مختارة» (owner 2026-12-10): where
  *   the day stands and a small «سجّل يومك» opposite it, which opens a sheet with the same quick log.
- * A guest sees a sign-in row in place of the day. Every part is the current home's or «عاداتي»'s own component.
+ * A guest sees the same day: the trial layouts are local-first (owner 2026-12-11), its log is kept on this device.
+ * Every part is the current home's or «عاداتي»'s own component.
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ListChecks, LogIn, Settings2 } from 'lucide-react-native';
+import { ListChecks, Settings2 } from 'lucide-react-native';
 import { dayCompletion, fardEnabled, fardOn, FARD_PRAYERS, type LocalDate } from '@thekra/practice-core';
-import { openSignIn } from '@/lib/auth/require-sign-in';
 import type { HomeLayout } from '@/lib/practice/prefs';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
-import { useAuthStore } from '@/lib/stores/auth-store';
 import { HomeSection } from '@/components/home/HomeSections';
 import { FardSection } from '@/components/practice/habits/FardSection';
 import { space, useStyles, type Theme } from '@/theme';
@@ -40,24 +39,16 @@ const makeStyles = (t: Theme) => ({
 });
 
 const openHabits = () => router.push('/habits');
-const signIn = () => openSignIn('/');
 
 export function LayoutHome({ layout, today }: { layout: Exclude<HomeLayout, 'current'>; today: LocalDate }) {
-  const { t } = useTranslation();
-  const member = useAuthStore((s) => s.user !== null);
-  const middle = !member ? (
-    <ListRow icon={LogIn} title={t('homeLayout.signIn')} hint={t('homeLayout.signInHint')} onPress={signIn} last />
-  ) : layout === 'a' ? (
-    <DayInline today={today} />
-  ) : null;
   return (
     <>
-      {member && layout === 'b' ? <DayBar today={today} /> : null}
+      {layout === 'b' ? <DayBar today={today} /> : null}
       <HomeSection name="featured" today={today} />
-      {middle ? (
+      {layout === 'a' ? (
         <>
           <SectionDivider />
-          {middle}
+          <DayInline today={today} />
         </>
       ) : null}
       <HomeSection name="moments" today={today} before={<SectionDivider />} />

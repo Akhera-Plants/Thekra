@@ -17,7 +17,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Archive, ChevronDown, ChevronUp, Lightbulb, LockKeyhole, Mail, Plus, RotateCcw, Sprout, Trash2, TreeDeciduous, Waves } from 'lucide-react-native';
+import { Archive, ChevronDown, ChevronUp, Lightbulb, LockKeyhole, Mail, Plus, RotateCcw, Sprout, Trash2, TreeDeciduous, Waves, type LucideIcon } from 'lucide-react-native';
 import {
   ARCHIVE_MAX,
   archiveNote,
@@ -188,7 +188,7 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
 const openSelfMessages = () => router.push('/practice/self-messages');
 
 /** «رسائلي إلى نفسي»: the entry to the list, with the first message (or a hint) and the count out of 10. */
-export function SelfMessagesRow() {
+function SelfMessagesRow() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const heart = usePracticeStore((s) => s.heart);
@@ -234,7 +234,18 @@ export function GraduationOffers({ plans, today, title }: { plans: Plan[]; today
   );
 }
 
-export function HabitRow({ plan, title, today, inCircle, last, onArchive }: { plan: Plan; title: string; today: LocalDate; inCircle: boolean; last: boolean; onArchive: () => void }) {
+interface IHabitRowProps {
+  plan: Plan;
+  title: string;
+  today: LocalDate;
+  inCircle: boolean;
+  last: boolean;
+  onArchive: () => void;
+  /** The habit's own icon (the trial layouts, row-icons.ts); without it the sprout, or the tree once established. */
+  icon?: LucideIcon;
+}
+
+export function HabitRow({ plan, title, today, inCircle, last, onArchive, icon }: IHabitRowProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const setStore = usePracticeStore((s) => s.setStore);
@@ -244,7 +255,7 @@ export function HabitRow({ plan, title, today, inCircle, last, onArchive }: { pl
   return (
     <View style={[styles.row, last && styles.rowLast]}>
       <Pressable onPress={() => router.push(`/practice/plan/${plan.id}`)} accessibilityRole="button" accessibilityLabel={`${title}. ${t('habitsHub.habits.completion', { percent: completion.percent })}`} style={styles.body}>
-        <Icon icon={isEstablished(plan) ? TreeDeciduous : Sprout} size={24} tone="link" strokeWidth={1.3} />
+        <Icon icon={icon ?? (isEstablished(plan) ? TreeDeciduous : Sprout)} size={24} tone="link" strokeWidth={1.3} />
         <View style={styles.texts}>
           <Text variant="body" weight="medium" numberOfLines={2}>
             {title}

@@ -10,8 +10,11 @@ import { useAuthStore } from '../stores/auth-store';
 
 export const isSignedIn = () => useAuthStore.getState().user !== null;
 
-/** Why the sign-in screen was opened: it says it in one line (owner round 8, item 1). */
-export type SignInWhy = 'bookmark' | 'habits' | 'moment' | 'sin' | 'reminders';
+/**
+ * Why the sign-in screen was opened: it says it in one line (owner round 8, item 1). `sync`: a guest of the trial
+ * layouts keeping practice data on the device (GuestSignInReminder).
+ */
+export type SignInWhy = 'bookmark' | 'habits' | 'moment' | 'sin' | 'reminders' | 'sync';
 
 /** The reason a members-only path needs an account, read from where the person was headed. */
 export function whyFromNext(next: string | undefined): SignInWhy | undefined {

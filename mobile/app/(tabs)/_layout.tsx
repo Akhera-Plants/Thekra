@@ -11,7 +11,8 @@
  *
  * «شكل التطبيق للتجربة» (device pref `homeLayout`, switched in «المزيد»): the trial layouts show «الأبواب» and retitle
  * «المزيد» «حسابي»; layout a also takes «عاداتي» out of the bar (the home opens it). `LAYOUT_TABS` lists each bar; a
- * tab not in it keeps its route (`href: null`). The current app's bar is unchanged.
+ * tab not in it keeps its route (`href: null`). The trial layouts are local-first: «عاداتي» opens for a guest too, with
+ * the data on this device. The current app's bar is unchanged.
  */
 
 import React from 'react';
@@ -61,7 +62,7 @@ const MoreIcon = icon(Ellipsis);
 const DoorsIcon = icon(DoorOpen);
 const AccountIcon = icon(UserRound);
 
-/** «عاداتي» is for members: a guest's tap opens «تسجيل الدخول», then the tab (owner, 2026-11-01). */
+/** «عاداتي» of the current app is for members: a guest's tap opens «تسجيل الدخول», then the tab (owner, 2026-11-01). */
 const membersOnly = (next: string) => ({
   tabPress: (event: { preventDefault: () => void }) => {
     if (isSignedIn()) return;
@@ -103,7 +104,11 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: HomeIcon }} />
       <Tabs.Screen name="doors" options={{ title: t('tabs.doors'), tabBarIcon: DoorsIcon, ...inBar('doors') }} />
-      <Tabs.Screen name="habits" options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon, ...inBar('habits') }} listeners={membersOnly('/habits')} />
+      <Tabs.Screen
+        name="habits"
+        options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon, ...inBar('habits') }}
+        listeners={layout === 'current' ? membersOnly('/habits') : undefined}
+      />
       <Tabs.Screen
         name="more"
         options={{ title: t(moreTitleKey(layout)), tabBarIcon: layout === 'current' ? MoreIcon : AccountIcon }}

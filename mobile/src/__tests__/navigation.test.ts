@@ -4,14 +4,13 @@
  * the home doors' sizes per screen width.
  */
 
-import { APP_MORE, NAV_FEATURES, createPlan, listedStrategies, navFeature, navName, type Plan } from '@thekra/practice-core';
+import { APP_MORE, NAV_FEATURES, createPlan, navFeature, navName, type Plan } from '@thekra/practice-core';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
 import { LAYOUT_TABS, MORE_MENU, TABS, moreAction, moreItem, moreMenuFor, moreTitleKey } from '../lib/nav/more-menu';
 import { TAB_PILL, tabIconLook } from '../lib/nav/tab-bar';
 import { HABITS_TABS, HABITS_TAB_FEATURE, LAYOUT_HABITS_TABS, byBand, dayPartOf, parseHabitsTab, parseLayoutHabitsTab } from '../lib/practice/hub-view';
-import { DEFAULT_PREFS, TRIAL_OPTIONS, parsePrefs, parseTrialOption } from '../lib/practice/prefs';
-import { strategyOfDay } from '../lib/practice/strategies';
+import { DEFAULT_PREFS, SIGN_IN_REMINDER_DAYS, parsePrefs, signInReminderDue } from '../lib/practice/prefs';
 import { HABITS_TABS as CORE_HABITS_TABS } from '@thekra/practice-core';
 import { light } from '../theme/palette';
 import { SMALL_PHONE, TABLET, doorLayout } from '../lib/home/door-layout';
@@ -154,11 +153,11 @@ describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
 
   it('opens the trial tabs of «عاداتي» from their keys and the current ones', () => {
     for (const tab of LAYOUT_HABITS_TABS) expect(parseLayoutHabitsTab(tab)).toBe(tab);
-    expect(parseLayoutHabitsTab(undefined)).toBe('prayers');
-    expect(parseLayoutHabitsTab('nope')).toBe('prayers');
-    expect(parseLayoutHabitsTab('constructor')).toBe('prayers');
-    expect(parseLayoutHabitsTab('today')).toBe('habits');
-    expect(parseLayoutHabitsTab('wird')).toBe('habits');
+    expect(parseLayoutHabitsTab(undefined)).toBe('all');
+    expect(parseLayoutHabitsTab('nope')).toBe('all');
+    expect(parseLayoutHabitsTab('constructor')).toBe('all');
+    expect(parseLayoutHabitsTab('today')).toBe('all');
+    expect(parseLayoutHabitsTab('wird')).toBe('all');
     expect(parseLayoutHabitsTab('periodic')).toBe('periodic');
     expect(parseLayoutHabitsTab('people')).toBe('periodic');
     expect(parseLayoutHabitsTab('kinship')).toBe('periodic');
@@ -166,6 +165,7 @@ describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
     expect(parseLayoutHabitsTab('review')).toBe('record');
     expect(parseLayoutHabitsTab(['record'])).toBe('record');
     // Back in the current app, the trial keys open the closest current tab.
+    expect(parseHabitsTab('all')).toBe('today');
     expect(parseHabitsTab('prayers')).toBe('today');
     expect(parseHabitsTab('tawba')).toBe('habits');
     for (const tab of LAYOUT_HABITS_TABS) {
@@ -174,18 +174,19 @@ describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
     }
   });
 
-  it('shows five tabs of «عاداتي» in reading order, «فرائضي» first', () => {
-    expect(LAYOUT_HABITS_TABS).toEqual(['prayers', 'habits', 'tawba', 'periodic', 'record']);
-    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['فرائضي', 'عاداتي', 'توبتي', 'الأعمال الدورية', 'السجل']);
+  it('shows six tabs of «عاداتي» in reading order, «الكل» first', () => {
+    expect(LAYOUT_HABITS_TABS).toEqual(['all', 'habits', 'prayers', 'tawba', 'periodic', 'record']);
+    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توبتي', 'الأعمال الدورية', 'السجل']);
   });
 
-  it('keeps «المحفوظات» and the strategies out of «حسابي» in the trial layouts only', () => {
+  it('keeps «المحفوظات», the strategies, «أوقات الصلاة» and «صحبة» out of «حسابي» in the trial layouts only', () => {
+    const hidden = ['saved', 'strategies', 'prayer-times', 'circles'];
     const keys = (layout: 'current' | 'a' | 'b') => moreMenuFor(layout).flatMap((g) => g.items.map((i) => i.key));
     expect(moreMenuFor('current')).toBe(MORE_MENU);
+    for (const key of hidden) expect(keys('current')).toContain(key);
     for (const layout of ['a', 'b'] as const) {
-      expect(keys(layout)).not.toContain('saved');
-      expect(keys(layout)).not.toContain('strategies');
-      expect(keys(layout)).toEqual(keys('current').filter((k) => k !== 'saved' && k !== 'strategies'));
+      for (const key of hidden) expect(keys(layout)).not.toContain(key);
+      expect(keys(layout)).toEqual(keys('current').filter((k) => !hidden.includes(k)));
     }
     // «الأبواب» opens «المحفوظات» the way «المزيد» did: a guest signs in first.
     expect(moreAction(moreItem('saved'), false)).toEqual({ kind: 'signIn', next: '/favorites' });
@@ -193,39 +194,31 @@ describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
   });
 });
 
-describe('the trial options (strategies, messages, «لحظة مجاهدة» icon)', () => {
-  it('reads 1, 2 or 3 and falls back to 1 for anything else', () => {
-    for (const n of TRIAL_OPTIONS) expect(parseTrialOption(n)).toBe(n);
-    for (const raw of [undefined, null, 0, 4, -1, 1.5, '2', 'x', [2], { n: 2 }, NaN]) expect(parseTrialOption(raw)).toBe(1);
+describe('the guest sign-in reminder of the trial «عاداتي»', () => {
+  const now = new Date('2026-12-11T09:00:00.000Z');
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+
+  it('shows when never shown, then once every seven days', () => {
+    expect(SIGN_IN_REMINDER_DAYS).toBe(7);
+    expect(signInReminderDue(null, now)).toBe(true);
+    expect(signInReminderDue(daysAgo(0), now)).toBe(false);
+    expect(signInReminderDue(daysAgo(6.9), now)).toBe(false);
+    expect(signInReminderDue(daysAgo(7), now)).toBe(true);
+    // A device clock set back does not hold it back for good.
+    expect(signInReminderDue(daysAgo(-3), now)).toBe(true);
   });
 
-  it('defaults every switch to option 1 and keeps a stored choice', () => {
-    expect([DEFAULT_PREFS.strategiesPlace, DEFAULT_PREFS.messagesPlace, DEFAULT_PREFS.momentIcon]).toEqual([1, 1, 1]);
-    const empty = parsePrefs({ v: 1 });
-    expect([empty.strategiesPlace, empty.messagesPlace, empty.momentIcon]).toEqual([1, 1, 1]);
-    const stored = parsePrefs(JSON.stringify({ v: 1, strategiesPlace: 3, messagesPlace: 2, momentIcon: 'shield' }));
-    expect([stored.strategiesPlace, stored.messagesPlace, stored.momentIcon]).toEqual([3, 2, 1]);
-  });
-
-  it('names every option in both languages', () => {
-    for (const group of ['strategies', 'messages', 'momentIcon']) {
-      for (const dict of [ar, en]) {
-        expect(typeof lookup(dict, `homeLayout.options.${group}.title`)).toBe('string');
-        for (const n of TRIAL_OPTIONS) expect(typeof lookup(dict, `homeLayout.options.${group}.${n}`)).toBe('string');
-      }
-    }
-  });
-
-  it('shows one listed strategy a day, the next one each day, each with its idea line', () => {
-    const list = listedStrategies();
-    expect(list).toContainEqual(strategyOfDay('2026-12-10'));
-    expect(strategyOfDay('2026-12-10')).toBe(strategyOfDay('2026-12-10'));
-    const next = list[(list.indexOf(strategyOfDay('2026-12-10')) + 1) % list.length];
-    expect(strategyOfDay('2026-12-11')).toBe(next);
-    for (const s of list) {
-      expect(typeof lookup(ar, `practice.strategies.items.${s.key}.idea`)).toBe('string');
-      expect(typeof lookup(en, `practice.strategies.items.${s.key}.idea`)).toBe('string');
-    }
+  it('keeps a stored time, drops anything else, and ignores the removed trial switches', () => {
+    expect(DEFAULT_PREFS.signInReminderAt).toBeNull();
+    expect(parsePrefs({ v: 1, signInReminderAt: daysAgo(2) }).signInReminderAt).toBe(daysAgo(2));
+    for (const raw of [1, 'not a date', null, {}]) expect(parsePrefs({ v: 1, signInReminderAt: raw }).signInReminderAt).toBeNull();
+    const old = parsePrefs(JSON.stringify({ v: 1, homeLayout: 'b', strategiesPlace: 3, messagesPlace: 2, momentIcon: 2 }));
+    expect(old.homeLayout).toBe('b');
+    for (const key of ['strategiesPlace', 'messagesPlace', 'momentIcon']) expect(key in old).toBe(false);
+    expect(typeof lookup(ar, 'homeLayout.signInReminder')).toBe('string');
+    expect(typeof lookup(en, 'homeLayout.signInReminder')).toBe('string');
+    expect(typeof lookup(ar, 'auth.why.sync')).toBe('string');
+    expect(typeof lookup(en, 'auth.prompt.sync.title')).toBe('string');
   });
 });
 

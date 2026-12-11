@@ -2,13 +2,15 @@
  * Page tabs with an underline (owner round 6, §2 / §3: the reference's tab style, our type and colours): a row of
  * labels over one hairline; the current tab in the foreground ink with a 2px primary bar under it, the others muted.
  * Used for the top tabs of «عاداتي» and of the habit page. The row scrolls sideways only when the labels do not fit
- * (English, large text), and the current tab is scrolled into view. Each tab is a 44px target with role `tab`.
+ * (English, large text, the six tabs of the trial «عاداتي»), and the current tab is scrolled into view, on a change and
+ * once the row is measured (so a right-to-left row whose current tab sits past the first screen still shows it). Each
+ * tab is a 44px target with role `tab`.
  * `dense` (14px labels, a smaller gap) lets four longer labels fit a phone row (التنبيهات: العادات · الأعمال الدورية ·
  * النية والمحاسبة · الاستراتيجيات) instead of cutting the last one.
  * The pill `SegmentTabs` stays for secondary choices inside a tab (اليوم / الأسبوع, أسبوع · شهر · حصيلة).
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { MIN_TARGET } from './Button';
@@ -42,12 +44,18 @@ export function UnderlineTabs<K extends string>({
   const scroll = useRef<ScrollView>(null);
   const offsets = useRef(new Map<string, number>());
   const sizes = useRef({ view: 0, content: 0 });
+  const current = useRef(value);
+  current.current = value;
 
-  // Only a row that does not fit scrolls, and then only to bring the current tab into view.
-  useEffect(() => {
-    const x = offsets.current.get(value);
-    if (x !== undefined && sizes.current.content > sizes.current.view + 1) scroll.current?.scrollTo({ x: Math.max(0, x - space.xl), animated: true });
-  }, [value]);
+  // Only a row that does not fit scrolls, and then only to bring the current tab into view (within the row's ends).
+  const revealCurrent = useCallback((animated: boolean) => {
+    const x = offsets.current.get(current.current);
+    const { view, content } = sizes.current;
+    if (x === undefined || view === 0 || content <= view + 1) return;
+    scroll.current?.scrollTo({ x: Math.min(Math.max(0, x - space.xl), content - view), animated });
+  }, []);
+
+  useEffect(() => revealCurrent(true), [value, revealCurrent]);
 
   return (
     <ScrollView
@@ -56,8 +64,14 @@ export function UnderlineTabs<K extends string>({
       showsHorizontalScrollIndicator={false}
       style={styles.scroll}
       contentContainerStyle={{ flexGrow: 1 }}
-      onLayout={(e) => (sizes.current.view = e.nativeEvent.layout.width)}
-      onContentSizeChange={(w) => (sizes.current.content = w)}
+      onLayout={(e) => {
+        sizes.current.view = e.nativeEvent.layout.width;
+        revealCurrent(false);
+      }}
+      onContentSizeChange={(w) => {
+        sizes.current.content = w;
+        revealCurrent(false);
+      }}
     >
       <View style={[styles.row, dense && styles.rowDense]} accessibilityRole="tablist" accessibilityLabel={accessibilityLabel}>
         {items.map((item) => {
@@ -66,7 +80,10 @@ export function UnderlineTabs<K extends string>({
             <Pressable
               key={item.key}
               onPress={() => onChange(item.key)}
-              onLayout={(e: LayoutChangeEvent) => offsets.current.set(item.key, e.nativeEvent.layout.x)}
+              onLayout={(e: LayoutChangeEvent) => {
+                offsets.current.set(item.key, e.nativeEvent.layout.x);
+                if (active) revealCurrent(false);
+              }}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               style={({ pressed }) => [styles.tab, pressed && { opacity: 0.7 }]}

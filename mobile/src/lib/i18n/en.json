@@ -27,11 +27,10 @@
       "empty": "Log your prayers and habits from here"
     },
     "sheetEmpty": "You have not added a habit or turned on prayer logging yet. Start from “My habits”.",
-    "signIn": "Sign in to log your day",
-    "signInHint": "Your daily prayers and habits in one place",
     "habitsTabs": {
-      "prayers": "My obligations",
+      "all": "All",
       "habits": "My habits",
+      "prayers": "My obligations",
       "tawba": "My repentance",
       "periodic": "Periodic acts",
       "record": "Record"
@@ -47,32 +46,8 @@
       "end": "Evening"
     },
     "tools": "Tools that help",
-    "strategiesButton": "Strategies",
-    "idea": {
-      "title": "An idea for your habits",
-      "all": "All strategies"
-    },
     "messagesButton": "My messages",
-    "options": {
-      "strategies": {
-        "title": "Strategies placement",
-        "1": "Next to add",
-        "2": "Tools that help",
-        "3": "An idea for your habits"
-      },
-      "messages": {
-        "title": "Messages to myself placement",
-        "1": "Top of my habits",
-        "2": "Tools that help",
-        "3": "In the page header"
-      },
-      "momentIcon": {
-        "title": "Moment of striving icon",
-        "1": "Help",
-        "2": "Steadiness",
-        "3": "Protection"
-      }
-    },
+    "signInReminder": "Your data is saved on this device only. Sign in to keep it in your account and reach it from any device.",
     "periodic": {
       "silatHint": "Relatives, parents, neighbours and friends",
       "silatLead": "Relatives, parents, neighbours and friends: a nickname for each, no phone numbers, each reminded on their own rhythm.",
@@ -317,14 +292,16 @@
       "habits": "Your habits are kept in your account and synced across your devices, so we need an account to start with you.",
       "moment": "\"A moment of striving\" works on your own program, which is kept encrypted in your account.",
       "sin": "The \"Lighten\" program is kept encrypted in your account, so nobody else can read it.",
-      "reminders": "Your reminders belong to your account, so each reaches you on time."
+      "reminders": "Your reminders belong to your account, so each reaches you on time.",
+      "sync": "What you logged on this device moves to your account once you sign in, so you can reach it from any device."
     },
     "prompt": {
       "bookmark": { "title": "Sign in to save texts", "message": "We keep what you choose in your account so you find it on all your devices." },
       "habits": { "title": "Sign in for your habits", "message": "Your habits are kept in your account and synced across your devices." },
       "moment": { "title": "Sign in for this moment", "message": "\"A moment of striving\" works on your program kept in your account." },
       "sin": { "title": "Sign in to begin", "message": "Your program is kept encrypted in your account, so nobody else can read it." },
-      "reminders": { "title": "Sign in for reminders", "message": "Your reminders belong to your account." }
+      "reminders": { "title": "Sign in for reminders", "message": "Your reminders belong to your account." },
+      "sync": { "title": "Keep your data in your account", "message": "What you logged on this device moves to your account once you sign in." }
     }
   },
   "grade": {
@@ -2405,6 +2382,14 @@
     "empty": {
       "unread": "You have read every text shown here.",
       "read": "You have not read a text here yet."
+    },
+    "page": {
+      "title": "Read",
+      "lead": "Every text you marked as read, latest first.",
+      "count": "Count: {{count}}",
+      "empty": "You have not marked a text as read yet",
+      "emptyHint": "You find “Mark as read” under every text on the topic pages.",
+      "buttonLabel": "Read: {{count}}"
     }
   },
   "habitsHub": {

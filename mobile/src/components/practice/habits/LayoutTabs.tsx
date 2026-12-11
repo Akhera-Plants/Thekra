@@ -2,26 +2,28 @@
  * Two bodies of «عاداتي» in the trial layouts (`homeLayout` a and b; docs/research/ui-alternatives/directions/t1.html
  * and t2.html). «عاداتي» is `LayoutHabitsBody`, «الأعمال الدورية» is `PeriodicTab` and «السجل» is `RecordTab`, as is.
  * Each one reuses the current app's parts:
- * - «فرائضي»: «الفرائض» with «قضاء الفوائت» (`FardGroup` of «اليوم»), «فرائض دورية» (صلاة الجمعة and زكاة الفطر:
- *   the member's own periodic acts, periodic-suggestions.ts, drawn as the periodic tab draws an act), then «أوقات الصلاة»;
+ * - «فرائضي»: «الفرائض» with «قضاء الفوائت» (`FardGroup` of «اليوم»), then «فرائض دورية» (صلاة الجمعة: the member's
+ *   own periodic act, periodic-suggestions.ts, drawn as the periodic tab draws an act). «أوقات الصلاة» is not shown in
+ *   the trial layouts for now (owner 2026-12-11; its screen stays);
  * - «توبتي»: the «تخفّف» rows exactly as «العادات» draws them (covered, a tap asks the device lock first,
- *   `useProgramReveal`) with a quiet «ابدأ برنامجًا آخر», or the start button. Both open the sins list (`/sins`), the
- *   same list «الأبواب › تخفَّف من ذنب» opens (owner 2026-12-10). No sin name shows here before the unlock.
+ *   `useProgramReveal`) with a quiet «ابدأ برنامجًا آخر», or the start button (a fresh-start mark before its label).
+ *   Both open the sins list (`/sins`), the same list «الأبواب › تخفَّف من ذنب» opens (owner 2026-12-10). No sin name
+ *   shows here before the unlock.
  */
 
 import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Clock, Landmark, type LucideIcon } from 'lucide-react-native';
+import { Sparkles } from 'lucide-react-native';
 import { habitListRows, periodicActs, type LocalDate } from '@thekra/practice-core';
-import { cityLabel } from '@/lib/practice/city-name';
-import { FARD_SUGGESTIONS, liveFardPlans, sameFardPlans, type FardPeriodicKey } from '@/lib/practice/periodic-suggestions';
+import { FARD_SUGGESTIONS, liveFardPlans, sameFardPlans } from '@/lib/practice/periodic-suggestions';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { FARD_PERIODIC_ICONS } from '@/lib/practice/row-icons';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
 import { space, useStyles, type Theme } from '@/theme';
-import { Button, ListRow, SectionHeader, Text, TextLink } from '@/ui';
+import { Button, SectionHeader, Text, TextLink } from '@/ui';
 import { LightenRow } from './HabitsListTab';
 import { PlanActRow } from './PeriodicTab';
 import { SuggestionRow } from './PeriodicSuggestions';
@@ -33,18 +35,12 @@ const makeStyles = (_t: Theme) => ({
   fardPeriodic: { gap: space.xs },
 });
 
-const FARD_ICONS: Readonly<Record<FardPeriodicKey, LucideIcon>> = { jumua: Landmark };
-
 export function PrayersTab({ today }: { today: LocalDate }) {
-  const { t, i18n } = useTranslation();
   const styles = useStyles(makeStyles);
-  const city = usePracticeStore((s) => s.prefs.prayer?.city ?? null);
-  const cityValue = city ? cityLabel(city, i18n.language === 'en' ? 'en' : 'ar') : t('prayerTimes.notSet');
   return (
     <View style={styles.root}>
       <FardGroup today={today} />
       <FardPeriodicSection today={today} />
-      <ListRow icon={Clock} title={t('more.items.prayer-times')} value={cityValue} chevron last onPress={() => router.push('/practice/prayer-times')} />
     </View>
   );
 }
@@ -84,7 +80,7 @@ function FardPeriodicSection({ today }: { today: LocalDate }) {
               last={last}
             />
           ) : (
-            <SuggestionRow key={s.key} icon={FARD_ICONS[s.key]} suggestion={s.key} topic={s.topic} last={last} />
+            <SuggestionRow key={s.key} icon={FARD_PERIODIC_ICONS[s.key]} suggestion={s.key} topic={s.topic} last={last} />
           );
         })}
       </View>
@@ -115,7 +111,7 @@ export function TawbaTab() {
     return (
       <View style={styles.section}>
         <SectionHeader title={t('homeLayout.habitsTabs.tawba')} lead={t('homeLayout.tawba.lead')} />
-        <Button label={t('sinProgram.start')} onPress={openSins} arrow />
+        <Button label={t('sinProgram.start')} icon={Sparkles} onPress={openSins} />
       </View>
     );
   }

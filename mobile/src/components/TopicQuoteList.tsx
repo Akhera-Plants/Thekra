@@ -120,8 +120,11 @@ const makeStyles = () => ({
   bar: { width: 3, height: 32, borderRadius: 2, marginHorizontal: space.xs },
 });
 
-/** One row: a component, so the favorite hook runs under React's rules (never inside `renderItem` itself). */
-const QuoteItem = memo(function QuoteItem({ quote, linkId }: { quote: QuoteDto; linkId?: string }) {
+/**
+ * One row: a component, so the favorite hook runs under React's rules (never inside `renderItem` itself). Also the card
+ * of «المقروء» (app/reads.tsx).
+ */
+export const QuoteItem = memo(function QuoteItem({ quote, linkId }: { quote: QuoteDto; linkId?: string }) {
   const { isFavorite, toggle } = useToggleFavorite(quote.id);
   return <QuoteCard quote={quote} isFavorite={isFavorite} onToggleFavorite={toggle} linkId={linkId} showRead />;
 });

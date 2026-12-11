@@ -10,7 +10,8 @@
  *    the habits banded بداية / خلال / ختام اليوم with the inline counter; «صلّحها» only on a row in the gap context;
  *    «قضاء الفوائت» is inside «الفرائض»;
  * 5. ONE heart card (practice-core `heartSlot`), as in the reference (after the day's list);
- * 6. one collapsed «المزيد لليوم», «صحبتك» for circle members, the widget line.
+ * 6. one collapsed «المزيد لليوم», «صحبتك» for circle members (not in the trial layouts' «الكل»: `showCircles`), the
+ *    widget line.
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
@@ -98,7 +99,13 @@ const makeStyles = (t: Theme) => ({
   qadaText: { flex: 1, minWidth: 0, gap: 2 },
 });
 
-export function TodayTab({ today }: { today: LocalDate }) {
+interface ITodayTabProps {
+  today: LocalDate;
+  /** «صحبتك» for circle members; off in the trial layouts, where «صحبة» is not shown for now. */
+  showCircles?: boolean;
+}
+
+export function TodayTab({ today, showCircles = true }: ITodayTabProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { width } = useWindowDimensions();
@@ -151,7 +158,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
 
       <HeartSlotCard today={today} />
       {store.plans.length > 0 ? <MoreForToday today={today} /> : null}
-      <CirclesLine today={today} />
+      {showCircles ? <CirclesLine today={today} /> : null}
       <WidgetIntroLine />
       <DaySheet date={openDay} onClose={() => setOpenDay(null)} />
     </View>

@@ -7,12 +7,13 @@
 import { createPlan, listedStrategies, STRATEGIES, strategyAppliesToHabit } from '@thekra/practice-core';
 import { cityLabel } from '../lib/practice/city-name';
 import { appliesToHabit, applySuggestion } from '../lib/practice/strategies';
-import { buildTopicSections, filterSectionsByRead } from '../lib/topics';
+import { buildTopicSections, filterSectionsByRead, readQuoteIds } from '../lib/topics';
 import { reportErrorKey } from '../lib/share/report-error';
 import { isTopicPath } from '../lib/home/moments';
 import { inviteAppLink, circleErrorKey } from '../lib/circles/circle-view';
 import { ApiError, type QuoteDto, type TopicText } from '../lib/types/api';
 import ar from '../lib/i18n/ar.json';
+import en from '../lib/i18n/en.json';
 
 describe('city name (C-03a)', () => {
   it('shows a known city in the UI language and anything else as typed', () => {
@@ -74,6 +75,25 @@ describe('read marks on topic pages', () => {
     expect(filterSectionsByRead(sections, 'all', read)).toHaveLength(2);
     expect(filterSectionsByRead(sections, 'unread', read).map((s) => s.data.map((x) => x.id))).toEqual([['b']]);
     expect(filterSectionsByRead(sections, 'read', read).map((s) => s.data.map((x) => x.id))).toEqual([['a'], ['c']]);
+  });
+
+  it('lists «المقروء» as every text marked read, the latest mark first', () => {
+    const mark = (quoteId: string, read: boolean, updatedAt: string) => ({ quoteId, read, updatedAt });
+    expect(readQuoteIds(undefined)).toEqual([]);
+    expect(
+      readQuoteIds([
+        mark('a', true, '2026-12-01T10:00:00.000Z'),
+        mark('b', false, '2026-12-03T10:00:00.000Z'),
+        mark('c', true, '2026-12-05T10:00:00.000Z'),
+        mark('d', true, '2026-12-02T10:00:00.000Z'),
+      ]),
+    ).toEqual(['c', 'd', 'a']);
+    for (const dict of [ar, en]) {
+      for (const key of ['title', 'lead', 'count', 'empty', 'emptyHint', 'buttonLabel']) {
+        expect(typeof (dict.reads.page as Record<string, unknown>)[key]).toBe('string');
+      }
+    }
+    expect(ar.reads.page.empty).toBe('لم تعلّم نصًّا كمقروء بعد');
   });
 });
 

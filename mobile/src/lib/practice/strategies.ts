@@ -7,18 +7,7 @@
  */
 
 import type { Href } from 'expo-router';
-import {
-  anchoredPrayerOf,
-  listedStrategies,
-  minimumOf,
-  strategyAppliesToHabit,
-  toDayNumber,
-  type HeartPrefs,
-  type LocalDate,
-  type Plan,
-  type Strategy,
-  type StrategyAction,
-} from '@thekra/practice-core';
+import { anchoredPrayerOf, minimumOf, strategyAppliesToHabit, type HeartPrefs, type Plan, type StrategyAction } from '@thekra/practice-core';
 
 // The families «بناء / ترك / عودة» (C-18 a), the unlisted «لا تفوّتها مرتين», which loop answer a strategy writes and the
 // save itself are shared with the website: practice-core `strategies.ts` (`STRATEGY_KINDS`, `listedStrategies`,
@@ -93,11 +82,4 @@ export function applySuggestion(key: string, plan: Plan, words: SuggestionWords,
 export function quoted(title: string, english: boolean): string {
   if (/[«»“”"]/.test(title)) return title;
   return english ? `“${title}”` : `«${title}»`;
-}
-
-/** «فكرة لعاداتك» on the trial «عاداتي»: one listed strategy a day, in catalog order, the next one each day. */
-export function strategyOfDay(date: LocalDate): Strategy {
-  const list = listedStrategies();
-  const n = toDayNumber(date) % list.length;
-  return list[(n + list.length) % list.length];
 }

@@ -291,7 +291,10 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
   const evidence = useEvidence(habit?.evidence ?? [], locale);
-  const inCircle = (useMyCircles().data?.length ?? 0) > 0;
+  // «صحبة» is not shown in the trial layouts for now (owner 2026-12-11): no «شارك تطورك مع الصحبة» there.
+  const showsCircles = usePracticeStore((s) => s.prefs.homeLayout === 'current');
+  const circleCount = useMyCircles().data?.length ?? 0;
+  const inCircle = showsCircles && circleCount > 0;
   const [fixing, setFixing] = useState(false);
   const [relapseDismissed, setRelapseDismissed] = useState(false);
   const d = today();

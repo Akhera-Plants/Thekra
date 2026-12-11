@@ -4,22 +4,18 @@
  * inline-end side (owner round 5, F-32 a / F-09). It names nothing personal: the moment screen picks the program in
  * focus on this device. The side menu is gone; its screens are in the «المزيد» tab.
  *
- * The trial layouts («شكل التطبيق للتجربة») try three icons for it (device pref `momentIcon`); the current app keeps
- * the life buoy.
+ * The trial layouts («شكل التطبيق للتجربة») show it as a hand holding a heart (the owner's choice, 2026-12-11); the
+ * current app keeps the life buoy.
  */
 
 import React, { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Anchor, HandHeart, LifeBuoy, ShieldCheck, type LucideIcon } from 'lucide-react-native';
-import type { TrialOption } from '@/lib/practice/prefs';
+import { HandHeart, LifeBuoy } from 'lucide-react-native';
 import { setMomentSource, usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { BrandBar, IconButton, Text } from '@/ui';
-
-/** The trial icons of «لحظة مجاهدة»: 1 عون, 2 ثبات, 3 حماية. */
-const TRIAL_MOMENT_ICONS: Record<TrialOption, LucideIcon> = { 1: HandHeart, 2: Anchor, 3: ShieldCheck };
 
 const makeStyles = (t: Theme) => ({
   /** `.brand-message`: Amiri Quran, muted, after a hairline (English: the UI face). */
@@ -46,7 +42,7 @@ function Tagline() {
 export function AppHeader() {
   const { t } = useTranslation();
   const signedIn = useAuthStore((s) => s.user !== null);
-  const momentIcon = usePracticeStore((s) => (s.prefs.homeLayout === 'current' ? LifeBuoy : TRIAL_MOMENT_ICONS[s.prefs.momentIcon]));
+  const momentIcon = usePracticeStore((s) => (s.prefs.homeLayout === 'current' ? LifeBuoy : HandHeart));
   const handleMoment = useCallback(() => {
     setMomentSource(null);
     router.push('/practice/moment');
