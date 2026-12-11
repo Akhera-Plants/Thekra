@@ -92,15 +92,15 @@
 .src-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .src-toggle svg{inline-size:15px;block-size:15px}
 .src-static{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.src-loop{position:relative;overflow:hidden;padding-block:14px;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)}
+.src-loop{position:relative;overflow:hidden;padding-block:10px;mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)}
 .src-lane{color:color-mix(in oklab,var(--ink) 38%,transparent)}
-.src-lit{position:absolute;inset:0;padding-block:14px;color:var(--green);mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%);-webkit-mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%)}
+.src-lit{position:absolute;inset:0;padding-block:10px;color:var(--green);mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%);-webkit-mask-image:linear-gradient(to right,transparent 34%,#000 46%,#000 54%,transparent 66%)}
 .src-track{display:flex;inline-size:max-content;animation:src-drift var(--src-duration,40s) linear infinite;will-change:transform}
 .src-loop[data-dir=ltr] .src-track{animation-direction:reverse}
 .src-lap{display:flex;align-items:center}
-.src-item{display:inline-flex;align-items:center;gap:40px;padding-inline-end:40px;direction:rtl}
+.src-item{display:inline-flex;align-items:center;gap:32px;padding-inline-end:32px;direction:rtl}
 .src-item:lang(en){direction:ltr}
-.src-item .source-mark-title{line-height:1.6}
+.src-item .source-mark-title{font-size:23px;line-height:1.7}
 .src-star{inline-size:14px;block-size:14px;fill:currentColor;opacity:.55;animation:src-turn 14s linear infinite}
 .src-loop:hover .src-track,.src-loop:hover .src-star,.src-loop[data-paused=true] .src-track,.src-loop[data-paused=true] .src-star{animation-play-state:paused}
 @keyframes src-drift{from{transform:translateX(-50%)}to{transform:translateX(0)}}
@@ -115,7 +115,9 @@
   .sources-section{animation:none}
 }
 @media(max-width:650px){
-  .src-item{gap:26px;padding-inline-end:26px}
+  .src-item{gap:22px;padding-inline-end:22px}
+  .src-item .source-mark-title{font-size:20px}
+  .src-star{inline-size:12px;block-size:12px}
   .src-lit{mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%);-webkit-mask-image:linear-gradient(to right,transparent 26%,#000 42%,#000 58%,transparent 74%)}
   .src-toggle span{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
   .src-toggle{min-inline-size:44px;justify-content:center;padding:0}

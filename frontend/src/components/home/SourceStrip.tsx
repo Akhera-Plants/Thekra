@@ -52,7 +52,7 @@ export function SourceStrip({ locale, names }: SourceStripProps) {
   const handleToggle = () => setIsPaused((paused) => !paused);
 
   return (
-    <section className="sources-section" aria-labelledby="sources-title">
+    <section className="sources-section mt-6 md:mt-8" aria-labelledby="sources-title">
       <div className="sources-top src-top">
         <div className="sources-heading">
           <h2 id="sources-title">{t('sourcesHeading')}</h2>
