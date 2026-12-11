@@ -223,7 +223,7 @@ topics:
 
   # raqami (contemporary DO)
   - { slug: nashr-khayr-raqami, ar: نشر الخير والعلم النافع على المنصات, en: Sharing good online, side: DO, domain: raqami, opposite: ishaat, contemporary: true, derivedFrom: [nashr-ilm, kalam-tayyib] }
-  - { slug: silah-raqamiya, ar: صلة الرحم بالتواصل والرسائل, en: Keeping ties through messages, side: DO, domain: raqami, opposite: qat-al-rahim, contemporary: true, derivedFrom: [silat-ar-rahim] }
+  - { slug: silah-raqamiya, ar: صلة الرحم بالتواصل والرسائل, en: Keeping ties through messages, side: DO, domain: raqami, opposite: qat-al-rahim, contemporary: true, listed: false, derivedFrom: [silat-ar-rahim] }
   - { slug: ghadd-basar, ar: غضّ البصر, en: Lowering the gaze, side: DO, domain: shahawat, opposite: nazar-muharram, targhib: [غض البصر], kw: [غض البصر] }
   - { slug: iffa, ar: العفّة وحفظ الفرج, en: Chastity, side: DO, domain: shahawat, opposite: zina, branches: [37], minhaj: [كسر الشهوتين], kw: [العفة, حفظ الفرج, التعفف] }
 

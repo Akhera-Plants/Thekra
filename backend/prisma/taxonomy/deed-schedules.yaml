@@ -18,6 +18,10 @@
 #     practice-core Relative with that `circle`) and the default rule is each person's rhythm; `sick` is on demand
 #     (a person is added while sick, reminded every 2 days until visited). A periodic template may have `evidence: []`
 #     until a published Quote id is verified for it (never an invented id).
+#   - Every other good deed is a habit too (owner round 7, 2026-12-12: «the acts that can be made a habit come from what
+#     exists»): each listed DO topic of taxonomy.yaml without a habit above becomes a habit named after the topic, once
+#     a day, one time, a suggested rhythm with no texts of its own (its page holds them). `notHabits` lists the deeds
+#     that are not a habit of their own, each with its reason.
 
 occasions:
   - key: ayyam-bid
@@ -490,3 +494,18 @@ habits:
       anchors: [after-dhuhr, after-asr]
     basis: organizational
     evidence: [2ec98004-51ab-4487-994f-430b7eb67a8e] # checked: 2026-11-01 production, sahih
+
+# Good deeds that do not become a habit from their topic (owner round 7). Each must be a DO topic without a habit above.
+notHabits:
+  - tawhid          # creed held, not an act repeated on a rhythm
+  - iman-ghayb      # creed held, not an act repeated on a rhythm
+  - salah           # the five prayers have «فرائضي»
+  - zakah           # once a year, when it falls due
+  - hajj            # once in a lifetime, then when able
+  - nikah           # a life event
+  - taat-wulat      # obedience when commanded, not a practice one starts
+  - adab-safar      # only while travelling
+  - dhikr-akhira    # its own page «تذكّر الآخرة», outside «الطاعات»
+  - silah-raqamiya  # kinship ties: the people lists of «صلة الرحم والأحباب»
+  - kafalat-yatim   # monthly: the periodic act «كفالة يتيم والإحسان إليه»
+  - islah-bayn-nas  # when a dispute happens: the periodic act «الإصلاح بين الناس»
