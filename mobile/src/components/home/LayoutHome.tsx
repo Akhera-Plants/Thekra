@@ -18,6 +18,7 @@ import { ListChecks, Settings2 } from 'lucide-react-native';
 import { dayCompletion, fardEnabled, fardOn, FARD_PRAYERS, type LocalDate } from '@thekra/practice-core';
 import type { HomeLayout } from '@/lib/practice/prefs';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
 import { HomeSection } from '@/components/home/HomeSections';
 import { FardSection } from '@/components/practice/habits/FardSection';
@@ -89,7 +90,9 @@ function DayBar({ today }: { today: LocalDate }) {
   const [open, setOpen] = useState(false);
   // A row inside the sheet can open another screen; the sheet must not stay over it.
   useFocusEffect(useCallback(() => () => setOpen(false), []));
-  const { asked } = useMemo(() => dayCompletion(store, today, planDays), [store, today, planDays]);
+  const mutedActs = usePracticeStore((s) => s.prefs.mutedActs);
+  // An act saved «بلا تذكير» is never asked for (reminder-interval.ts).
+  const asked = useMemo(() => dayCompletion(store, today, planDays).asked.filter((p) => !isSilentAct(p, mutedActs)), [store, today, planDays, mutedActs]);
   const tracksPrayers = fardEnabled(store);
   const marks = fardOn(store, today);
   const parts = [

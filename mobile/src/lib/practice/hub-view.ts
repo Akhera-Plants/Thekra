@@ -14,6 +14,8 @@ import {
   diffDays,
   isPrayerAnchor,
   planSlotTimes,
+  QADA_KEYS,
+  QADA_OWED_MAX,
   reflectionsOfPlan,
   slotChoices,
   showsInlineCounter,
@@ -29,6 +31,7 @@ import {
   type PlanUnit,
   type PrayerAnchor,
   type PrayerTimes,
+  type QadaKey,
   type RakahCount,
   type Rule,
   type Store,
@@ -321,6 +324,40 @@ export const QADA_PACES: readonly number[] = [1, 2, 3, 5, 10];
 export function qadaArc(done: number, owed: number): number {
   if (owed <= 0) return 0;
   return Math.max(0, Math.min(1, done / owed));
+}
+
+/** The trial layouts hold the daily pace at what is left to make up (never below 1). */
+export function cappedPace(perDay: number, remaining: number): number {
+  return Math.max(1, Math.min(perDay, remaining));
+}
+
+/** «تقدير تقريبي»: a span the member enters, at most this many years (each prayer then fits {@link QADA_OWED_MAX}). */
+export const QADA_ESTIMATE_MAX_YEARS = 25;
+const QADA_ESTIMATE_YEAR_DAYS = 365;
+const QADA_ESTIMATE_MONTH_DAYS = 30;
+const PRAYERS_A_DAY = 5;
+
+export interface QadaEstimate {
+  days: number;
+  /** Five prayers a day. */
+  total: number;
+  /** What fills the form: the total when it fits one count, otherwise `days` for each of the five prayers. */
+  owed: Record<QadaKey, number>;
+}
+
+/**
+ * An approximate count from a span of years and months (five prayers a day): an estimate the member edits and confirms
+ * before saving, never a ruling. Null when the span is empty or out of range.
+ */
+export function qadaEstimate(years: number, months: number): QadaEstimate | null {
+  const whole = (v: number, max: number) => Number.isInteger(v) && v >= 0 && v <= max;
+  if (!whole(years, QADA_ESTIMATE_MAX_YEARS) || !whole(months, 11)) return null;
+  const days = years * QADA_ESTIMATE_YEAR_DAYS + months * QADA_ESTIMATE_MONTH_DAYS;
+  if (days === 0) return null;
+  const total = days * PRAYERS_A_DAY;
+  const perPrayer = total > QADA_OWED_MAX;
+  const owed = Object.fromEntries(QADA_KEYS.map((k) => [k, perPrayer ? (k === 'any' ? 0 : days) : k === 'any' ? total : 0])) as Record<QadaKey, number>;
+  return { days, total, owed };
 }
 
 // ── A member's own periodic act ────────────────────────────────────────────────────────────────────────────────

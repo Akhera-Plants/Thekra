@@ -7,7 +7,9 @@
  *
  * Trial layouts: `?suggestion=` opens on a suggestion of periodic-suggestions.ts (its name and rhythm, both editable).
  * A فريضة of «فرائضي» keeps its own rule (shown in words, no rhythm picker) and its plan id joins the device's
- * `fardPeriodicPlans`. A saved rule the form cannot draw (a Hijri date) is kept as is too.
+ * `fardPeriodicPlans`. A saved rule the form cannot draw (a Hijri date) is kept as is too. The trial form is a short
+ * stepper with no day question (`PeriodicSteps`: «العمل» → «التذكير»: how often, reminder-interval.ts); «بلا تذكير»
+ * mutes the act with its switch of «التنبيهات» (`mutedActs`).
  */
 
 import React, { useState } from 'react';
@@ -18,6 +20,7 @@ import {
   createCustomPeriodic,
   isCustomPeriodic,
   orderedSlots,
+  periodicActKeyOf,
   slotChoices,
   updatePlan,
   upsertPlan,
@@ -27,11 +30,13 @@ import {
   LIMITS,
 } from '@thekra/practice-core';
 import { SlotsEditor, WeekdayPicker, type SlotChoice } from '@/components/practice/editors';
+import { PeriodicSteps, type ICustomActInput } from '@/components/practice/habits/PeriodicSteps';
 import { ruleWords } from '@/components/practice/habits/PeriodicTab';
 import { CUSTOM_RHYTHMS, customRhythmOf, customRule, type CustomRhythm, type CustomRhythmValues } from '@/lib/practice/hub-view';
 import { fardKeyOf, fixedRuleOf, suggestionPrefill } from '@/lib/practice/periodic-suggestions';
 import { parseLogAmount } from '@/lib/practice/format';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
+import { muted } from '@/lib/practice/prefs';
 import { useDateNames, useLimits } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { space, useStyles } from '@/theme';
@@ -42,6 +47,11 @@ const makeStyles = () => ({
   num: { writingDirection: 'ltr' as const, textAlign: 'center' as const },
 });
 
+const leave = () => {
+  if (router.canGoBack()) router.back();
+  else router.replace('/habits?tab=periodic');
+};
+
 export default function CustomPeriodicScreen() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
@@ -51,6 +61,8 @@ export default function CustomPeriodicScreen() {
   const hydrated = usePracticeStore((s) => s.hydrated);
   const plans = usePracticeStore((s) => s.store.plans);
   const fardPlans = usePracticeStore((s) => s.prefs.fardPeriodicPlans);
+  const mutedActs = usePracticeStore((s) => s.prefs.mutedActs);
+  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
   const setStore = usePracticeStore((s) => s.setStore);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
   const limits = useLimits();
@@ -64,6 +76,54 @@ export default function CustomPeriodicScreen() {
   const [error, setError] = useState<string | null>(null);
   if (!hydrated) return <Loading />;
   const full = !existing && !limits.canAdd('periodic');
+  const pageTitle = existing ? t('habitsHub.custom.editTitle') : prefill ? t('habitsHub.periodic.addTitle') : t('habitsHub.periodic.custom');
+
+  /** Writes the act; an error key when it cannot be saved, else null. */
+  function persist(input: ICustomActInput): string | null {
+    const ordered = orderedSlots(input.slots);
+    let plan: Plan;
+    if (existing) {
+      plan = { ...existing, title: input.title, rule: input.rule, slots: ordered.slots };
+      if (ordered.slotAnchors) plan.slotAnchors = ordered.slotAnchors;
+      else delete plan.slotAnchors;
+      if (validatePlan(plan) !== null) return 'habitsHub.custom.rhythmError';
+      const next = plan;
+      setStore((s) => updatePlan(s, existing.id, () => next));
+      toast(t('habitsHub.custom.savedToast', { act: input.title }));
+    } else {
+      try {
+        plan = createCustomPeriodic({ id: newPracticeId(), title: input.title, rule: input.rule, slots: ordered.slots, slotAnchors: ordered.slotAnchors, createdOn: d });
+      } catch {
+        return 'habitsHub.custom.rhythmError';
+      }
+      const created = plan;
+      setStore((s) => upsertPlan(s, created));
+      const fard = prefill?.fard;
+      if (fard) setPrefs((p) => ({ ...p, fardPeriodicPlans: { ...p.fardPeriodicPlans, [fard]: created.id } }));
+      toast(t('habitsHub.custom.addedToast', { act: input.title }));
+    }
+    const actKey = periodicActKeyOf(plan);
+    const mute = input.mute;
+    if (mute !== undefined && actKey) setPrefs((p) => ({ ...p, mutedActs: muted(p.mutedActs, actKey, mute) }));
+    return null;
+  }
+
+  if (trial) {
+    return (
+      <PeriodicSteps
+        title={pageTitle}
+        existing={existing}
+        initialName={name}
+        initialSlots={slots}
+        fixedRule={fixedRule}
+        onEvent={prefill?.onEvent ?? false}
+        muted={existing ? mutedActs.includes(periodicActKeyOf(existing) ?? '') : false}
+        full={full}
+        onSave={persist}
+        onDone={leave}
+      />
+    );
+  }
 
   function save() {
     setError(null);
@@ -72,34 +132,15 @@ export default function CustomPeriodicScreen() {
     const rule = fixedRule ?? customRule(values, d);
     if (!rule) return setError(t('habitsHub.custom.rhythmError'));
     if (slots.length === 0) return setError(t('practice.add.noSlots'));
-    const ordered = orderedSlots(slots);
-    if (existing) {
-      const next: Plan = { ...existing, title, rule, slots: ordered.slots };
-      if (ordered.slotAnchors) next.slotAnchors = ordered.slotAnchors;
-      else delete next.slotAnchors;
-      if (validatePlan(next) !== null) return setError(t('habitsHub.custom.rhythmError'));
-      setStore((s) => updatePlan(s, existing.id, () => next));
-      toast(t('habitsHub.custom.savedToast', { act: title }));
-    } else {
-      let plan: Plan;
-      try {
-        plan = createCustomPeriodic({ id: newPracticeId(), title, rule, slots: ordered.slots, slotAnchors: ordered.slotAnchors, createdOn: d });
-      } catch {
-        return setError(t('habitsHub.custom.rhythmError'));
-      }
-      setStore((s) => upsertPlan(s, plan));
-      const fard = prefill?.fard;
-      if (fard) setPrefs((p) => ({ ...p, fardPeriodicPlans: { ...p.fardPeriodicPlans, [fard]: plan.id } }));
-      toast(t('habitsHub.custom.addedToast', { act: title }));
-    }
-    if (router.canGoBack()) router.back();
-    else router.replace('/habits?tab=periodic');
+    const problem = persist({ title, rule, slots });
+    if (problem) return setError(t(problem));
+    leave();
   }
 
   const setRhythm = (rhythm: CustomRhythm) => setValues((v) => ({ ...v, rhythm }));
   return (
     <Screen edges={['bottom']} keyboard>
-      <PageHeader title={existing ? t('habitsHub.custom.editTitle') : prefill ? t('habitsHub.periodic.addTitle') : t('habitsHub.periodic.custom')} lead={t('habitsHub.custom.lead')} />
+      <PageHeader title={pageTitle} lead={t('habitsHub.custom.lead')} />
       {full ? <Notice>{t('habitsHub.periodic.full', { max: LIMITS.periodic })}</Notice> : null}
       <Field label={t('habitsHub.custom.name')} placeholder={t('habitsHub.custom.namePlaceholder')} value={name} onChangeText={setName} maxLength={200} />
       <View style={styles.group}>

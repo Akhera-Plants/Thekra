@@ -53,6 +53,7 @@ import { nextOccasion } from '@/lib/practice/habits-view';
 import { setMomentSource, today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { habitFor } from '@/lib/practice/reminders';
+import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { useAgendaRows, useDateNames, useDayAgenda, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { FeaturedReminder } from '@/components/home/FeaturedReminder';
@@ -178,15 +179,20 @@ function WirdSection({ today, before }: { today: LocalDate } & Before) {
   const planDays = usePlanDays();
   const items = useDayAgenda(today);
   const rows = useAgendaRows(items, today, today);
-  const { asked } = useMemo(() => dayCompletion(store, today, planDays), [store, today, planDays]);
-  const done = asked.filter((p) => (p.log[today] ?? 0) > 0).length;
-  // The habits not logged yet (periodic acts stay in «عاداتي»): each one logs right here.
-  const open = rows.filter(
-    (r): r is Extract<typeof r, { kind: 'habit' }> =>
-      r.kind === 'habit' &&
-      !r.item.complete &&
-      habitFor(store.plans.find((p) => p.id === r.item.planId)!, habits ?? [])?.kind !== 'periodic',
+  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
+  const mutedActs = usePracticeStore((s) => s.prefs.mutedActs);
+  const asked = useMemo(
+    () => dayCompletion(store, today, planDays).asked.filter((p) => !(trial && isSilentAct(p, mutedActs))),
+    [store, today, planDays, trial, mutedActs],
   );
+  const done = asked.filter((p) => (p.log[today] ?? 0) > 0).length;
+  // The habits not logged yet (periodic acts stay in «عاداتي»): each one logs right here. In the trial layouts an act
+  // saved «بلا تذكير» is never due (reminder-interval.ts).
+  const open = rows.filter((r): r is Extract<typeof r, { kind: 'habit' }> => {
+    if (r.kind !== 'habit' || r.item.complete) return false;
+    const plan = store.plans.find((p) => p.id === r.item.planId)!;
+    return habitFor(plan, habits ?? [])?.kind !== 'periodic' && !(trial && isSilentAct(plan, mutedActs));
+  });
   const title = useSectionTitle('wird');
 
   function log(item: HabitItem) {

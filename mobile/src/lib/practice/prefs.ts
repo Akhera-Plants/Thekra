@@ -24,6 +24,7 @@ import {
   type Rule,
   type TodayTextSource,
 } from '@thekra/practice-core';
+import { parseFastingQada, type FastingQada } from './fasting-qada';
 import { parseFardPeriodicPlans, type FardPeriodicPlans } from './periodic-suggestions';
 
 export const PREFS_KEY = 'thekra.practice.prefs.v1';
@@ -122,6 +123,11 @@ export interface PracticePrefs {
    * lists them and «الأعمال الدورية» leaves them out; an id whose plan is gone is dropped.
    */
   fardPeriodicPlans: FardPeriodicPlans;
+  /**
+   * Trial layouts only: «قضاء الصيام» of «فرائضي» (fasting-qada.ts), null = not started. On this device only: it does
+   * not sync yet.
+   */
+  fastingQada: FastingQada | null;
 }
 
 export const DEFAULT_PREFS: PracticePrefs = {
@@ -157,6 +163,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   homeLayout: 'current',
   signInReminderAt: null,
   fardPeriodicPlans: {},
+  fastingQada: null,
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -215,10 +222,17 @@ export function parsePrefs(json: unknown): PracticePrefs {
     homeLayout: (HOME_LAYOUTS as readonly unknown[]).includes(raw.homeLayout) ? (raw.homeLayout as HomeLayout) : DEFAULT_PREFS.homeLayout,
     signInReminderAt: typeof raw.signInReminderAt === 'string' && !Number.isNaN(Date.parse(raw.signInReminderAt)) ? raw.signInReminderAt : null,
     fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
+    fastingQada: parseFastingQada(raw.fastingQada),
     roles: Array.isArray(raw.roles)
       ? (raw.roles.filter((r) => (ROLE_KEYS as readonly string[]).includes(r as string)) as RoleKey[])
       : [],
   };
+}
+
+/** Adds or removes one id of a mute list (`mutedPlans`, `mutedActs`). */
+export function muted(list: readonly string[], id: string, mute: boolean): string[] {
+  const rest = list.filter((x) => x !== id);
+  return mute ? [...rest, id] : rest;
 }
 
 /**

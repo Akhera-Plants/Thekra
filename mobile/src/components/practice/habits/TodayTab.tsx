@@ -49,6 +49,7 @@ import { nowTime } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
 import { bandOf, byBand, dayStateLightenKey, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
 import { currentPrayerLookup } from '@/lib/practice/prayer';
+import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { habitFor } from '@/lib/practice/reminders';
 import { useAgendaActions, useAgendaRows, useDateNames, useDayAgenda, useOffDayHabits, usePlanDays } from '@/lib/practice/use-habits-hub';
@@ -172,11 +173,16 @@ interface TodayModel {
   actions: ReturnType<typeof useAgendaActions>;
 }
 
-/** Today's agenda split into habits (with the private check-in and the occasion) and the periodic acts due. */
+/**
+ * Today's agenda split into habits (with the private check-in and the occasion) and the periodic acts due. In the trial
+ * layouts an act saved «بلا تذكير» is never due (reminder-interval.ts `isSilentAct`).
+ */
 function useTodayModel(today: LocalDate): TodayModel {
   const locale = useUiLocale();
   const habits = usePracticeCatalog(locale).data?.habits;
   const plans = usePracticeStore((s) => s.store.plans);
+  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
+  const mutedActs = usePracticeStore((s) => s.prefs.mutedActs);
   const items = useDayAgenda(today);
   const rows = useAgendaRows(items, today, today);
   const offDayItems = useOffDayHabits(today);
@@ -188,13 +194,18 @@ function useTodayModel(today: LocalDate): TodayModel {
       return plan ? plan.habitKey === 'custom-periodic' || habitFor(plan, habits ?? [])?.kind === 'periodic' : false;
     };
     const isPeriodicRow = (row: AgendaRowModel) => row.kind === 'relative' || (row.kind === 'habit' && isPeriodicPlan(row.item.planId));
+    const isSilentRow = (row: AgendaRowModel) => {
+      if (!trial || row.kind !== 'habit') return false;
+      const plan = plans.find((p) => p.id === row.item.planId);
+      return plan ? isSilentAct(plan, mutedActs) : false;
+    };
     return {
       habitRows: rows.filter((r) => !isPeriodicRow(r)),
       offDayRows: offDay.filter((r) => !isPeriodicRow(r)),
-      periodicRows: rows.filter(isPeriodicRow),
+      periodicRows: rows.filter((r) => isPeriodicRow(r) && !isSilentRow(r)),
       actions,
     };
-  }, [rows, offDay, plans, habits, actions]);
+  }, [rows, offDay, plans, habits, actions, trial, mutedActs]);
 }
 
 /** The date, the Hijri date and the next prayer; «حال يومي» and the one «أضف» on its line. */
@@ -437,8 +448,14 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   );
 }
 
+interface IFardGroupProps {
+  today: LocalDate;
+  /** «قضاء الفوائت» under the prayers; the trial «فرائضي» shows it as its own section (QadaSections.tsx). */
+  showQada?: boolean;
+}
+
 /** «الفرائض»: the five prayers when tracked (or the switch to track them), then «قضاء الفوائت». */
-export function FardGroup({ today }: { today: LocalDate }) {
+export function FardGroup({ today, showQada = true }: IFardGroupProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const store = usePracticeStore((s) => s.store);
@@ -463,8 +480,8 @@ export function FardGroup({ today }: { today: LocalDate }) {
           />
         </View>
       )}
-      <SectionDivider />
-      {progress ? (
+      {showQada ? <SectionDivider /> : null}
+      {!showQada ? null : progress ? (
         <Pressable onPress={() => router.push('/practice/qada')} accessibilityRole="button" style={({ pressed }) => [styles.qada, pressed && styles.togglePressed]}>
           <QadaRing done={progress.doneTotal} owed={progress.owedTotal} size={64} label={t('habitsHub.qada.ringLabel', { done: progress.doneTotal, owed: progress.owedTotal })} />
           <View style={styles.qadaText}>

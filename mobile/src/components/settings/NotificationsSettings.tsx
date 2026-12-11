@@ -42,6 +42,7 @@ import { habitFor } from '@/lib/practice/reminders';
 import { nowTime } from '@/lib/practice/format';
 import { ensurePermission, hasPermission } from '@/lib/practice/notifications';
 import { today, usePracticeStore } from '@/lib/practice/practice-store';
+import { muted } from '@/lib/practice/prefs';
 import { anyReminderOn, planReminders, remindersOn } from '@/lib/practice/reminders';
 import { router } from 'expo-router';
 import { reminderTexts, useUiLocale } from '@/lib/practice/use-practice-lifecycle';
@@ -179,12 +180,6 @@ export function NotificationsSettings() {
 }
 
 type Allowed = (on: boolean) => Promise<boolean>;
-
-/** Adds or removes one id of a mute list. */
-function muted(list: readonly string[], id: string, mute: boolean): string[] {
-  const rest = list.filter((x) => x !== id);
-  return mute ? [...rest, id] : rest;
-}
 
 /** «العادات»: the switch, one row per habit (its own switch), the generic «تخفَّف» reminder. */
 function HabitsTab({ allowed }: { allowed: Allowed }) {

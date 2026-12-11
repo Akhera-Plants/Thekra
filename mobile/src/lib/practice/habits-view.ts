@@ -9,7 +9,9 @@
 
 import {
   addDays,
+  ANCHOR_LABELS,
   diffDays,
+  isPrayerAnchor,
   isRemindableOccasionRule,
   occurrences,
   weekday,
@@ -19,6 +21,7 @@ import {
   type IsoTime,
   type LocalDate,
   type MakeUpOffer,
+  type PrayerAnchor,
   type Rule,
   type WeeklyReview,
 } from '@thekra/practice-core';
@@ -190,6 +193,32 @@ export function answersOf(loops: readonly HabitLoop[] | undefined): LoopAnswers 
   const first = loops?.[0];
   return { after: first?.cue ?? '', ifBlocked: first?.ifThen ?? '' };
 }
+
+// ── «أضف»: the steps per layout ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The current app: «العادة · القدر والوقت · رسالتك · المراجعة». The trial layouts (reports/القضاء ونماذج الإضافة.md):
+ * «العادة · الوقت · القدر · يوم صعب · المراجعة», one question a step.
+ */
+export type AddStep = 'what' | 'time' | 'amount' | 'message' | 'hardDay' | 'review';
+
+const CURRENT_ADD_STEPS: readonly AddStep[] = ['what', 'amount', 'message', 'review'];
+const TRIAL_ADD_STEPS: readonly AddStep[] = ['what', 'time', 'amount', 'hardDay', 'review'];
+
+/** The steps of «أضف». A periodic act has no message and no «يوم صعب» (it is a reminder, not a commitment). */
+export function addSteps(trial: boolean, periodic: boolean): AddStep[] {
+  const steps = trial ? TRIAL_ADD_STEPS : CURRENT_ADD_STEPS;
+  return periodic ? steps.filter((s) => s !== 'message' && s !== 'hardDay') : [...steps];
+}
+
+/** The trial «بعد ماذا» of the habit's loop: the first prayer the member chose in «الوقت» («بعد الفجر»), or ''. */
+export function cueFromSlots(slots: readonly string[], lang: 'ar' | 'en'): string {
+  const anchor = slots.find((s): s is PrayerAnchor => isPrayerAnchor(s));
+  return anchor ? ANCHOR_LABELS[lang][anchor] : '';
+}
+
+/** The tappable plans of «يوم صعب» (`habitsHub.add.hardDay.plans.<key>`), each fills «إذا منعك شيء». */
+export const HARD_DAY_PLANS = ['minimum', 'later'] as const;
 
 // ── Days of a habit (A-13 a) ─────────────────────────────────────────────────────────────────────────────────
 

@@ -81,6 +81,78 @@
       "items": {
         "jumua": { "title": "Friday prayer", "rhythm": "Every Friday" }
       }
+    },
+    "qada": {
+      "prayersTitle": "Making up prayers",
+      "plan": "Plan",
+      "enter": "Enter what you owe",
+      "loggedToast": "Logged a make-up of {{prayer}}",
+      "removedToast": "Removed a make-up of {{prayer}}",
+      "paceCapped": "Less than this is left, so it is saved as {{pace}} a day.",
+      "estimate": {
+        "open": "I don't know the exact number",
+        "title": "Rough estimate",
+        "question": "About how long a span do you need to make up?",
+        "years": "Years",
+        "months": "Months",
+        "result_one": "About {{count}} prayer",
+        "result_other": "About {{count}} prayers",
+        "range": "Enter a span from one month to {{max}} years.",
+        "note": "Counted as five prayers for each day of the span. It is an estimate to help you organise, not a religious ruling; change it before saving and whenever you like.",
+        "use": "Use this number"
+      }
+    },
+    "fastingQada": {
+      "title": "Making up fasts",
+      "lead": "If you owe days of Ramadan, note how many and log the ones you make up.",
+      "edit": "Edit",
+      "owedLabel": "How many days do you owe?",
+      "owedError": "Enter the number of days (1 to {{max}}).",
+      "start": "Start",
+      "remove": "Delete fasting make-up",
+      "removedAll": "Fasting make-up deleted",
+      "doneOf": "Done {{done}} of {{owed}}",
+      "days": "Days made up",
+      "less": "One day fewer",
+      "more": "One more day",
+      "loggedToast": "Logged a make-up day",
+      "removedToast": "Removed a make-up day",
+      "untilRamadan_one": "{{count}} day until Ramadan",
+      "untilRamadan_other": "{{count}} days until Ramadan",
+      "left_one": "{{count}} day left",
+      "left_other": "{{count}} days left",
+      "deviceOnly": "Saved on this device only; it does not sync with your account yet."
+    },
+    "interval": {
+      "steps": { "act": "Deed", "reminder": "Reminder" },
+      "stepTitle": "Reminder",
+      "title": "Remind me",
+      "choices": {
+        "week": "Every week",
+        "twoWeeks": "Every two weeks",
+        "month": "Every month",
+        "threeMonths": "Every three months",
+        "other": "Another interval",
+        "none": "No reminder"
+      },
+      "otherCount": "Every how many? (2 to {{max}})",
+      "units": { "days": "Days", "weeks": "Weeks", "months": "Months" },
+      "every": {
+        "days_one": "every day",
+        "days_other": "every {{count}} days",
+        "weeks_one": "every week",
+        "weeks_other": "every {{count}} weeks",
+        "months_one": "every month",
+        "months_other": "every {{count}} months"
+      },
+      "summary": "Reminder: {{every}}.",
+      "fromSaveDay": "The interval starts on the day you save.",
+      "noneHint": "Log it when it happens; no reminder comes.",
+      "otherError": "Choose an interval from two days to a year.",
+      "savedRule": "Now: {{rule}}. Choose an interval to change it.",
+      "time": "At what time?",
+      "lastDone": "Last time: {{date}}",
+      "neverDone": "Not logged yet"
     }
   },
   "home": {
@@ -2781,7 +2853,18 @@
       "reviewStart": "You start with",
       "reviewDays": "Its days",
       "reviewDefaultDays": "Its suggested dates",
-      "save": "Save the habit"
+      "save": "Save the habit",
+      "trialSteps": { "what": "Habit", "time": "Time", "amount": "Amount", "hardDay": "Hard day", "review": "Review" },
+      "pickForMe": "Pick for me",
+      "saveSuggested": "Save as suggested",
+      "reviewTimes": "Its times",
+      "reviewEditHint": "Opens its step to change it",
+      "hardDay": {
+        "title": "A hard day (optional)",
+        "lead": "A small plan for the day something gets in the way, and a line to read then. Skip it if you like.",
+        "messageHint": "A line to read when the way feels heavy.",
+        "plans": { "minimum": "I do the minimum", "later": "I do it at another time of the day" }
+      }
     }
   },
   "report": {

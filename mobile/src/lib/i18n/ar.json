@@ -81,6 +81,102 @@
       "items": {
         "jumua": { "title": "صلاة الجمعة", "rhythm": "كل جمعة" }
       }
+    },
+    "qada": {
+      "prayersTitle": "قضاء الصلوات",
+      "plan": "الخطة",
+      "enter": "أدخل ما عليك",
+      "loggedToast": "سجّلت قضاء {{prayer}}",
+      "removedToast": "أنقصت قضاء {{prayer}}",
+      "paceCapped": "ما بقي أقل من هذا القدر، فنحفظه {{pace}} في اليوم.",
+      "estimate": {
+        "open": "لا أعرف العدد بالضبط",
+        "title": "تقدير تقريبي",
+        "question": "كم مدة عليك قضاؤها تقريبًا؟",
+        "years": "سنوات",
+        "months": "أشهر",
+        "result_zero": "نحو {{count}} صلاة",
+        "result_one": "نحو صلاة واحدة",
+        "result_two": "نحو صلاتين",
+        "result_few": "نحو {{count}} صلوات",
+        "result_many": "نحو {{count}} صلاة",
+        "result_other": "نحو {{count}} صلاة",
+        "range": "اكتب مدة من شهر إلى {{max}} سنة.",
+        "note": "حسبناه بخمس صلوات لكل يوم من المدة. هذا تقدير يعينك على الترتيب، وليس حكمًا شرعيًا، فعدّله قبل الحفظ ومتى شئت.",
+        "use": "استعمل هذا العدد"
+      }
+    },
+    "fastingQada": {
+      "title": "قضاء الصيام",
+      "lead": "إن كانت عليك أيام من رمضان، فسجّل عددها وما تقضيه منها.",
+      "edit": "عدّل",
+      "owedLabel": "كم يومًا عليك؟",
+      "owedError": "اكتب عدد الأيام (من 1 إلى {{max}}).",
+      "start": "ابدأ",
+      "remove": "احذف قضاء الصيام",
+      "removedAll": "حُذف قضاء الصيام",
+      "doneOf": "أنجزت {{done}} من {{owed}}",
+      "days": "الأيام التي قضيتها",
+      "less": "أنقص يومًا",
+      "more": "زِد يومًا",
+      "loggedToast": "سجّلت يوم قضاء",
+      "removedToast": "أنقصت يومًا من القضاء",
+      "untilRamadan_zero": "بقي على رمضان {{count}} يوم",
+      "untilRamadan_one": "بقي على رمضان يوم واحد",
+      "untilRamadan_two": "بقي على رمضان يومان",
+      "untilRamadan_few": "بقيت على رمضان {{count}} أيام",
+      "untilRamadan_many": "بقي على رمضان {{count}} يومًا",
+      "untilRamadan_other": "بقي على رمضان {{count}} يوم",
+      "left_zero": "لم يبق شيء",
+      "left_one": "بقي يوم واحد",
+      "left_two": "بقي يومان",
+      "left_few": "بقيت {{count}} أيام",
+      "left_many": "بقي {{count}} يومًا",
+      "left_other": "بقي {{count}} يوم",
+      "deviceOnly": "محفوظ على هذا الجهاز فقط، ولا يتزامن مع حسابك بعد."
+    },
+    "interval": {
+      "steps": { "act": "العمل", "reminder": "التذكير" },
+      "stepTitle": "التذكير",
+      "title": "نذكّرك به",
+      "choices": {
+        "week": "كل أسبوع",
+        "twoWeeks": "كل أسبوعين",
+        "month": "كل شهر",
+        "threeMonths": "كل ثلاثة أشهر",
+        "other": "مدة أخرى",
+        "none": "بلا تذكير"
+      },
+      "otherCount": "كل كم؟ (2 إلى {{max}})",
+      "units": { "days": "أيام", "weeks": "أسابيع", "months": "أشهر" },
+      "every": {
+        "days_zero": "كل {{count}} يوم",
+        "days_one": "كل يوم",
+        "days_two": "كل يومين",
+        "days_few": "كل {{count}} أيام",
+        "days_many": "كل {{count}} يومًا",
+        "days_other": "كل {{count}} يوم",
+        "weeks_zero": "كل {{count}} أسبوع",
+        "weeks_one": "كل أسبوع",
+        "weeks_two": "كل أسبوعين",
+        "weeks_few": "كل {{count}} أسابيع",
+        "weeks_many": "كل {{count}} أسبوعًا",
+        "weeks_other": "كل {{count}} أسبوع",
+        "months_zero": "كل {{count}} شهر",
+        "months_one": "كل شهر",
+        "months_two": "كل شهرين",
+        "months_few": "كل {{count}} أشهر",
+        "months_many": "كل {{count}} شهرًا",
+        "months_other": "كل {{count}} شهر"
+      },
+      "summary": "نذكّرك به {{every}}.",
+      "fromSaveDay": "تبدأ المدة من يوم الحفظ.",
+      "noneHint": "تسجّله حين يحدث، ولا يصلك تذكير به.",
+      "otherError": "اختر مدة من يومين إلى سنة.",
+      "savedRule": "موعده الآن: {{rule}}. اختر مدة إن أردت تغييره.",
+      "time": "في أي وقت؟",
+      "lastDone": "آخر مرة: {{date}}",
+      "neverDone": "لم تسجّله بعد"
     }
   },
   "home": {
@@ -2934,7 +3030,18 @@
       "reviewStart": "تبدأ بـ",
       "reviewDays": "أيامها",
       "reviewDefaultDays": "مواعيدها المقترحة",
-      "save": "احفظ العادة"
+      "save": "احفظ العادة",
+      "trialSteps": { "what": "العادة", "time": "الوقت", "amount": "القدر", "hardDay": "يوم صعب", "review": "المراجعة" },
+      "pickForMe": "اختر لي",
+      "saveSuggested": "احفظ بالمقترح",
+      "reviewTimes": "أوقاتها",
+      "reviewEditHint": "يفتح خطوته لتعدّله",
+      "hardDay": {
+        "title": "يوم صعب (اختياري)",
+        "lead": "خطة صغيرة لليوم الذي يمنعك فيه شيء، وسطر تقرؤه حينها. تتخطّاها إن شئت.",
+        "messageHint": "سطر تقرؤه حين يثقل عليك الطريق.",
+        "plans": { "minimum": "أؤديها بالقدر الأدنى", "later": "أؤديها في وقت آخر من اليوم" }
+      }
     }
   },
   "report": {

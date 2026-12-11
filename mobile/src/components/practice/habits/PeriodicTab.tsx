@@ -8,7 +8,9 @@
  *
  * In the trial layouts (`homeLayout` a and b; owner 2026-12-10, periodic-suggestions.ts) the add sheet stops offering
  * «ختمة القرآن», «صيام يوم عرفة» and «صيام عاشوراء» (plans already added stay listed) and adds the group «أعمال تترك
- * أثرًا في القلب»; the acts added from «فرائضي» are listed there, not here.
+ * أثرًا في القلب»; the acts added from «فرائضي» are listed there, not here. A rhythm that is an interval reads as one
+ * («كل شهر»، reminder-interval.ts), and an act saved «بلا تذكير» is never shown as due or late: its row has its name,
+ * «سجّل العمل» and «آخر مرة» only (with «تعديل» and the trash icon to manage it).
  */
 
 import React, { useMemo, useState } from 'react';
@@ -39,9 +41,10 @@ import { pick } from '@/lib/practice/catalog-types';
 import { offeredPeriodicActs, withoutFardActs } from '@/lib/practice/periodic-suggestions';
 import { weeklyLabel } from '@/lib/practice/habits-view';
 import { dueWords } from '@/lib/practice/hub-view';
+import { isSilentAct, lastDoneOn, ruleIntervalWords } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { habitFor, planRule } from '@/lib/practice/reminders';
-import { useDateNames, useLimits, usePlanDays } from '@/lib/practice/use-habits-hub';
+import { useDateNames, useLimits, usePlanDays, useShortDate } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { radius, space, useStyles, type Theme } from '@/theme';
@@ -171,7 +174,10 @@ export function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriod
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const names = useDateNames();
+  const shortDate = useShortDate();
   const setStore = usePracticeStore((s) => s.setStore);
+  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
+  const silent = usePracticeStore((s) => s.prefs.homeLayout !== 'current' && isSilentAct(plan, s.prefs.mutedActs));
   const signedIn = useAuthStore((s) => Boolean(s.user));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const [confirming, setConfirming] = useState(false);
@@ -179,10 +185,15 @@ export function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriod
   const title = isCustomPeriodic(plan) ? plan.title : habit ? pick(habit, 'title', locale) : act.info ? act.info[locale] : plan.title;
   const doneToday = (plan.log[today] ?? 0) > 0;
   const rule = planRule(plan, habits);
+  const interval = trial ? ruleIntervalWords(rule) : null;
+  const rhythm = interval ? t(interval.key, interval.count === undefined ? undefined : { count: interval.count }) : rule ? ruleWords(rule, t, locale, names.weekday) : null;
   const due = dueWords(next, today);
-  const line = [next ? names.weekday(weekday(next)) : null, t(due.key, { count: due.count }), rule ? ruleWords(rule, t, locale, names.weekday) : null]
-    .filter(Boolean)
-    .join(' · ');
+  const lastDone = lastDoneOn(plan, today);
+  const line = silent
+    ? lastDone
+      ? t('homeLayout.interval.lastDone', { date: shortDate(lastDone) })
+      : t('homeLayout.interval.neverDone')
+    : [next ? names.weekday(weekday(next)) : null, t(due.key, { count: due.count }), rhythm].filter(Boolean).join(' · ');
   const edit = () => (isCustomPeriodic(plan) ? router.push({ pathname: '/practice/periodic-custom', params: { id: plan.id } }) : router.push(`/practice/plan/${plan.id}`));
 
   function log() {
@@ -198,7 +209,7 @@ export function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriod
   return (
     <View style={[styles.row, last && styles.rowLast]}>
       <View style={styles.top}>
-        <DateBlock date={next} />
+        {silent ? null : <DateBlock date={next} />}
         <View style={styles.texts}>
           <Text variant="heading">{title}</Text>
           <Text variant="small" tone="muted">
