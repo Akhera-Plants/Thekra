@@ -15,7 +15,7 @@ import {
   type Stage,
 } from '@thekra/practice-core';
 import { readTaxonomyFile } from '../taxonomy/taxonomy-files.js';
-import { topicBranches, topicSide } from '../taxonomy/topic-pairs.js';
+import { listedDeedTopics, topicBranches, topicSide } from '../taxonomy/topic-pairs.js';
 import { heartTexts, type MujahadaTexts } from './heart-texts.js';
 import { parseYaml, type YamlMap, type YamlValue } from './practice-yaml.js';
 
@@ -71,6 +71,12 @@ export interface Habit {
   window?: DeedWindow;
   basis: Basis;
   evidence: string[];
+  /**
+   * A habit made from a good deed's topic (owner round 7): every listed DO topic of taxonomy.yaml without a written
+   * habit and not in `notHabits` (deed-schedules.yaml). Named after the topic; once a day, one time, a suggested rhythm,
+   * no evidence of its own (the deed's page holds the texts). Absent on the written habits.
+   */
+  generic?: true;
 }
 
 export interface ProgramText {
@@ -470,16 +476,56 @@ function readMoment(value: YamlValue | undefined, where: string): MomentTools {
   return { generic: readMomentTools(raw['generic'], `${where}.generic`), sins, aliases };
 }
 
+/** The habit of a good deed's topic ({@link Habit.generic}): once a day, one time, at the web's default time. */
+function topicHabit(topic: { slug: string; ar: string; en: string }): Habit {
+  return {
+    key: `deed-${topic.slug}`,
+    titleAr: topic.ar,
+    titleEn: topic.en,
+    deed: topic.slug,
+    unit: 'times',
+    unitLabelAr: 'مرة',
+    unitLabelEn: 'time',
+    start: { far: 1, near: 1 },
+    defaultRule: { kind: 'daily' },
+    defaultSlots: ['08:00'],
+    basis: 'organizational',
+    evidence: [],
+    generic: true,
+  };
+}
+
+/** `notHabits`: DO topics, once each, none of them the deed of a written habit (that would be a contradiction). */
+function readNotHabits(value: YamlValue | undefined, written: readonly Habit[]): Set<string> {
+  const where = 'deed-schedules.yaml notHabits';
+  const slugs = asList(value, where).map((item, index) => {
+    if (typeof item !== 'string' || !KEY.test(item)) throw new Error(`${where}[${index}] must be a topic slug`);
+    return item;
+  });
+  for (const slug of slugs) {
+    if (topicSide(slug) !== 'DO') throw new Error(`${where}: "${slug}" is not a DO topic in taxonomy.yaml`);
+    if (written.some((habit) => habit.deed === slug)) throw new Error(`${where}: "${slug}" has a habit in habits`);
+  }
+  assertUniqueKeys(slugs.map((key) => ({ key })), where);
+  return new Set(slugs);
+}
+
 /** Parses and validates both files. Throws a message naming the file and entry on any problem. */
 export function buildPracticeCatalog(schedulesText: string, programsText: string): PracticeCatalog {
   const schedules = asMap(parseYaml(schedulesText, 'deed-schedules.yaml'), 'deed-schedules.yaml');
-  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits']);
+  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits']);
   const occasions = asList(schedules['occasions'], 'deed-schedules.yaml occasions').map((item, index) =>
     readOccasion(item, `deed-schedules.yaml occasions[${index}]`),
   );
-  const habits = asList(schedules['habits'], 'deed-schedules.yaml habits').map((item, index) =>
+  const written = asList(schedules['habits'], 'deed-schedules.yaml habits').map((item, index) =>
     readHabit(item, `deed-schedules.yaml habits[${index}]`),
   );
+  const notHabits = readNotHabits(schedules['notHabits'], written);
+  const writtenDeeds = new Set(written.map((habit) => habit.deed));
+  const habits = [
+    ...written,
+    ...listedDeedTopics().filter((topic) => !writtenDeeds.has(topic.slug) && !notHabits.has(topic.slug)).map(topicHabit),
+  ];
   assertUniqueKeys(occasions, 'deed-schedules.yaml occasions');
   assertUniqueKeys(habits, 'deed-schedules.yaml habits');
   const circles = habits.flatMap((habit) => (habit.people ? [habit.people] : []));

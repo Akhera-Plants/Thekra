@@ -3,6 +3,7 @@ import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { ArabicText } from '@/components/shared/ArabicText';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
+import { AKHIRA_TOPIC } from '@/components/shared/header-menu';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 // The variants module only (no 'use client'), so this server component can call it.
 import { buttonVariants } from '@/components/shared/kit/button/variants';
@@ -63,6 +64,8 @@ export default async function GoodDeedDetailPage({
   }
 
   const paired = Boolean(deed.pair);
+  // «تذكّر الآخرة» has its own header link (owner round 7): its page is not under «الطاعات» and speaks of no deed.
+  const akhira = slug === AKHIRA_TOPIC;
   // See the sin page: fail rather than cache an empty reader.
   const quotes = await getGoodDeedQuotes(slug, {
     page: 1,
@@ -85,7 +88,7 @@ export default async function GoodDeedDetailPage({
   const quotesMeta = quotes?.meta as GoodDeedQuotesMeta | undefined;
   const activeTheme = quotesMeta?.theme ?? null;
   // A theme is one merged list (virtue and warning together), so it has no section headings.
-  const sections: ReaderSection[] = activeTheme ? [] : [
+  const sections: ReaderSection[] = activeTheme || akhira ? [] : [
     ...(virtue.length > 0
       ? [{ heading: paired ? t('pairVirtueHeading') : t('virtueHeading'), items: virtue, source: 'items' as const }]
       : []),
@@ -114,14 +117,14 @@ export default async function GoodDeedDetailPage({
         ariaLabel={tNav('breadcrumbs')}
         items={[
           { label: tCrumbs('home'), href: '/' },
-          { label: tCrumbs('goodDeeds'), href: '/good-deeds' },
+          ...(akhira ? [] : [{ label: tCrumbs('goodDeeds'), href: '/good-deeds' }]),
           { label: heading },
         ]}
       />
 
       <article className="flex min-w-0 flex-1 flex-col gap-10">
         <header className="page-heading">
-          <p className="eyebrow">{tCrumbs('goodDeeds')}</p>
+          {akhira ? null : <p className="eyebrow">{tCrumbs('goodDeeds')}</p>}
           <div className="title-line">
             <h1
               id="page-title"
@@ -131,7 +134,7 @@ export default async function GoodDeedDetailPage({
             >
               {heading}
             </h1>
-            <DeedHabitAction habits={deed.schedule?.habits} />
+            <DeedHabitAction deed={slug} habits={deed.schedule?.habits} />
           </div>
           {description ? <p className="page-lead">{description}</p> : null}
           {reward ? (
@@ -168,6 +171,7 @@ export default async function GoodDeedDetailPage({
         ) : (
           <GoodDeedReader
             slug={slug}
+            heading={akhira ? t('akhiraHeading') : undefined}
             lang={locale}
             items={items}
             sections={sections}

@@ -11,7 +11,7 @@
 #     into the bundle; so a change here alone reaches users with the next API deploy.
 #
 # Rules
-#   - Labels are phrased as help for the moment, never as an accusation: «تعينك على التخفّف من الغضب».
+#   - Labels are phrased as help for the moment, never as an accusation: «تعينك على الهدوء والتخلّص من الغضب».
 #   - topic: sin | good-deed | branch, with the page's slug (for branch: its number). Every slug must exist in
 #     taxonomy.yaml; the import refuses a topic missing from the database it writes to, and the API drops a row
 #     whose topic is missing or hidden.
@@ -25,8 +25,8 @@ moments:
   - key: anger
     topic: sin
     slug: ghadab
-    labelAr: تعينك على التخفّف من الغضب
-    labelEn: Help to let go of anger
+    labelAr: تعينك على الهدوء والتخلّص من الغضب
+    labelEn: Help to stay calm and let go of anger
     situationAr: قبل أن تردّ وأنت غاضب
     situationEn: Before you reply in anger
     icon: pause

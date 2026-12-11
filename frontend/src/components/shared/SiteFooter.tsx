@@ -36,7 +36,6 @@ export async function SiteFooter() {
       </div>
       <div className="footer-bottom page-width">
         <span>{tFooter('copyright')}</span>
-        <span>{tFooter('sourceNote')}</span>
       </div>
     </footer>
   );

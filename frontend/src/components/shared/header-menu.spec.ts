@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { NAV_FEATURES, WEB_ACCOUNT_MENU, WEB_HEADER } from '@thekra/practice-core';
 import ar from '../../../messages/ar.json';
 import en from '../../../messages/en.json';
-import { CIRCLES_SHOWN, currentHeaderItem, HEADER_ACCOUNT, HEADER_LINKS, HEADER_MENU_ITEMS, HEADER_MORE, isMoreCurrent, READS_ITEM } from './header-menu';
+import { AKHIRA_ITEM, CIRCLES_SHOWN, currentHeaderItem, HEADER_ACCOUNT, HEADER_LINKS, HEADER_MENU_ITEMS, HEADER_MORE, isMoreCurrent, READS_ITEM } from './header-menu';
 
 describe('header (round 6, C-07 b / C-05 a)', () => {
   it('has the links, «المزيد» and the account menu in the shared order', () => {
-    expect(HEADER_LINKS.map((i) => i.key)).toEqual([...WEB_HEADER.links]);
-    expect(HEADER_LINKS.map((i) => i.key)).toEqual(['home', 'good-deeds', 'sins', 'branches', 'habits']);
+    expect(HEADER_LINKS.filter((i) => i !== AKHIRA_ITEM).map((i) => i.key)).toEqual([...WEB_HEADER.links]);
+    // «تذكّر الآخرة» sits right after «الطاعات» (owner round 7).
+    expect(HEADER_LINKS.map((i) => i.key)).toEqual(['home', 'good-deeds', 'akhira', 'sins', 'branches', 'habits']);
     // «صحبة» is hidden on the web for now (owner 2026-12-11).
     expect(CIRCLES_SHOWN).toBe(false);
     // «المقروء» sits right after «المحفوظات» (owner 2026-12-11).
@@ -24,7 +25,7 @@ describe('header (round 6, C-07 b / C-05 a)', () => {
 
   it('names and places every item exactly as the shared nav map (ar + en)', () => {
     for (const entry of [...HEADER_MENU_ITEMS, ...HEADER_ACCOUNT]) {
-      if (entry === READS_ITEM) continue;
+      if (entry === READS_ITEM || entry === AKHIRA_ITEM) continue;
       const feature = NAV_FEATURES.find((f) => f.key === entry.key);
       expect(feature, entry.key).toBeDefined();
       expect(entry.href?.replace(/#.*$/, '') ?? null).toBe(feature?.web);
@@ -44,6 +45,12 @@ describe('header (round 6, C-07 b / C-05 a)', () => {
     expect(ar.nav.menuItems.circles).toBe('صحبة');
   });
 
+  it('names «تذكّر الآخرة» and opens its topic page (owner round 7)', () => {
+    expect(NAV_FEATURES.some((f) => f.key === AKHIRA_ITEM.key)).toBe(false);
+    expect(ar.nav.menuItems.akhira).toBe('تذكّر الآخرة');
+    expect(AKHIRA_ITEM.href).toBe('/good-deeds/dhikr-akhira');
+  });
+
   it('shows no item without a web page while «صحبة» (app only) is hidden', () => {
     expect(HEADER_MENU_ITEMS.filter((i) => i.href === null).map((i) => i.key)).toEqual([]);
   });
@@ -57,6 +64,7 @@ describe('header (round 6, C-07 b / C-05 a)', () => {
     expect(currentHeaderItem('/practice/strategies')).toBe('strategies');
     expect(currentHeaderItem('/favorites/reminders')).toBe('saved');
     expect(currentHeaderItem('/good-deeds/dhikr')).toBe('good-deeds');
+    expect(currentHeaderItem('/good-deeds/dhikr-akhira')).toBe('akhira');
     expect(currentHeaderItem('/sins/ghibah')).toBe('sins');
     expect(currentHeaderItem('/settings/notifications')).toBeNull();
     expect(currentHeaderItem('/reads')).toBe('reads');

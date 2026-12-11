@@ -14,6 +14,8 @@ interface GoodDeedReaderProps {
   items: ReaderItem[];
   total: number;
   sections?: ReaderSection[];
+  /** The list's heading; «آيات وأحاديث تعينك على هذه الطاعة» when absent. */
+  heading?: string;
   /** Server-computed kind counts from the initial page fetch. */
   countsByKind?: CountsByKind;
   /** meta.themes: the page's theme chips with counts. */
@@ -33,7 +35,7 @@ interface GoodDeedReaderProps {
   complete?: boolean;
 }
 
-export function GoodDeedReader({ slug, lang, items, total, sections, countsByKind, themes, initialTheme = null, initialHasNext = false, highlight = null, intro, complete = false }: GoodDeedReaderProps) {
+export function GoodDeedReader({ slug, lang, items, total, sections, heading, countsByKind, themes, initialTheme = null, initialHasNext = false, highlight = null, intro, complete = false }: GoodDeedReaderProps) {
   const t = useTranslations('goodDeedDetail');
   const reader = useTopicReader({
     queryRoot: 'good-deeds',
@@ -51,7 +53,7 @@ export function GoodDeedReader({ slug, lang, items, total, sections, countsByKin
   return (
     <>
     <ReminderReader
-      heading={t('evidenceHeading')}
+      heading={heading ?? t('evidenceHeading')}
       highlight={highlight}
       intro={intro}
       items={complete ? items : reader.items}

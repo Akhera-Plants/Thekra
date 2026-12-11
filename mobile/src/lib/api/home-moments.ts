@@ -11,7 +11,7 @@ import { isTopicPath } from '../home/moments';
 
 export interface HomeMomentDto {
   key: string;
-  /** Phrased as help: «تعينك على التخفّف من الغضب». */
+  /** Phrased as help: «تعينك على الهدوء والتخلّص من الغضب». */
   label: string;
   /** The moment itself («قبل أن تردّ وأنت غاضب»), when written. */
   situation: string | null;

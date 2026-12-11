@@ -216,6 +216,51 @@
   }
 }
 
+/* ── Card skeletons (owner round 7): a card-shaped placeholder while a list loads or «عرض المزيد» fetches.
+   The bars take the muted ink at low strength so they read in both themes (--muted is almost the card colour in
+   dark). One slow band of the card colour sweeps across in the reading direction, transform only; under reduced
+   motion the bars stay still. ── */
+.card-skeleton {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.card-skeleton__bar {
+  display: block;
+  max-inline-size: 100%;
+  background: color-mix(in oklab, var(--muted-foreground) 13%, var(--card));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--card) 60%, transparent) 50%,
+      transparent 100%
+    );
+    transform: translateX(-100%);
+    animation: card-skeleton-sweep 2.2s ease-in-out infinite;
+  }
+
+  [dir='rtl'] .card-skeleton::after {
+    animation-direction: reverse;
+  }
+}
+
+@keyframes card-skeleton-sweep {
+  70%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 /* ── A list that is refetching: a pill pinned to the viewport, nothing shifts ── */
 .list-pending-pill {
   position: fixed;

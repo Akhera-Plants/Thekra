@@ -9,7 +9,6 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -20,6 +19,9 @@ import { PageHeader } from '../kit/PageHeader';
 import { StatusBadge } from '../kit/StatusBadge';
 import { formatCount } from '../kit/format';
 import { MessageSnapshot } from './MessageSnapshot';
+
+/** The three facts every report card lists, for its skeleton. */
+const REPORT_FACTS = ['circle', 'reported', 'reporter'] as const;
 
 function formatDate(iso: string, locale: string): string {
   return formatDigits(
@@ -60,11 +62,7 @@ export function CircleReportsView() {
       </ToggleGroup>
 
       {list.isLoading ? (
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-40 w-full rounded-xl" />
-          ))}
-        </div>
+        <ReportCardSkeletons count={3} />
       ) : list.isError ? (
         <ErrorState message={t('loadError')} retryLabel={tTable('retry')} onRetry={() => void list.refetch()} />
       ) : rows.length === 0 ? (
@@ -82,8 +80,9 @@ export function CircleReportsView() {
         </ul>
       )}
 
-      {list.hasNextPage ? (
-        <Button variant="outline" className="self-center" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+      {list.hasNextPage && list.isFetchingNextPage ? <ReportCardSkeletons count={2} /> : null}
+      {list.hasNextPage && !list.isFetchingNextPage ? (
+        <Button variant="outline" className="self-center" onClick={() => void list.fetchNextPage()}>
           {t('more')}
         </Button>
       ) : null}
@@ -141,6 +140,40 @@ function ReportCard({ report, busy, onToggle }: { report: CircleReportDto; busy:
         </Button>
       </div>
     </li>
+  );
+}
+
+/** Placeholders in ReportCard's geometry (badge row and date, three facts, the action row), with the shared sweep. */
+function ReportCardSkeletons({ count }: { count: number }) {
+  const tFeedback = useTranslations('feedback');
+  return (
+    <div className="flex flex-col gap-3">
+      <span role="status" className="sr-only">
+        {tFeedback('loading')}
+      </span>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={`report-skeleton-${index}`} aria-hidden className="card-skeleton flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className="card-skeleton__bar h-6 w-20 rounded-full" />
+              <span className="card-skeleton__bar h-3.5 w-16 rounded-full" />
+            </div>
+            <span className="card-skeleton__bar h-3 w-24 rounded-full" />
+          </div>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">
+            {REPORT_FACTS.map((fact) => (
+              <div key={fact} className="flex flex-col gap-1.5">
+                <span className="card-skeleton__bar h-3 w-14 rounded-full" />
+                <span className="card-skeleton__bar h-4 w-28 rounded-full" />
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-end border-t border-border/70 pt-3">
+            <span className="card-skeleton__bar h-7 w-24 rounded-md" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 

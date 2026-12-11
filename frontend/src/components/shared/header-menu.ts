@@ -1,6 +1,6 @@
 /**
  * The site header (owner round 6, C-07 b / C-05 a; docs/plan/2026-11-09-owner-round-6.md §1), built from practice-core
- * `WEB_HEADER` and `WEB_ACCOUNT_MENU`: the links «الرئيسية · الطاعات · تخفّف من ذنب · شعب الإيمان · عاداتي», then
+ * `WEB_HEADER` and `WEB_ACCOUNT_MENU`: the links «الرئيسية · الطاعات · تذكّر الآخرة · تخفّف من ذنب · شعب الإيمان · عاداتي», then
  * «المزيد ▾» (الاستراتيجيات، المحفوظات، المقروء؛ «صحبة (في التطبيق)» is hidden for now: `CIRCLES_SHOWN`), then the account avatar menu (الحساب، الإعدادات،
  * تسجيل الخروج). An item of «المزيد» is never also a header link, and the settings live only in the account menu.
  * Every item is a `NAV_FEATURES` key: its route comes from the shared map, and `header-menu.spec.ts` checks the labels
@@ -8,7 +8,7 @@
  */
 import { navFeature, WEB_ACCOUNT_MENU, WEB_HEADER } from '@thekra/practice-core';
 
-export type HeaderLinkKey = 'home' | 'good-deeds' | 'sins' | 'branches' | 'habits';
+export type HeaderLinkKey = 'home' | 'good-deeds' | 'akhira' | 'sins' | 'branches' | 'habits';
 export type HeaderMoreKey = 'strategies' | 'saved' | 'reads' | 'circles';
 export type HeaderAccountKey = 'account' | 'settings';
 export type HeaderMenuKey = HeaderLinkKey | HeaderMoreKey;
@@ -25,7 +25,17 @@ function item<K extends string>(key: K): HeaderMenuItem<K> {
   return { key, href: feature.web };
 }
 
-export const HEADER_LINKS: readonly HeaderMenuItem<HeaderLinkKey>[] = (WEB_HEADER.links as readonly HeaderLinkKey[]).map(item);
+/**
+ * «تذكّر الآخرة» (owner round 7): the texts on Paradise and the Hereafter are not one of «الطاعات»; their topic is a
+ * header link of its own, right after «الطاعات», and the good-deeds list leaves it out. A web page the shared map does
+ * not list (the topic page itself).
+ */
+export const AKHIRA_TOPIC = 'dhikr-akhira';
+export const AKHIRA_ITEM: HeaderMenuItem<'akhira'> = { key: 'akhira', href: `/good-deeds/${AKHIRA_TOPIC}` };
+
+export const HEADER_LINKS: readonly HeaderMenuItem<HeaderLinkKey>[] = (WEB_HEADER.links as readonly HeaderLinkKey[]).flatMap(
+  (key): HeaderMenuItem<HeaderLinkKey>[] => (key === 'good-deeds' ? [item(key), AKHIRA_ITEM] : [item(key)]),
+);
 /** «صحبة» is not shown on the web for now (owner 2026-12-11, as in the app's trial layouts); its dialog stays. */
 export const CIRCLES_SHOWN = false;
 

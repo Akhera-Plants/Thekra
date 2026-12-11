@@ -36,13 +36,13 @@ describe('Home moments (e2e)', () => {
     expect(res.body.data.map((m: { key: string }) => m.key)).toEqual(['anger', 'backbiting']);
     expect(res.body.data[0]).toEqual({
       key: 'anger',
-      label: 'تعينك على التخفّف من الغضب',
+      label: 'تعينك على الهدوء والتخلّص من الغضب',
       situation: 'قبل أن تردّ وأنت غاضب',
       icon: 'pause',
       topic: { type: 'sin', slug: 'ghadab', title: expect.any(String), path: '/sins/ghadab' },
     });
     const en = await http().get('/v1/home-moments?lang=en').expect(200);
-    expect(en.body.data[0]).toMatchObject({ label: 'Help to let go of anger', situation: 'Before you reply in anger' });
+    expect(en.body.data[0]).toMatchObject({ label: 'Help to stay calm and let go of anger', situation: 'Before you reply in anger' });
     await http().get('/v1/home-moments?lang=fr').expect(400);
   });
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { MURAQABA_QUOTE_IDS, PERIODIC_ACTS, PERIODIC_TEMPLATE_KEYS, stagesFor, validateRule } from '@thekra/practice-core';
 import { taxonomyFilePath } from '../taxonomy/taxonomy-files.js';
-import { topicSide } from '../taxonomy/topic-pairs.js';
+import { listedDeedTopics, topicSide } from '../taxonomy/topic-pairs.js';
 import { buildPracticeCatalog, practiceCatalog, programForSin, scheduleForDeed } from './practice-catalog.js';
 import { parseYaml, type YamlMap } from './practice-yaml.js';
 
@@ -69,7 +69,7 @@ describe('practice catalog — the real reviewer files', () => {
   it('is exactly the parsed files: nothing renamed, added or dropped', () => {
     const schedules = parseYaml(schedulesText) as YamlMap;
     expect(JSON.parse(JSON.stringify(occasions))).toEqual(schedules['occasions']);
-    expect(JSON.parse(JSON.stringify(habits))).toEqual(schedules['habits']);
+    expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic)))).toEqual(schedules['habits']);
     expect(JSON.parse(JSON.stringify(sinPrograms))).toEqual(parseYaml(programsText));
     expect(Object.keys(sinPrograms.common.stages)).toEqual(Object.keys((parseYaml(programsText) as { common: { stages: YamlMap } }).common.stages));
   });
@@ -91,6 +91,38 @@ describe('practice catalog — the real reviewer files', () => {
       defaultSlots: ['07:00', '18:00'],
     });
     expect(sinPrograms.common.stages.harms.bodyAr.startsWith('اقرأ ما ورد فيها من نصوص')).toBe(true);
+  });
+
+  it('round 7: every other listed good deed is a habit of its own topic, except notHabits', () => {
+    const schedules = parseYaml(schedulesText) as YamlMap;
+    const notHabits = new Set(schedules['notHabits'] as string[]);
+    const writtenDeeds = new Set((schedules['habits'] as YamlMap[]).map((h) => h['deed'] as string));
+    const expected = listedDeedTopics().filter((t) => !writtenDeeds.has(t.slug) && !notHabits.has(t.slug));
+    const generic = habits.filter((h) => h.generic);
+    expect(generic.map((h) => h.deed)).toEqual(expected.map((t) => t.slug));
+    expect(generic.length).toBeGreaterThan(40);
+    // After the written habits, named after the topic, once a day, one time, no evidence of their own.
+    expect(habits.findIndex((h) => h.generic)).toBe(habits.length - generic.length);
+    expect(generic.find((h) => h.deed === 'sidq')).toEqual({
+      key: 'deed-sidq',
+      titleAr: 'الصدق',
+      titleEn: 'Truthfulness',
+      deed: 'sidq',
+      unit: 'times',
+      unitLabelAr: 'مرة',
+      unitLabelEn: 'time',
+      start: { far: 1, near: 1 },
+      defaultRule: { kind: 'daily' },
+      defaultSlots: ['08:00'],
+      basis: 'organizational',
+      evidence: [],
+      generic: true,
+    });
+    // Hidden or unlisted topics, the excluded deeds and the Hereafter page are never habits.
+    for (const slug of ['jihad', 'kaffarat', 'tark-lillah', 'hajj', 'dhikr-akhira', 'salah']) {
+      expect(habits.some((h) => h.deed === slug), slug).toBe(false);
+    }
+    expect(scheduleForDeed('dua').habits.map((h) => h.key)).toEqual(['deed-dua']);
   });
 
   it('scheduleForDeed filters by deed slug', () => {
@@ -246,6 +278,12 @@ describe('practice catalog — validation failures', () => {
     expect(
       build(schedulesText.replace("defaultRule: { kind: everyNDays, n: 30, anchor: '2026-10-31' }", 'defaultRule: { kind: monthlyDay, day: 1 }')),
     ).toThrow("a person's rhythm");
+  });
+
+  it('notHabits: DO topics only, none with a written habit, none twice', () => {
+    expect(build(schedulesText.replace('  - tawhid ', '  - ghibah '))).toThrow('"ghibah" is not a DO topic');
+    expect(build(schedulesText.replace('  - tawhid ', '  - dhikr '))).toThrow('"dhikr" has a habit in habits');
+    expect(build(schedulesText.replace('  - iman-ghayb ', '  - tawhid '))).toThrow('duplicate key "tawhid"');
   });
 
   it('rejects an evidence id that is not a UUID', () => {

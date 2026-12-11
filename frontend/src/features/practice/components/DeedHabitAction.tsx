@@ -1,48 +1,83 @@
 'use client';
 
-import { Check, Plus } from 'lucide-react';
+import { Check, Plus, Repeat } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
-import { SICK_VISIT_SUGGESTION } from '@/lib/practice/periodic-suggestions';
+import { deedPeriodicOf, offeredSuggestions, type DeedPeriodic } from '@/lib/practice/periodic-suggestions';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { useShownPracticeStore } from '../hooks/usePracticeStore';
 
+interface DeedHabitActionProps {
+  deed: string;
+  /** The deed's catalog habits (`deed.schedule.habits`). */
+  habits: readonly PracticeHabit[] | undefined;
+}
+
 /**
- * The action on a good-deed page's title line, opposite its name (owner round 6, C-12): «أضف إلى خطتك» opens the add
- * flow on «عاداتي» with this deed's catalog habit already chosen (`/practice?add=1&habit=<key>`; «ابدأ صغيرًا» now
- * lives in that flow, not here); «مُضاف إلى خطتك» (outlined) when it is already a habit on this device, opening its
- * habit page; a people list (صلة الرحم…) opens «الأعمال الدورية». Visiting the sick left the people lists (owner
- * 2026-12-10): «المرضى» opens the periodic form on «عيادة المريض» instead. Hidden when no catalog habit maps to the deed.
+ * The actions on a good-deed page's title line, opposite its name (owner round 6, C-12; round 7): «أضف إلى خطتك» opens
+ * the add flow on «عاداتي» with the deed's daily habit already chosen (`/practice?add=1&habit=<key>`), and «اجعلها عملًا
+ * دوريًا» makes a periodic deed a periodic act (`deedPeriodicOf`: a people list opens its list on «الأعمال الدورية», a
+ * dated act opens the add flow on it, a suggestion opens its form). Each turns into an outlined «مُضاف…» link once the
+ * habit or the act is on this device. The periodic one is the main action when the deed has no daily habit. Nothing
+ * when the deed has neither.
  */
-export function DeedHabitAction({ habits }: { habits: readonly PracticeHabit[] | undefined }) {
+export function DeedHabitAction({ deed, habits = [] }: DeedHabitActionProps) {
   const t = useTranslations('topic');
+  const tPeriodic = useTranslations('practice.periodic');
   const snapshot = useShownPracticeStore();
-  const habit = habits?.find((h) => !h.people && h.kind !== 'periodic') ?? habits?.[0];
-  if (!habit) return null;
-  const plan = snapshot?.store.plans.find((p) => (p.habitKey ?? p.id) === habit.key);
-  if (plan) {
-    return (
-      <Button asChild variant="outline" tone="primary" size="md">
-        <Link href={`/practice/habits/${plan.id}`}>
-          <Check aria-hidden />
-          {t('habitAdded')}
-        </Link>
-      </Button>
-    );
-  }
+  const plans = snapshot?.store.plans ?? [];
+  const daily = habits.find((h) => h.kind !== 'periodic');
+  const periodic = deedPeriodicOf(deed, habits);
+  if (!daily && !periodic) return null;
+  const dailyPlan = daily ? plans.find((p) => (p.habitKey ?? p.id) === daily.key) : undefined;
+  const periodicAdded =
+    periodic?.kind === 'template'
+      ? !periodic.habit.people && plans.some((p) => p.habitKey === periodic.habit.key)
+      : periodic?.kind === 'suggestion' && !offeredSuggestions(plans, (key) => tPeriodic(`suggestions.${key}.title`)).some((s) => s.key === periodic.key);
+
   return (
-    <Button asChild variant="solid" tone="primary" size="md">
-      <Link href={addHref(habit)}>
-        <Plus aria-hidden />
-        {t('makeHabit')}
-      </Link>
-    </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      {daily ? (
+        dailyPlan ? (
+          <Button asChild variant="outline" tone="primary" size="md">
+            <Link href={`/practice/habits/${dailyPlan.id}`}>
+              <Check aria-hidden />
+              {t('habitAdded')}
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild variant="solid" tone="primary" size="md">
+            <Link href={{ pathname: '/practice', query: { add: '1', habit: daily.key } }}>
+              <Plus aria-hidden />
+              {t('makeHabit')}
+            </Link>
+          </Button>
+        )
+      ) : null}
+      {periodic ? (
+        periodicAdded ? (
+          <Button asChild variant="outline" tone="primary" size="md">
+            <Link href="/practice/periodic">
+              <Check aria-hidden />
+              {t('periodicAdded')}
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild variant={daily ? 'outline' : 'solid'} tone="primary" size="md">
+            <Link href={periodicHref(periodic)}>
+              <Repeat aria-hidden />
+              {t('makePeriodic')}
+            </Link>
+          </Button>
+        )
+      ) : null}
+    </div>
   );
 }
 
-function addHref(habit: PracticeHabit) {
-  if (habit.people === 'sick') return { pathname: '/practice/periodic', query: { suggestion: SICK_VISIT_SUGGESTION } };
-  if (habit.people) return { pathname: '/practice/periodic', hash: `circle-${habit.people}` };
-  return { pathname: '/practice', query: { add: '1', habit: habit.key } };
+function periodicHref(periodic: DeedPeriodic) {
+  if (periodic.kind === 'suggestion') return { pathname: '/practice/periodic', query: { suggestion: periodic.key } };
+  if (periodic.habit.people) return { pathname: '/practice/periodic', hash: `circle-${periodic.habit.people}` };
+  return { pathname: '/practice', query: { add: '1', habit: periodic.habit.key } };
 }

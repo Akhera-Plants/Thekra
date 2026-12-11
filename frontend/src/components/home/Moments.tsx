@@ -18,7 +18,8 @@ interface MomentsProps {
 
 /**
  * «في لحظات مثل هذه» (round 6, C-09): the list comes from the API, the same for every user and edited by us; each row
- * is phrased as help («تعينك على التخفّف من الغضب») with its situation under it, and opens its topic page.
+ * leads with the moment itself («قبل أن تردّ وأنت غاضب», owner 2026-12-12) and names the help under it
+ * («تعينك على الهدوء والتخلّص من الغضب»); it opens its topic page.
  */
 export async function Moments({ moments }: MomentsProps) {
   const t = await getTranslations('home');
@@ -39,8 +40,8 @@ export async function Moments({ moments }: MomentsProps) {
                 <Icon className="size-[18px]" aria-hidden />
               </span>
               <span className="moment-copy">
-                <span>{moment.label}</span>
-                {moment.situation ? <small>{moment.situation}</small> : null}
+                <span>{moment.situation ?? moment.label}</span>
+                {moment.situation ? <small>{moment.label}</small> : null}
               </span>
               <span className="link-arrow">
                 <DirectionalArrow className="size-[17px]" />

@@ -64,7 +64,7 @@ describe('HomeMomentsService.findPublic', () => {
     expect(result.data).toEqual([
       {
         key: 'anger',
-        label: 'تعينك على التخفّف من الغضب',
+        label: 'تعينك على الهدوء والتخلّص من الغضب',
         situation: 'قبل أن تردّ وأنت غاضب',
         icon: 'pause',
         topic: { type: 'sin', slug: 'ghadab', title: 'الغضب', path: '/sins/ghadab' },

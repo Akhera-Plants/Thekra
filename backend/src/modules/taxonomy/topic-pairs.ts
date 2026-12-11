@@ -18,6 +18,8 @@ interface TopicRow {
   side: TopicSide | null;
   /** `branches:` — Shu'ab al-Iman branch numbers this topic is linked to. */
   branches: number[];
+  /** False for `hidden: true` (not public) and `listed: false` (a page of its own, but in no list). */
+  listed: boolean;
 }
 
 let cached: {
@@ -60,7 +62,10 @@ function parseTopics(text: string): Map<string, TopicRow> {
       .split(',')
       .map((part) => Number(part.trim()))
       .filter((n) => Number.isInteger(n) && n > 0);
-    if (slug && ar && en) topics.set(slug, { slug, ar, en, side: side === 'AVOID' || side === 'DO' ? side : null, branches });
+    const listed = field(inner, 'hidden') !== 'true' && field(inner, 'listed') !== 'false';
+    if (slug && ar && en) {
+      topics.set(slug, { slug, ar, en, side: side === 'AVOID' || side === 'DO' ? side : null, branches, listed });
+    }
   }
   return topics;
 }
@@ -131,6 +136,13 @@ export function topicSide(slug: string): TopicSide | null {
 /** `branches:` of a taxonomy.yaml topic (Shu'ab al-Iman numbers), empty when none or not a topic. */
 export function topicBranches(slug: string): readonly number[] {
   return load().topics.get(slug)?.branches ?? [];
+}
+
+/** The good deeds (side DO) shown in the lists — neither `hidden` nor `listed: false` — in the file's order. */
+export function listedDeedTopics(): readonly { slug: string; ar: string; en: string }[] {
+  return [...load().topics.values()]
+    .filter((row) => row.side === 'DO' && row.listed)
+    .map(({ slug, ar, en }) => ({ slug, ar, en }));
 }
 
 /** Arabic and English names of a taxonomy.yaml topic, or null when the slug is not a topic. */

@@ -1,13 +1,14 @@
 'use client';
 
-import { useId } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ChevronRight, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ANCHOR_LABELS, isPrayerAnchor, MAX_LOOP_TEXT, orderedSlots, slotChoices, SELF_MESSAGE_MAX_LENGTH, SELF_MESSAGES_MAX } from '@thekra/practice-core';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDigits } from '@/lib/format/digits';
+import { normalizeArabicText } from '@/lib/texts/quote-text';
 import type { Distance } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
@@ -24,33 +25,105 @@ export function StrategyLine({ idea }: { idea: string }) {
   );
 }
 
-/** «العادة»: the habits not added yet, one card each (a radio group: the arrow keys move the choice). */
-export function HabitChoices({ habits, value, onChange, error }: { habits: readonly PracticeHabit[]; value: string; onChange: (key: string) => void; error?: string }) {
+interface HabitChoicesProps {
+  habits: readonly PracticeHabit[];
+  value: string;
+  onChange: (key: string) => void;
+  error?: string;
+  /** The muted line under a habit's name; its time hint when absent. */
+  detail?: (habit: PracticeHabit) => string | undefined;
+}
+
+/**
+ * «العادة»: the habits not added yet, one card each (a radio group: the arrow keys move the choice). The written habits
+ * first; then, under «سائر الطاعات», every other good deed (owner round 7, `PracticeHabit.generic`) with a search field.
+ */
+export function HabitChoices({ habits, value, onChange, error, detail }: HabitChoicesProps) {
   const t = useTranslations('practice.onboarding');
+  const tDeeds = useTranslations('goodDeeds');
   const english = useLocale() === 'en';
   const errorId = useId();
+  const deedsId = useId();
+  const [query, setQuery] = useState('');
+  const written = habits.filter((h) => !h.generic);
+  const fromDeeds = habits.filter((h) => h.generic);
+  const comparable = (text: string) => (english ? text.toLowerCase() : normalizeArabicText(text));
+  const needle = comparable(query.trim());
+  const shown = needle ? fromDeeds.filter((h) => comparable(english ? h.titleEn : h.titleAr).includes(needle)) : fromDeeds;
+  const card = (h: PracticeHabit) => (
+    <HabitCard
+      key={h.key}
+      habit={h}
+      title={english ? h.titleEn : h.titleAr}
+      detail={detail ? detail(h) : english ? h.timeHintEn : h.timeHintAr}
+      checked={value === h.key}
+      onChange={onChange}
+    />
+  );
   return (
     <fieldset className="flex flex-col gap-3" aria-describedby={error ? errorId : undefined}>
       <legend className="sr-only">{t('what.title')}</legend>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {habits.map((h) => (
-          <li key={h.key}>
-            <label className="flex h-full cursor-pointer items-start gap-3 rounded-xl border border-border bg-card p-4 has-[:checked]:border-primary has-[:checked]:bg-secondary/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
-              <input type="radio" name="habit" className="mt-1.5 size-4 shrink-0 accent-primary" checked={value === h.key} onChange={() => onChange(h.key)} />
-              <span className="flex flex-col gap-1">
-                <span className="text-lg font-medium">{english ? h.titleEn : h.titleAr}</span>
-                {(english ? h.timeHintEn : h.timeHintAr) ? <span className="text-sm text-muted-foreground">{english ? h.timeHintEn : h.timeHintAr}</span> : null}
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
+      {written.length > 0 ? <ul className="grid gap-3 sm:grid-cols-2">{written.map(card)}</ul> : null}
+      {fromDeeds.length > 0 ? (
+        <section aria-labelledby={deedsId} className="mt-4 flex flex-col gap-3">
+          <h3 id={deedsId} className="text-lg font-medium">
+            {tDeeds('indexHeading')}
+          </h3>
+          <label className="search-field">
+            <Search aria-hidden />
+            {/* Enter filters; it does not submit the step. */}
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => (event.key === 'Enter' ? event.preventDefault() : undefined)}
+              placeholder={tDeeds('searchPlaceholder')}
+              aria-label={tDeeds('searchPlaceholder')}
+              autoComplete="off"
+            />
+          </label>
+          {shown.length > 0 ? (
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{shown.map(card)}</ul>
+          ) : (
+            <p className="text-sm text-muted-foreground" role="status">
+              {tDeeds('noResults')}
+            </p>
+          )}
+        </section>
+      ) : null}
       {error ? (
         <p id={errorId} className="text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
     </fieldset>
+  );
+}
+
+interface HabitCardProps {
+  habit: PracticeHabit;
+  title: string;
+  detail: string | undefined;
+  checked: boolean;
+  onChange: (key: string) => void;
+}
+
+function HabitCard({ habit, title, detail, checked, onChange }: HabitCardProps) {
+  return (
+    <li>
+      <label
+        className={cn(
+          'flex h-full cursor-pointer items-start gap-3 rounded-xl border border-border bg-card has-[:checked]:border-primary has-[:checked]:bg-secondary/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
+          habit.generic ? 'px-3.5 py-3' : 'p-4',
+        )}
+      >
+        <input type="radio" name="habit" className="mt-1.5 size-4 shrink-0 accent-primary" checked={checked} onChange={() => onChange(habit.key)} />
+        <span className="flex flex-col gap-1">
+          <span className={habit.generic ? 'text-base font-medium' : 'text-lg font-medium'}>{title}</span>
+          {detail ? <span className="text-sm text-muted-foreground">{detail}</span> : null}
+        </span>
+      </label>
+    </li>
   );
 }
 
