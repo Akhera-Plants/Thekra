@@ -14,6 +14,12 @@
 @media(max-width:1120px){.site-public .header-auth .auth-register{display:none}}
 @media(max-width:1023px){.header-links{display:none}.main-nav .menu-toggle{display:inline-flex}}
 
+/* ── Home (owner, 2026-12): the reminder of the day opens the page, alone on its row, with the doors' top spacing; the text keeps
+   a reading measure on a wide screen instead of running the full row. ── */
+.home-reminder{padding-top:43px}
+.home-reminder .featured-body{inline-size:100%;max-inline-size:60rem;margin-inline:auto}
+@media(max-width:650px){.home-reminder{padding-top:29px}}
+
 /* ── Home doors (C-06): three cards of one size, the reference drawings in the corner behind the text. ── */
 .pathways{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pathway{min-height:263px}
