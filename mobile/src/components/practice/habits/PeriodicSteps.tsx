@@ -1,5 +1,5 @@
 /**
- * The trial «عمل دوري» form (owner 2026-12-11: no question about which day): a short stepper in the language of «أضف»,
+ * The «عمل دوري» form (owner 2026-12-11: no question about which day): a short stepper in the language of «أضف»,
  * «العمل» (the name, filled for a suggestion) → «التذكير» («نذكّرك به» and «في أي وقت؟») → «احفظ العمل».
  * The interval maps to an `everyNDays` rule counted from the save day (reminder-interval.ts); editing keeps the saved
  * rule until the member picks another interval. «بلا تذكير» keeps a monthly rule and mutes the act's reminders; a

@@ -1,5 +1,5 @@
 /**
- * «نذكّرك به» of the trial «عمل دوري» form (reminder-interval.ts): each interval maps to an existing `everyNDays` rule
+ * «نذكّرك به» of the «عمل دوري» form (reminder-interval.ts): each interval maps to an existing `everyNDays` rule
  * counted from the save day, a saved rule reads back as its interval, an edit keeps its rule until the interval
  * changes, «بلا تذكير» keeps a monthly rule, and the Arabic words agree with the number.
  */

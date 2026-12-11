@@ -46,7 +46,7 @@ export interface TopicCatalogProps<T extends CatalogEntry> {
   eyebrow: string;
   title: string;
   lead?: string;
-  /** An action on the title's line (the sins list's «ذنب آخر» in the trial layouts). */
+  /** An action on the title's line (the sins list's «ذنب آخر»). */
   titleAction?: React.ReactNode;
   searchPlaceholder: string;
   emptyMessage: string;

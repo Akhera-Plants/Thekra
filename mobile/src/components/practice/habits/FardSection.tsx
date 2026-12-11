@@ -3,7 +3,7 @@
  * (a second tap on the chosen one clears it). Not a habit: outside the limit of 3, the streak and the reminders
  * (practice-core `fard.ts`). The section title carries «المعينات» (FARD_EVIDENCE, public Quote ids read from the API) and
  * the «⋯» with the switch that hides the section (it is turned on again from «أضف» or the onboarding). No blame words:
- * an empty prayer is just empty. In the trial layouts each prayer carries its icon (row-icons.ts).
+ * an empty prayer is just empty. Each prayer carries its icon (row-icons.ts).
  */
 
 import React, { useState } from 'react';
@@ -42,7 +42,6 @@ export function FardSection({ today }: { today: LocalDate }) {
   const styles = useStyles(makeStyles);
   const store = usePracticeStore((s) => s.store);
   const setStore = usePracticeStore((s) => s.setStore);
-  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const evidence = useEvidence(evidenceOpen ? FARD_EVIDENCE : [], locale);
   const labels = FARD_LABELS[locale];
@@ -79,7 +78,7 @@ export function FardSection({ today }: { today: LocalDate }) {
       <View>
         {FARD_PRAYERS.map((prayer, i) => (
           <View key={prayer} style={[styles.row, i === FARD_PRAYERS.length - 1 && styles.last]}>
-            {trial ? <Icon icon={PRAYER_ICONS[prayer]} size={24} tone="link" strokeWidth={1.3} /> : null}
+            <Icon icon={PRAYER_ICONS[prayer]} size={24} tone="link" strokeWidth={1.3} />
             <Text variant="body" weight="medium" style={styles.name}>
               {labels.prayers[prayer]}
             </Text>

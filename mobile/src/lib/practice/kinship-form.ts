@@ -19,11 +19,11 @@ import {
 const PEOPLE_ORDER: readonly PeopleCircle[] = ['kin', 'parents', 'neighbors', 'friends', 'sick'];
 
 /**
- * The lists the screen shows. In a trial layout visiting the sick is an act of its own (owner 2026-12-10), so «المرضى»
- * shows only while it still holds people, to edit or delete them.
+ * The lists the screen shows. Visiting the sick is an act of its own (owner 2026-12-10), so «المرضى» shows only while it
+ * still holds people, to edit or delete them.
  */
-export function shownCircles(relatives: readonly Pick<Relative, 'circle'>[], trial: boolean): PeopleCircle[] {
-  if (!trial || relatives.some((r) => circleOf(r) === 'sick')) return [...PEOPLE_ORDER];
+export function shownCircles(relatives: readonly Pick<Relative, 'circle'>[]): PeopleCircle[] {
+  if (relatives.some((r) => circleOf(r) === 'sick')) return [...PEOPLE_ORDER];
   return PEOPLE_ORDER.filter((c) => c !== 'sick');
 }
 

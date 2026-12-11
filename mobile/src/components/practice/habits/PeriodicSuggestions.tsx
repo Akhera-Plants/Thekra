@@ -1,5 +1,5 @@
 /**
- * The trial layouts' suggestions (periodic-suggestions.ts; owner 2026-12-10): «أعمال تترك أثرًا في القلب» inside «أضف
+ * The periodic suggestions (periodic-suggestions.ts; owner 2026-12-10): «أعمال تترك أثرًا في القلب» inside «أضف
  * عملًا دوريًا», and «فرائض دورية» under the five prayers of «فرائضي». A suggestion row adds the act through the «عمل من
  * عندك» screen (`?suggestion=`), which keeps the periodic limit; its quiet «فضلها» opens the good-deed topic page with
  * the verified texts, when one exists. «فرائض دورية» itself is in LayoutTabs.tsx.

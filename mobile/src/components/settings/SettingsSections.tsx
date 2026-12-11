@@ -1,8 +1,8 @@
 /**
  * The contents of the Settings group screens (app/settings/*): a titled group of hairline rows (`SettingsGroup`),
  * «الخصوصية والتشفير» (where «تخفَّف» is kept: always encrypted in the account; «إخفاء برامج التخفّف» in «العادات»; export,
- * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview, and
- * «خصّص الرئيسية», round 6 C-04: only here, never on the home page). «عن ذكرى» is its own page (app/settings/about.tsx). «التنبيهات» has its own component (NotificationsSettings.tsx). No «delete all data» here (owner, 2026-11-01): «تخفَّف» keeps its own one-tap wipe, and the account
+ * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview; the home
+ * has a fixed order since owner 2026-12-11, so «خصّص الرئيسية» is gone). «عن ذكرى» is its own page (app/settings/about.tsx). «التنبيهات» has its own component (NotificationsSettings.tsx). No «delete all data» here (owner, 2026-11-01): «تخفَّف» keeps its own one-tap wipe, and the account
  * deletion stays under «الحساب».
  */
 
@@ -11,7 +11,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
-import { Database, Download, LayoutList, Mic } from 'lucide-react-native';
+import { Database, Download, Mic } from 'lucide-react-native';
 import { RECITERS, chosenReciter, isLightenCovered, setLightenCovered, setReciter } from '@thekra/practice-core';
 import { exportAccountData } from '@/lib/api/practice';
 import { shareExportFile } from '@/lib/export-file';
@@ -21,7 +21,6 @@ import { switchDirectionIfNeeded, type SupportedLocale } from '@/lib/i18n';
 import { setApiLocale } from '@/lib/api-client';
 import { space, useStyles, useTheme, useThemePreference, type Theme, type ThemePreference } from '@/theme';
 import { VaultSignInNote, VaultStatusCard } from '@/components/practice/VaultCard';
-import { HomeEditSheet } from '@/components/home/HomeSections';
 import { VerseAudioButton } from '@/components/VerseAudioButton';
 import { BottomSheet, CheckRow, ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
 
@@ -128,8 +127,8 @@ export function PrivacySection() {
 }
 
 /**
- * Theme (device, light, dark) and language, each a segmented choice like the site's, «إظهار التاريخ الهجري», «القارئ»
- * and (members) «خصّص الرئيسية» (round 6, C-04). «نص اليوم» is gone (C-01q).
+ * Theme (device, light, dark) and language, each a segmented choice like the site's, «إظهار التاريخ الهجري» and
+ * «القارئ». «نص اليوم» (C-01q) and «خصّص الرئيسية» are gone.
  */
 export function AppearanceSection() {
   const { t, i18n } = useTranslation();
@@ -139,8 +138,6 @@ export function AppearanceSection() {
   const currentLocale: SupportedLocale = i18n.language === 'en' ? 'en' : 'ar';
   const showHijri = usePracticeStore((s) => s.prefs.showHijri);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
-  const member = useAuthStore((s) => s.user !== null);
-  const [editingHome, setEditingHome] = useState(false);
 
   const themeItems: SegmentItem<ThemePreference>[] = THEME_OPTIONS.map((key) => ({ key, label: t(`theme.${key}`) }));
   const localeItems: SegmentItem<SupportedLocale>[] = [
@@ -175,12 +172,6 @@ export function AppearanceSection() {
         />
       </View>
       <ReciterRow />
-      {member ? (
-        <>
-          <ListRow icon={LayoutList} title={t('homeSections.edit.title')} hint={t('homeSections.edit.lead')} chevron last onPress={() => setEditingHome(true)} />
-          <HomeEditSheet visible={editingHome} onClose={() => setEditingHome(false)} />
-        </>
-      ) : null}
     </SettingsGroup>
   );
 }

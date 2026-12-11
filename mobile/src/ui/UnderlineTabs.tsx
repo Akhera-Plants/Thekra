@@ -2,7 +2,7 @@
  * Page tabs with an underline (owner round 6, §2 / §3: the reference's tab style, our type and colours): a row of
  * labels over one hairline; the current tab in the foreground ink with a 2px primary bar under it, the others muted.
  * Used for the top tabs of «عاداتي» and of the habit page. The row scrolls sideways only when the labels do not fit
- * (English, large text, the six tabs of the trial «عاداتي»), and the current tab is scrolled into view, on a change and
+ * (English, large text, the six tabs of «عاداتي»), and the current tab is scrolled into view, on a change and
  * once the row is measured (so a right-to-left row whose current tab sits past the first screen still shows it). Each
  * tab is a 44px target with role `tab`.
  * `dense` (14px labels, a smaller gap) lets four longer labels fit a phone row (التنبيهات: العادات · الأعمال الدورية ·

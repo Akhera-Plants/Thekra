@@ -1,12 +1,10 @@
 /**
- * Two bodies of «عاداتي» in the trial layouts (`homeLayout` a and b; docs/research/ui-alternatives/directions/t1.html
- * and t2.html). «عاداتي» is `LayoutHabitsBody`, «الأعمال الدورية» is `PeriodicTab` and «السجل» is `RecordTab`, as is.
- * Each one reuses the current app's parts:
- * - «فرائضي»: «الفرائض» (`FardGroup` of «اليوم»), then «قضاء الصلوات» and «قضاء الصيام» (QadaSections.tsx, owner
+ * Two tabs of «عاداتي» (docs/research/ui-alternatives/directions/t2.html); «الكل» is `TodayTab`, «عاداتي» is
+ * `HabitsListTab`, «الأعمال الدورية» is `PeriodicTab` and «السجل» is `RecordTab`. Each one reuses their parts:
+ * - «فرائضي»: «الفرائض» (`FardGroup` of «الكل»), then «قضاء الصلوات» and «قضاء الصيام» (QadaSections.tsx, owner
  *   2026-12-11), then «فرائض دورية» (صلاة الجمعة: the member's own periodic act, periodic-suggestions.ts, drawn as the
- *   periodic tab draws an act). «أوقات الصلاة» is not shown in the trial layouts for now (owner 2026-12-11; its screen
- *   stays);
- * - «توبتي»: the «تخفّف» rows exactly as «العادات» draws them (covered, a tap asks the device lock first,
+ *   periodic tab draws an act). «أوقات الصلاة» is not shown for now (owner 2026-12-11; its screen stays);
+ * - «توبتي»: the «تخفّف» rows (`LightenRow`) (covered, a tap asks the device lock first,
  *   `useProgramReveal`) with a quiet «ابدأ برنامجًا آخر», or the start button (a fresh-start mark before its label).
  *   Both open the sins list (`/sins`), the same list «الأبواب › تخفَّف من ذنب» opens (owner 2026-12-10). No sin name
  *   shows here before the unlock.

@@ -1,5 +1,5 @@
 /**
- * «المقروء» (trial «الأبواب», owner 2026-12-11): every text the member marked read, in one place, the latest mark first.
+ * «المقروء» (on «الأبواب», owner 2026-12-11): every text the member marked read, in one place, the latest mark first.
  * The marks are in the practice store (practice-core `reads.ts`: set from a topic page's card or when the reader opens;
  * synced for a member, on the device for a guest); each text is read through the public quote API (`useQuote`) and shown
  * with the topic pages' own card and its quiet actions. The list grows a page at a time as it scrolls (up to

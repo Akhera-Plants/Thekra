@@ -1,7 +1,6 @@
 /**
- * «أضف» per layout (habits-view.ts): the current app keeps its four steps; the trial layouts ask one question a step,
- * drop «يوم صعب» for a periodic act, and fill the loop's «بعد ماذا» from the prayer chosen in «الوقت». Every step has
- * its one-word label in both languages.
+ * «أضف» (habits-view.ts): one question a step, no «يوم صعب» for a periodic act, and the loop's «بعد ماذا» filled from
+ * the prayer chosen in «الوقت». Every step has its one-word label in both languages.
  */
 
 import ar from '../lib/i18n/ar.json';
@@ -9,25 +8,19 @@ import en from '../lib/i18n/en.json';
 import { addSteps, cueFromSlots, HARD_DAY_PLANS, loopFromAnswers } from '../lib/practice/habits-view';
 
 describe('add steps', () => {
-  it('keeps the current app as it was', () => {
-    expect(addSteps(false, false)).toEqual(['what', 'amount', 'message', 'review']);
-    expect(addSteps(false, true)).toEqual(['what', 'amount', 'review']);
-  });
-
-  it('gives the trial layouts five steps, four for a periodic act', () => {
-    expect(addSteps(true, false)).toEqual(['what', 'time', 'amount', 'hardDay', 'review']);
-    expect(addSteps(true, true)).toEqual(['what', 'time', 'amount', 'review']);
+  it('asks five steps, four for a periodic act', () => {
+    expect(addSteps(false)).toEqual(['what', 'time', 'amount', 'hardDay', 'review']);
+    expect(addSteps(true)).toEqual(['what', 'time', 'amount', 'review']);
   });
 
   it('opens a preselected habit on the second step', () => {
-    expect(addSteps(false, false)[1]).toBe('amount');
-    expect(addSteps(true, false)[1]).toBe('time');
+    expect(addSteps(false)[1]).toBe('time');
   });
 
   it('labels every step in both languages, one or two short words', () => {
     for (const lang of [ar, en]) {
-      const labels = lang.habitsHub.add.trialSteps as Record<string, string>;
-      for (const step of addSteps(true, false)) {
+      const labels = lang.habitsHub.add.steps as Record<string, string>;
+      for (const step of addSteps(false)) {
         expect(labels[step]).toBeTruthy();
         expect(labels[step]?.split(' ').length).toBeLessThanOrEqual(2);
       }

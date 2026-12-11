@@ -76,11 +76,12 @@ describe('practice strings', () => {
 
   it('names the screens and the private program as the owner chose, never naming a sin', () => {
     const ar = i18n.getFixedT('ar');
-    // Round 5 (§1 IA): one «عاداتي» tab, «المزيد» the third tab. Round 6 (§2): «اليوم» is the first segment of «عاداتي».
+    // Owner 2026-12-11: «الرئيسية · الأبواب · عاداتي · حسابي»; «الكل» is the first tab of «عاداتي» (the nav map's «اليوم»).
     expect(ar('tabs.habits')).toBe('عاداتي');
+    expect(ar('homeLayout.habitsTabs.all')).toBe('الكل');
     expect(ar('habitsTab.tabs.today')).toBe('اليوم');
     expect(ar('practice.wird.title')).toBe('ورد اليوم');
-    expect(ar('tabs.more')).toBe('المزيد');
+    expect(ar('tabs.account')).toBe('حسابي');
     expect(ar('record.title')).toBe('عاداتي');
     expect(ar('home.entryTitle')).toBe('أبواب الخير');
     expect(ar('home.sinEntryLabel')).toBe('تخفَّف من ذنب');

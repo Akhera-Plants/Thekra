@@ -1,5 +1,5 @@
 /**
- * The two qada sections of the trial «فرائضي» (reports/القضاء ونماذج الإضافة.md):
+ * The two qada sections of «فرائضي» (reports/القضاء ونماذج الإضافة.md):
  * - «قضاء الصلوات»: the existing prayer qada in place (practice-core qada.ts, synced): with a plan, the ring, today
  *   against the pace, the days left and the finish date, and today's − / + per prayer (with «تراجع»); «الخطة» opens
  *   its screen to edit or delete it. Without one, «أدخل ما عليك» opens the plan form here.

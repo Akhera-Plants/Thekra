@@ -1,8 +1,8 @@
 /**
- * The plan of «قضاء الفوائت» (moved from app/practice/qada.tsx so the trial «فرائضي» can start one in place): the prayers
- * owed (a total, or per prayer) and the pace. Trial layouts add two things: «لا أعرف العدد بالضبط» opens an approximate
- * estimate from a span (five prayers a day; the member edits it before saving, and it says it is not a ruling), and the
- * pace is held at what is left to make up.
+ * The plan of «قضاء الفوائت» (moved from app/practice/qada.tsx so «فرائضي» can start one in place): the prayers owed (a
+ * total, or per prayer) and the pace. «لا أعرف العدد بالضبط» opens an approximate estimate from a span (five prayers a
+ * day; the member edits it before saving, and it says it is not a ruling), and the pace is held at what is left to make
+ * up.
  */
 
 import React, { useState } from 'react';
@@ -41,7 +41,6 @@ export function QadaPlanForm({ initial, onDone, onCancel }: IQadaPlanFormProps) 
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const setStore = usePracticeStore((s) => s.setStore);
-  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
   const done = usePracticeStore((s) => (initial ? (qadaProgress(s.store, today())?.doneTotal ?? 0) : 0));
   const [mode, setMode] = useState<Mode>(initial && hasPerPrayer(initial.owed) ? 'perPrayer' : 'total');
   const [values, setValues] = useState<Values>(() => valuesOf(initial?.owed));
@@ -58,8 +57,8 @@ export function QadaPlanForm({ initial, onDone, onCancel }: IQadaPlanFormProps) 
   }
   const owed = owedNow();
   const owedTotal = QADA_KEYS.reduce((s, k) => s + owed[k], 0);
-  // Trial layouts, once a count is typed: the pace is held at what is left to make up.
-  const remaining = trial && owedTotal > 0 ? Math.max(1, owedTotal - done) : null;
+  // Once a count is typed, the pace is held at what is left to make up.
+  const remaining = owedTotal > 0 ? Math.max(1, owedTotal - done) : null;
   const paces = remaining === null ? QADA_PACES : QADA_PACES.filter((p) => p <= remaining);
   const capped = remaining !== null && num(pace) > remaining;
 
@@ -109,8 +108,8 @@ export function QadaPlanForm({ initial, onDone, onCancel }: IQadaPlanFormProps) 
         onChange={setMode}
       />
       {mode === 'total' ? input('any', t('habitsHub.qada.totalLabel')) : FARD_PRAYERS.map((k) => input(k, FARD_LABELS[locale].prayers[k]))}
-      {trial && !estimating ? <TextLink label={t('homeLayout.qada.estimate.open')} onPress={() => setEstimating(true)} /> : null}
-      {trial && estimating ? <QadaEstimateBox onUse={applyEstimate} onClose={() => setEstimating(false)} /> : null}
+      {!estimating ? <TextLink label={t('homeLayout.qada.estimate.open')} onPress={() => setEstimating(true)} /> : null}
+      {estimating ? <QadaEstimateBox onUse={applyEstimate} onClose={() => setEstimating(false)} /> : null}
       <Text variant="heading" accessibilityRole="header">
         {t('habitsHub.qada.paceTitle')}
       </Text>

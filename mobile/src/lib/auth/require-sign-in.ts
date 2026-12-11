@@ -1,6 +1,7 @@
 /**
- * «ورد اليوم», «السجل» and every practice screen are for signed-in members (owner, 2026-11-01, same as the website):
- * a guest is sent to sign in and lands on the screen they asked for once signed in or up (`next`).
+ * Sign-in for what needs an account. The practice screens are local-first (owner 2026-12-11): a guest uses them with the
+ * data on this device; what truly needs the account (the reminders settings, the «تخفَّف» program, a bookmark) sends a
+ * guest to sign in, who then lands on the screen they asked for (`next`).
  */
 import { useEffect } from 'react';
 import { router, type Href } from 'expo-router';
@@ -11,8 +12,8 @@ import { useAuthStore } from '../stores/auth-store';
 export const isSignedIn = () => useAuthStore.getState().user !== null;
 
 /**
- * Why the sign-in screen was opened: it says it in one line (owner round 8, item 1). `sync`: a guest of the trial
- * layouts keeping practice data on the device (GuestSignInReminder).
+ * Why the sign-in screen was opened: it says it in one line (owner round 8, item 1). `sync`: a guest keeping practice
+ * data on the device (GuestSignInReminder).
  */
 export type SignInWhy = 'bookmark' | 'habits' | 'moment' | 'sin' | 'reminders' | 'sync';
 

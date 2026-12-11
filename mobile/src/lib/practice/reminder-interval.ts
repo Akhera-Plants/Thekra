@@ -1,9 +1,9 @@
 /**
- * «نذكّرك به» of the trial «عمل دوري» form (owner 2026-12-11; reports/القضاء ونماذج الإضافة.md): the member picks how
+ * «نذكّرك به» of the «عمل دوري» form (owner 2026-12-11; reports/القضاء ونماذج الإضافة.md): the member picks how
  * often to be reminded, never which day. Each choice maps to an existing rule, `everyNDays` counted from the save day
  * (a month is 30 days, three months 91), so practice-core gets no new rule kind. «بلا تذكير» keeps a monthly rule and
- * mutes the act's reminders with the existing per-act switch (`mutedActs`); the trial screens then never show such an
- * act as due or late ({@link isSilentAct}). Pure.
+ * mutes the act's reminders with the existing per-act switch (`mutedActs`); the screens then never show such an act
+ * as due or late ({@link isSilentAct}). Pure.
  */
 
 import { isCustomPeriodic, periodicActKeyOf, type LocalDate, type Plan, type Rule } from '@thekra/practice-core';
@@ -109,8 +109,8 @@ export function ruleToSave(args: {
 }
 
 /**
- * «بلا تذكير», read the way the trial form saves it: a member's own act whose act switch is off (`mutedActs`, key
- * `custom:<id>`). The trial screens never list it as due and never say it is late.
+ * «بلا تذكير», read the way the form saves it: a member's own act whose act switch is off (`mutedActs`, key
+ * `custom:<id>`). The screens never list it as due and never say it is late.
  */
 export function isSilentAct(plan: Pick<Plan, 'id' | 'habitKey'>, mutedActs: readonly string[]): boolean {
   if (!isCustomPeriodic(plan)) return false;

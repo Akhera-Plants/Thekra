@@ -1,18 +1,11 @@
 /**
- * Adding a habit (owner round 6, C-02f c + C-01d + C-02c; the reference's step indicator, our kit). The steps depend on
- * the layout (habits-view.ts `addSteps`):
- * - the current app: 1. «العادة» (the catalog's habits, one hint line, one example); 2. «القدر والوقت» (lead: «ابدأ صغيرًا
- *   جدًا، وداوم عليه، ولا تزد إلا بعد ثبات.»): the reminder times and days (the count per week follows the days, A-13 a),
- *   far/near → a very small start, the optional «القدر الأدنى», the two loop questions (optional), and the load check
- *   (F-28 a; the free minutes are saved at once); 3. «رسالة إلى نفسك»: optional and skippable — one line to read on a
- *   hard day (practice-core `addSelfMessage`, tied to the habit; at most 10); 4. «المراجعة»: what will be saved, the
- *   first habit's two switches (نية اليوم، المحاسبة المسائية), and «احفظ العادة».
- * - the trial layouts (reports/القضاء ونماذج الإضافة.md), one question a step: «العادة» («اختر لي» picks one) ·
- *   «الوقت» (after which prayer / a time, and the days; the prayer chosen fills the loop's «بعد ماذا»; «احفظ بالمقترح»
- *   goes to the review) · «القدر» · «يوم صعب» (optional: «إذا منعك شيء» and the message) · «المراجعة» (each row opens its
- *   step; the free minutes are saved only with the habit).
+ * Adding a habit (owner round 6, C-02f c + C-01d + C-02c; reports/القضاء ونماذج الإضافة.md; the reference's step
+ * indicator, our kit), one question a step (habits-view.ts `addSteps`): «العادة» («اختر لي» picks one) · «الوقت» (after
+ * which prayer / a time, and the days; the prayer chosen fills the loop's «بعد ماذا»; «احفظ بالمقترح» goes to the
+ * review) · «القدر» · «يوم صعب» (optional: «إذا منعك شيء» and the message) · «المراجعة» (each row opens its step; the
+ * free minutes are saved only with the habit; the first habit's two switches نية اليوم، المحاسبة المسائية).
  * With 3 habits already, «أضف» opens the choice «أرشِف واحدة أو احذفها» (with the 3-day note) instead; a periodic
- * template past its 7 shows the periodic limit sheet. Saving toasts and returns to «اليوم» (to «الأعمال الدورية» for a
+ * template past its 7 shows the periodic limit sheet. Saving toasts and returns to «الكل» (to «الأعمال الدورية» for a
  * periodic act). `?habit=` preselects a habit (a good deed's «اجعلها عادتي», a periodic act) and opens on step 2. The
  * system Back goes one step back inside the steps, so no input is lost.
  */
@@ -66,13 +59,12 @@ export default function AddHabitScreen() {
   const catalog = usePracticeCatalog(locale);
   const plans = usePracticeStore((s) => s.store.plans);
   const free = usePracticeStore((s) => s.store.settings.freeMinutesPerDay ?? null);
-  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
   const heart = usePracticeStore((s) => s.heart);
   const setHeart = usePracticeStore((s) => s.setHeart);
   const setStore = usePracticeStore((s) => s.setStore);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
 
-  const [entryStep] = useState<AddStep>(() => (params.habit ? (addSteps(trial, false)[1] ?? 'what') : 'what'));
+  const [entryStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [habitKey, setHabitKey] = useState<string | null>(params.habit ?? null);
   const [step, setStep] = useState<AddStep>(entryStep);
   const [distance, setDistance] = useState<Distance>('far');
@@ -86,7 +78,7 @@ export default function AddHabitScreen() {
   const [firstHabit] = useState(() => usePracticeStore.getState().store.plans.length === 0);
   const [intention, setIntention] = useState(heart.prefs.intention);
   const [evening, setEvening] = useState(heart.prefs.eveningReview);
-  // The trial review's «كم دقيقة حرة لديك في اليوم؟»: saved only with the habit.
+  // The review's «كم دقيقة حرة لديك في اليوم؟»: saved only with the habit.
   const [pendingFree, setPendingFree] = useState<number | null>(null);
 
   const habit = useMemo(() => catalog.data?.habits.find((h) => h.key === habitKey), [catalog.data, habitKey]);
@@ -110,11 +102,10 @@ export default function AddHabitScreen() {
     }
   }, [habit, initialized]);
 
-  const steps = addSteps(trial, periodic);
+  const steps = addSteps(periodic);
   const index = steps.indexOf(step);
-  const timeStep: AddStep = trial ? 'time' : 'amount';
   const canStepBack = index > steps.indexOf(entryStep);
-  const labelOf = useCallback((s: AddStep) => t(trial ? `habitsHub.add.trialSteps.${s}` : `habitsHub.add.steps.${s}`), [t, trial]);
+  const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
   // Set once the habit is saved: the back-step guard is lifted first, then the screen leaves (a navigation dispatched
   // while the guard is on would be held by it).
   const [leaveTo, setLeaveTo] = useState<'/habits?tab=today' | '/habits?tab=periodic' | null>(null);
@@ -155,19 +146,19 @@ export default function AddHabitScreen() {
     const amount = startAmount(habit, distance, startSuggestion);
     if (slots.length === 0) {
       setError(t('practice.add.noSlots'));
-      setStep(timeStep);
+      setStep('time');
       return;
     }
     const rule = weekdays ? weekdaysToRule(weekdays) : habit.defaultRule;
     if (!rule) {
       setError(t('practice.add.noReminderDays'));
-      setStep(timeStep);
+      setStep('time');
       return;
     }
     const d = today();
     const id = newPracticeId();
     let plan = planFromHabit({ id, habit, amount, slots, activeDaysPerWeek: activeDaysFrom(weekdays, 3), rule, today: d, locale });
-    const loopAnswers = trial ? { after: cueFromSlots(slots, locale), ifBlocked: answers.ifBlocked } : answers;
+    const loopAnswers = { after: cueFromSlots(slots, locale), ifBlocked: answers.ifBlocked };
     const loop = loopFromAnswers(loopAnswers, pick(habit, 'title', locale), newPracticeId(), nowIso());
     if (loop) plan = { ...plan, loops: [loop] };
     if (minimum !== null && minimum <= amount) {
@@ -214,7 +205,7 @@ export default function AddHabitScreen() {
         planByHabit={planByHabit}
         showStory={firstHabit}
         error={error}
-        pickForMeLabel={t(trial ? 'habitsHub.add.pickForMe' : 'practice.onboarding.skip')}
+        pickForMeLabel={t('habitsHub.add.pickForMe')}
         onSelect={(key) => {
           setHabitKey(key);
           setSlots(null);
@@ -238,7 +229,6 @@ export default function AddHabitScreen() {
       steps={steps}
       step={step}
       labelOf={labelOf}
-      trial={trial}
       habit={habit}
       locale={locale}
       plans={plans}
@@ -257,13 +247,7 @@ export default function AddHabitScreen() {
         message: setMessage,
         intention: setIntention,
         evening: setEvening,
-        // The current app saves the free minutes at once; the trial layouts only with the habit.
-        free: trial
-          ? setPendingFree
-          : (minutes: number) => {
-              setStore((s) => updateSettings(s, { freeMinutesPerDay: minutes }));
-              toast(t('habitsTab.add.freeSaved'));
-            },
+        free: setPendingFree,
       }}
       onStep={setStep}
       onNext={next}

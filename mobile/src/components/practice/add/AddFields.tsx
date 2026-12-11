@@ -1,7 +1,7 @@
 /**
- * The fields of «أضف» (moved from app/practice/add.tsx so both layouts use the same ones): the reminder times and days,
- * a strategy line, far/near with the small start and the optional floor, the load check, the trial «يوم صعب» and the
- * review rows. Each layout arranges them in its own steps (habits-view.ts `addSteps`).
+ * The fields of «أضف» (kept apart from app/practice/add.tsx and AddStepBody.tsx): the reminder times and days, a
+ * strategy line, far/near with the small start and the optional floor, the load check, «يوم صعب» and the review rows,
+ * arranged in the steps of habits-view.ts `addSteps`.
  */
 
 import React from 'react';
@@ -116,7 +116,7 @@ interface ILoadCheckProps {
   plans: readonly Plan[];
   free: number | null;
   today: LocalDate;
-  /** «كم دقيقة حرة لديك في اليوم؟» answered: the current app saves it at once, the trial layouts with the habit. */
+  /** «كم دقيقة حرة لديك في اليوم؟» answered (saved with the habit). */
   onChooseFree: (minutes: number) => void;
 }
 
@@ -159,7 +159,7 @@ interface IHardDayFieldsProps {
   messagesFull: boolean;
 }
 
-/** The trial «يوم صعب»: «إذا منعك شيء، فماذا تفعل؟» (a tap fills it) and one line to read on a hard day. */
+/** «يوم صعب»: «إذا منعك شيء، فماذا تفعل؟» (a tap fills it) and one line to read on a hard day. */
 export function HardDayFields({ ifBlocked, onIfBlocked, message, onMessage, messagesFull }: IHardDayFieldsProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
@@ -185,7 +185,7 @@ export function HardDayFields({ ifBlocked, onIfBlocked, message, onMessage, mess
 export interface IReviewRow<S extends string = string> {
   label: string;
   value: string;
-  /** The step the row opens (the trial review: each row is tappable). */
+  /** The step the row opens (in «أضف»'s review each row is tappable). */
   step?: S;
 }
 

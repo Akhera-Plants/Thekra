@@ -9,7 +9,7 @@
  * and «احذف» (confirmed there). The act counts once toward the 8 periodic acts (practice-core `periodicActKeyOf`).
  * `?circle=` and `?add=1` open that list's form at once.
  *
- * In the trial layouts (`homeLayout` a and b; owner 2026-12-10) visiting the sick is an act of its own in «أعمال تترك
+ * Visiting the sick is an act of its own (owner 2026-12-10) in «أعمال تترك
  * أثرًا في القلب»: the list «المرضى» shows only while it holds people (edit and delete as before, no «أضف»), and
  * `?circle=sick` opens that act's form instead. `'sick'` stays a valid list, so no stored row changes.
  */
@@ -62,8 +62,7 @@ export default function SilatScreen() {
   const relatives = usePracticeStore((s) => s.store.relatives);
   const setStore = usePracticeStore((s) => s.setStore);
   const { add, circle: circleParam } = useLocalSearchParams<{ add?: string; circle?: string }>();
-  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
-  const sickMoved = trial && circleParam === 'sick';
+  const sickMoved = circleParam === 'sick';
   const asked = PEOPLE_CIRCLES.includes(circleParam as PeopleCircle) && !sickMoved ? (circleParam as PeopleCircle) : null;
   const planLimits = useLimits();
   const [limitOpen, setLimitOpen] = useState(false);
@@ -76,7 +75,7 @@ export default function SilatScreen() {
   const nowDue = [...due.overdue, ...due.thisWeek];
   const nowIds = new Set(nowDue.map((e) => e.relative.id));
   const entryById = new Map([...due.overdue, ...due.thisWeek, ...due.later].map((e) => [e.relative.id, e]));
-  const circles = shownCircles(relatives, trial);
+  const circles = shownCircles(relatives);
 
   useEffect(() => {
     if (sickMoved) router.replace({ pathname: '/practice/periodic-custom', params: { suggestion: SICK_VISIT_SUGGESTION } });
@@ -141,7 +140,7 @@ export default function SilatScreen() {
       <PageHeader
         eyebrow={t('habitsTab.tabs.periodic')}
         title={t('habitsHub.periodic.silat')}
-        lead={t(trial ? 'homeLayout.periodic.silatLead' : 'habitsHub.periodic.silatLead')}
+        lead={t('homeLayout.periodic.silatLead')}
       />
 
       {nowDue.length > 0 ? (
@@ -162,7 +161,7 @@ export default function SilatScreen() {
                 title={t(`habitsTab.people.circles.${circle}`)}
                 lead={all.length === 0 ? t(`practice.circles.${circle}.hint`) : undefined}
                 action={
-                  trial && circle === 'sick' ? undefined : (
+                  circle === 'sick' ? undefined : (
                     <Button
                       label={t('kinship.addShort')}
                       icon={Plus}

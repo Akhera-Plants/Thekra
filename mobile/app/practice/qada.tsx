@@ -1,5 +1,6 @@
 /**
- * «قضاء الفوائت» (owner round 6, C-01a; practice-core qada.ts), reached from «اليوم › الفرائض»: a member who owes
+ * «قضاء الصلوات» (owner round 6, C-01a; owner 2026-12-11; practice-core qada.ts), reached from «الكل › الفرائض» and
+ * «فرائضي»: a member who owes
  * prayers enters how many — per prayer, or one total — and a pace (prayers a day), then logs what he makes up. A
  * circular chart (react-native-svg) shows how much is done. Kind words only: no «فاتتك», no failure counts; the pace is
  * his own and «on your way» is said without pressure. Synced with the account (settings.qada + qadaLogs).
@@ -7,8 +8,8 @@
  * - A plan: the ring and «أنجزت n من m», today against the pace, the days left at this pace; today's make-ups per
  *   prayer with − / + (a «total» plan logs one line); «تعديل الخطة» in a sheet; «احذف الخطة» in «⋯», confirmed (the
  *   logs stay).
- * Trial layouts (owner 2026-12-11): titled «قضاء الصلوات» as in «فرائضي»; each − / + offers «تراجع», the plan form has
- * an approximate estimate from a span, and the pace is held at what is left (components/practice/qada).
+ * Each − / + offers «تراجع», the plan form has an approximate estimate from a span, and the pace is held at what is left
+ * (components/practice/qada).
  */
 
 import React, { useState } from 'react';
@@ -26,10 +27,9 @@ export default function QadaScreen() {
   const hydrated = usePracticeStore((s) => s.hydrated);
   const store = usePracticeStore((s) => s.store);
   const setStore = usePracticeStore((s) => s.setStore);
-  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
   const [editing, setEditing] = useState(false);
   if (!hydrated) return <Loading />;
-  const title = t(trial ? 'homeLayout.qada.prayersTitle' : 'habitsHub.qada.title');
+  const title = t('homeLayout.qada.prayersTitle');
   const d = today();
   const progress = qadaProgress(store, d);
   const plan = store.settings.qada;

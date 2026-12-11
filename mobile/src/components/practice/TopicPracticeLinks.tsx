@@ -6,7 +6,7 @@
  *   the common five stages), or — once its program runs — its state, as on the website: «مقفل ✓» while «تخفّف» is
  *   locked, «في خطتك» while it is open (round 6, C-15), the page's ONE action on its title line. The sin goes to the
  *   program page in memory (`setPendingProgram`), never in the route (roadmap §0.2).
- * - `OwnSinStart`: «ذنب آخر» on the sins list (trial layouts): a sin the member names, for a private program.
+ * - `OwnSinStart`: «ذنب آخر» on the sins list: a sin the member names, for a private program.
  * «لحظة مجاهدة» is not on the sin page (C-15: one title-line action, as on the website): it opens from the program, the
  * header button and «عاداتي».
  */
@@ -80,7 +80,7 @@ export function SinProgramStart({ sin }: { sin: string }) {
 }
 
 /**
- * «ذنب آخر» (owner, 2026-12-11: «ذنب غير موجود في القائمة»), on the sins list's title line in the trial layouts: a sheet
+ * «ذنب آخر» (owner, 2026-12-11: «ذنب غير موجود في القائمة»), on the sins list's title line: a sheet
  * where the member names a sin of their own (1–40 characters) and starts a private program for it. The name goes to the
  * program page in memory (`setPendingOwnSin`), never in a route; from there the flow is the catalog one (a guest signs
  * in, the vault opens, «هل فيها حقٌّ لأحد من الناس؟», the privacy code when the account has none). The name is then kept

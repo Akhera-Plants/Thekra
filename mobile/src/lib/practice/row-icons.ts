@@ -1,5 +1,5 @@
 /**
- * The icons of the rows inside «عاداتي» and «فرائضي» of the trial layouts (owner 2026-12-11): one family from
+ * The icons of the rows inside «عاداتي» and «فرائضي» (owner 2026-12-11): one family from
  * lucide-react-native, drawn at the rows' usual 24 / 1.3. The prayers follow the sky through the day; each catalog
  * habit (backend/prisma/taxonomy/deed-schedules.yaml `habits`, by `plan.habitKey`) has its own sign. A habit the member
  * wrote, or a catalog key not listed here, keeps the sprout (the tree once it is established).

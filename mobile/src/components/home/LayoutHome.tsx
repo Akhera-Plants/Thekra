@@ -1,32 +1,26 @@
 /**
- * The home of the trial layouts («المزيد» › «شكل التطبيق للتجربة»; docs/research/ui-alternatives/directions/t1.html
- * and t2.html). Both show the text of the day («تذكرة مختارة»), then the day, then «في لحظات مثل هذه»; the reading
- * lists moved to «الأبواب». The day:
- * - a «الرئيسية هي يومك»: «يومك» right on the page: the five prayers (when tracked), «ورد اليوم» with its quick log,
- *   and «إدارة عاداتي»;
- * - b «زرّ سجّل يومك»: a slim bar at the top, under the app header and above «تذكرة مختارة» (owner 2026-12-10): where
- *   the day stands and a small «سجّل يومك» opposite it, which opens a sheet with the same quick log.
- * A guest sees the same day: the trial layouts are local-first (owner 2026-12-11), its log is kept on this device.
- * Every part is the current home's or «عاداتي»'s own component.
+ * The home (docs/research/ui-alternatives/directions/t2.html): a slim bar at the top, under the app header and above
+ * «تذكرة مختارة» (owner 2026-12-10): where the day stands and a small «سجّل يومك» opposite it, which opens a sheet with
+ * the quick log (the prayers when tracked, «ورد اليوم»). Then «تذكرة مختارة» and «في لحظات مثل هذه»; the reading lists
+ * are on «الأبواب». A guest sees the same day: the app is local-first (owner 2026-12-11), its log is kept on this device.
+ * Every part is a home section's or «عاداتي»'s own component.
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ListChecks, Settings2 } from 'lucide-react-native';
+import { ListChecks } from 'lucide-react-native';
 import { dayCompletion, fardEnabled, fardOn, FARD_PRAYERS, type LocalDate } from '@thekra/practice-core';
-import type { HomeLayout } from '@/lib/practice/prefs';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
 import { HomeSection } from '@/components/home/HomeSections';
 import { FardSection } from '@/components/practice/habits/FardSection';
 import { space, useStyles, type Theme } from '@/theme';
-import { BottomSheet, Button, ButtonPair, ListRow, SectionDivider, SectionHeader, Text } from '@/ui';
+import { BottomSheet, Button, ButtonPair, SectionDivider, Text } from '@/ui';
 
 const makeStyles = (t: Theme) => ({
-  day: { gap: space.lg },
   bar: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -41,23 +35,17 @@ const makeStyles = (t: Theme) => ({
 
 const openHabits = () => router.push('/habits');
 
-export function LayoutHome({ layout, today }: { layout: Exclude<HomeLayout, 'current'>; today: LocalDate }) {
+export function LayoutHome({ today }: { today: LocalDate }) {
   return (
     <>
-      {layout === 'b' ? <DayBar today={today} /> : null}
+      <DayBar today={today} />
       <HomeSection name="featured" today={today} />
-      {layout === 'a' ? (
-        <>
-          <SectionDivider />
-          <DayInline today={today} />
-        </>
-      ) : null}
       <HomeSection name="moments" today={today} before={<SectionDivider />} />
     </>
   );
 }
 
-/** The prayers (when tracked) and «ورد اليوم», as the sheet and the page show them. */
+/** The prayers (when tracked) and «ورد اليوم», in the sheet of «سجّل يومك». */
 function DayLog({ today }: { today: LocalDate }) {
   const tracksPrayers = usePracticeStore((s) => fardEnabled(s.store));
   return (
@@ -68,20 +56,7 @@ function DayLog({ today }: { today: LocalDate }) {
   );
 }
 
-/** Layout a: «يومك» on the page. */
-function DayInline({ today }: { today: LocalDate }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  return (
-    <View style={styles.day}>
-      <SectionHeader title={t('homeLayout.day.title')} />
-      <DayLog today={today} />
-      <ListRow icon={Settings2} title={t('homeLayout.day.manage')} onPress={openHabits} last />
-    </View>
-  );
-}
-
-/** Layout b: the top bar, where the day stands and «سجّل يومك» opposite it. */
+/** The top bar: where the day stands, and «سجّل يومك» opposite it. */
 function DayBar({ today }: { today: LocalDate }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);

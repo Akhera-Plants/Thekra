@@ -1,6 +1,5 @@
 /**
- * The calm sign-in reminder at the top of the trial layouts' «عاداتي» (owner 2026-12-11). The trial layouts are
- * local-first: a guest keeps habits, prayers and periodic acts on this device. When a guest has such data (anything a
+ * The calm sign-in reminder at the top of «عاداتي» (owner 2026-12-11). The app is local-first: a guest keeps habits, prayers and periodic acts on this device. When a guest has such data (anything a
  * first sign-in would upload, practice-core `localChanges`), this card says it lives on this device only, at most once
  * every `SIGN_IN_REMINDER_DAYS` days (device pref `signInReminderAt`, stamped when it shows). «سجّل الدخول» opens the
  * sign-in and comes back here; «لاحقًا» closes it until it is due again. After the sign-in the account sync adopts the

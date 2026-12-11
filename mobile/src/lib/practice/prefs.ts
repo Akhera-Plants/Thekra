@@ -32,10 +32,6 @@ export const PREFS_KEY = 'thekra.practice.prefs.v1';
 export const ROLE_KEYS = ['parents', 'spouse', 'children', 'work', 'study', 'home'] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
 
-/** «شكل التطبيق للتجربة»: the current app, or one of the two layouts the owner is trying (t1 = `a`, t2 = `b`). */
-export const HOME_LAYOUTS = ['current', 'a', 'b'] as const;
-export type HomeLayout = (typeof HOME_LAYOUTS)[number];
-
 /** The calm sign-in reminder for a guest with practice data on the device shows at most once in this many days. */
 export const SIGN_IN_REMINDER_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -111,20 +107,19 @@ export interface PracticePrefs {
   prayerCache: PrayerCache | null;
   /** «نص اليوم» of the home-screen widget: where its daily text comes from. */
   todayText: TodayTextSource;
-  /** «شكل التطبيق للتجربة» (switched in «المزيد»): the tabs, the home and «عاداتي» to show. The current app by default. */
-  homeLayout: HomeLayout;
   /**
-   * Trial layouts only: when the guest's sign-in reminder on «عاداتي» last showed (ISO time), null = never. Older
-   * builds stored three trial switches (`strategiesPlace`, `messagesPlace`, `momentIcon`); they are ignored.
+   * When the guest's sign-in reminder on «عاداتي» last showed (ISO time), null = never. Older builds stored the trial
+   * layout switch (`homeLayout`) and three trial switches (`strategiesPlace`, `messagesPlace`, `momentIcon`); they are
+   * ignored.
    */
   signInReminderAt: string | null;
   /**
-   * Trial layouts only: the plans added from «فرائضي › فرائض دورية» (a member's own periodic acts), by فريضة. «فرائضي»
+   * The plans added from «فرائضي › فرائض دورية» (a member's own periodic acts), by فريضة. «فرائضي»
    * lists them and «الأعمال الدورية» leaves them out; an id whose plan is gone is dropped.
    */
   fardPeriodicPlans: FardPeriodicPlans;
   /**
-   * Trial layouts only: «قضاء الصيام» of «فرائضي» (fasting-qada.ts), null = not started. On this device only: it does
+   * «قضاء الصيام» of «فرائضي» (fasting-qada.ts), null = not started. On this device only: it does
    * not sync yet.
    */
   fastingQada: FastingQada | null;
@@ -160,7 +155,6 @@ export const DEFAULT_PREFS: PracticePrefs = {
   prayer: null,
   prayerCache: null,
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
-  homeLayout: 'current',
   signInReminderAt: null,
   fardPeriodicPlans: {},
   fastingQada: null,
@@ -219,7 +213,6 @@ export function parsePrefs(json: unknown): PracticePrefs {
     prayer: parsePrayerSettings(raw.prayer),
     prayerCache: parsePrayerCache(raw.prayerCache),
     todayText: parseTodayTextSource(raw.todayText),
-    homeLayout: (HOME_LAYOUTS as readonly unknown[]).includes(raw.homeLayout) ? (raw.homeLayout as HomeLayout) : DEFAULT_PREFS.homeLayout,
     signInReminderAt: typeof raw.signInReminderAt === 'string' && !Number.isNaN(Date.parse(raw.signInReminderAt)) ? raw.signInReminderAt : null,
     fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
     fastingQada: parseFastingQada(raw.fastingQada),

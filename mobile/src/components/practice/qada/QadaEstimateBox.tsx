@@ -1,5 +1,5 @@
 /**
- * «تقدير تقريبي» of the trial qada plan (reports/القضاء ونماذج الإضافة.md, row 4): a span in years and months → about
+ * «تقدير تقريبي» of the qada plan (reports/القضاء ونماذج الإضافة.md, row 4): a span in years and months → about
  * five prayers a day for that span (hub-view.ts `qadaEstimate`). It fills the form, which the member edits and confirms
  * before saving. Labelled as an estimate that helps him organise, never a ruling.
  */

@@ -3,22 +3,10 @@
     "home": "Home",
     "browse": "Browse",
     "habits": "My habits",
-    "more": "More",
     "doors": "Doors",
     "account": "My account"
   },
   "homeLayout": {
-    "switch": {
-      "title": "App layout (trial)",
-      "lead": "Changes on this device only; switch back to the current one any time.",
-      "current": "Current",
-      "a": "Option A",
-      "b": "Option B"
-    },
-    "day": {
-      "title": "Your day",
-      "manage": "Manage my habits"
-    },
     "logDay": "Log your day",
     "openHabits": "Open my habits",
     "summary": {
@@ -55,7 +43,6 @@
       "worshipTitle": "Worship through the week and month",
       "virtue": "Its merit",
       "addOne": "Add “{{act}}”",
-      "onEventHint": "This deed has no fixed time, so it reminds you once at the start of each month. Change it if you like.",
       "suggestions": {
         "iyada": { "title": "Visiting the sick", "rhythm": "When someone you know falls ill" },
         "janaza": { "title": "Following funerals", "rhythm": "When one takes place" },
@@ -705,7 +692,6 @@
       "habitsTitle": "Periodic habits",
       "manageKinship": "Manage ties of kinship",
       "empty": "No periodic acts yet",
-      "tomorrow": "Tomorrow",
       "noNext": "No date soon",
       "people": "People lists",
       "count": "Your periodic acts: {{n}} of {{max}}",
@@ -1946,8 +1932,7 @@
     "failed": "The times could not be loaded; default times are used until the device is online.",
     "helper": "The times come from the AlAdhan service, for 30 days.",
     "anchorsTitle": "Today's times",
-    "defaults": "Default times, until you choose your city.",
-    "notSet": "Not set"
+    "defaults": "Default times, until you choose your city."
   },
   "dailyText": {
     "title": "Daily text",
@@ -2279,10 +2264,7 @@
     "wird": {
       "habitsTitle": "Your habits today",
       "periodicTitle": "Periodic, due now",
-      "moreToday": "More for today",
-      "circles_zero": "Your companions: nobody yet today",
-      "circles_one": "Your companions: 1 showed up today",
-      "circles_other": "Your companions: {{count}} showed up today"
+      "moreToday": "More for today"
     },
     "heart": {
       "start": "Start",
@@ -2319,11 +2301,9 @@
       "fardHint": "Mark each prayer: on time or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
       "freeQuestion": "How many free minutes do you have a day?",
-      "freeHint": "After your duties and work. We ask once.",
-      "freeSaved": "Your free time is saved"
+      "freeHint": "After your duties and work. We ask once."
     },
     "loop": {
-      "title": "Two optional questions",
       "after": "After what will you do it?",
       "afterPlaceholder": "For example: after the Fajr prayer",
       "ifBlocked": "If something stops you, what will you do?",
@@ -2413,18 +2393,6 @@
       "menu": "Text of the day options",
       "source": "Choose the text's source",
       "mineEmpty": "Write your first reminder in «Saved»."
-    },
-    "occasion": {
-      "inDays_one": "Tomorrow",
-      "inDays_other": "In {{count}} days · {{date}}"
-    },
-    "edit": {
-      "title": "Customize home",
-      "lead": "Show what you want and order it; it is saved to your account.",
-      "up": "Move “{{section}}” up",
-      "down": "Move “{{section}}” down",
-      "reset": "Default order",
-      "saved": "Home saved"
     }
   },
   "onboarding": {
@@ -2611,7 +2579,6 @@
       "completionLine": "{{percent}}% complete · done on {{done}} of {{target}} days",
       "milestoneHardest": "You are past the hardest stretch",
       "milestoneMade": "You made the habit",
-      "share": "Share your progress with your companions",
       "actions": "Options for “{{habit}}”",
       "deleteTitle": "Delete “{{habit}}”?"
     },
@@ -2649,7 +2616,6 @@
     "messages": {
       "title": "My messages to myself",
       "lead": "Lines you write to yourself, to come back to on a hard day.",
-      "entryHint": "A line to come back to on a hard day",
       "add": "Add a message",
       "count": "{{count}} of {{max}}",
       "empty": "No messages yet",
@@ -2665,8 +2631,6 @@
       "emptyError": "Write the message first."
     },
     "strategies": {
-      "title": "Strategies for building habits and staying firm",
-      "lead": "Practical ideas to build a habit, stay with it, and come back after a break.",
       "open": "Habit strategies",
       "hint": "Build · leave · return, and apply one to a habit"
     },
@@ -2678,8 +2642,6 @@
       "empty": "No periodic acts yet",
       "full": "You have {{max}} periodic acts, the limit. Delete one to add another.",
       "silat": "Ties of kinship and loved ones",
-      "silatLead": "Relatives, parents, neighbours, friends and the sick: a nickname for each, no phone numbers, each reminded on their own rhythm.",
-      "silatHint": "Relatives, parents, neighbours, friends and the sick",
       "silatLine_one": "One person · due today: {{due}}",
       "silatLine_other": "{{count}} people · due today: {{due}}",
       "openPeople": "Open the lists",
@@ -2718,16 +2680,7 @@
       "name": "Name of the act",
       "namePlaceholder": "e.g. Visit my grandmother",
       "nameError": "Write the name of the act.",
-      "rhythm": "Repeats",
-      "rhythms": {
-        "weekly": "Weekly",
-        "everyNDays": "Every few days",
-        "monthly": "Monthly"
-      },
-      "everyN": "Every how many days? (2 to 365)",
-      "monthDay": "Which day of the month? (1 to 28)",
       "rhythmError": "Choose a rhythm that is not every day.",
-      "reminders": "Reminder",
       "save": "Save the act",
       "addedToast": "“{{act}}” added",
       "savedToast": "“{{act}}” saved"
@@ -2845,18 +2798,10 @@
       "gapTwice": "Two days missed. Mend it with one good deed today."
     },
     "add": {
-      "steps": {
-        "what": "Habit",
-        "amount": "Amount & time",
-        "message": "Your message",
-        "review": "Review"
-      },
       "stepOf": "Step {{n}} of {{total}}",
-      "amountTitle": "How much and when?",
       "minimumTitle": "Minimum (optional)",
       "minimumHint": "The least you do on a hard day. You can change it later on the habit page.",
       "messageTitle": "A message to yourself",
-      "messageLead": "A line to read when the road feels heavy. Optional.",
       "messageLabel": "Your message",
       "messagePlaceholder": "e.g. A little that lasts is better than a lot that stops",
       "reviewTitle": "Review before saving",
@@ -2866,7 +2811,7 @@
       "reviewDays": "Its days",
       "reviewDefaultDays": "Its suggested dates",
       "save": "Save the habit",
-      "trialSteps": { "what": "Habit", "time": "Time", "amount": "Amount", "hardDay": "Hard day", "review": "Review" },
+      "steps": { "what": "Habit", "time": "Time", "amount": "Amount", "hardDay": "Hard day", "review": "Review" },
       "pickForMe": "Pick for me",
       "saveSuggested": "Save as suggested",
       "reviewTimes": "Its times",

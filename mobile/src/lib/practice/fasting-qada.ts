@@ -1,5 +1,5 @@
 /**
- * «قضاء الصيام» of the trial «فرائضي» (owner 2026-12-11; reports/القضاء ونماذج الإضافة.md): the member enters the days
+ * «قضاء الصيام» of «فرائضي» (owner 2026-12-11; reports/القضاء ونماذج الإضافة.md): the member enters the days
  * he owes and logs each day he makes up (− / + with «تراجع»), and sees «أنجزت n من m» and how many days are left before
  * Ramadan, as information only. No streak, no pace, no «behind» state.
  *

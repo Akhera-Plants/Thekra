@@ -1,8 +1,7 @@
 /**
- * The progress and today's log of «قضاء الفوائت» (moved from app/practice/qada.tsx so the trial «فرائضي» shows them
- * too). Kind words only: no failure counts; nothing is said when the member is behind his pace.
- * Trial layouts: the day's pace shown is held at what is left (hub-view.ts `cappedPace`), and each − / + shows a toast
- * with «تراجع».
+ * The progress and today's log of «قضاء الفوائت» (moved from app/practice/qada.tsx so «فرائضي» shows them too). Kind
+ * words only: no failure counts; nothing is said when the member is behind his pace. The day's pace shown is held at
+ * what is left (hub-view.ts `cappedPace`), and each − / + shows a toast with «تراجع».
  */
 
 import React from 'react';
@@ -34,10 +33,9 @@ export function QadaProgressView({ compact }: { compact?: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const store = usePracticeStore((s) => s.store);
-  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
   const p = qadaProgress(store, today());
   if (!p) return null;
-  const pace = trial ? cappedPace(p.perDay, p.remaining + p.today) : p.perDay;
+  const pace = cappedPace(p.perDay, p.remaining + p.today);
   const detail =
     p.remaining === 0
       ? t('habitsHub.qada.finished')
@@ -91,14 +89,12 @@ export function QadaTodayLog({ plan, title, lead }: IQadaTodayLogProps) {
   const locale = useUiLocale();
   const store = usePracticeStore((s) => s.store);
   const setStore = usePracticeStore((s) => s.setStore);
-  const trial = usePracticeStore((s) => s.prefs.homeLayout !== 'current');
   const d = today();
   const keys: QadaKey[] = QADA_KEYS.filter((k) => plan.owed[k] > 0);
   const label = (k: QadaKey) => (k === 'any' ? t('habitsHub.qada.anyPrayer') : FARD_LABELS[locale].prayers[k]);
   const add = (k: QadaKey, n: number) => setStore((s) => logQada(s, { date: d, prayer: k, add: n, today: d }));
   const change = (k: QadaKey, n: 1 | -1) => {
     add(k, n);
-    if (!trial) return;
     toast({
       message: t(n > 0 ? 'homeLayout.qada.loggedToast' : 'homeLayout.qada.removedToast', { prayer: label(k) }),
       actionLabel: t('common.undo'),

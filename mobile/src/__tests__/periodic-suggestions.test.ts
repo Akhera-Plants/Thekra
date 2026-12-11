@@ -1,6 +1,5 @@
 /**
- * The trial layouts' periodic acts (owner 2026-12-10, periodic-suggestions.ts): the presets they stop offering, the
- * group «أعمال تترك أثرًا في القلب» and «فرائض دورية» (their prefill and rules, made through practice-core
+ * The periodic acts (owner 2026-12-10, periodic-suggestions.ts): the catalog presets no longer offered, the group «أعمال تترك أثرًا في القلب» and «فرائض دورية» (their prefill and rules, made through practice-core
  * `createCustomPeriodic`), the device list of the فرائض plans, and the «المرضى» list leaving «صلة الرحم والأحباب».
  */
 
@@ -17,7 +16,7 @@ import {
 } from '@thekra/practice-core';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
-import { customRule } from '../lib/practice/hub-view';
+import { defaultInterval, ruleToSave } from '../lib/practice/reminder-interval';
 import { shownCircles } from '../lib/practice/kinship-form';
 import {
   FARD_SUGGESTIONS,
@@ -38,7 +37,6 @@ import { DEFAULT_PREFS, parsePrefs } from '../lib/practice/prefs';
 
 const NOW = '2026-12-10T09:00:00.000Z';
 const TODAY = '2026-12-10'; // a Thursday
-const THURSDAY = 4;
 
 /** Topic slugs checked against the public `GET /v1/good-deeds` (77 topics) on 2026-12-10. */
 const VERIFIED_TOPICS = new Set(['iyadat-marid', 'islah-bayn-nas', 'hubb-fillah', 'qada-hawaij', 'kafalat-yatim', 'sadaqah', 'imatat-adha', 'haqq-jar', 'jumua', 'salam']);
@@ -54,19 +52,13 @@ function custom(id: string, title: string, rule: Rule = { kind: 'weekdays', days
 describe('the add sheet of «الأعمال الدورية»', () => {
   const keys = (acts: readonly { key: string }[]) => acts.map((a) => a.key);
 
-  it('offers every catalog act not in use in the current app, as before', () => {
-    expect(keys(offeredPeriodicActs(PERIODIC_ACTS, new Set(), false))).toEqual(PERIODIC_ACTS.map((a) => a.key));
-    expect(keys(offeredPeriodicActs(PERIODIC_ACTS, new Set(['silat', 'sadaqah', 'khatma']), false))).toEqual(
-      PERIODIC_ACTS.filter((a) => a.key !== 'sadaqah' && a.key !== 'khatma').map((a) => a.key),
-    );
-  });
-
-  it('stops offering «ختمة القرآن», «صيام يوم عرفة» and «صيام عاشوراء» in a trial layout', () => {
-    expect(keys(offeredPeriodicActs(PERIODIC_ACTS, new Set(), true))).toEqual(['silat', 'sadaqah', 'ithnayn-khamis', 'ayyam-bid', 'ziyarat-qubur']);
+  it('offers the catalog acts not in use, without «ختمة القرآن», «صيام يوم عرفة» and «صيام عاشوراء»', () => {
+    expect(keys(offeredPeriodicActs(PERIODIC_ACTS, new Set()))).toEqual(['silat', 'sadaqah', 'ithnayn-khamis', 'ayyam-bid', 'ziyarat-qubur']);
+    expect(keys(offeredPeriodicActs(PERIODIC_ACTS, new Set(['sadaqah'])))).toEqual(['silat', 'ithnayn-khamis', 'ayyam-bid', 'ziyarat-qubur']);
   });
 
   it('keeps «صلة الرحم والأحباب» offered while in use', () => {
-    expect(keys(offeredPeriodicActs(PERIODIC_ACTS, new Set(['silat']), true))).toContain('silat');
+    expect(keys(offeredPeriodicActs(PERIODIC_ACTS, new Set(['silat'])))).toContain('silat');
   });
 
   it('still lists a hidden act a member already added', () => {
@@ -116,36 +108,28 @@ describe('«أعمال تترك أثرًا في القلب»', () => {
     expect(HEART_SUGGESTIONS.find((s) => s.key === 'tasbih')?.topic).toBeUndefined();
   });
 
-  it('opens weekly acts on Friday and monthly ones on the 1st', () => {
-    const weekly = suggestionPrefill('hawaij', THURSDAY);
-    expect(weekly).toMatchObject({ titleKey: 'homeLayout.periodic.suggestions.hawaij.title', fixedRule: null, fard: null, onEvent: false });
-    expect(customRule(weekly!.values, TODAY)).toEqual({ kind: 'weekdays', days: [5] });
-    const monthly = suggestionPrefill('yatim', THURSDAY);
-    expect(customRule(monthly!.values, TODAY)).toEqual({ kind: 'monthlyDay', day: 1 });
-    expect(monthly!.onEvent).toBe(false);
-  });
-
-  it('opens an act that comes with an event as a gentle monthly check', () => {
-    for (const key of ['iyada', 'janaza', 'islah', 'adha']) {
-      const prefill = suggestionPrefill(key, THURSDAY);
-      expect(prefill?.onEvent).toBe(true);
-      expect(customRule(prefill!.values, TODAY)).toEqual({ kind: 'monthlyDay', day: 1 });
-    }
+  it('opens a suggestion on its title; an act that comes with an event starts with no reminder', () => {
+    expect(suggestionPrefill('hawaij')).toEqual({ titleKey: 'homeLayout.periodic.suggestions.hawaij.title', fixedRule: null, fard: null, onEvent: false });
+    expect(suggestionPrefill('yatim')?.onEvent).toBe(false);
+    for (const key of ['iyada', 'janaza', 'islah', 'adha']) expect(suggestionPrefill(key)?.onEvent).toBe(true);
+    expect(defaultInterval(true).choice).toBe('none');
+    expect(defaultInterval(false).choice).toBe('week');
   });
 
   it('builds a valid act of the member’s own for every suggestion', () => {
     for (const s of [...HEART_SUGGESTIONS, ...FARD_SUGGESTIONS]) {
-      const prefill = suggestionPrefill(s.key, THURSDAY)!;
-      const rule = prefill.fixedRule ?? customRule(prefill.values, TODAY);
+      const prefill = suggestionPrefill(s.key)!;
+      const interval = defaultInterval(prefill.onEvent);
+      const rule = prefill.fixedRule ?? ruleToSave({ interval, initial: interval, saved: undefined, today: TODAY });
       expect(rule).not.toBeNull();
       expect(() => custom(s.key, s.key, rule!)).not.toThrow();
     }
   });
 
   it('knows no other suggestion', () => {
-    expect(suggestionPrefill(undefined, THURSDAY)).toBeNull();
-    expect(suggestionPrefill('khatma', THURSDAY)).toBeNull();
-    expect(suggestionPrefill(['iyada'], THURSDAY)).toBeNull();
+    expect(suggestionPrefill(undefined)).toBeNull();
+    expect(suggestionPrefill('khatma')).toBeNull();
+    expect(suggestionPrefill(['iyada'])).toBeNull();
   });
 
   it('hides a suggestion once an act of the member’s own carries its title', () => {
@@ -164,8 +148,8 @@ describe('«أعمال تترك أثرًا في القلب»', () => {
 
 describe('«فرائض دورية»', () => {
   it('keeps each فريضة on its own rule', () => {
-    expect(suggestionPrefill('jumua', THURSDAY)).toMatchObject({ fixedRule: { kind: 'weekdays', days: [5] }, fard: 'jumua', onEvent: false });
-    expect(suggestionPrefill('fitr', THURSDAY)).toBeNull();
+    expect(suggestionPrefill('jumua')).toMatchObject({ fixedRule: { kind: 'weekdays', days: [5] }, fard: 'jumua', onEvent: false });
+    expect(suggestionPrefill('fitr')).toBeNull();
   });
 
   it('keeps a rule the form cannot draw, and lets the form decide the rest', () => {
@@ -208,7 +192,7 @@ describe('«فرائض دورية»', () => {
     expect(fardKeyOf({ jumua: 'p1' }, 'p3')).toBeNull();
   });
 
-  it('shows the فرائض plans in «فرائضي», not in the trial «الأعمال الدورية»', () => {
+  it('shows the فرائض plans in «فرائضي», not in «الأعمال الدورية»', () => {
     let store = emptyStore();
     for (const p of [custom('j', 'صلاة الجمعة'), custom('own', 'زيارة جدتي'), custom('f', 'زكاة الفطر', { kind: 'hijriYearly', month: 9, day: 28 })]) store = upsertPlan(store, p, NOW);
     const acts = activePeriodicActs(store);
@@ -221,12 +205,9 @@ describe('«المرضى» in «صلة الرحم والأحباب»', () => {
   const kin = createRelative({ id: 'r1', name: 'خالتي', relation: '', rule: { kind: 'everyNDays', n: 7, anchor: TODAY } });
   const sick = createRelative({ id: 'r2', name: 'جاري', relation: '', rule: { kind: 'everyNDays', n: 2, anchor: TODAY }, circle: 'sick' });
 
-  it('keeps every list in the current app', () => {
-    expect(shownCircles([], false)).toEqual(['kin', 'parents', 'neighbors', 'friends', 'sick']);
-  });
-
-  it('leaves «المرضى» out of a trial layout unless it still holds people', () => {
-    expect(shownCircles([kin], true)).toEqual(['kin', 'parents', 'neighbors', 'friends']);
-    expect(shownCircles([kin, sick], true)).toEqual(['kin', 'parents', 'neighbors', 'friends', 'sick']);
+  it('leaves «المرضى» out unless it still holds people', () => {
+    expect(shownCircles([])).toEqual(['kin', 'parents', 'neighbors', 'friends']);
+    expect(shownCircles([kin])).toEqual(['kin', 'parents', 'neighbors', 'friends']);
+    expect(shownCircles([kin, sick])).toEqual(['kin', 'parents', 'neighbors', 'friends', 'sick']);
   });
 });

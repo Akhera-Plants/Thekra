@@ -1,13 +1,14 @@
 /**
- * Round 5 (§1 IA): the three tabs and every row of «المزيد» carry the names of the shared navigation map
- * (practice-core `NAV_FEATURES`) in Arabic and English, and their routes; the tab bar's pill (the current tab only);
- * the home doors' sizes per screen width.
+ * Round 5 (§1 IA) and owner 2026-12-11: the tabs and every row of «المزيد» carry the names of the shared navigation map
+ * (practice-core `NAV_FEATURES`) in Arabic and English, and their routes; «حسابي» leaves out the rows that live
+ * elsewhere; the six tabs of «عاداتي» and the links that open them; the tab bar's pill (the current tab only); the home
+ * doors' sizes per screen width; the guest sign-in reminder.
  */
 
 import { APP_MORE, NAV_FEATURES, createPlan, navFeature, navName, type Plan } from '@thekra/practice-core';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
-import { LAYOUT_TABS, MORE_MENU, TABS, moreAction, moreItem, moreMenuFor, moreTitleKey } from '../lib/nav/more-menu';
+import { ACCOUNT_MENU, MORE_MENU, moreAction, moreItem } from '../lib/nav/more-menu';
 import { TAB_PILL, tabIconLook } from '../lib/nav/tab-bar';
 import { HABITS_TABS, HABITS_TAB_FEATURE, LAYOUT_HABITS_TABS, byBand, dayPartOf, parseHabitsTab, parseLayoutHabitsTab } from '../lib/practice/hub-view';
 import { DEFAULT_PREFS, SIGN_IN_REMINDER_DAYS, parsePrefs, signInReminderDue } from '../lib/practice/prefs';
@@ -21,12 +22,15 @@ const lookup = (dict: object, key: string): unknown =>
 describe('names and places follow the navigation map', () => {
   const items = MORE_MENU.flatMap((g) => g.items);
 
-  it('names the three tabs as the map does, in both languages', () => {
-    expect(TABS.map((tab) => tab.key)).toEqual(['home', 'habits', 'more']);
-    for (const tab of TABS) {
-      expect(lookup(ar, tab.labelKey)).toBe(navName(tab.key, 'ar'));
-      expect(lookup(en, tab.labelKey)).toBe(navName(tab.key, 'en'));
+  it('names «الرئيسية» and «عاداتي» as the map does, and «الأبواب» and «حسابي» in both languages', () => {
+    for (const key of ['home', 'habits'] as const) {
+      expect(lookup(ar, `tabs.${key}`)).toBe(navName(key, 'ar'));
+      expect(lookup(en, `tabs.${key}`)).toBe(navName(key, 'en'));
     }
+    expect(lookup(ar, 'tabs.doors')).toBe('الأبواب');
+    expect(lookup(ar, 'tabs.account')).toBe('حسابي');
+    expect(typeof lookup(en, 'tabs.doors')).toBe('string');
+    expect(typeof lookup(en, 'tabs.account')).toBe('string');
     expect(navFeature('habits')?.app).toBe('/habits');
     expect(navFeature('more')?.app).toBe('/more');
   });
@@ -67,8 +71,9 @@ describe('names and places follow the navigation map', () => {
     }
   });
 
-  it('names the five «عاداتي» tabs as the map does; `?tab=` opens one, old links still land, anything else «اليوم»', () => {
-    // Round 6 (§2): «اليوم · العادات · الأعمال الدورية · محاسبتي · سجلّي», in the map's order (HABITS_TABS there).
+  it('keeps the map’s five «عاداتي» links (`?tab=` round-6 keys, with their names); old links still land', () => {
+    // Round 6 (§2): the map links «اليوم · العادات · الأعمال الدورية · محاسبتي · سجلّي» (HABITS_TABS there); each opens
+    // one of the six tabs (parseLayoutHabitsTab, below).
     expect(HABITS_TABS.map((tab) => HABITS_TAB_FEATURE[tab])).toEqual([...CORE_HABITS_TABS]);
     for (const tab of HABITS_TABS) {
       const f = navFeature(HABITS_TAB_FEATURE[tab])!;
@@ -106,7 +111,7 @@ describe('tab bar', () => {
     expect(tabIconLook(true, light)).toEqual({ pill: light.primarySoft, strokeWidth: 1.8 });
     expect(tabIconLook(false, light)).toEqual({ pill: 'transparent', strokeWidth: 1.4 });
     // One rule, so no tab (formerly «ورد اليوم») keeps a pill while another is current.
-    const tabs = TABS.map((tab) => tab.name);
+    const tabs = ['index', 'doors', 'habits', 'more'];
     const current = 'habits';
     expect(tabs.filter((tab) => tabIconLook(tab === current, light).pill !== 'transparent')).toEqual(['habits']);
     expect(TAB_PILL.width).toBeGreaterThan(TAB_PILL.height);
@@ -131,43 +136,24 @@ describe('home doors', () => {
   });
 });
 
-describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
-  it('keeps the current app by default and reads only known layouts', () => {
-    expect(DEFAULT_PREFS.homeLayout).toBe('current');
-    expect(parsePrefs(null).homeLayout).toBe('current');
-    expect(parsePrefs({ v: 1 }).homeLayout).toBe('current');
-    expect(parsePrefs({ v: 1, homeLayout: 'x' }).homeLayout).toBe('current');
-    expect(parsePrefs({ v: 1, homeLayout: 'a' }).homeLayout).toBe('a');
-    expect(parsePrefs(JSON.stringify({ v: 1, homeLayout: 'b' })).homeLayout).toBe('b');
-  });
-
-  it('shows the current bar unchanged, and the trial bars with «الأبواب» and «حسابي»', () => {
-    expect(LAYOUT_TABS.current).toEqual(TABS.map((tab) => tab.name));
-    expect(LAYOUT_TABS.a).toEqual(['index', 'doors', 'more']);
-    expect(LAYOUT_TABS.b).toEqual(['index', 'doors', 'habits', 'more']);
-    expect(moreTitleKey('current')).toBe('tabs.more');
-    expect(moreTitleKey('a')).toBe('tabs.account');
-    expect(lookup(ar, 'tabs.account')).toBe('حسابي');
-    expect(lookup(ar, 'tabs.doors')).toBe('الأبواب');
-  });
-
-  it('opens the trial tabs of «عاداتي» from their keys and the current ones', () => {
+describe('«عاداتي» and «حسابي»', () => {
+  it('opens the six tabs of «عاداتي» from their keys, the round-6 keys and older links', () => {
     for (const tab of LAYOUT_HABITS_TABS) expect(parseLayoutHabitsTab(tab)).toBe(tab);
     expect(parseLayoutHabitsTab(undefined)).toBe('all');
     expect(parseLayoutHabitsTab('nope')).toBe('all');
     expect(parseLayoutHabitsTab('constructor')).toBe('all');
+    // Notifications, widgets and the nav map still link with the round-6 keys.
     expect(parseLayoutHabitsTab('today')).toBe('all');
     expect(parseLayoutHabitsTab('wird')).toBe('all');
+    expect(parseLayoutHabitsTab('habits')).toBe('habits');
     expect(parseLayoutHabitsTab('periodic')).toBe('periodic');
     expect(parseLayoutHabitsTab('people')).toBe('periodic');
     expect(parseLayoutHabitsTab('kinship')).toBe('periodic');
     expect(parseLayoutHabitsTab('plan')).toBe('habits');
     expect(parseLayoutHabitsTab('review')).toBe('record');
+    expect(parseHabitsTab('review')).toBe('review');
     expect(parseLayoutHabitsTab(['record'])).toBe('record');
-    // Back in the current app, the trial keys open the closest current tab.
-    expect(parseHabitsTab('all')).toBe('today');
-    expect(parseHabitsTab('prayers')).toBe('today');
-    expect(parseHabitsTab('tawba')).toBe('habits');
+    for (const tab of HABITS_TABS) expect(LAYOUT_HABITS_TABS).toContain(parseLayoutHabitsTab(tab));
     for (const tab of LAYOUT_HABITS_TABS) {
       expect(typeof lookup(ar, `homeLayout.habitsTabs.${tab}`)).toBe('string');
       expect(typeof lookup(en, `homeLayout.habitsTabs.${tab}`)).toBe('string');
@@ -179,22 +165,18 @@ describe('«شكل التطبيق للتجربة» (trial layouts)', () => {
     expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توبتي', 'الأعمال الدورية', 'السجل']);
   });
 
-  it('keeps «المحفوظات», the strategies, «أوقات الصلاة» and «صحبة» out of «حسابي» in the trial layouts only', () => {
+  it('keeps «المحفوظات», the strategies, «أوقات الصلاة» and «صحبة» out of «حسابي»', () => {
     const hidden = ['saved', 'strategies', 'prayer-times', 'circles'];
-    const keys = (layout: 'current' | 'a' | 'b') => moreMenuFor(layout).flatMap((g) => g.items.map((i) => i.key));
-    expect(moreMenuFor('current')).toBe(MORE_MENU);
-    for (const key of hidden) expect(keys('current')).toContain(key);
-    for (const layout of ['a', 'b'] as const) {
-      for (const key of hidden) expect(keys(layout)).not.toContain(key);
-      expect(keys(layout)).toEqual(keys('current').filter((k) => !hidden.includes(k)));
-    }
+    const keys = ACCOUNT_MENU.flatMap((g) => g.items.map((i) => i.key));
+    for (const key of hidden) expect(keys).not.toContain(key);
+    expect(keys).toEqual(MORE_MENU.flatMap((g) => g.items.map((i) => i.key)).filter((k) => !hidden.includes(k)));
     // «الأبواب» opens «المحفوظات» the way «المزيد» did: a guest signs in first.
     expect(moreAction(moreItem('saved'), false)).toEqual({ kind: 'signIn', next: '/favorites' });
     expect(moreAction(moreItem('saved'), true)).toEqual({ kind: 'open', href: '/favorites' });
   });
 });
 
-describe('the guest sign-in reminder of the trial «عاداتي»', () => {
+describe('the guest sign-in reminder of «عاداتي»', () => {
   const now = new Date('2026-12-11T09:00:00.000Z');
   const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
 
@@ -212,9 +194,13 @@ describe('the guest sign-in reminder of the trial «عاداتي»', () => {
     expect(DEFAULT_PREFS.signInReminderAt).toBeNull();
     expect(parsePrefs({ v: 1, signInReminderAt: daysAgo(2) }).signInReminderAt).toBe(daysAgo(2));
     for (const raw of [1, 'not a date', null, {}]) expect(parsePrefs({ v: 1, signInReminderAt: raw }).signInReminderAt).toBeNull();
-    const old = parsePrefs(JSON.stringify({ v: 1, homeLayout: 'b', strategiesPlace: 3, messagesPlace: 2, momentIcon: 2 }));
-    expect(old.homeLayout).toBe('b');
-    for (const key of ['strategiesPlace', 'messagesPlace', 'momentIcon']) expect(key in old).toBe(false);
+    // The trial layout switch («شكل التطبيق للتجربة») and its three options are gone; old devices still read.
+    for (const homeLayout of ['current', 'a', 'b', 'x']) {
+      const old = parsePrefs(JSON.stringify({ v: 1, homeLayout, strategiesPlace: 3, messagesPlace: 2, momentIcon: 2, showHijri: true }));
+      expect(old.showHijri).toBe(true);
+      for (const key of ['homeLayout', 'strategiesPlace', 'messagesPlace', 'momentIcon']) expect(key in old).toBe(false);
+    }
+    expect('homeLayout' in DEFAULT_PREFS).toBe(false);
     expect(typeof lookup(ar, 'homeLayout.signInReminder')).toBe('string');
     expect(typeof lookup(en, 'homeLayout.signInReminder')).toBe('string');
     expect(typeof lookup(ar, 'auth.why.sync')).toBe('string');
@@ -222,7 +208,7 @@ describe('the guest sign-in reminder of the trial «عاداتي»', () => {
   });
 });
 
-describe('the trial «عاداتي» groups habits by part of the day', () => {
+describe('«عاداتي › عاداتي» groups habits by part of the day', () => {
   const T = '2026-12-01T08:00:00.000Z';
   const plan = (id: string, slots: string[], slotAnchors?: ('after-fajr' | 'after-dhuhr' | 'after-maghrib' | null)[]): Plan => ({
     ...createPlan({ id, deedSlug: 'x', title: id, unit: 'minutes', amount: 5, activeDaysPerWeek: 7, slots, createdOn: '2026-12-01' }, T),

@@ -1,5 +1,5 @@
 /**
- * Qada in the trial «فرائضي»: the fasting record kept in the device prefs (fasting-qada.ts, parsed defensively), the
+ * Qada in «فرائضي»: the fasting record kept in the device prefs (fasting-qada.ts, parsed defensively), the
  * days left before Ramadan, the approximate estimate of prayers owed and the daily pace held at what is left
  * (hub-view.ts).
  */

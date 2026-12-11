@@ -1,7 +1,7 @@
 /**
  * «العادة», the first step of «أضف» (moved from app/practice/add.tsx): the catalog's habits not added yet (one hint
  * line, one example), the ones already added (each opens its page), and the second action that picks a habit for the
- * member («تخطَّ» in the current app, «اختر لي» in the trial layouts). `ChooseSkeleton` holds its place while the
+ * member («اختر لي»). `ChooseSkeleton` holds its place while the
  * catalog loads.
  */
 

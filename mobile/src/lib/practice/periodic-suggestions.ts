@@ -1,6 +1,6 @@
 /**
- * The periodic acts the trial layouts (`homeLayout` a and b) offer beside the catalog (owner 2026-12-10;
- * docs/research/ui-alternatives/research_notes/الأعمال الدورية المناسبة/): the presets they stop offering, the group
+ * The periodic acts the app offers beside the catalog (owner 2026-12-10;
+ * docs/research/ui-alternatives/research_notes/الأعمال الدورية المناسبة/): the catalog presets it no longer offers, the group
  * «أعمال تترك أثرًا في القلب» in «أضف عملًا دوريًا», and «فرائض دورية» in «فرائضي». Each suggestion becomes a member's
  * own periodic act (practice-core `createCustomPeriodic`, through the «عمل من عندك» screen with `?suggestion=`): no new
  * data type and no schema change. The plans added from «فرائضي» are kept by id in the device prefs
@@ -11,23 +11,21 @@
  */
 
 import { isCustomPeriodic, type ActivePeriodicAct, type Plan, type Rule } from '@thekra/practice-core';
-import { customRhythmOf, type CustomRhythmValues } from './hub-view';
 
-/** Catalog acts the trial layouts stop offering: annual occasions or an ordinary habit. Plans already added stay listed. */
-export const TRIAL_HIDDEN_PERIODIC_ACTS: ReadonlySet<string> = new Set(['khatma', 'arafah', 'ashura']);
+/** Catalog acts no longer offered: annual occasions or an ordinary habit. Plans already added stay listed. */
+export const HIDDEN_PERIODIC_ACTS: ReadonlySet<string> = new Set(['khatma', 'arafah', 'ashura']);
 
 /**
  * «أضف عملًا دوريًا»: the catalog acts not in use yet («صلة الرحم والأحباب» always, it holds several lists), without
- * the hidden ones in a trial layout.
+ * the hidden ones.
  */
-export function offeredPeriodicActs<T extends { key: string }>(acts: readonly T[], inUse: ReadonlySet<string>, trial: boolean): T[] {
-  return acts.filter((a) => (a.key === 'silat' || !inUse.has(a.key)) && !(trial && TRIAL_HIDDEN_PERIODIC_ACTS.has(a.key)));
+export function offeredPeriodicActs<T extends { key: string }>(acts: readonly T[], inUse: ReadonlySet<string>): T[] {
+  return acts.filter((a) => (a.key === 'silat' || !inUse.has(a.key)) && !HIDDEN_PERIODIC_ACTS.has(a.key));
 }
 
 const FRIDAY = 5;
-const FIRST_OF_MONTH = 1;
 
-/** How often a suggestion comes back: weekly (Friday by default), monthly (the 1st), or when it happens. */
+/** How often a suggestion comes back (its rhythm words): weekly, monthly, or when it happens. */
 export type SuggestionRhythm = 'weekly' | 'monthly' | 'onEvent';
 
 export const HEART_SUGGESTION_KEYS = [
@@ -103,8 +101,8 @@ export const HEART_SUGGESTIONS: readonly HeartSuggestion[] = [
 export const FARD_SUGGESTIONS: readonly FardSuggestion[] = [{ key: 'jumua', rule: { kind: 'weekdays', days: [FRIDAY] }, topic: 'jumua' }];
 
 /**
- * What `/practice/kinship?circle=sick` (the «عيادة المريض» topic's «أضف إلى خطتك») opens in a trial layout: visiting the
- * sick left «صلة الرحم والأحباب» there.
+ * What `/practice/kinship?circle=sick` (the «عيادة المريض» topic's «أضف إلى خطتك») opens: visiting the sick left
+ * «صلة الرحم والأحباب».
  */
 export const SICK_VISIT_SUGGESTION: HeartSuggestionKey = 'iyada';
 
@@ -120,8 +118,7 @@ export function suggestionTextKey(key: HeartSuggestionKey | FardPeriodicKey, fie
 /** What the «عمل من عندك» form opens on for `?suggestion=`. */
 export interface CustomPrefill {
   titleKey: string;
-  values: CustomRhythmValues;
-  /** The rule the form keeps as is (no rhythm picker): a فريضة's own rule. */
+  /** The rule the form keeps as is (no interval to pick): a فريضة's own rule. */
   fixedRule: Rule | null;
   /** Set for a فريضة: its plan id joins `fardPeriodicPlans` once saved. */
   fard: FardPeriodicKey | null;
@@ -130,25 +127,22 @@ export interface CustomPrefill {
 }
 
 /**
- * The form's prefill for a suggestion key, or null for an unknown one. Weekly opens on Friday, monthly on the 1st; an
- * act that comes when something happens has no rule of its own, so it opens as a gentle monthly check on the 1st (the
- * member can change it).
+ * The form's prefill for a suggestion key, or null for an unknown one. An act that comes when something happens starts
+ * with no reminder (reminder-interval.ts `defaultInterval`).
  */
-export function suggestionPrefill(raw: unknown, weekdayToday: number): CustomPrefill | null {
-  const base = customRhythmOf(undefined, weekdayToday);
+export function suggestionPrefill(raw: unknown): CustomPrefill | null {
   const fard = FARD_SUGGESTIONS.find((s) => s.key === raw);
-  if (fard) return { titleKey: suggestionTextKey(fard.key, 'title'), values: customRhythmOf(fard.rule, weekdayToday), fixedRule: fard.rule, fard: fard.key, onEvent: false };
+  if (fard) return { titleKey: suggestionTextKey(fard.key, 'title'), fixedRule: fard.rule, fard: fard.key, onEvent: false };
   const heart = HEART_SUGGESTIONS.find((s) => s.key === raw);
   if (!heart) return null;
-  const values: CustomRhythmValues = heart.rhythm === 'weekly' ? { ...base, days: [FRIDAY] } : { ...base, rhythm: 'monthly', day: FIRST_OF_MONTH };
-  return { titleKey: suggestionTextKey(heart.key, 'title'), values, fixedRule: null, fard: null, onEvent: heart.rhythm === 'onEvent' };
+  return { titleKey: suggestionTextKey(heart.key, 'title'), fixedRule: null, fard: null, onEvent: heart.rhythm === 'onEvent' };
 }
 
 const FORM_RULE_KINDS: ReadonlySet<Rule['kind']> = new Set(['weekdays', 'everyNDays', 'monthlyDay']);
 
 /**
  * The rule the «عمل من عندك» form keeps as is: a فريضة's own rule, or a saved rule the form cannot draw (a Hijri date),
- * so editing the name or the times never turns it into a weekly rule. Null: the rhythm picker decides.
+ * so editing the name or the times never turns it into another rule. Null: the interval the member picks decides.
  */
 export function fixedRuleOf(fard: FardPeriodicKey | null, saved: Rule | undefined): Rule | null {
   if (fard) return FARD_SUGGESTIONS.find((s) => s.key === fard)?.rule ?? null;
@@ -199,7 +193,7 @@ export function fardKeyOf(map: FardPeriodicPlans, planId: string): FardPeriodicK
   return FARD_PERIODIC_KEYS.find((key) => map[key] === planId) ?? null;
 }
 
-/** «الأعمال الدورية» of a trial layout: the acts without the ones added from «فرائضي». */
+/** «الأعمال الدورية»: the acts without the ones added from «فرائضي». */
 export function withoutFardActs(acts: readonly ActivePeriodicAct[], map: FardPeriodicPlans): ActivePeriodicAct[] {
   const ids = new Set(Object.values(map));
   return acts.filter((a) => a.info !== undefined || !a.plans.some((p) => ids.has(p.id)));

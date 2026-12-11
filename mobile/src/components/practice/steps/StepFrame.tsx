@@ -2,7 +2,7 @@
  * The frame of a short stepper (moved from «أضف», owner round 6: the reference's step indicator, our kit): numbered
  * circles with each step's one-word name (the current and the done ones filled, the row runs with the reading
  * direction), the step's title, its fields in a scroll view, and a footer with the main action and one optional
- * second action («تخطَّ»، «اختر لي»، «احفظ بالمقترح»). Used by «أضف» and the trial «عمل دوري» form.
+ * second action («تخطَّ»، «اختر لي»، «احفظ بالمقترح»). Used by «أضف» and the «عمل دوري» form.
  */
 
 import React from 'react';
