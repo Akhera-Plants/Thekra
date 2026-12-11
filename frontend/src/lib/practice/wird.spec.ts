@@ -159,6 +159,15 @@ describe('«ورد اليوم» lists (round 5)', () => {
     expect(habits.offDay.map((i) => i.planId)).toEqual(['h3']);
     expect(periodic.open.map((i) => (i.kind === 'habit' ? i.planId : i.kind))).toEqual(['p1', 'relative']);
   });
+
+  it('leaves an act saved «بلا تذكير» out of both lists: it is never due', () => {
+    const habit = (planId: string) => ({ kind: 'habit' as const, planId, required: 1, done: 0, remaining: 1, complete: false });
+    const day: WirdDay = { occasions: [], open: [habit('h1'), habit('p1'), habit('p2')], done: [habit('p3')], offDay: [] };
+    const { habits, periodic } = splitWirdDay(day, (id) => id.startsWith('p'), (id) => id === 'p2' || id === 'p3');
+    expect(habits.open.map((i) => (i.kind === 'habit' ? i.planId : i.kind))).toEqual(['h1']);
+    expect(periodic.open.map((i) => (i.kind === 'habit' ? i.planId : i.kind))).toEqual(['p1']);
+    expect(periodic.done).toHaveLength(0);
+  });
 });
 
 describe('«صلاة الجمعة» in «فرائض دورية»', () => {

@@ -57,10 +57,16 @@ export function wirdDay(store: Store, date: LocalDate, opts: AgendaOptions = {})
 
 /**
  * «ورد اليوم» in two lists (round 5, F-06 a / F-14 a): the habits of the day (and the generic check-in), and the
- * periodic acts due today or overdue (people due, plans of a periodic template). Off-day rows are habits only.
+ * periodic acts due today or overdue (people due, plans of a periodic template). Off-day rows are habits only. An act
+ * saved «بلا تذكير» (`isSilentPlan`, reminder-interval.ts) is in neither list: it is never due.
  */
-export function splitWirdDay(day: WirdDay, isPeriodicPlan: (planId: string) => boolean): { habits: WirdDay; periodic: WirdDay } {
+export function splitWirdDay(
+  day: WirdDay,
+  isPeriodicPlan: (planId: string) => boolean,
+  isSilentPlan: (planId: string) => boolean = () => false,
+): { habits: WirdDay; periodic: WirdDay } {
   const periodic = (item: TaskItem) => item.kind === 'relative' || (item.kind === 'habit' && isPeriodicPlan(item.planId));
+  const listed = (item: TaskItem) => periodic(item) && !(item.kind === 'habit' && isSilentPlan(item.planId));
   return {
     habits: {
       occasions: day.occasions,
@@ -68,7 +74,7 @@ export function splitWirdDay(day: WirdDay, isPeriodicPlan: (planId: string) => b
       done: day.done.filter((item) => !periodic(item)),
       offDay: day.offDay.filter((item) => !isPeriodicPlan(item.planId)),
     },
-    periodic: { occasions: [], open: day.open.filter(periodic), done: day.done.filter(periodic), offDay: [] },
+    periodic: { occasions: [], open: day.open.filter(listed), done: day.done.filter(listed), offDay: [] },
   };
 }
 
