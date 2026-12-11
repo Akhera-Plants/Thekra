@@ -4,9 +4,8 @@
  *   action that opens a sheet; nothing when no card is due);
  * - «صلّحها»: missed yesterday → the steps; missed two asked days → «أتبع السيئة الحسنة» with the deeds; a chosen deed
  *   → «فعلته»; done → the row's button goes away;
- * - «خصّص الرئيسية»: a visitor's fixed order, a member's draft (switch, up/down, defaults stored as absent) and the
- *   one-time move of «شعبة الأسبوع» into the synced sections;
- * - the weekly occasions as one row, the next non-weekly occasion, the last review day, the two optional questions of
+ * - the one-time move of «شعبة الأسبوع» into the synced sections;
+ * - the weekly occasions as one row, the last review day, the two optional questions of
  *   «أضف» saved as the plan's loop, the days of a habit (A-13 a), and the onboarding's steps (F-26 a).
  */
 
@@ -17,24 +16,19 @@ import {
   emptyHeart,
   emptyStore,
   heartSlot,
-  homeSectionsToStore,
   makeIntention,
   makeUpOffer,
   markMakeUpDone,
-  parseHomeSections,
   saveEvening,
   setHeartPrefs,
-  setHomeSections,
   toggleExcusedDay,
   upsertPlan,
   validateHabitLoop,
-  visibleHomeSections,
-  type HomeSectionPref,
   type AgendaOccasion,
   type Plan,
   type Store,
 } from '@thekra/practice-core';
-import { homeEditRows, moveSectionBy, toggleSection, weekBranchMigration } from '../lib/home/home-edit';
+import { weekBranchMigration } from '../lib/home/home-edit';
 import {
   activeDaysFrom,
   answersOf,
@@ -42,7 +36,6 @@ import {
   lastReviewDay,
   loopFromAnswers,
   mendState,
-  nextOccasion,
   reviewLines,
   showsMend,
   splitOccasions,
@@ -132,46 +125,7 @@ describe('«صلّحها» and the make-up deed', () => {
   });
 });
 
-describe('«خصّص الرئيسية»', () => {
-  it('gives a visitor the fixed public order, without «ورد اليوم»', () => {
-    // Round 6 (practice-core): no «نص اليوم» (C-01q), the doors first for a visitor (C-11).
-    expect(visibleHomeSections(undefined, false)).toEqual(['doors', 'occasion', 'moments', 'featured', 'sources']);
-    expect(visibleHomeSections([{ key: 'sources', visible: true }], false)[0]).toBe('doors');
-  });
-
-  it('edits a draft: up/down at the ends, the switch, the defaults stored as absent (round 6: no «نص اليوم»)', () => {
-    const rows = homeEditRows(null, 'ar');
-    expect(rows[0]).toMatchObject({ key: 'wird', title: 'ورد اليوم', canUp: false, canDown: true });
-    // Round 6 (C-11): the doors right after «ورد اليوم»; «نص اليوم» is not offered (C-01q).
-    expect(rows[1]?.key).toBe('doors');
-    expect(rows.map((r) => r.key as string)).not.toContain('daily-text');
-    // «المصادر» is web only (owner round 7, B9): the app lists and renders the rest.
-    expect(rows.map((r) => r.key as string)).not.toContain('sources');
-    expect(rows.at(-1)).toMatchObject({ key: 'featured', canDown: false });
-    let draft = moveSectionBy(null, 'doors', 1);
-    const shown = draft.map((x) => x.key);
-    expect(shown.indexOf('doors')).toBe(shown.indexOf('week-branch') + 1);
-    draft = moveSectionBy(draft, 'wird', -1);
-    expect(draft[0]?.key).toBe('wird');
-    draft = toggleSection(draft, 'featured');
-    expect(draft.find((s) => s.key === 'featured')?.visible).toBe(false);
-    const stored = setHomeSections(emptyStore(), homeSectionsToStore(draft) ?? null, NOW);
-    // «شعبة الأسبوع» is off, so the step past it leaves the page order as it was.
-    expect(visibleHomeSections(stored.settings.homeSections, true)).toEqual(['wird', 'doors', 'occasion', 'moments', 'sources']);
-    // Back to the defaults: nothing stored (it follows later default changes).
-    const reset = setHomeSections(stored, homeSectionsToStore(parseHomeSections([])) ?? null, NOW);
-    expect(reset.settings.homeSections).toBeUndefined();
-    expect(homeEditRows(null, 'en')[1]?.title).toBe('Gateways of good');
-  });
-
-  it('round 6 (C-11 / C-01q): a member starts with «ورد اليوم» then the doors; a visitor with the doors; never «نص اليوم»', () => {
-    expect(visibleHomeSections(undefined, true).slice(0, 2)).toEqual(['wird', 'doors']);
-    expect(visibleHomeSections(undefined, false)[0]).toBe('doors');
-    // An order stored by an older release still names «نص اليوم»: it is dropped.
-    const old = [{ key: 'daily-text', visible: true }, { key: 'sources', visible: true }] as unknown as HomeSectionPref[];
-    expect(visibleHomeSections(old, true)).not.toContain('daily-text' as never);
-  });
-
+describe('«شعبة الأسبوع»', () => {
   it('moves the device switch «شعبة الأسبوع» once into the synced sections', () => {
     const moved = weekBranchMigration(undefined, true);
     expect(moved?.find((s) => s.key === 'week-branch')?.visible).toBe(true);
@@ -180,7 +134,7 @@ describe('«خصّص الرئيسية»', () => {
   });
 });
 
-describe('occasions on «سجلّي» and the home page', () => {
+describe('occasions on «سجلّي»', () => {
   const occasions: AgendaOccasion[] = [
     { key: 'ithnayn-khamis', titleAr: 'صيام الاثنين والخميس', titleEn: 'Monday and Thursday', deed: 'siyam', rule: { kind: 'weekdays', days: [4, 1] } },
     { key: 'jumua', titleAr: 'يوم الجمعة', titleEn: 'Friday', deed: 'jumua', rule: { kind: 'weekdays', days: [5] } },
@@ -196,12 +150,6 @@ describe('occasions on «سجلّي» and the home page', () => {
     expect(weeklyLabel([4, 1], 'ar', ar)).toBe('كل اثنين وخميس');
     expect(weeklyLabel([5], 'ar', ar)).toBe('كل جمعة');
     expect(weeklyLabel([4, 1], 'en', en)).toBe('Every Monday and Thursday');
-  });
-
-  it('«مناسبة قريبة»: the next non-weekly occasion within ten days, else none', () => {
-    expect(nextOccasion(occasions, '2026-11-10')).toMatchObject({ date: '2026-11-15', inDays: 5 });
-    expect(nextOccasion(occasions, '2026-11-15')).toMatchObject({ inDays: 0 });
-    expect(nextOccasion(occasions, '2026-11-20')).toBeNull();
   });
 });
 

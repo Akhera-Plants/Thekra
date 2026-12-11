@@ -9,6 +9,7 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { FormattedNumber } from '@/components/shared/FormattedNumber';
+import { TitleRow } from '@/components/shared/kit/title-row';
 import { formatDigits } from '@/lib/format/digits';
 import { domainChips, filterTopics, groupByDomain, OTHER_DOMAIN, type CatalogFilter } from '@/lib/catalog-filter';
 import { searchTopicThemes } from '@/lib/search/topic-themes';
@@ -59,6 +60,8 @@ interface TopicCatalogProps {
   flag?: { kind: 'kabira' | 'habit'; label: string };
   /** One page action under the lead (e.g. «ادرس شعبة كل أسبوع» on «شعب الإيمان»). */
   headerAction?: ReactNode;
+  /** An action on the title's line, opposite the title (e.g. «ذنب آخر» on «تخفَّف من ذنب»). */
+  titleAction?: ReactNode;
 }
 
 export function TopicCatalog(props: TopicCatalogProps) {
@@ -167,6 +170,7 @@ function TopicCatalogShell({
   themes,
   flag,
   headerAction,
+  titleAction,
   query,
   debounced = '',
   onQueryChange,
@@ -190,6 +194,11 @@ function TopicCatalogShell({
     onFocus: () => prefetchRouter.prefetch(href),
   });
   const Icon = INTENT_ICON[intent];
+  const title = (
+    <h1 id="page-title" tabIndex={-1}>
+      {pageTitle}
+    </h1>
+  );
 
   useEffect(() => {
     if (window.matchMedia('(min-width: 1024px)').matches) inputRef.current?.focus();
@@ -244,9 +253,7 @@ function TopicCatalogShell({
 
       <header className="page-heading">
         <p className="eyebrow">{eyebrow}</p>
-        <h1 id="page-title" tabIndex={-1}>
-          {pageTitle}
-        </h1>
+        {titleAction ? <TitleRow action={titleAction}>{title}</TitleRow> : title}
         <p className="page-lead">{lead}</p>
         {headerAction ? <div className="mt-4">{headerAction}</div> : null}
       </header>

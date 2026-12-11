@@ -1,17 +1,23 @@
 /**
- * «ورد اليوم», «السجل» and every practice screen are for signed-in members (owner, 2026-11-01, same as the website):
- * a guest is sent to sign in and lands on the screen they asked for once signed in or up (`next`).
+ * Sign-in for what needs an account. The practice screens are local-first (owner 2026-12-11): a guest uses them with the
+ * data on this device; what truly needs the account (the reminders settings, the «تخفَّف» program, a bookmark) sends a
+ * guest to sign in, who then lands on the screen they asked for (`next`).
  */
 import { useEffect } from 'react';
 import { router, type Href } from 'expo-router';
 import { confirm } from '@/ui/ConfirmDialog';
 import i18n from '../i18n';
+import { practiceAccess, type PracticeAccess } from '../practice/prefs';
+import { usePracticeStore } from '../practice/practice-store';
 import { useAuthStore } from '../stores/auth-store';
 
 export const isSignedIn = () => useAuthStore.getState().user !== null;
 
-/** Why the sign-in screen was opened: it says it in one line (owner round 8, item 1). */
-export type SignInWhy = 'bookmark' | 'habits' | 'moment' | 'sin' | 'reminders';
+/**
+ * Why the sign-in screen was opened: it says it in one line (owner round 8, item 1). `sync`: a guest keeping practice
+ * data on the device (GuestSignInReminder).
+ */
+export type SignInWhy = 'bookmark' | 'habits' | 'moment' | 'sin' | 'reminders' | 'sync';
 
 /** The reason a members-only path needs an account, read from where the person was headed. */
 export function whyFromNext(next: string | undefined): SignInWhy | undefined {
@@ -63,4 +69,26 @@ export function useRequireSignIn(next: string, required = true): boolean {
     router.replace({ pathname: '/(auth)/login', params: why ? { next, why } : { next } });
   }, [required, loading, signedIn, next]);
   return signedIn || !required;
+}
+
+/**
+ * Whether the practice data on this device may be shown to whoever holds it (prefs `practiceAccess`): a guest's own copy
+ * is open; a copy linked to an account (or holding «تخفَّف» programs) waits for the session and, with nobody signed in,
+ * asks for the sign-in. The owner is read with the store, so nothing shows before it is known.
+ */
+export function usePracticeAccess(): PracticeAccess {
+  const owner = usePracticeStore((s) => s.owner);
+  const holdsPrograms = usePracticeStore((s) => s.store.programs.length > 0);
+  const account = useAuthStore((s) => s.user?.id ?? (s.isLoading ? undefined : null));
+  return practiceAccess(owner, account, holdsPrograms);
+}
+
+/**
+ * For a local-first screen reached directly (a link, a notification): open to a guest whose copy belongs to no account;
+ * a copy linked to an account sends the visitor to sign in (`next` brings them back). True when the screen may render.
+ */
+export function useLocalFirstScreen(next: string): boolean {
+  const access = usePracticeAccess();
+  useRequireSignIn(next, access === 'signIn');
+  return access === 'open';
 }

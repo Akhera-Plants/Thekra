@@ -23,6 +23,12 @@
  *   good habits in its place, help, and the notebook's past days (folded).
  * Round 6 (C-15): no privacy line on the page; «أقفل» on the title line locks it again. «أنهِ هذا البرنامج» lives in the header's «⋯» menu
  * (A-15), confirmed there; it removes check-ins, notes and loops. Reminders are set in «التنبيهات» only (A-20).
+ *
+ * «ذنب غير موجود في القائمة» (owner, 2026-12-11): the sins list's «ذنب آخر» hands a name over in memory
+ * (`pendingOwnSin`); the chooser then shows that name instead of the list and asks the same category question. Its
+ * program (`own:<id>`, practice-core `isOwnSin`) has no catalog texts, steps or sin page: the page shows the common
+ * stages, the check-ins, the notebook, the loops, «لحظة مجاهدة» and the after-fall help, and in place of the texts one
+ * quiet link to the general topic «التوبة والاستغفار».
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -43,7 +49,9 @@ import {
   currentStage,
   hasTriggers,
   hopeTextFor,
+  isOwnSin,
   limitForToday,
+  ownSinSlug,
   programCounters,
   removeSinLoop,
   shortestTextId,
@@ -62,7 +70,15 @@ import {
 import { StoryLine } from '@/components/practice/hub/KnowledgeCards';
 import { usePracticeCatalog, useSinProgramEvidence } from '@/lib/api/practice';
 import { pick, pickList, type CatalogSinProgram, type StageContent } from '@/lib/practice/catalog-types';
-import { pendingProgram, setMomentSource, setPendingProgram, today, usePracticeStore } from '@/lib/practice/practice-store';
+import {
+  pendingOwnSin,
+  pendingProgram,
+  setMomentSource,
+  setPendingOwnSin,
+  setPendingProgram,
+  today,
+  usePracticeStore,
+} from '@/lib/practice/practice-store';
 import {
   categoryFromAnswer,
   notebookEntries,
@@ -116,6 +132,8 @@ const CHECK_IN_KEYS: Record<CheckInValue, string> = {
   fell_repented: 'sinProgram.fell',
 };
 const CHECK_IN_VALUES: readonly CheckInValue[] = ['held', 'weak', 'fell_repented'];
+/** «التوبة والاستغفار»: the public good-deed topic an own sin links to instead of its texts. */
+const TAWBA_TOPIC = '/good-deeds/tawba';
 
 const makeStyles = (t: Theme) => ({
   flex: { flex: 1 },
@@ -192,6 +210,9 @@ function SinProgramContent() {
   // «تخفّف من هذه المعصية» / «مقفل ✓» on a sin page hands its sin over in memory (never the route); read once, then cleared.
   const [pendingSin] = useState(pendingProgram);
   useEffect(() => setPendingProgram(null), []);
+  // «ذنب آخر» on the sins list hands the member's own name over the same way; null once started or cancelled.
+  const [ownDraft, setOwnDraft] = useState(pendingOwnSin);
+  useEffect(() => setPendingOwnSin(null), []);
   const lock = useLockProgram();
   /** Null until the user opens or closes the chooser: a sin page's hand-off opens it beside the current program. */
   const [choosing, setChoosing] = useState<boolean | null>(null);
@@ -219,7 +240,7 @@ function SinProgramContent() {
   const allSins = sins.list;
   const preselected = pendingSin && !following.has(pendingSin) ? pendingSin : null;
   const canStart = programs.length === 0 || planLimits.canAdd('program');
-  const showChooser = programs.length === 0 || (canStart && (choosing ?? preselected !== null));
+  const showChooser = programs.length === 0 || (canStart && (ownDraft !== null || (choosing ?? preselected !== null)));
   const canAddAnother = allSins.some((x) => !following.has(x.slug));
   const current = programs.find((p) => p.sinSlug === focus) ?? programs[0];
   // Round 7 (C6): programs without a privacy code (skipped at the start, or kept from an older build) stay on this device
@@ -229,9 +250,15 @@ function SinProgramContent() {
   const saved = vaultStatus !== 'none' && programs.length > 0;
 
   function handleStarted(slug: string) {
+    setOwnDraft(null);
     setChoosing(false);
     setEnded(false);
     setFocus(slug);
+  }
+
+  function closeChooser() {
+    setOwnDraft(null);
+    setChoosing(false);
   }
 
   function endProgram(slug: string) {
@@ -286,12 +313,14 @@ function SinProgramContent() {
         {ended ? <Notice icon={Check}>{t('sinProgram.end.done')}</Notice> : null}
         {showChooser ? (
           <ChooseProgram
+            key={ownDraft === null ? 'list' : 'own'}
             sins={allSins}
             entries={entries}
             following={following}
             preselected={preselected}
+            ownName={ownDraft}
             onStarted={handleStarted}
-            onCancel={programs.length > 0 ? () => setChoosing(false) : undefined}
+            onCancel={programs.length > 0 || ownDraft !== null ? closeChooser : undefined}
           />
         ) : null}
         {noCode && !showChooser ? <DeviceOnlyLine onOpen={() => setPrivacyOpen(true)} /> : null}
@@ -342,9 +371,9 @@ function SinProgramContent() {
         ) : null}
         <LimitSheet
           kind="program"
-          visible={choosing === true && !canStart}
+          visible={(choosing === true || ownDraft !== null) && !canStart}
           limits={planLimits}
-          onClose={() => setChoosing(false)}
+          onClose={closeChooser}
           onFreed={() => setChoosing(false)}
         />
       </Screen>
@@ -460,6 +489,8 @@ interface ChooseProgramProps {
   following: ReadonlySet<string>;
   /** The sin a sin page handed over, if any. */
   preselected: string | null;
+  /** «ذنب آخر»: the member's own name for a sin not in the list; the chooser then asks only the category. */
+  ownName: string | null;
   onStarted: (slug: string) => void;
   /** Back to the programs being followed (only when there are some). */
   onCancel?: () => void;
@@ -470,9 +501,10 @@ const CHOICES_SHOWN = 8;
 
 /**
  * Any sin not already followed (search, written programs first); a sin without a written program asks the one
- * category question; starting one runs it beside the others.
+ * category question; starting one runs it beside the others. With `ownName` (a sin the member named) the list gives way
+ * to that name, and only the category question is asked.
  */
-function ChooseProgram({ sins, entries, following, preselected, onStarted, onCancel }: ChooseProgramProps) {
+function ChooseProgram({ sins, entries, following, preselected, ownName, onStarted, onCancel }: ChooseProgramProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
@@ -480,7 +512,9 @@ function ChooseProgram({ sins, entries, following, preselected, onStarted, onCan
   const setStore = usePracticeStore((s) => s.setStore);
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
-  const [selected, setSelected] = useState<string | null>(preselected);
+  // An own sin gets its slug once, so the code step that follows «ابدأ» starts the same program.
+  const [ownSlug] = useState(() => (ownName !== null ? ownSinSlug(newPracticeId()) : null));
+  const [selected, setSelected] = useState<string | null>(ownSlug ?? preselected);
   const [othersRight, setOthersRight] = useState<boolean | null>(null);
   const [hard, setHard] = useState<boolean | null>(null);
   const [askCode, setAskCode] = useState(false);
@@ -513,6 +547,7 @@ function ChooseProgram({ sins, entries, following, preselected, onStarted, onCan
       category: entry.category,
       hardToLeaveAtOnce: asksWill && hard === true,
       startedOn: today(),
+      ...(ownName !== null && selected === ownSlug ? { ownName } : {}),
     });
   }
 
@@ -552,37 +587,48 @@ function ChooseProgram({ sins, entries, following, preselected, onStarted, onCan
   }
 
   return (
-    <Section title={t('sinProgram.choose')}>
-      <Field
-        label={t('sinProgram.searchSins')}
-        value={query}
-        onChangeText={setQuery}
-        autoCorrect={false}
-        autoCapitalize="none"
-        autoComplete="off"
-        importantForAutofill="no"
-        returnKeyType="search"
-      />
-      <View style={styles.options} accessibilityRole="radiogroup">
-        {list.map((c) => (
-          <CheckRow
-            key={c.slug}
-            radio
-            title={c.name}
-            hint={c.written ? (c.written.category === 'haqq_ibad' ? t('sinProgram.categoryIbad') : t('sinProgram.categoryAllah')) : undefined}
-            checked={selected === c.slug}
-            onPress={() => choose(c.slug)}
-          />
-        ))}
-        {list.length === 0 ? (
+    <Section title={ownName !== null ? t('sinProgram.own.chooseTitle') : t('sinProgram.choose')}>
+      {ownName !== null ? (
+        <View style={styles.tight}>
+          <Text variant="title">{ownName}</Text>
           <Text variant="small" tone="muted">
-            {t('sinProgram.noMatch')}
+            {t('sinProgram.own.hint')}
           </Text>
-        ) : null}
-      </View>
-      {!showAll && query.trim() === '' && choices.length > CHOICES_SHOWN ? (
-        <TextLink label={t('common.more')} onPress={() => setShowAll(true)} />
-      ) : null}
+        </View>
+      ) : (
+        <>
+          <Field
+            label={t('sinProgram.searchSins')}
+            value={query}
+            onChangeText={setQuery}
+            autoCorrect={false}
+            autoCapitalize="none"
+            autoComplete="off"
+            importantForAutofill="no"
+            returnKeyType="search"
+          />
+          <View style={styles.options} accessibilityRole="radiogroup">
+            {list.map((c) => (
+              <CheckRow
+                key={c.slug}
+                radio
+                title={c.name}
+                hint={c.written ? (c.written.category === 'haqq_ibad' ? t('sinProgram.categoryIbad') : t('sinProgram.categoryAllah')) : undefined}
+                checked={selected === c.slug}
+                onPress={() => choose(c.slug)}
+              />
+            ))}
+            {list.length === 0 ? (
+              <Text variant="small" tone="muted">
+                {t('sinProgram.noMatch')}
+              </Text>
+            ) : null}
+          </View>
+          {!showAll && query.trim() === '' && choices.length > CHOICES_SHOWN ? (
+            <TextLink label={t('common.more')} onPress={() => setShowAll(true)} />
+          ) : null}
+        </>
+      )}
       {selected && !written ? (
         <View style={styles.options} accessibilityRole="radiogroup">
           <Text variant="heading">{t('sinProgram.categoryQuestion')}</Text>
@@ -700,8 +746,9 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
   const afterFallIds = common?.afterFall.evidence ?? [];
   const texts = evidenceById ? [...evidenceById.values()] : [];
   const hopeId = showAfterFall ? hopeTextFor(afterFallIds, texts, d, shortestTextId(afterFallIds, texts)) : null;
-  // «ما ورد فيها»: the program's texts and the current stage's, each once.
-  const textIds = [...new Set([...(entry?.evidence ?? []), ...(stageContent?.evidence ?? [])])];
+  const own = isOwnSin(program.sinSlug);
+  // «ما ورد فيها»: the program's texts and the current stage's, each once. An own sin has no texts and no sin page.
+  const textIds = own ? [] : [...new Set([...(entry?.evidence ?? []), ...(stageContent?.evidence ?? [])])];
   const firstWeek = stage.index === 0;
   const notes = notebookEntries(program, d);
 
@@ -877,6 +924,14 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
                 limit={3}
                 moreHref={`/sins/${program.sinSlug}`}
               />
+            </>
+          ) : null}
+
+          {/* In place of the texts, an own sin links quietly to the general topic that fits every sin. */}
+          {own ? (
+            <>
+              <SectionDivider />
+              <TextLink label={t('sinProgram.own.tawbaLink')} onPress={() => router.push(TAWBA_TOPIC)} />
             </>
           ) : null}
 

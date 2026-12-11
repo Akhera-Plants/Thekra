@@ -5,12 +5,17 @@ import {
   STORE_KEY,
   getPracticeSnapshot,
   parsePrefs,
+  pendingOwnSin,
   plannedNotificationPrefs,
+  practiceAccess,
   resetPracticeSnapshotForTests,
+  setPendingOwnSin,
   setPendingProgram,
+  signInReminderDue,
   takePendingProgram,
   updatePrefs,
   updateStore,
+  wipeLocalPractice,
   wipeSinPrograms,
 } from './local-store';
 
@@ -139,5 +144,66 @@ describe('practice local store', () => {
     // Saved once, so other tabs and the next load read v2.
     expect(JSON.parse(storage.getItem(STORE_KEY) ?? '{}').v).toBe(2);
     expect(storage.getItem('thekra.practice.prefs.v1')).toBe('{}');
+  });
+});
+
+describe('guest sign-in reminder (local-first, owner 2026-12-11)', () => {
+  const now = new Date('2026-12-11T12:00:00.000Z');
+
+  it('is due when never shown, seven days after the last time, or when the clock went back', () => {
+    expect(signInReminderDue(undefined, now)).toBe(true);
+    expect(signInReminderDue('2026-12-04T12:00:00.000Z', now)).toBe(true);
+    expect(signInReminderDue('2026-12-05T12:00:00.000Z', now)).toBe(false);
+    expect(signInReminderDue('2026-12-12T12:00:00.000Z', now)).toBe(true);
+  });
+
+  it('keeps a valid last-shown time in the prefs and drops anything else', () => {
+    expect(parsePrefs('{"signInReminderAt":"2026-12-04T12:00:00.000Z"}').prefs).toEqual({ signInReminderAt: '2026-12-04T12:00:00.000Z' });
+    expect(parsePrefs('{"signInReminderAt":"soon"}').prefs).toEqual({});
+    expect(parsePrefs('{"signInReminderAt":5}').prefs).toEqual({});
+  });
+});
+
+describe('practiceAccess', () => {
+  it('blocks a store linked to an account when nobody is signed in', () => {
+    expect(practiceAccess('user-a', null)).toBe('signIn');
+  });
+
+  it('waits for the session before showing a store linked to an account', () => {
+    expect(practiceAccess('user-a', undefined)).toBe('pending');
+  });
+
+  it('opens a store that belongs to no account, with or without a session', () => {
+    expect(practiceAccess(undefined, null)).toBe('open');
+    expect(practiceAccess(undefined, undefined)).toBe('open');
+    expect(practiceAccess(undefined, 'user-a')).toBe('open');
+    expect(practiceAccess('', null)).toBe('open');
+  });
+
+  it('opens the store for its own account', () => {
+    expect(practiceAccess('user-a', 'user-a')).toBe('open');
+  });
+
+  it('leaves another account to the sync, which removes that copy before it pulls', () => {
+    expect(practiceAccess('user-a', 'user-b')).toBe('open');
+  });
+
+  it('treats a store holding «تخفَّف» programs as an account’s, even before its first sync', () => {
+    expect(practiceAccess(undefined, null, true)).toBe('signIn');
+    expect(practiceAccess(undefined, undefined, true)).toBe('pending');
+    expect(practiceAccess(undefined, 'user-a', true)).toBe('open');
+  });
+});
+
+describe('«ذنب آخر» hand-off', () => {
+  afterEach(() => {
+    resetPracticeSnapshotForTests();
+  });
+
+  it('is held in memory only and cleared with the device data', async () => {
+    setPendingOwnSin('اسم');
+    expect(pendingOwnSin()).toBe('اسم');
+    await wipeLocalPractice().catch(() => undefined);
+    expect(pendingOwnSin()).toBeNull();
   });
 });

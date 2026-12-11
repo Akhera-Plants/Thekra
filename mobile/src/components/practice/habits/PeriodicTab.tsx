@@ -5,6 +5,12 @@
  * the other acts and the member's own acts. Each row follows the reference: the next date large at the reading start,
  * the name, its day and rhythm, «سجّل العمل», the «تعديل» link and a visible trash icon (confirmed). ONE add button:
  * in the header when the list has acts, inside the empty state otherwise (C-25). Reminders only: no commitment here.
+ *
+ * The add sheet (owner 2026-12-10, periodic-suggestions.ts) no longer offers
+ * «ختمة القرآن», «صيام يوم عرفة» and «صيام عاشوراء» (plans already added stay listed) and adds the group «أعمال تترك
+ * أثرًا في القلب»; the acts added from «فرائضي» are listed there, not here. A rhythm that is an interval reads as one
+ * («كل شهر»، reminder-interval.ts), and an act saved «بلا تذكير» is never shown as due or late: its row has its name,
+ * «سجّل العمل» and «آخر مرة» only (with «تعديل» and the trash icon to manage it).
  */
 
 import React, { useMemo, useState } from 'react';
@@ -32,15 +38,18 @@ import {
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { pick } from '@/lib/practice/catalog-types';
+import { offeredPeriodicActs, withoutFardActs } from '@/lib/practice/periodic-suggestions';
 import { weeklyLabel } from '@/lib/practice/habits-view';
 import { dueWords } from '@/lib/practice/hub-view';
+import { isSilentAct, lastDoneOn, ruleIntervalWords } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { habitFor, planRule } from '@/lib/practice/reminders';
-import { useDateNames, useLimits, usePlanDays } from '@/lib/practice/use-habits-hub';
+import { useDateNames, useLimits, usePlanDays, useShortDate } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, ConfirmDialog, EmptyState, IconButton, ListRow, Notice, SectionHeader, Text, toast } from '@/ui';
+import { HeartSuggestionsGroup } from './PeriodicSuggestions';
 
 const makeStyles = (t: Theme) => ({
   root: { gap: space.lg },
@@ -63,7 +72,8 @@ export function PeriodicTab({ today }: { today: LocalDate }) {
   const store = usePracticeStore((s) => s.store);
   const limits = useLimits(today);
   const planDays = usePlanDays();
-  const acts = useMemo(() => activePeriodicActs(store), [store]);
+  const fardPlans = usePracticeStore((s) => s.prefs.fardPeriodicPlans);
+  const acts = useMemo(() => withoutFardActs(activePeriodicActs(store), fardPlans), [store, fardPlans]);
   const next = useMemo(() => periodicActs(store, today, planDays), [store, today, planDays]);
   const [adding, setAdding] = useState(false);
   const nextOf = (id: string) => next.find((a) => a.id === id)?.next ?? null;
@@ -151,13 +161,18 @@ function SilatRow({ act, today, last }: { act: ActivePeriodicAct; today: LocalDa
   );
 }
 
-/** One act made of a plan (a catalog act, or the member's own): log it, edit it, delete it (confirmed). */
-function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; plan: Plan; next: LocalDate | null; today: LocalDate; last: boolean }) {
+/**
+ * One act made of a plan (a catalog act, or the member's own): log it, edit it, delete it (confirmed). Also the added
+ * «فرائض دورية» of «فرائضي».
+ */
+export function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; plan: Plan; next: LocalDate | null; today: LocalDate; last: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const names = useDateNames();
+  const shortDate = useShortDate();
   const setStore = usePracticeStore((s) => s.setStore);
+  const silent = usePracticeStore((s) => isSilentAct(plan, s.prefs.mutedActs));
   const signedIn = useAuthStore((s) => Boolean(s.user));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const [confirming, setConfirming] = useState(false);
@@ -165,10 +180,15 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   const title = isCustomPeriodic(plan) ? plan.title : habit ? pick(habit, 'title', locale) : act.info ? act.info[locale] : plan.title;
   const doneToday = (plan.log[today] ?? 0) > 0;
   const rule = planRule(plan, habits);
+  const interval = ruleIntervalWords(rule);
+  const rhythm = interval ? t(interval.key, interval.count === undefined ? undefined : { count: interval.count }) : rule ? ruleWords(rule, t, locale, names.weekday) : null;
   const due = dueWords(next, today);
-  const line = [next ? names.weekday(weekday(next)) : null, t(due.key, { count: due.count }), rule ? ruleWords(rule, t, locale, names.weekday) : null]
-    .filter(Boolean)
-    .join(' · ');
+  const lastDone = lastDoneOn(plan, today);
+  const line = silent
+    ? lastDone
+      ? t('homeLayout.interval.lastDone', { date: shortDate(lastDone) })
+      : t('homeLayout.interval.neverDone')
+    : [next ? names.weekday(weekday(next)) : null, t(due.key, { count: due.count }), rhythm].filter(Boolean).join(' · ');
   const edit = () => (isCustomPeriodic(plan) ? router.push({ pathname: '/practice/periodic-custom', params: { id: plan.id } }) : router.push(`/practice/plan/${plan.id}`));
 
   function log() {
@@ -184,7 +204,7 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   return (
     <View style={[styles.row, last && styles.rowLast]}>
       <View style={styles.top}>
-        <DateBlock date={next} />
+        {silent ? null : <DateBlock date={next} />}
         <View style={styles.texts}>
           <Text variant="heading">{title}</Text>
           <Text variant="small" tone="muted">
@@ -259,13 +279,23 @@ export function ruleWords(rule: Rule, t: T, locale: 'ar' | 'en', dayName: (d: nu
   }
 }
 
-/** «أضف عملًا دوريًا»: the catalog's acts not in use yet, then «عمل من عندك». Past the limit of 7: one line. */
-function AddActSheet({ visible, acts, canAdd, onClose }: { visible: boolean; acts: readonly ActivePeriodicAct[]; canAdd: boolean; onClose: () => void }) {
+interface IAddActSheetProps {
+  visible: boolean;
+  acts: readonly ActivePeriodicAct[];
+  canAdd: boolean;
+  onClose: () => void;
+}
+
+/**
+ * «أضف عملًا دوريًا»: the catalog's acts not in use yet, then «عمل من عندك», then «أعمال تترك أثرًا في القلب». Past the
+ * limit of 8: one line.
+ */
+function AddActSheet({ visible, acts, canAdd, onClose }: IAddActSheetProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const inUse = new Set(acts.map((a) => a.key));
-  const offered = PERIODIC_ACTS.filter((a) => a.key === 'silat' || !inUse.has(a.key));
+  const offered = offeredPeriodicActs(PERIODIC_ACTS, inUse);
   const go = (fn: () => void) => {
     onClose();
     fn();
@@ -280,7 +310,7 @@ function AddActSheet({ visible, acts, canAdd, onClose }: { visible: boolean; act
               key={info.key}
               icon={info.key === 'silat' ? HeartHandshake : Repeat}
               title={info[locale]}
-              hint={info.key === 'silat' ? t('habitsHub.periodic.silatHint') : undefined}
+              hint={info.key === 'silat' ? t('homeLayout.periodic.silatHint') : undefined}
               onPress={() =>
                 go(() =>
                   info.key === 'silat'
@@ -292,6 +322,7 @@ function AddActSheet({ visible, acts, canAdd, onClose }: { visible: boolean; act
           ))}
           <ListRow icon={PencilLine} title={t('habitsHub.periodic.custom')} hint={t('habitsHub.periodic.customHint')} last onPress={() => go(() => router.push('/practice/periodic-custom'))} />
         </View>
+        <HeartSuggestionsGroup onPick={go} />
       </View>
     </BottomSheet>
   );

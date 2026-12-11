@@ -1,0 +1,172 @@
+<section class="screen" id="s17" data-title="حالات النظام" data-shots="shots/notfound-d|الويب: غير موجودة;shots/notfound-m|الويب على الجوال: غير موجودة;shots/offline-d|الويب: لا يوجد اتصال;shots/offline-m|الويب على الجوال: لا يوجد اتصال;member/web-favorites-m|الويب: خطأ في المحفوظات;app/app-favorites-m|التطبيق: خطأ في المحفوظات">
+<style>
+#s17 .m .navav { border-radius: 50%; background: var(--m-soft); }
+#s17 .m .offl { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--m-soft); font-size: 13px; color: var(--m-ink); }
+#s17 .m .sec-h { font-size: 17px; font-weight: 700; padding-top: 22px; padding-bottom: 8px; }
+#s17 .m .err-in { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--m-rule); border-bottom: 1px solid var(--m-rule); padding-block: 12px; }
+#s17 .m .err-in p { flex: 1; font-size: 14px; }
+#s17 .m .sk { display: block; height: 12px; border-radius: 6px; background: var(--m-soft-2); }
+#s17 .m .sk.lg { height: 16px; }
+#s17 .m .skc { display: grid; gap: 12px; padding-block: 14px; border-top: 1px solid var(--m-rule); }
+#s17 .m .ref { font-size: 13px; color: var(--m-ink-2); padding-top: 6px; }
+#s17 .m .item { padding-block: 20px; border-top: 1px solid var(--m-rule); }
+#s17 .m .item:first-child { border-top: 0; }
+#s17 .m .panel { border: 1px solid var(--m-rule); border-radius: 14px; padding: 20px; display: grid; gap: 12px; background: var(--m-card); }
+#s17 .m .r { min-height: 52px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--m-rule); }
+#s17 .m .rows > .r:first-child { border-top: 0; }
+#s17 .m .chev { color: var(--m-ctl); }
+#s17 .m .door { border-top: 1px solid var(--m-ink); padding-top: 16px; display: grid; gap: 6px; }
+#s17 .m .pair { display: flex; gap: 12px; }
+#s17 .m .pair > * { min-width: 200px; }
+#s17 .m .example { border: 1px dashed var(--m-ctl); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+#s17 .m .example .hd { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--m-ink-2); }
+#s17 .m .bm { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--m-green-ink); box-shadow: inset 0 0 0 2px var(--m-green-ink); margin-inline-start: auto; }
+#s17 .m .faded { color: var(--m-ink-2); }
+</style>
+  <div class="s-head"><!--NUM--><h2>حالات النظام</h2><p class="s-routes">الويب: <code>/offline</code> وصفحة «غير موجودة» وحالات الخطأ والفراغ في القوائم · التطبيق: <code>+not-found</code> وشريط «عرض محتوى محفوظ» وحالات القوائم</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>«غير موجودة» على الويب عنوانان لرسالة واحدة:</b> «الصفحة غير موجودة» ثم «لم نجد هذه الصفحة». والنص يقول «أو اختيار أحد الأبواب منها» ولا يعرض بابًا واحدًا.</li>
+      <li><b>صفحة «لا يوجد اتصال» عنوانها رمادي خفيف</b> كأنه معطّل، وزرّها الوحيد «الرئيسية» يحتاج الشبكة هو أيضًا. ونصّ «حاول مجددًا» موجود في ملف الترجمة ولا يظهر.</li>
+      <li><b>الخطأ نفسه بصيغتين:</b> «تعذّر تحميل هذا الآن» في التطبيق، و«يواجه الخادم مشكلة مؤقتة. حاول بعد قليل.» على الويب، وكلاهما يملأ القسم بدائرة ملوّنة فيها علامة تعجّب أو مثلث.</li>
+      <li><b>زرّ «حاول مجددًا» على الويب بارتفاع 28 بكسل تقريبًا</b>، أقل من حدّ 44 للّمس.</li>
+      <li><b>التحميل كلمة لا هيكل:</b> «جارٍ التحميل...» بثلاث نقاط في التطبيق و«جارٍ التحميل» في الويب، في مكان المحتوى الذي سيظهر.</li>
+      <li><b>في كل لقطات التطبيق رسالة تطوير إنجليزية حمراء</b> («A query that was dehydrated as…») تغطي شريط التبويبات. يجب التأكد أنها لا تصل إلى النسخة المنشورة.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li><b>انقطاع الشبكة بنموذجين:</b> الويب يعرضه صفحة كاملة، والتطبيق شريطًا «عرض محتوى محفوظ، لا يوجد اتصال» فوق ما حُفظ. الثاني أصحّ، لأن المحتوى المحفوظ يبقى مقروءًا.</li>
+      <li><b>الخطأ يحلّ محلّ القسم كله</b> ولو فشل جزء صغير منه، فيختفي ما وصل فعلًا.</li>
+      <li><b>نصوص الفراغ في المحفوظات جيدة وتُبقى:</b> «احتفظ بنص تحب أن تعود إليه»، و«اضغط علامة الحفظ بجانب أي نص، لتجده هنا.»، ومعها «اختر بابًا من الخير».</li>
+      <li>البدائل الثلاثة طرق مختلفة لعرض الحالات كلها، وكل نموذج يعرض الحالة داخل شاشتها الحقيقية.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="الحالة داخل القسم">
+      <h4>الحالة داخل القسم</h4>
+      <p class="idea">لا تتوقف الشاشة كلها: كل قسم يعرض حالته في مكانه، هيكلًا بشكل الأسطر وهو يُحمَّل، أو سطر خطأ بزرّ إعادة إذا فشل، وانقطاع الشبكة شريط رفيع فوق ما حُفظ.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-logo" style="font-size:20px"><svg class="i"><use href="#i-sprout"/></svg>ذكرى</span><span class="m-grow"></span><span class="m-icbtn o"><svg class="i"><use href="#i-shield"/></svg></span></div>
+          <div class="offl"><svg class="i s"><use href="#i-wifi-off"/></svg>عرض محتوى محفوظ، لا يوجد اتصال</div>
+          <div class="m-scroll m-pad">
+            <p class="sec-h">تذكرة مختارة</p>
+            <p class="m-hadith">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p>
+            <p class="ref">صحيح البخاري، رقم 4419</p>
+            <p class="sec-h">في لحظاتٍ مثل هذه</p>
+            <div class="err-in"><p>تعذّر تحميل القائمة</p><span class="m-btn o sm" style="min-height:44px"><svg class="i s"><use href="#i-refresh"/></svg>حاول مجددًا</span></div>
+            <p class="sec-h">مناسبة قريبة</p>
+            <div class="skc" style="border-top:0"><span class="sk lg" style="width:70%"></span><span class="sk" style="width:45%"></span></div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span class="on">تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <p class="m-crumb m-mt32"><span>تخفَّف من ذنب</span><span>/</span><span>الغضب</span></p>
+            <h1 class="m-h1 m-mt8">الغضب</h1>
+            <p class="m-muted m-mt8">الغضب المفضي إلى الأذى بالنفس أو الغير</p>
+            <div class="m-split m-mt24">
+              <div>
+                <div class="item"><p class="m-quran">وَجَزَٰٓؤُا۟ سَيِّئَةٍ سَيِّئَةٌ مِّثْلُهَا ۖ فَمَنْ عَفَا وَأَصْلَحَ فَأَجْرُهُۥ عَلَى ٱللَّهِ ۚ إِنَّهُۥ لَا يُحِبُّ ٱلظَّـٰلِمِينَ</p><p class="ref">الشورى: 40</p></div>
+                <div class="item"><p class="m-hadith">عن أبي بكرة قال: سمعت النبي صلى الله عليه وسلم يقول «لا يقضين حكم بين اثنين وهو غضبان»</p><p class="ref">صحيح البخاري · صحيح</p></div>
+                <div class="skc"><span class="sk lg" style="width:92%"></span><span class="sk lg" style="width:84%"></span><span class="sk lg" style="width:60%"></span><span class="sk" style="width:22%"></span></div>
+              </div>
+              <aside class="panel" style="align-self:start">
+                <p class="m-h3">التفسير</p>
+                <p class="m-small">تعذّر الاتصال بالخادم. تحقّق من اتصالك بالإنترنت ثم حاول مجددًا.</p>
+                <div><span class="m-btn o sm" style="min-height:44px"><svg class="i s"><use href="#i-refresh"/></svg>حاول مجددًا</span></div>
+              </aside>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>ما وصل يبقى مقروءًا، والخطأ لا يغطي إلا ما تعطّل، والهيكل يقول للقارئ إن النص في طريقه بدل كلمة «جارٍ التحميل». والويب يأخذ نموذج التطبيق للانقطاع: شريط فوق المحتوى المحفوظ.</dd><dt>يخسر</dt><dd>كل قسم يحتاج حالاته الثلاث مصمّمة ومختبرة على حدة، وهذا عمل أكثر من صفحة خطأ واحدة. وإذا فشلت عدة أقسام معًا تتكرّر أسطر الخطأ في الشاشة.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/loading">Apple: التحميل</a>: أظهر شكل المحتوى فورًا</li><li><a href="https://www.nngroup.com/articles/empty-state-interface-design/">NN/g</a>: لا «لا نتائج» قبل وصول البيانات</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="صفحة كاملة بطريقين">
+      <h4>صفحة كاملة بطريقين</h4>
+      <p class="idea">حين لا يوجد ما يُعرض أصلًا، صفحة تُبقي رأس الموقع، بعنوان واحد بلون النص وجملة واحدة وطريقين للخروج، ثم ما يمكن فعله الآن: الأبواب في «غير موجودة»، والصفحات المحفوظة في «لا يوجد اتصال».</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-nav m-pad" style="height:64px;gap:12px"><span class="m-logo" style="font-size:22px"><svg class="i"><use href="#i-sprout"/></svg>ذكرى</span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-menu"/></svg></span></div>
+          <div class="m-scroll m-pad">
+            <h1 class="m-h1 m-mt32">لا يوجد اتصال</h1>
+            <p class="m-body m-mt8">تعذّر الوصول إلى الشبكة. الصفحات التي فتحتها سابقًا ما زالت متاحة، وستعود البقية حين يعود الاتصال.</p>
+            <span class="m-btn full m-mt24"><svg class="i s"><use href="#i-refresh"/></svg>حاول مجددًا</span>
+            <p class="sec-h m-mt16">صفحات فتحتها سابقًا</p>
+            <div class="rows">
+              <div class="r"><span class="m-grow">الغضب</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="m-grow">الصدقة والإنفاق في الخير</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="m-grow">الغيبة</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="m-grow">المحفوظات</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn o sm">إنشاء حساب</span><span class="m-btn sm">تسجيل الدخول</span></div>
+          <div class="m-scroll m-webpad">
+            <h1 class="m-display m-mt48">لم نجد هذه الصفحة</h1>
+            <p class="m-body m-muted m-mt8">قد يكون الرابط قديمًا أو غير صحيح.</p>
+            <div class="pair m-mt24"><span class="m-btn">العودة إلى الرئيسية</span><span class="m-btn o"><svg class="i s"><use href="#i-back"/></svg>رجوع</span></div>
+            <p class="m-h2 m-mt48">اختر بابًا من الخير</p>
+            <div class="m-grid3 m-mt16" style="gap:40px">
+              <div class="door"><p class="m-h3 m-row m-g8">أعنّي على فعل طاعة<svg class="i s m-green-t"><use href="#i-arrow"/></svg></p><p class="m-small m-muted">اعرف فضلها، وخذ أول خطوة.</p></div>
+              <div class="door"><p class="m-h3 m-row m-g8">تخفَّف من ذنب<svg class="i s m-green-t"><use href="#i-arrow"/></svg></p><p class="m-small m-muted">تذكير يردعك، ورجاء يعينك.</p></div>
+              <div class="door"><p class="m-h3 m-row m-g8">شُعَب الإيمان<svg class="i s m-green-t"><use href="#i-arrow"/></svg></p><p class="m-small m-muted">معانٍ تبني القلب والعمل.</p></div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>صفحة تفي بما تقوله: «اختيار أحد الأبواب» يأتي مع الأبواب، و«الصفحات التي فتحتها سابقًا» تأتي مع قائمتها. عنوان واحد بلون النص بدل عنوانين، وزرّ إعادة لا يحتاج الشبكة ليعمل.</dd><dt>يخسر</dt><dd>قائمة الصفحات المحفوظة تحتاج أن يعرف الموقع ما في ذاكرته المؤقتة، وهي إضافة صغيرة لا تعديل شكل. والصفحة الكاملة تبقى أثقل من شريط حين يكون جزء من المحتوى متاحًا.</dd></dl>
+      <ul class="refs"><li><a href="https://quran.com/ar/zzz-missing-page">Quran.com</a>: عنوان واحد وزرّ رجوع ورابط للرئيسية، دون رسم</li><li><a href="https://web.dev/articles/offline-fallback-page">web.dev</a>: صفحة الانقطاع بسيطة وفيها زرّ إعادة</li><li><a href="https://thmanyah.com/zzz-missing">ثمانية</a>: لا رقم «404» كبيرًا</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="قالب واحد للمنصّتين">
+      <h4>قالب واحد للمنصّتين</h4>
+      <p class="idea">كل حالة فراغ أو خطأ بالبنية نفسها والنص نفسه على الويب والتطبيق: عنوان، وجملة، وفعل واحد، بمحاذاة بداية السطر ودون دائرة أيقونة؛ والفراغ يعرض مثالًا حقيقيًا مما سيظهر.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">المحفوظات</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad">
+            <div class="m-seg m-mt8"><span class="on">النصوص</span><span>تذكيراتي</span></div>
+            <h2 class="m-h2 m-mt32">احتفظ بنص تحب أن تعود إليه</h2>
+            <p class="m-body m-muted m-mt8">اضغط علامة الحفظ بجانب أي نص، لتجده هنا.</p>
+            <div class="example m-mt24">
+              <div class="hd"><span>مثال</span><span class="bm"><svg class="i"><use href="#i-bookmark"/></svg></span></div>
+              <p class="m-hadith m-clamp3 faded">عن ابن عمر رضي الله عنهما، قال لما مر النبي صلى الله عليه وسلم بالحجر قال: «لا تدخلوا مساكن الذين ظلموا أنفسهم، أن يصيبكم ما أصابهم، إلا أن تكونوا باكين، ثم قنع رأسه وأسرع السير حتى أجاز الوادي»</p>
+              <p class="ref">صحيح البخاري، رقم 4419</p>
+            </div>
+            <span class="m-btn o m-mt24">اختر بابًا من الخير</span>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <p class="m-crumb m-mt32"><span>الرئيسية</span><span>/</span><span>المحفوظات</span></p>
+            <h1 class="m-h1 m-mt8">المحفوظات</h1>
+            <p class="m-muted m-mt8">احتفظ بما تحب أن تعود إليه.</p>
+            <div class="m-tabs m-mt24" style="width:720px"><span class="on">النصوص</span><span>تذكيراتي</span></div>
+            <div style="width:720px">
+              <h2 class="m-h2 m-mt32">تعذّر تحميل القائمة</h2>
+              <p class="m-body m-mt8">تعذّر الاتصال بالخادم. تحقّق من اتصالك بالإنترنت ثم حاول مجددًا.</p>
+              <span class="m-btn o m-mt16"><svg class="i s"><use href="#i-refresh"/></svg>حاول مجددًا</span>
+              <hr class="m-hr m-mt32">
+              <p class="m-small m-muted m-mt16">صفحات الأبواب والنصوص تعمل كالمعتاد، ومحفوظاتك باقية في حسابك.</p>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>حالة واحدة يتعلّمها المستخدم ويجدها بالكلمات نفسها في المنصّتين، وتُراجع صياغتها مرة واحدة. المثال يُري الزائر الجديد ما سيظهر وأين علامة الحفظ، دون رسم عام.</dd><dt>يخسر</dt><dd>البنية الهادئة أقل لفتًا للنظر من الدائرة الملوّنة، فقد يمرّ المستخدم على الخطأ دون أن يلاحظه إن كان أسفل الشاشة. والمثال يجب أن يتميّز بوضوح عن نص محفوظ فعلًا.</dd></dl>
+      <ul class="refs"><li><a href="https://www.nngroup.com/articles/empty-state-interface-design/">NN/g</a>: الفراغ يشرح ويعلّم ويدلّ على فعل واحد</li><li><a href="https://quran.com/ar/zzz-missing-page">Quran.com</a>: لا رسوم توضيحية في الحالات</li></ul>
+    </article>
+  </div>
+  <!--PICK-->
+</section>

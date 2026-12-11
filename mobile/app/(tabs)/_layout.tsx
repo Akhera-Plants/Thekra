@@ -1,10 +1,10 @@
 /**
- * Bottom tab bar, three tabs (owner round 5, §1 IA): «الرئيسية» · «عاداتي» · «المزيد», in reading order (Home at the
- * start: the right in Arabic, the left in English), in the website's look (background fill, hairline on top, thin
+ * Bottom tab bar, four tabs (owner 2026-12-11): «الرئيسية» · «الأبواب» · «عاداتي» · «حسابي», in reading order (Home at
+ * the start: the right in Arabic, the left in English), in the website's look (background fill, hairline on top, thin
  * lucide icons, Plex labels, the primary colour for the current tab). The current tab's icon sits in a soft green pill;
- * the others have none (`tabIconLook`). «عاداتي» is for members (a guest's tap opens «تسجيل الدخول» first). The tab
- * names are the shared navigation map's (src/lib/nav/more-menu.ts `TABS`, tested). The old `record` and `settings`
- * tabs stay as hidden redirects, so older links and notifications land on «عاداتي › سجلّي» and «المزيد».
+ * the others have none (`tabIconLook`). The app is local-first: «عاداتي» opens for a guest too, with the data on this
+ * device. The old `record` and `settings` tabs stay as hidden redirects, so older links and notifications land on
+ * «عاداتي › السجل» and «حسابي».
  *
  * Height and bottom padding add the safe-area inset (home indicator, Android's edge-to-edge navigation bar): the tab
  * bar uses a custom height as is, so the inset has to be in it.
@@ -15,8 +15,7 @@ import { View, type ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ellipsis, House, Sprout, type LucideIcon } from 'lucide-react-native';
-import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
+import { DoorOpen, House, Sprout, UserRound, type LucideIcon } from 'lucide-react-native';
 import { TAB_PILL, tabIconLook } from '@/lib/nav/tab-bar';
 import { radius, useTheme } from '@/theme';
 
@@ -51,16 +50,8 @@ const icon = (glyph: LucideIcon) =>
 
 const HomeIcon = icon(House);
 const HabitsIcon = icon(Sprout);
-const MoreIcon = icon(Ellipsis);
-
-/** «عاداتي» is for members: a guest's tap opens «تسجيل الدخول», then the tab (owner, 2026-11-01). */
-const membersOnly = (next: string) => ({
-  tabPress: (event: { preventDefault: () => void }) => {
-    if (isSignedIn()) return;
-    event.preventDefault();
-    openSignIn(next);
-  },
-});
+const DoorsIcon = icon(DoorOpen);
+const AccountIcon = icon(UserRound);
 
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
 
@@ -91,8 +82,9 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: HomeIcon }} />
-      <Tabs.Screen name="habits" options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon }} listeners={membersOnly('/habits')} />
-      <Tabs.Screen name="more" options={{ title: t('tabs.more'), tabBarIcon: MoreIcon }} />
+      <Tabs.Screen name="doors" options={{ title: t('tabs.doors'), tabBarIcon: DoorsIcon }} />
+      <Tabs.Screen name="habits" options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon }} />
+      <Tabs.Screen name="more" options={{ title: t('tabs.account'), tabBarIcon: AccountIcon }} />
       {/* Older routes, kept as redirects and out of the bar. */}
       <Tabs.Screen name="record" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />

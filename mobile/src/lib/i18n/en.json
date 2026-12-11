@@ -3,7 +3,144 @@
     "home": "Home",
     "browse": "Browse",
     "habits": "My habits",
-    "more": "More"
+    "doors": "Doors",
+    "account": "My account"
+  },
+  "homeLayout": {
+    "logDay": "Log your day",
+    "openHabits": "Open my habits",
+    "summary": {
+      "prayers": "Prayers {{done}} of {{total}}",
+      "habits": "Habits {{done}} of {{total}}",
+      "empty": "Log your prayers and habits from here"
+    },
+    "sheetEmpty": "You have not added a habit or turned on prayer logging yet. Start from “My habits”.",
+    "habitsTabs": {
+      "all": "All",
+      "habits": "My habits",
+      "prayers": "My obligations",
+      "tawba": "My repentance",
+      "periodic": "Periodic acts",
+      "record": "Record"
+    },
+    "tawba": {
+      "lead": "A private place to help yourself leave one sin, step by step.",
+      "covered": "Nothing in it shows before you open it, nor in notifications.",
+      "more": "Start another program"
+    },
+    "dayParts": {
+      "start": "Morning",
+      "during": "Daytime",
+      "end": "Evening"
+    },
+    "tools": "Tools that help",
+    "messagesButton": "My messages",
+    "signInReminder": "Your data is saved on this device only. Sign in to keep it in your account and reach it from any device.",
+    "periodic": {
+      "silatHint": "Relatives, parents, neighbours and friends",
+      "silatLead": "Relatives, parents, neighbours and friends: a nickname for each, no phone numbers, each reminded on their own rhythm.",
+      "heartTitle": "Deeds that leave a mark on the heart",
+      "worshipTitle": "Worship through the week and month",
+      "virtue": "Its merit",
+      "addOne": "Add “{{act}}”",
+      "suggestions": {
+        "iyada": { "title": "Visiting the sick", "rhythm": "When someone you know falls ill" },
+        "janaza": { "title": "Following funerals", "rhythm": "When one takes place" },
+        "islah": { "title": "Reconciling people", "rhythm": "When a dispute arises" },
+        "ziyara": { "title": "Visiting a brother for the sake of Allah", "rhythm": "Once a month" },
+        "hawaij": { "title": "Meeting people's needs", "rhythm": "Once a week" },
+        "yatim": { "title": "Sponsoring an orphan and being kind to them", "rhythm": "Once a month" },
+        "itam": { "title": "Feeding others", "rhythm": "Once a week" },
+        "adha": { "title": "Removing harm from the road", "rhythm": "When you see it" },
+        "jar": { "title": "Being good to your neighbour", "rhythm": "Once a week" },
+        "sirr": { "title": "Secret charity", "rhythm": "Once a week" },
+        "hadiya": { "title": "Giving a gift", "rhythm": "Once a month" },
+        "saqy": { "title": "Giving water to drink", "rhythm": "Once a month" },
+        "ghars": { "title": "Planting", "rhythm": "When you can" },
+        "salam": { "title": "Spreading salam and a cheerful face", "rhythm": "Once a week" },
+        "jumuaSunan": { "title": "The sunnahs of Friday", "rhythm": "Every Friday" },
+        "tasbih": { "title": "Salat al-Tasbih", "rhythm": "Once a month", "note": "Scholars differ on the authenticity of its hadith." }
+      }
+    },
+    "fard": {
+      "title": "Periodic obligations",
+      "ramadan": "Ramadan fasting is not added here: “Ramadan mode” shows in “Record” when the month begins.",
+      "items": {
+        "jumua": { "title": "Friday prayer", "rhythm": "Every Friday" }
+      }
+    },
+    "qada": {
+      "prayersTitle": "Making up prayers",
+      "plan": "Plan",
+      "enter": "Enter what you owe",
+      "loggedToast": "Logged a make-up of {{prayer}}",
+      "removedToast": "Removed a make-up of {{prayer}}",
+      "paceCapped": "Less than this is left, so it is saved as {{pace}} a day.",
+      "estimate": {
+        "open": "I don't know the exact number",
+        "title": "Rough estimate",
+        "question": "About how long a span do you need to make up?",
+        "years": "Years",
+        "months": "Months",
+        "result_one": "About {{count}} prayer",
+        "result_other": "About {{count}} prayers",
+        "range": "Enter a span from one month to {{max}} years.",
+        "note": "Counted as five prayers for each day of the span. It is an estimate to help you organise, not a religious ruling; change it before saving and whenever you like.",
+        "use": "Use this number"
+      }
+    },
+    "fastingQada": {
+      "title": "Making up fasts",
+      "lead": "If you owe days of Ramadan, note how many and log the ones you make up.",
+      "edit": "Edit",
+      "owedLabel": "How many days do you owe?",
+      "owedError": "Enter the number of days (1 to {{max}}).",
+      "start": "Start",
+      "remove": "Delete fasting make-up",
+      "removedAll": "Fasting make-up deleted",
+      "doneOf": "Done {{done}} of {{owed}}",
+      "days": "Days made up",
+      "less": "One day fewer",
+      "more": "One more day",
+      "loggedToast": "Logged a make-up day",
+      "removedToast": "Removed a make-up day",
+      "untilRamadan_one": "{{count}} day until Ramadan",
+      "untilRamadan_other": "{{count}} days until Ramadan",
+      "left_one": "{{count}} day left",
+      "left_other": "{{count}} days left",
+      "deviceOnly": "Saved on this device only; it does not sync with your account yet."
+    },
+    "interval": {
+      "steps": { "act": "Deed", "reminder": "Reminder" },
+      "stepTitle": "Reminder",
+      "title": "Remind me",
+      "choices": {
+        "week": "Every week",
+        "twoWeeks": "Every two weeks",
+        "month": "Every month",
+        "threeMonths": "Every three months",
+        "other": "Another interval",
+        "none": "No reminder"
+      },
+      "otherCount": "Every how many? (2 to {{max}})",
+      "units": { "days": "Days", "weeks": "Weeks", "months": "Months" },
+      "every": {
+        "days_one": "every day",
+        "days_other": "every {{count}} days",
+        "weeks_one": "every week",
+        "weeks_other": "every {{count}} weeks",
+        "months_one": "every month",
+        "months_other": "every {{count}} months"
+      },
+      "summary": "Reminder: {{every}}.",
+      "fromSaveDay": "The interval starts on the day you save.",
+      "noneHint": "Log it when it happens; no reminder comes.",
+      "otherError": "Choose an interval from two days to a year.",
+      "savedRule": "Now: {{rule}}. Choose an interval to change it.",
+      "time": "At what time?",
+      "lastDone": "Last time: {{date}}",
+      "neverDone": "Not logged yet"
+    }
   },
   "home": {
     "title": "Thekra",
@@ -39,7 +176,14 @@
     "recentLabel": "Recently used",
     "allLabel": "All sins",
     "empty": "No results",
-    "eyebrow": "A door of return"
+    "eyebrow": "A door of return",
+    "own": {
+      "button": "Another sin",
+      "title": "A sin not in the list",
+      "nameLabel": "Name it as you like; only you will see it",
+      "privacy": "The name stays encrypted inside “Lighten”. It never shows in a tab, a title, a notification or a home-screen widget.",
+      "start": "Start"
+    }
   },
   "reminders": {
     "title": "Reminders",
@@ -214,14 +358,16 @@
       "habits": "Your habits are kept in your account and synced across your devices, so we need an account to start with you.",
       "moment": "\"A moment of striving\" works on your own program, which is kept encrypted in your account.",
       "sin": "The \"Lighten\" program is kept encrypted in your account, so nobody else can read it.",
-      "reminders": "Your reminders belong to your account, so each reaches you on time."
+      "reminders": "Your reminders belong to your account, so each reaches you on time.",
+      "sync": "What you logged on this device moves to your account once you sign in, so you can reach it from any device."
     },
     "prompt": {
       "bookmark": { "title": "Sign in to save texts", "message": "We keep what you choose in your account so you find it on all your devices." },
       "habits": { "title": "Sign in for your habits", "message": "Your habits are kept in your account and synced across your devices." },
       "moment": { "title": "Sign in for this moment", "message": "\"A moment of striving\" works on your program kept in your account." },
       "sin": { "title": "Sign in to begin", "message": "Your program is kept encrypted in your account, so nobody else can read it." },
-      "reminders": { "title": "Sign in for reminders", "message": "Your reminders belong to your account." }
+      "reminders": { "title": "Sign in for reminders", "message": "Your reminders belong to your account." },
+      "sync": { "title": "Keep your data in your account", "message": "What you logged on this device moves to your account once you sign in." }
     }
   },
   "grade": {
@@ -546,7 +692,6 @@
       "habitsTitle": "Periodic habits",
       "manageKinship": "Manage ties of kinship",
       "empty": "No periodic acts yet",
-      "tomorrow": "Tomorrow",
       "noNext": "No date soon",
       "people": "People lists",
       "count": "Your periodic acts: {{n}} of {{max}}",
@@ -1211,6 +1356,11 @@
     "privacyShort": "Saved encrypted in your account",
     "switchTitle": "Your programs",
     "switchLabel": "{{name}}. Switch the program or start another",
+    "own": {
+      "chooseTitle": "A sin you named",
+      "hint": "Only you see this name, here inside “Lighten”.",
+      "tawbaLink": "Read about repentance and seeking forgiveness"
+    },
     "loopTask": {
       "title": "Fill in “Its loop” once: what starts it, what you feel, and the alternative.",
       "fill": "Fill in the loop",
@@ -1782,8 +1932,7 @@
     "failed": "The times could not be loaded; default times are used until the device is online.",
     "helper": "The times come from the AlAdhan service, for 30 days.",
     "anchorsTitle": "Today's times",
-    "defaults": "Default times, until you choose your city.",
-    "notSet": "Not set"
+    "defaults": "Default times, until you choose your city."
   },
   "dailyText": {
     "title": "Daily text",
@@ -2115,10 +2264,7 @@
     "wird": {
       "habitsTitle": "Your habits today",
       "periodicTitle": "Periodic, due now",
-      "moreToday": "More for today",
-      "circles_zero": "Your companions: nobody yet today",
-      "circles_one": "Your companions: 1 showed up today",
-      "circles_other": "Your companions: {{count}} showed up today"
+      "moreToday": "More for today"
     },
     "heart": {
       "start": "Start",
@@ -2155,11 +2301,9 @@
       "fardHint": "Mark each prayer: on time or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
       "freeQuestion": "How many free minutes do you have a day?",
-      "freeHint": "After your duties and work. We ask once.",
-      "freeSaved": "Your free time is saved"
+      "freeHint": "After your duties and work. We ask once."
     },
     "loop": {
-      "title": "Two optional questions",
       "after": "After what will you do it?",
       "afterPlaceholder": "For example: after the Fajr prayer",
       "ifBlocked": "If something stops you, what will you do?",
@@ -2249,18 +2393,6 @@
       "menu": "Text of the day options",
       "source": "Choose the text's source",
       "mineEmpty": "Write your first reminder in «Saved»."
-    },
-    "occasion": {
-      "inDays_one": "Tomorrow",
-      "inDays_other": "In {{count}} days · {{date}}"
-    },
-    "edit": {
-      "title": "Customize home",
-      "lead": "Show what you want and order it; it is saved to your account.",
-      "up": "Move “{{section}}” up",
-      "down": "Move “{{section}}” down",
-      "reset": "Default order",
-      "saved": "Home saved"
     }
   },
   "onboarding": {
@@ -2302,6 +2434,14 @@
     "empty": {
       "unread": "You have read every text shown here.",
       "read": "You have not read a text here yet."
+    },
+    "page": {
+      "title": "Read",
+      "lead": "Every text you marked as read, latest first.",
+      "count": "Count: {{count}}",
+      "empty": "You have not marked a text as read yet",
+      "emptyHint": "You find “Mark as read” under every text on the topic pages.",
+      "buttonLabel": "Read: {{count}}"
     }
   },
   "habitsHub": {
@@ -2439,7 +2579,6 @@
       "completionLine": "{{percent}}% complete · done on {{done}} of {{target}} days",
       "milestoneHardest": "You are past the hardest stretch",
       "milestoneMade": "You made the habit",
-      "share": "Share your progress with your companions",
       "actions": "Options for “{{habit}}”",
       "deleteTitle": "Delete “{{habit}}”?"
     },
@@ -2477,7 +2616,6 @@
     "messages": {
       "title": "My messages to myself",
       "lead": "Lines you write to yourself, to come back to on a hard day.",
-      "entryHint": "A line to come back to on a hard day",
       "add": "Add a message",
       "count": "{{count}} of {{max}}",
       "empty": "No messages yet",
@@ -2493,8 +2631,6 @@
       "emptyError": "Write the message first."
     },
     "strategies": {
-      "title": "Strategies for building habits and staying firm",
-      "lead": "Practical ideas to build a habit, stay with it, and come back after a break.",
       "open": "Habit strategies",
       "hint": "Build · leave · return, and apply one to a habit"
     },
@@ -2506,8 +2642,6 @@
       "empty": "No periodic acts yet",
       "full": "You have {{max}} periodic acts, the limit. Delete one to add another.",
       "silat": "Ties of kinship and loved ones",
-      "silatLead": "Relatives, parents, neighbours, friends and the sick: a nickname for each, no phone numbers, each reminded on their own rhythm.",
-      "silatHint": "Relatives, parents, neighbours, friends and the sick",
       "silatLine_one": "One person · due today: {{due}}",
       "silatLine_other": "{{count}} people · due today: {{due}}",
       "openPeople": "Open the lists",
@@ -2546,16 +2680,7 @@
       "name": "Name of the act",
       "namePlaceholder": "e.g. Visit my grandmother",
       "nameError": "Write the name of the act.",
-      "rhythm": "Repeats",
-      "rhythms": {
-        "weekly": "Weekly",
-        "everyNDays": "Every few days",
-        "monthly": "Monthly"
-      },
-      "everyN": "Every how many days? (2 to 365)",
-      "monthDay": "Which day of the month? (1 to 28)",
       "rhythmError": "Choose a rhythm that is not every day.",
-      "reminders": "Reminder",
       "save": "Save the act",
       "addedToast": "“{{act}}” added",
       "savedToast": "“{{act}}” saved"
@@ -2673,18 +2798,10 @@
       "gapTwice": "Two days missed. Mend it with one good deed today."
     },
     "add": {
-      "steps": {
-        "what": "Habit",
-        "amount": "Amount & time",
-        "message": "Your message",
-        "review": "Review"
-      },
       "stepOf": "Step {{n}} of {{total}}",
-      "amountTitle": "How much and when?",
       "minimumTitle": "Minimum (optional)",
       "minimumHint": "The least you do on a hard day. You can change it later on the habit page.",
       "messageTitle": "A message to yourself",
-      "messageLead": "A line to read when the road feels heavy. Optional.",
       "messageLabel": "Your message",
       "messagePlaceholder": "e.g. A little that lasts is better than a lot that stops",
       "reviewTitle": "Review before saving",
@@ -2693,7 +2810,18 @@
       "reviewStart": "You start with",
       "reviewDays": "Its days",
       "reviewDefaultDays": "Its suggested dates",
-      "save": "Save the habit"
+      "save": "Save the habit",
+      "steps": { "what": "Habit", "time": "Time", "amount": "Amount", "hardDay": "Hard day", "review": "Review" },
+      "pickForMe": "Pick for me",
+      "saveSuggested": "Save as suggested",
+      "reviewTimes": "Its times",
+      "reviewEditHint": "Opens its step to change it",
+      "hardDay": {
+        "title": "A hard day (optional)",
+        "lead": "A small plan for the day something gets in the way, and a line to read then. Skip it if you like.",
+        "messageHint": "A line to read when the way feels heavy.",
+        "plans": { "minimum": "I do the minimum", "later": "I do it at another time of the day" }
+      }
     }
   },
   "report": {

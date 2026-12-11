@@ -5,17 +5,18 @@ import { queryKeys } from '@/lib/query-keys';
 
 /**
  * True when the signed-in member is in a «صحبة» circle (GET /circles/access), so «شارك تطورك مع الصحبة» shows as in the
- * app. False for a visitor, while loading, and on any error (the line is a suggestion, never needed).
+ * app. False for a visitor, while loading, on any error (the line is a suggestion, never needed), and when `enabled` is
+ * false (no request then: «صحبة» is hidden on the web for now).
  */
-export function useInCircle(): boolean {
+export function useInCircle(enabled = true): boolean {
   const { user, isAuthenticated } = useSession();
   const userId = isAuthenticated && user ? user.id : null;
   const access = useQuery({
     queryKey: queryKeys.practice.circleAccess(userId ?? ''),
     queryFn: getCircleAccess,
-    enabled: userId !== null,
+    enabled: enabled && userId !== null,
     staleTime: 5 * 60_000,
     retry: false,
   });
-  return userId !== null && access.data?.inCircle === true;
+  return enabled && userId !== null && access.data?.inCircle === true;
 }

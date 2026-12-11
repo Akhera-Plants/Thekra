@@ -61,6 +61,47 @@ export interface PracticePrefs {
    * them out of the reminders (as the app does). Not synced.
    */
   strategyReminders?: boolean;
+  /**
+   * When the guest's sign-in reminder on «عاداتي» last showed (ISO time); absent = never. Kept after a sign-out like the
+   * other device preferences. Not synced.
+   */
+  signInReminderAt?: string;
+}
+
+/** The calm sign-in reminder for a guest with practice data in this browser shows at most once in this many days. */
+export const SIGN_IN_REMINDER_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * True when the guest's sign-in reminder may show again: never shown, or {@link SIGN_IN_REMINDER_DAYS} days ago. A time
+ * after `now` (the clock was set back) counts as due, so the reminder is not held back for good.
+ */
+export function signInReminderDue(lastShownAt: string | undefined, now: Date): boolean {
+  if (lastShownAt === undefined) return true;
+  const elapsed = now.getTime() - Date.parse(lastShownAt);
+  return elapsed < 0 || elapsed >= SIGN_IN_REMINDER_DAYS * DAY_MS;
+}
+
+/**
+ * Whether this browser's practice data may be shown to the visitor: `open`, `pending` (wait for the session) or `signIn`
+ * (show the sign-in instead).
+ */
+export type PracticeAccess = 'open' | 'pending' | 'signIn';
+
+/**
+ * Local-first is for a store that belongs to no account (practice-core `ownerRelation` «guest»): that is the guest's own
+ * data, open with or without a session. A store linked to an account (`owner` = `prefs.syncedUserId`) is that member's:
+ * with nobody signed in (an expired session, a sign-out that did not finish, someone else at a shared computer) it is
+ * never shown, and the visitor is asked to sign in. With a session it opens: the same account's data, or another
+ * account's, which the sync removes before it pulls (sync-controller `setSyncAccount`). `account` is the signed-in
+ * user's id, null for nobody, undefined while the session is not known yet. «تخفَّف» programs are always an account's
+ * (they start only on the members-only page and live in its vault): a store that holds any (`holdsPrograms`) is treated
+ * as linked to an account even before its first sync names the owner.
+ */
+export function practiceAccess(owner: string | undefined, account: string | null | undefined, holdsPrograms = false): PracticeAccess {
+  if (!owner && !holdsPrograms) return 'open';
+  if (account === undefined) return 'pending';
+  return account === null ? 'signIn' : 'open';
 }
 
 /** This browser's notification switches, with the practice-core defaults for anything never set. */
@@ -128,6 +169,9 @@ export function parsePrefs(raw: string | null | undefined): { prefs: PracticePre
     if (record.weekBranch === true) prefs.weekBranch = true;
     if (record.strategyReminders === false) prefs.strategyReminders = false;
     if (typeof record.syncedUserId === 'string' && record.syncedUserId.length > 0) prefs.syncedUserId = record.syncedUserId;
+    if (typeof record.signInReminderAt === 'string' && !Number.isNaN(Date.parse(record.signInReminderAt))) {
+      prefs.signInReminderAt = record.signInReminderAt;
+    }
     if (typeof record.notify === 'object' && record.notify !== null) prefs.notify = parseNotificationPrefs(record.notify);
     const minutes = record.freeMinutesPerDay;
     const legacyFreeMinutes =
@@ -165,6 +209,8 @@ let snapshot: PracticeSnapshot | null = null;
 let pendingForSession: string | null | undefined;
 /** «لحظة مجاهدة» hand-off, in memory only (never storage, never the URL): see {@link setMomentSource}. */
 let momentSource: string | null | undefined;
+/** «ذنب آخر» hand-off, in memory only (never storage, never the URL): see {@link setPendingOwnSin}. */
+let pendingOwnSinName: string | null = null;
 const listeners = new Set<() => void>();
 /** Bumped by every wipe: a seal or an open that started before it must not write or apply anything. */
 let generation = 0;
@@ -352,6 +398,7 @@ export function wipeSinPrograms(): void {
   writeItem(PENDING_PROGRAM_KEY, null);
   writeItem(SIN_KEY, null);
   pendingForSession = null;
+  pendingOwnSinName = null;
   momentSource = undefined;
   updateStore((store) => ({ ...store, programs: [] }));
 }
@@ -371,6 +418,7 @@ export async function wipeLocalPractice(): Promise<void> {
   writeItem(SIN_KEY, null);
   writeItem(STORE_KEY, null);
   pendingForSession = null;
+  pendingOwnSinName = null;
   momentSource = undefined;
   const prefs = { ...(snapshot?.prefs ?? parsePrefs(readItem(PREFS_KEY)).prefs) };
   delete prefs.syncedUserId;
@@ -419,6 +467,20 @@ export function momentSourceForView(): string | null | undefined {
   return momentSource;
 }
 
+/**
+ * «ذنب آخر» on the sins list: the name the member typed for a sin that is not in the list, handed to «تخفَّف». Memory
+ * only, like {@link setMomentSource}: never storage, never the URL, so a client-side navigation (and the sign-in on the
+ * way) keeps it and a reload forgets it. The name is then kept only inside the program it starts (sealed, the vault).
+ */
+export function setPendingOwnSin(name: string | null): void {
+  pendingOwnSinName = name;
+}
+
+/** The handed-over own sin name, or null. Reading does not clear it: «تخفَّف» clears it once it holds it. */
+export function pendingOwnSin(): string | null {
+  return pendingOwnSinName;
+}
+
 /** Test hook: forget the cached snapshot so the next read goes back to storage. */
 export function resetPracticeSnapshotForTests(): void {
   generation += 1;
@@ -427,5 +489,6 @@ export function resetPracticeSnapshotForTests(): void {
   sinWriteChain = Promise.resolve();
   snapshot = null;
   pendingForSession = undefined;
+  pendingOwnSinName = null;
   momentSource = undefined;
 }

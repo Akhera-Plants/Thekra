@@ -2,13 +2,14 @@
  * The app header on every tab: the wordmark «ذكرى» with the tagline («لِمَن كَانَ لَهُۥ قَلْبٌ», the site header's
  * `.brand-message`) right next to it, and, for a member, ONE generic icon button «لحظة مجاهدة» on the opposite,
  * inline-end side (owner round 5, F-32 a / F-09). It names nothing personal: the moment screen picks the program in
- * focus on this device. The side menu is gone; its screens are in the «المزيد» tab.
+ * focus on this device. Its icon is a hand holding a heart (the owner's choice, 2026-12-11). The side menu is gone;
+ * its screens are in the «حسابي» tab.
  */
 
 import React, { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { LifeBuoy } from 'lucide-react-native';
+import { HandHeart } from 'lucide-react-native';
 import { setMomentSource } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
@@ -46,7 +47,7 @@ export function AppHeader() {
   return (
     <BrandBar
       tagline={<Tagline />}
-      end={signedIn ? <IconButton icon={LifeBuoy} label={t('sinProgram.moment.title')} tone="default" bordered onPress={handleMoment} /> : undefined}
+      end={signedIn ? <IconButton icon={HandHeart} label={t('sinProgram.moment.title')} tone="default" bordered onPress={handleMoment} /> : undefined}
     />
   );
 }

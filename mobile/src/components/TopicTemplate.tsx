@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BookHeart, Check, Feather, Leaf, Sprout } from 'lucide-react-native';
 import { usePracticeCatalog } from '@/lib/api/practice';
+import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import type { TopicBranchDto } from '@/lib/types/api';
@@ -79,10 +80,12 @@ export function DeedHabitAction({ deed }: { deed: string }) {
   const locale = useUiLocale();
   const catalog = usePracticeCatalog(locale);
   const plans = usePracticeStore((s) => s.store.plans);
+  // «في خطتك» only for the visitor's own habits: a copy linked to an account waits for its sign-in.
+  const isPlanShown = usePracticeAccess() === 'open';
   const habits = catalog.data?.habits.filter((h) => h.deed === deed) ?? [];
   const habit = habits.find((h) => !h.people && h.kind !== 'periodic') ?? habits[0];
   if (!habit) return null;
-  const plan = plans.find((p) => (p.habitKey ?? p.id) === habit.key);
+  const plan = isPlanShown ? plans.find((p) => (p.habitKey ?? p.id) === habit.key) : undefined;
   if (plan && !habit.people) {
     return (
       <Button label={t('topic.inPlan')} icon={Check} variant="outline" size="sm" onPress={() => router.push(`/practice/plan/${plan.id}`)} />

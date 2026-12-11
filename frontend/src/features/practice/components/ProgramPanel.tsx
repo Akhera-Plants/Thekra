@@ -15,6 +15,7 @@ import {
   endProgram,
   hasTriggers,
   hopeTextFor,
+  isOwnSin,
   shortestTextId,
   limitForToday,
   programCounters,
@@ -118,7 +119,8 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
   const hopeId = fell ? hopeTextFor(afterFallIds, quotes, today, shortestTextId(afterFallIds, quotes)) : null;
   const firstWeek = view.stageIndex === 0;
   const loopsFilled = activeSinLoops(program).length > 0;
-  const textIds = programTextIds(entry, common, view.stage);
+  // A sin the member named in the app has no texts and no sin page to link to.
+  const textIds = isOwnSin(program.sinSlug) ? [] : programTextIds(entry, common, view.stage);
   const shownName = name ?? t('unnamed');
   const pathLong = program.path === 'gradual' ? t('pathGradual') : program.category === 'haqq_ibad' ? t('pathPeople') : t('pathCut');
 

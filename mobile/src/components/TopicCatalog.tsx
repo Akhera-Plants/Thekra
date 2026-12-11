@@ -46,6 +46,8 @@ export interface TopicCatalogProps<T extends CatalogEntry> {
   eyebrow: string;
   title: string;
   lead?: string;
+  /** An action on the title's line (the sins list's «ذنب آخر»). */
+  titleAction?: React.ReactNode;
   searchPlaceholder: string;
   emptyMessage: string;
   icon: LucideIcon;
@@ -107,6 +109,7 @@ export function TopicCatalog<T extends CatalogEntry>({
   eyebrow,
   title,
   lead,
+  titleAction,
   searchPlaceholder,
   emptyMessage,
   icon,
@@ -143,7 +146,7 @@ export function TopicCatalog<T extends CatalogEntry>({
 
   const header = (
     <View style={styles.header}>
-      <PageHeader eyebrow={eyebrow} title={title} lead={lead} />
+      <PageHeader eyebrow={eyebrow} title={title} lead={lead} action={titleAction} />
       {isOffline ? <Notice icon={WifiOff}>{t('common.offlineBanner')}</Notice> : null}
       <Field
         value={query}

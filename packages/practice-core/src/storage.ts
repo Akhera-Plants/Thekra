@@ -26,7 +26,7 @@ import type { Rule } from './rules.js';
 import type { PrayerAnchor } from './prayer.js';
 import { parseFardMarks, type FardMark } from './fard.js';
 import { homeSectionsToStore, parseHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
-import { cloneSinLoop, sanitizeCheckIn, validateCheckIn, validateProgram, validateSinLoop, type CheckIn, type SinProgram } from './sin-program.js';
+import { cleanOwnSinName, cloneSinLoop, isOwnSin, sanitizeCheckIn, validateCheckIn, validateProgram, validateSinLoop, type CheckIn, type SinProgram } from './sin-program.js';
 import { parseDayStates, validateDayStates, type DayStateEntry } from './day-state.js';
 import { cloneQadaPlan, parseQadaLogs, parseQadaPlan, validateQadaPlan, type QadaLog, type QadaPlan } from './qada.js';
 import { parseReflections, type Reflection } from './reflection.js';
@@ -232,6 +232,7 @@ function cloneProgram(p: SinProgram): SinProgram {
     startedOn: p.startedOn,
     checkIns: p.endedAt !== undefined ? [] : p.checkIns.map(cloneCheckIn),
   };
+  if (p.endedAt === undefined && p.ownName !== undefined) out.ownName = p.ownName;
   if (p.endedAt === undefined && p.loops !== undefined && p.loops.length > 0) out.loops = p.loops.map(cloneSinLoop);
   if (p.updatedAt !== undefined) out.updatedAt = p.updatedAt;
   if (p.endedAt !== undefined) out.endedAt = p.endedAt;
@@ -362,6 +363,16 @@ function keepValid<T>(raw: unknown, validate: (v: unknown) => string | null, clo
   return out;
 }
 
+/**
+ * An own sin's name cleaned and cut to its limit; a name where none belongs (a catalog sin, an ended program) or with
+ * nothing left is dropped, never the program.
+ */
+function ownNameField(p: Record<string, unknown>): { ownName?: string | undefined } {
+  if (p.ownName === undefined) return {};
+  const name = typeof p.sinSlug === 'string' && isOwnSin(p.sinSlug) && p.endedAt === undefined ? cleanOwnSinName(p.ownName) : null;
+  return { ownName: name ?? undefined };
+}
+
 /** Valid programs from untrusted input; a program keeps its good check-ins when some are invalid. */
 export function parsePrograms(raw: unknown): SinProgram[] {
   if (!Array.isArray(raw)) return [];
@@ -372,6 +383,7 @@ export function parsePrograms(raw: unknown): SinProgram[] {
           checkIns: p.checkIns.map(sanitizeCheckIn).filter((c) => validateCheckIn(c) === null),
           // A damaged loop is dropped, never the program.
           ...(Array.isArray(p.loops) ? { loops: p.loops.filter((l) => validateSinLoop(l) === null) } : {}),
+          ...ownNameField(p),
         }
       : p,
   );

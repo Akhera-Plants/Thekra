@@ -7,7 +7,7 @@ import { safeNextPath } from '../next-path';
 const noSubscribe = () => () => {};
 const readQuery = () => window.location.search;
 
-type Why = 'bookmark' | 'habits' | 'moment' | 'sin' | 'reminders';
+type Why = 'bookmark' | 'sync' | 'moment' | 'sin' | 'reminders';
 
 /** Where the person was headed says why an account is needed (owner round 8, item 1). */
 function whyOf(search: string): Why | null {
@@ -18,7 +18,7 @@ function whyOf(search: string): Why | null {
   if (!next) return null;
   if (next.startsWith('/practice/leave-sin/moment')) return 'moment';
   if (next.startsWith('/practice/leave-sin')) return 'sin';
-  if (next.startsWith('/practice')) return 'habits';
+  if (next.startsWith('/practice')) return 'sync';
   return null;
 }
 

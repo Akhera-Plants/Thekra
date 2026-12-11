@@ -1,14 +1,14 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, limits, programEntryFor, type SinProgram } from '@thekra/practice-core';
+import { activePrograms, limits, ownSinName, programEntryFor, type SinProgram } from '@thekra/practice-core';
 import { BrandLoader } from '@/components/shared/feedback/BrandLoader';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { Button } from '@/components/shared/kit/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { pendingProgramForSession, updateStore } from '@/lib/practice/local-store';
+import { pendingOwnSin, pendingProgramForSession, setPendingOwnSin, updateStore } from '@/lib/practice/local-store';
 import { cn } from '@/lib/utils';
 import { allProgramEvidenceIds } from '@/lib/practice/programs';
 import type { PracticeHabit } from '@/lib/types/practice';
@@ -39,6 +39,10 @@ const serverPending = () => null;
  * its one tab bar «اليوم · رحلتي» (ProgramPanel). Round 6 (C-15): no privacy line; the lock state is «أقفل» / «مقفل ✓»
  * (a tap on the latter opens the unlock popup); the sin list of the chooser is searchable. Every
  * request is the same for every member (catalog, the whole sin list, all evidence).
+ *
+ * «ذنب آخر» (owner 2026-12-11, as in the app): the sins list hands over, in memory, a name the member gave a sin that is
+ * not in the list; the chooser then shows that name in place of the list and asks only «هل فيها حقٌّ لأحد من الناس؟».
+ * Its program (`own:<id>`) starts like any other: the privacy code first when the account has none.
  */
 export function LeaveSinView() {
   const t = useTranslations('leaveSin');
@@ -51,6 +55,9 @@ export function LeaveSinView() {
   const evidenceIds = useMemo(() => (catalog.data ? allProgramEvidenceIds(catalog.data.sinPrograms) : []), [catalog.data]);
   const evidence = usePracticeEvidence(evidenceIds, Boolean(catalog.data));
   const preselected = useSyncExternalStore(noSubscribe, pendingProgramForSession, serverPending);
+  // «ذنب آخر» hands its name over in memory; held here, then cleared there (null once started or cancelled).
+  const [ownName, setOwnName] = useState(pendingOwnSin);
+  useEffect(() => setPendingOwnSin(null), []);
   /** null until the member opens or closes the chooser: a sin page's hand-off opens it even beside other programs. */
   const [choosing, setChoosing] = useState<boolean | null>(null);
   /** A program waiting for the first privacy code. */
@@ -120,16 +127,24 @@ export function LeaveSinView() {
   // Up to 3 programs, each running one at least 60 days before another starts (practice-core `limits`).
   const programLimits = limits(snapshot.store, clock.today);
   const canStart = active.length === 0 || programLimits.canAdd('program');
-  const showChooser = active.length === 0 || (canStart && (choosing ?? preselectNew !== null));
+  const showChooser = active.length === 0 || (canStart && (ownName !== null || (choosing ?? preselectNew !== null)));
   const current = active.find((a) => a.program.sinSlug === focus) ?? active[0];
+  // A sin the member named in the app («ذنب غير موجود في القائمة», `own:<id>`) is not in the public list: its own name.
+  const nameOf = (slug: string) => names.get(slug) ?? ownSinName(snapshot.store.programs, slug) ?? undefined;
   const canAddAnother = active.length < names.size;
 
   /** Starts a program: kept on this device, and sealed into the account when a privacy code is open in this tab. */
   function begin(program: SinProgram) {
     updateStore((store) => ({ ...store, programs: [...store.programs.filter((p) => p.sinSlug !== program.sinSlug), program] }));
+    setOwnName(null);
     setChoosing(false);
     setEnded(false);
     setFocus(program.sinSlug);
+  }
+
+  function closeChooser() {
+    setOwnName(null);
+    setChoosing(false);
   }
 
   function start(program: SinProgram) {
@@ -158,15 +173,17 @@ export function LeaveSinView() {
       <div ref={contentRef} tabIndex={-1} className="flex flex-col gap-8 focus:outline-none">
         {showChooser ? (
           <ProgramChooser
+            key={ownName === null ? 'list' : 'own'}
             entries={entries}
             common={common}
             sins={sins.data}
             names={names}
             preselected={preselectNew}
+            ownName={ownName}
             today={clock.today}
-            onDone={() => setChoosing(false)}
+            onDone={closeChooser}
             onStart={start}
-            onCancel={active.length > 0 ? () => setChoosing(false) : undefined}
+            onCancel={active.length > 0 || ownName !== null ? closeChooser : undefined}
           />
         ) : current ? (
           <ProgramPanel
@@ -174,7 +191,7 @@ export function LeaveSinView() {
             program={current.program}
             entry={current.entry}
             common={common}
-            name={names.get(current.program.sinSlug)}
+            name={nameOf(current.program.sinSlug)}
             habits={habits}
             quotes={evidence.data ?? []}
             today={clock.today}
@@ -219,7 +236,7 @@ export function LeaveSinView() {
                     {on ? <Check className="size-3" /> : null}
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-medium">{names.get(program.sinSlug) ?? t('program.unnamed')}</span>
+                    <span className="font-medium">{nameOf(program.sinSlug) ?? t('program.unnamed')}</span>
                     <span className="text-sm text-muted-foreground">
                       {program.category === 'haqq_ibad' ? t('program.categoryIbad') : t('program.categoryAllah')}
                     </span>
@@ -260,7 +277,7 @@ export function LeaveSinView() {
                 setFocus(pending.sinSlug);
                 setEnded(false);
                 setPending(null);
-                setChoosing(false);
+                closeChooser();
               }}
               onSkip={() => {
                 begin(pending);
@@ -277,8 +294,8 @@ export function LeaveSinView() {
 
       <LimitSheet
         kind="program"
-        open={choosing === true && !canStart}
-        onOpenChange={(open) => (open ? undefined : setChoosing(false))}
+        open={(choosing === true || ownName !== null) && !canStart}
+        onOpenChange={(open) => (open ? undefined : closeChooser())}
         limits={programLimits}
         store={snapshot.store}
         habits={new Map()}

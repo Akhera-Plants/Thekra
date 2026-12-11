@@ -13,7 +13,6 @@ import {
   createPlan,
   dayStateOn,
   emptyStore,
-  isPeriodicRule,
   setDayState,
   setReflection,
   upsertPlan,
@@ -28,8 +27,6 @@ import {
   bandOf,
   bandOfTime,
   byBand,
-  customRhythmOf,
-  customRule,
   dayStateLineKey,
   DEFAULT_TODAY_GROUP,
   dueWords,
@@ -141,11 +138,12 @@ describe('the week strip', () => {
 });
 
 describe('«العادات»', () => {
-  it('names the milestones and suggests sharing only to circle members', () => {
-    const ms = [{ key: 'hardest-passed' as const, on: '2026-10-29' }];
-    expect(milestoneLines(ms, ms[0]!, false)).toEqual(['habitsHub.habits.milestoneHardest']);
-    expect(milestoneLines(ms, ms[0]!, true)).toEqual(['habitsHub.habits.milestoneHardest', 'habitsHub.habits.share']);
-    expect(milestoneLines([{ key: 'habit-made', on: TODAY }], null, true)).toEqual(['habitsHub.habits.milestoneMade']);
+  it('names the milestones, with no «صحبة» line while «صحبة» is hidden', () => {
+    expect(milestoneLines([{ key: 'hardest-passed', on: '2026-10-29' }])).toEqual(['habitsHub.habits.milestoneHardest']);
+    expect(milestoneLines([{ key: 'hardest-passed', on: '2026-10-29' }, { key: 'habit-made', on: TODAY }])).toEqual([
+      'habitsHub.habits.milestoneHardest',
+      'habitsHub.habits.milestoneMade',
+    ]);
   });
 
   it('says what a restore does: keeps the progress for 3 days, then starts again', () => {
@@ -187,19 +185,6 @@ describe('periodic acts', () => {
     expect(dueWords('2026-11-13', TODAY)).toEqual({ key: 'habitsHub.periodic.inDays', count: 4 });
     expect(dueWords('2026-11-06', TODAY)).toEqual({ key: 'habitsHub.periodic.overdue', count: 3 });
   });
-
-  it('builds only non-daily rhythms for a custom act, and opens a saved one as it was', () => {
-    const base = { rhythm: 'weekly' as const, days: [5], n: 3, day: 1 };
-    expect(customRule(base, TODAY)).toEqual({ kind: 'weekdays', days: [5] });
-    expect(customRule({ ...base, days: [0, 1, 2, 3, 4, 5, 6] }, TODAY)).toBeNull();
-    expect(customRule({ ...base, rhythm: 'everyNDays', n: 1 }, TODAY)).toBeNull();
-    expect(customRule({ ...base, rhythm: 'monthly', day: 31 }, TODAY)).toBeNull();
-    for (const values of [base, { ...base, rhythm: 'everyNDays' as const, n: 10 }, { ...base, rhythm: 'monthly' as const, day: 15 }]) {
-      const rule = customRule(values, TODAY)!;
-      expect(isPeriodicRule(rule)).toBe(true);
-      expect(customRule(customRhythmOf(rule, 1), TODAY)).toEqual(rule);
-    }
-  });
 });
 
 describe('«قضاء الفوائت»', () => {
@@ -215,7 +200,6 @@ describe('words', () => {
     'habitsHub.dayState.forgive',
     'habitsHub.habits.milestoneHardest',
     'habitsHub.habits.milestoneMade',
-    'habitsHub.habits.share',
     'habitsHub.archive.keeps',
     'habitsHub.archive.willReset',
     'habitsHub.archive.restoredReset',

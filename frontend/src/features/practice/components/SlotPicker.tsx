@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Plus, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ANCHOR_LABELS,
@@ -13,6 +13,8 @@ import {
   type PrayerAnchor,
   type PrayerTimesWithSunrise,
 } from '@thekra/practice-core';
+import { Button } from '@/components/shared/kit/button';
+import { ToggleChip } from './steps/Chips';
 import { TimeField } from './TimeField';
 import { formatDigits } from '@/lib/format/digits';
 import { windowParts, type WindowPoint } from '@/lib/practice/windows';
@@ -118,5 +120,110 @@ export function SlotPicker({ label, value, optional, anchors, prayer, onChange, 
         </p>
       ) : null}
     </div>
+  );
+}
+
+interface SlotChipsProps {
+  legend: string;
+  /** Prayer anchors and `HH:MM` times, as a plan's slots are chosen. */
+  value: readonly string[];
+  onChange: (slots: string[]) => void;
+  /** The anchors that suit the deed (practice-core `anchorsFor`). */
+  anchors: readonly PrayerAnchor[];
+  prayer: PrayerTimesWithSunrise | undefined;
+  /** The time «أضف وقتًا» starts on. */
+  defaultTime: string;
+  error?: string | null;
+}
+
+/** Times a new «وقت أختاره» field tries after `defaultTime`, so two fields never start equal. */
+const SPARE_TIMES = ['12:00', '18:00', '21:00', '06:00'];
+const MAX_OWN_TIMES = 3;
+
+/**
+ * The reminder times as chips (the app's SlotsEditor): the prayer anchors that suit the deed first («بعد الفجر»…, with
+ * the clock time once the city is known), then the member's own times, each a time field with its remove button, and
+ * «أضف وقتًا». Several may be on.
+ */
+export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTime, error }: SlotChipsProps) {
+  const tSetup = useTranslations('practice.setup');
+  const english = useLocale() === 'en';
+  const errorId = useId();
+  const own = value.filter((slot) => !isPrayerAnchor(slot));
+  const toggle = (slot: string) => onChange(value.includes(slot) ? value.filter((s) => s !== slot) : [...value, slot]);
+  const nextTime = [defaultTime, ...SPARE_TIMES].find((time) => !value.includes(time)) ?? defaultTime;
+  const replaceOwn = (index: number, time: string | null) => {
+    let seen = -1;
+    const next = value.flatMap((slot) => {
+      if (isPrayerAnchor(slot)) return [slot];
+      seen += 1;
+      if (seen !== index) return [slot];
+      return time === null ? [] : [time];
+    });
+    onChange(next);
+  };
+  return (
+    <fieldset className="flex flex-col gap-3" aria-describedby={error ? errorId : undefined}>
+      <legend className="mb-1 text-base font-medium">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {anchors.map((anchor) => (
+          <ToggleChip key={anchor} on={value.includes(anchor)} onToggle={() => toggle(anchor)}>
+            {ANCHOR_LABELS[english ? 'en' : 'ar'][anchor]}
+            {prayer ? <bdi className="ms-1.5 text-muted-foreground tabular-nums">{formatDigits(resolveAnchor(anchor, prayer))}</bdi> : null}
+          </ToggleChip>
+        ))}
+      </div>
+      {own.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {own.map((time, index) => (
+            // A row is a position among the member's own times (a time has no identity of its own while it is edited).
+            <OwnTimeRow key={index} index={index} time={time} invalid={Boolean(error)} describedBy={error ? errorId : undefined} onChange={replaceOwn} />
+          ))}
+        </ul>
+      ) : null}
+      {own.length < MAX_OWN_TIMES ? (
+        <Button variant="outline" tone="primary" size="sm" className="self-start" icon={<Plus aria-hidden />} onClick={() => onChange([...value, nextTime])}>
+          {tSetup('addTime')}
+        </Button>
+      ) : null}
+      {error ? (
+        <p id={errorId} className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
+interface OwnTimeRowProps {
+  index: number;
+  time: string;
+  invalid: boolean;
+  describedBy?: string;
+  /** A new time for this row, or null to remove it. */
+  onChange: (index: number, time: string | null) => void;
+}
+
+function OwnTimeRow({ index, time, invalid, describedBy, onChange }: OwnTimeRowProps) {
+  const t = useTranslations('practice.onboarding');
+  const tSetup = useTranslations('practice.setup');
+  const id = useId();
+  const label = `${t('customTime')} ${formatDigits(index + 1)}`;
+  return (
+    <li className="flex flex-wrap items-center gap-2">
+      <label htmlFor={id} className="min-w-24 text-sm text-muted-foreground">
+        {label}
+      </label>
+      <TimeField id={id} label={label} value={time} invalid={invalid} describedBy={describedBy} onChange={(next) => onChange(index, next)} />
+      <Button
+        variant="ghost"
+        tone="neutral"
+        size="sm"
+        iconOnly
+        icon={<X aria-hidden />}
+        aria-label={tSetup('removeTime', { time: formatDigits(time) })}
+        onClick={() => onChange(index, null)}
+      />
+    </li>
   );
 }

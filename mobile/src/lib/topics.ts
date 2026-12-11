@@ -12,6 +12,7 @@
  * Under a type filter the website reads one list without headings; so does this.
  */
 
+import type { ReadMark } from '@thekra/practice-core';
 import type { QuoteDto, TopicGroup, TopicText } from '@/lib/types/api';
 import { SinRank } from '@/lib/types/enums';
 
@@ -137,4 +138,12 @@ export function filterSectionsByRead(sections: readonly TopicSection[], filter: 
   if (filter === 'all') return [...sections];
   const keep = (id: string) => read.has(id.toLowerCase()) === (filter === 'read');
   return sections.map((s) => ({ ...s, data: s.data.filter((q) => keep(q.id)) })).filter((s) => s.data.length > 0);
+}
+
+/** «المقروء» (on «الأبواب»): the ids of every text marked read, the latest mark first. */
+export function readQuoteIds(reads: readonly ReadMark[] | undefined): string[] {
+  return [...(reads ?? [])]
+    .filter((m) => m.read)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .map((m) => m.quoteId);
 }

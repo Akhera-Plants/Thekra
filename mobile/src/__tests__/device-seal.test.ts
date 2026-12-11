@@ -33,8 +33,8 @@ jest.mock('../lib/api/practice', () => ({
 
 import { postPracticeSync } from '../lib/api/practice';
 import { DEVICE_KEY_STORE } from '../lib/practice/device-key';
-import { HEART_KEY, SIN_KEY, STORE_KEY, usePracticeStore } from '../lib/practice/practice-store';
-import { SYNC_META_KEY, syncPractice } from '../lib/practice/sync-runner';
+import { HEART_KEY, SIN_KEY, STORE_KEY, SYNC_META_KEY, usePracticeStore } from '../lib/practice/practice-store';
+import { clearSyncMeta, syncPractice } from '../lib/practice/sync-runner';
 
 const AT = '2026-10-03T20:00:00.000Z';
 function aPlan() {
@@ -162,5 +162,18 @@ describe('sign-out wipe and the next account', () => {
     await flush();
     await syncPractice('user-d');
     expect(usePracticeStore.getState().store.plans).toHaveLength(1);
+  });
+});
+
+describe('whose copy this is (the store owner)', () => {
+  it('is read with the store at start, set by the first sync and cleared with the sync link', async () => {
+    expect(usePracticeStore.getState().owner).toBeNull();
+    await syncPractice('user-d');
+    expect(usePracticeStore.getState().owner).toBe('user-d');
+    await freshStart();
+    expect(usePracticeStore.getState().owner).toBe('user-d');
+    await clearSyncMeta();
+    expect(usePracticeStore.getState().owner).toBeNull();
+    expect(mockStorage.has(SYNC_META_KEY)).toBe(false);
   });
 });

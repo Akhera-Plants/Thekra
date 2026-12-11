@@ -49,7 +49,6 @@ import {
   removeHabitLoop,
   restorePlanInStore,
   setReflection,
-  shareSuggestion,
   slotChoices,
   updateHabitLoop,
   updatePlan,
@@ -59,7 +58,6 @@ import { useDisplayTime } from '@/components/practice/editors';
 import { LimitSheet } from '@/components/practice/LimitSheet';
 import { fixedChoices, unsuitableChoices, windowRange } from '@/lib/practice/deed-window';
 import { currentPrayerDay } from '@/lib/practice/prayer';
-import { useMyCircles } from '@/lib/api/circles';
 import { useEvidence, usePracticeCatalog } from '@/lib/api/practice';
 import { pick } from '@/lib/practice/catalog-types';
 import { ruleToWeekdays } from '@/lib/practice/format';
@@ -291,13 +289,12 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
   const evidence = useEvidence(habit?.evidence ?? [], locale);
-  const inCircle = (useMyCircles().data?.length ?? 0) > 0;
   const [fixing, setFixing] = useState(false);
   const [relapseDismissed, setRelapseDismissed] = useState(false);
   const d = today();
   const view = planView(plan, d);
   const completion = habitCompletion(plan, d);
-  const lines = milestoneLines(habitMilestones(plan, d), shareSuggestion(plan, d), inCircle);
+  const lines = milestoneLines(habitMilestones(plan, d));
   const update = (fn: (p: Plan) => Plan) => setStore((s) => updatePlan(s, plan.id, fn));
   const unitLabel = habit ? pick(habit, 'unitLabel', locale) || t(`practice.units.${plan.unit}`) : t(`practice.units.${plan.unit}`);
   return (
@@ -336,7 +333,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
       <Section title={t('habitsHub.plan.progress')}>
         <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, done: completion.doneDays, target: completion.targetDays })}</Text>
         {lines.map((key) => (
-          <Text key={key} variant="small" tone="link" onPress={key === 'habitsHub.habits.share' ? () => router.push('/circles') : undefined}>
+          <Text key={key} variant="small" tone="link">
             {t(key)}
           </Text>
         ))}

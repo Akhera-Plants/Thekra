@@ -4,8 +4,6 @@ import { useId, useState, useSyncExternalStore, type ComponentProps, type ReactN
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  ArrowDown,
-  ArrowUp,
   Bell,
   Check,
   ChevronDown,
@@ -13,7 +11,6 @@ import {
   EyeOff,
   Info,
   Languages,
-  LayoutList,
   Mic,
   Palette,
   ShieldCheck,
@@ -25,19 +22,14 @@ import {
   navFeature,
   RECITERS,
   reciterOf,
-  resolveHomeSections,
-  setHomeSectionVisible,
-  setHomeSections,
   setLightenCovered,
   setReciter,
-  type HomeSectionKey,
 } from '@thekra/practice-core';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { Link } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { LocaleSwitcher } from '@/components/shared/LocaleSwitcher';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
-import { Button } from '@/components/shared/kit/button';
 import { Switch } from '@/components/shared/kit/switch';
 import { RecitationButton } from '@/components/shared/quote/RecitationButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -63,10 +55,11 @@ function webRoute(key: string): string {
 
 /**
  * «الإعدادات» (owner round 6, C-03a: the reference's two columns, our visuals and content). On a wide screen two groups
- * side by side — «التجربة» (التنبيهات، أوقات الصلاة، القارئ، خصّص الرئيسية، اللغة، المظهر) and «الحساب والبيانات»
- * (الحساب، تصدير البيانات، «تخفّف» المشفّر، إخفاء برامج التخفّف، عن ذكرى) — and one column on a phone. Rows are parted by
- * hairlines only (no ornamental divider between rows). «منطقة الحذف» is the last group, folded (W-27). «خصّص الرئيسية»
- * lives only here (C-04); the city shows in Arabic when its name is known.
+ * side by side — «التجربة» (التنبيهات، أوقات الصلاة، القارئ، اللغة، المظهر) and «الحساب والبيانات» (الحساب، تصدير
+ * البيانات، «تخفّف» المشفّر، إخفاء برامج التخفّف، عن ذكرى) — and one column on a phone. Rows are parted by hairlines only
+ * (no ornamental divider between rows). «منطقة الحذف» is the last group, folded (W-27). «خصّص الرئيسية» is gone: the
+ * home is fixed (owner 2026-12-11, as in the app). «أوقات الصلاة» is kept in this browser, so a guest has it too; the
+ * city shows in Arabic when its name is known.
  */
 export function SettingsView() {
   const t = useTranslations('settings');
@@ -94,13 +87,10 @@ export function SettingsView() {
       <div className="settings-grid">
         <Group id="experience" title={t('groups.experience')}>
           {member ? (
-            <>
-              <LinkRow icon={Bell} label={t('rows.notifications')} hint={t('rows.notificationsHint')} href={webRoute('notifications')} />
-              <PrayerRow />
-            </>
+            <LinkRow icon={Bell} label={t('rows.notifications')} hint={t('rows.notificationsHint')} href={webRoute('notifications')} />
           ) : null}
+          {mounted ? <PrayerRow /> : null}
           {snapshot ? <ReciterRow /> : null}
-          {member && snapshot ? <CustomizeHomeRow /> : null}
           <li>
             <Row icon={Languages} label={t('language')}>
               <LocaleSwitcher label={tLocale('label')} />
@@ -270,81 +260,6 @@ function ReciterRow() {
           </div>
         </PopoverContent>
       </Popover>
-    </li>
-  );
-}
-
-/**
- * «خصّص الرئيسية» (round 5, F-02 a; round 6, C-04: in the settings only): show/hide and move each home section. Every
- * change is saved at once and syncs with the app. The order shown is the order the home draws.
- */
-function CustomizeHomeRow() {
-  const t = useTranslations('home.customize');
-  const snapshot = usePracticeStore();
-  const panelId = useId();
-  const [open, setOpen] = useState(false);
-  const list = resolveHomeSections(snapshot?.store.settings.homeSections);
-  const title = (key: HomeSectionKey) => t(`sections.${key}`);
-
-  function move(key: HomeSectionKey, by: -1 | 1) {
-    const at = list.findIndex((s) => s.key === key);
-    if (!list[at + by]) return;
-    const next = [...list];
-    const [item] = next.splice(at, 1);
-    next.splice(at + by, 0, item!);
-    updateStore((store) => setHomeSections(store, next));
-  }
-
-  return (
-    <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
-        className="flex min-h-16 w-full items-center gap-3 py-2 text-start transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <LayoutList aria-hidden className="size-5 shrink-0 text-primary-text" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-base">{t('open')}</span>
-          <span className="text-sm leading-6 text-muted-foreground">{t('lead')}</span>
-        </span>
-        <ChevronDown aria-hidden className={cn('size-4 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
-      </button>
-      <ol id={panelId} hidden={!open} className="flex flex-col pb-3 ps-8">
-        {list.map((section, index) => (
-          <li key={section.key} className="flex min-h-12 items-center gap-1.5">
-            <span className={cn('min-w-0 flex-1 text-[15px]', !section.visible && 'text-muted-foreground')}>{title(section.key)}</span>
-            <Button
-              variant="ghost"
-              tone="neutral"
-              size="sm"
-              iconOnly
-              icon={<ArrowUp aria-hidden />}
-              aria-label={t('up', { title: title(section.key) })}
-              disabled={index === 0}
-              onClick={() => move(section.key, -1)}
-            />
-            <Button
-              variant="ghost"
-              tone="neutral"
-              size="sm"
-              iconOnly
-              icon={<ArrowDown aria-hidden />}
-              aria-label={t('down', { title: title(section.key) })}
-              disabled={index === list.length - 1}
-              onClick={() => move(section.key, 1)}
-            />
-            <Switch
-              aria-label={t('show', { title: title(section.key) })}
-              checked={section.visible}
-              onCheckedChange={(on) =>
-                updateStore((store) => setHomeSections(store, setHomeSectionVisible(store.settings.homeSections, section.key, on)))
-              }
-            />
-          </li>
-        ))}
-      </ol>
     </li>
   );
 }

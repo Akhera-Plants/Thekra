@@ -1,6 +1,6 @@
 /**
- * Pure models of «عاداتي» after owner round 6 (docs/plan/2026-11-09-owner-round-6.md §2–§6): the five tabs and their
- * `?tab=` param (old links keep working), the groups of «اليوم» (الفرائض · عادات اليوم · الأعمال الدورية) and the
+ * Pure models of «عاداتي» (owner round 6, docs/plan/2026-11-09-owner-round-6.md §2–§6; owner 2026-12-11): the six tabs
+ * and their `?tab=` param (the round-6 keys and older links keep working), the groups of «اليوم» (الفرائض · عادات اليوم · الأعمال الدورية) and the
  * time-of-day bands of the habits (بداية / خلال / ختام اليوم), the week strip's marks, the inline counter, the habit
  * list's milestone lines, the archive lines, the «حال يومي» line, the week a day's weekly review covers, and the path
  * «تعلّم من الخطأ» reads in «سجلّي». Every rule comes from practice-core; this file only chooses words and order, so a
@@ -13,6 +13,9 @@ import {
   dayLogState,
   diffDays,
   isPrayerAnchor,
+  planSlotTimes,
+  QADA_KEYS,
+  QADA_OWED_MAX,
   reflectionsOfPlan,
   slotChoices,
   showsInlineCounter,
@@ -27,15 +30,20 @@ import {
   type PlanDayOptions,
   type PlanUnit,
   type PrayerAnchor,
+  type PrayerTimes,
+  type QadaKey,
   type RakahCount,
-  type Rule,
   type Store,
   type WeekDayStatus,
 } from '@thekra/practice-core';
 
 // ── The tabs of «عاداتي» ────────────────────────────────────────────────────────────────────────────────────────
 
-/** In order. The keys are the `?tab=` values (`/habits?tab=today` …); the nav map names each one (tested). */
+/**
+ * The round-6 tab keys: the `?tab=` values the shared nav map links to (`/habits?tab=today` …, practice-core
+ * `NAV_FEATURES`; tested), and the ones notifications, widgets and older builds open. Each lands on one of
+ * {@link LAYOUT_HABITS_TABS} (`parseLayoutHabitsTab`).
+ */
 export const HABITS_TABS = ['today', 'habits', 'periodic', 'review', 'record'] as const;
 export type HabitsTab = (typeof HABITS_TABS)[number];
 
@@ -52,14 +60,48 @@ export const HABITS_TAB_FEATURE: Readonly<Record<HabitsTab, string>> = {
  * Old `?tab=` values from earlier builds, notifications and links: «ورد اليوم» is «اليوم» now; the people page and the
  * kinship page are inside «الأعمال الدورية».
  */
-const TAB_ALIASES: Readonly<Record<string, HabitsTab>> = { wird: 'today', people: 'periodic', kinship: 'periodic', plan: 'habits' };
+const TAB_ALIASES: Readonly<Record<string, HabitsTab>> = {
+  wird: 'today',
+  people: 'periodic',
+  kinship: 'periodic',
+  plan: 'habits',
+};
 
-/** The tab a link asks for; anything unknown (or none) opens «اليوم». */
+/** The round-6 key a link asks for; anything unknown (or none) is `today`. */
 export function parseHabitsTab(raw: unknown): HabitsTab {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== 'string') return 'today';
   if ((HABITS_TABS as readonly string[]).includes(value)) return value as HabitsTab;
   return TAB_ALIASES[value] ?? 'today';
+}
+
+/**
+ * The tabs of «عاداتي» (owner 2026-12-11): «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل». «الكل» (`all`)
+ * is the day's overview (round 6's «اليوم»); the key `prayers` is «فرائضي».
+ */
+export const LAYOUT_HABITS_TABS = ['all', 'habits', 'prayers', 'tawba', 'periodic', 'record'] as const;
+export type LayoutHabitsTab = (typeof LAYOUT_HABITS_TABS)[number];
+
+/** The round-6 keys (and their old aliases) on the closest tab; «محاسبتي» opens inside «السجل». */
+const LAYOUT_TAB_OF: Readonly<Record<HabitsTab, LayoutHabitsTab>> = {
+  today: 'all',
+  habits: 'habits',
+  periodic: 'periodic',
+  review: 'record',
+  record: 'record',
+};
+
+/**
+ * The tab a link asks for: its own keys, or the round-6 keys mapped (`today` and the old `wird` open «الكل»; `people`
+ * and `kinship` open «الأعمال الدورية»; `review` opens «السجل», which then shows «محاسبتي»); none (or unknown) opens
+ * «الكل».
+ */
+export function parseLayoutHabitsTab(raw: unknown): LayoutHabitsTab {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== 'string') return 'all';
+  if ((LAYOUT_HABITS_TABS as readonly string[]).includes(value)) return value as LayoutHabitsTab;
+  const known = (HABITS_TABS as readonly string[]).includes(value) || Object.prototype.hasOwnProperty.call(TAB_ALIASES, value);
+  return known ? LAYOUT_TAB_OF[parseHabitsTab(value)] : 'all';
 }
 
 // ── «اليوم»: groups and bands ──────────────────────────────────────────────────────────────────────────────────
@@ -96,6 +138,24 @@ export function bandOf(plan: Pick<Plan, 'slots' | 'slotAnchors'>): DayBand {
   const first = slotChoices(plan)[0];
   if (first === undefined) return 'during';
   return isPrayerAnchor(first) ? ANCHOR_BAND[first] : bandOfTime(first);
+}
+
+/**
+ * The part of the day a habit belongs to on «عاداتي › عاداتي» (owner 2026-12-10): its first slot, a prayer anchor
+ * resolved with the day's prayer times (practice-core `planSlotTimes`). Before 12:00 «الصباح» (`start`), before 18:00
+ * «النهار» (`during`), then «المساء» (`end`); a habit tied to maghrib, isha or sleep is always «المساء». A habit without a
+ * slot is «النهار».
+ */
+const EVENING_ANCHORS: ReadonlySet<PrayerAnchor> = new Set(['after-maghrib', 'after-isha', 'before-sleep']);
+
+export function dayPartOf(plan: Plan, prayer?: PrayerTimes): DayBand {
+  // A habit tied to the evening prayers stays «المساء» in winter, when maghrib falls before 18:00.
+  const anchor = plan.slotAnchors?.[0];
+  if (anchor && EVENING_ANCHORS.has(anchor)) return 'end';
+  const first = planSlotTimes(plan, prayer)[0];
+  if (first === undefined) return 'during';
+  if (first < '12:00') return 'start';
+  return first < '18:00' ? 'during' : 'end';
 }
 
 /** Splits items into the three bands (each keeps its order); empty bands are left out. */
@@ -168,13 +228,11 @@ export function dayStateLightenKey(view: DayStateView, hasProgram: boolean): str
 // ── «العادات» ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The milestone lines under a habit (keys from practice-core `habitMilestones`), newest last, then «شارك تطورك مع
- * الصحبة» when practice-core suggests it and the member is in a circle.
+ * The milestone lines under a habit (keys from practice-core `habitMilestones`), newest last. «شارك تطورك مع الصحبة» is
+ * not offered while «صحبة» is not shown (owner 2026-12-11).
  */
-export function milestoneLines(milestones: readonly Milestone[], share: Milestone | null, inCircle: boolean): string[] {
-  const keys: string[] = milestones.map((m) => (m.key === 'habit-made' ? 'habitsHub.habits.milestoneMade' : 'habitsHub.habits.milestoneHardest'));
-  if (share && inCircle) keys.push('habitsHub.habits.share');
-  return keys;
+export function milestoneLines(milestones: readonly Milestone[]): string[] {
+  return milestones.map((m) => (m.key === 'habit-made' ? 'habitsHub.habits.milestoneMade' : 'habitsHub.habits.milestoneHardest'));
 }
 
 /** The archive line of an archived habit: whether a restore keeps its progress, and until when. */
@@ -265,40 +323,36 @@ export function qadaArc(done: number, owed: number): number {
   return Math.max(0, Math.min(1, done / owed));
 }
 
-// ── A member's own periodic act ────────────────────────────────────────────────────────────────────────────────
-
-/** The rhythms the «عمل من عندك» form offers (all non-daily, practice-core `isPeriodicRule`). */
-export type CustomRhythm = 'weekly' | 'everyNDays' | 'monthly';
-export const CUSTOM_RHYTHMS: readonly CustomRhythm[] = ['weekly', 'everyNDays', 'monthly'];
-
-export interface CustomRhythmValues {
-  rhythm: CustomRhythm;
-  /** Weekdays (weekly), 1…6 of them (all seven would be daily). */
-  days: number[];
-  /** Every n days, 2…365. */
-  n: number;
-  /** Day of the month, 1…28 (every month has it). */
-  day: number;
+/** The daily pace shown is held at what is left to make up (never below 1). */
+export function cappedPace(perDay: number, remaining: number): number {
+  return Math.max(1, Math.min(perDay, remaining));
 }
 
-/** The form's rule, or null when it is not a valid periodic rhythm. */
-export function customRule(values: CustomRhythmValues, today: LocalDate): Rule | null {
-  if (values.rhythm === 'weekly') {
-    const days = [...new Set(values.days)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b);
-    return days.length >= 1 && days.length <= 6 ? { kind: 'weekdays', days } : null;
-  }
-  if (values.rhythm === 'everyNDays') {
-    return Number.isInteger(values.n) && values.n >= 2 && values.n <= 365 ? { kind: 'everyNDays', n: values.n, anchor: today } : null;
-  }
-  return Number.isInteger(values.day) && values.day >= 1 && values.day <= 28 ? { kind: 'monthlyDay', day: values.day } : null;
+/** «تقدير تقريبي»: a span the member enters, at most this many years (each prayer then fits {@link QADA_OWED_MAX}). */
+export const QADA_ESTIMATE_MAX_YEARS = 25;
+const QADA_ESTIMATE_YEAR_DAYS = 365;
+const QADA_ESTIMATE_MONTH_DAYS = 30;
+const PRAYERS_A_DAY = 5;
+
+export interface QadaEstimate {
+  days: number;
+  /** Five prayers a day. */
+  total: number;
+  /** What fills the form: the total when it fits one count, otherwise `days` for each of the five prayers. */
+  owed: Record<QadaKey, number>;
 }
 
-/** The form values of a saved rule (the edit form opens on them); an unknown rule opens as «weekly» on `weekdayToday`. */
-export function customRhythmOf(rule: Rule | undefined, weekdayToday: number): CustomRhythmValues {
-  const base: CustomRhythmValues = { rhythm: 'weekly', days: [weekdayToday], n: 3, day: 1 };
-  if (!rule) return base;
-  if (rule.kind === 'weekdays') return { ...base, days: [...rule.days] };
-  if (rule.kind === 'everyNDays') return { ...base, rhythm: 'everyNDays', n: rule.n };
-  if (rule.kind === 'monthlyDay') return { ...base, rhythm: 'monthly', day: rule.day };
-  return base;
+/**
+ * An approximate count from a span of years and months (five prayers a day): an estimate the member edits and confirms
+ * before saving, never a ruling. Null when the span is empty or out of range.
+ */
+export function qadaEstimate(years: number, months: number): QadaEstimate | null {
+  const whole = (v: number, max: number) => Number.isInteger(v) && v >= 0 && v <= max;
+  if (!whole(years, QADA_ESTIMATE_MAX_YEARS) || !whole(months, 11)) return null;
+  const days = years * QADA_ESTIMATE_YEAR_DAYS + months * QADA_ESTIMATE_MONTH_DAYS;
+  if (days === 0) return null;
+  const total = days * PRAYERS_A_DAY;
+  const perPrayer = total > QADA_OWED_MAX;
+  const owed = Object.fromEntries(QADA_KEYS.map((k) => [k, perPrayer ? (k === 'any' ? 0 : days) : k === 'any' ? total : 0])) as Record<QadaKey, number>;
+  return { days, total, owed };
 }

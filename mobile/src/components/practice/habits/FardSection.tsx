@@ -3,7 +3,7 @@
  * (a second tap on the chosen one clears it). Not a habit: outside the limit of 3, the streak and the reminders
  * (practice-core `fard.ts`). The section title carries «المعينات» (FARD_EVIDENCE, public Quote ids read from the API) and
  * the «⋯» with the switch that hides the section (it is turned on again from «أضف» or the onboarding). No blame words:
- * an empty prayer is just empty.
+ * an empty prayer is just empty. Each prayer carries its icon (row-icons.ts).
  */
 
 import React, { useState } from 'react';
@@ -13,10 +13,11 @@ import { BookOpenText, EyeOff } from 'lucide-react-native';
 import { FARD_EVIDENCE, FARD_LABELS, FARD_PRAYERS, fardOn, setFard, setFardTracking, type FardStatus, type LocalDate } from '@thekra/practice-core';
 import { useEvidence } from '@/lib/api/practice';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { PRAYER_ICONS } from '@/lib/practice/row-icons';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { EvidenceList } from '@/components/practice/EvidenceList';
 import { space, useStyles, type Theme } from '@/theme';
-import { ActionMenu, BottomSheet, Chip, IconButton, SectionHeader, Text, toast } from '@/ui';
+import { ActionMenu, BottomSheet, Chip, Icon, IconButton, SectionHeader, Text, toast } from '@/ui';
 
 const makeStyles = (t: Theme) => ({
   root: { gap: space.xs },
@@ -77,6 +78,7 @@ export function FardSection({ today }: { today: LocalDate }) {
       <View>
         {FARD_PRAYERS.map((prayer, i) => (
           <View key={prayer} style={[styles.row, i === FARD_PRAYERS.length - 1 && styles.last]}>
+            <Icon icon={PRAYER_ICONS[prayer]} size={24} tone="link" strokeWidth={1.3} />
             <Text variant="body" weight="medium" style={styles.name}>
               {labels.prayers[prayer]}
             </Text>

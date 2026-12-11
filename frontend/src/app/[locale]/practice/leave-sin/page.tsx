@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
+import { MembersOnly } from '@/features/auth/components/MembersOnly';
 import { LeaveSinView } from '@/features/practice/components/LeaveSinView';
 
 /**
  * «تخفَّف»: local only. A generic tab title (never a sin name), no index, no canonical in the sitemap;
- * the sin is never in the URL (a sin page hands it over through device storage).
+ * the sin is never in the URL (a sin page hands it over through device storage). Members only: the program lives in the
+ * account's encrypted vault, so a guest signs in first and comes back here (the practice pages around it are local-first).
  */
 export async function generateMetadata({ params }: PageProps<'/[locale]/practice/leave-sin'>): Promise<Metadata> {
   const { locale } = await params;
@@ -31,7 +33,9 @@ export default async function LeaveSinPage({ params }: PageProps<'/[locale]/prac
         </h1>
         <p className="page-lead">{t('lead')}</p>
       </header>
-      <LeaveSinView />
+      <MembersOnly>
+        <LeaveSinView />
+      </MembersOnly>
     </div>
   );
 }

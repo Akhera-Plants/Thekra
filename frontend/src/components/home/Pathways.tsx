@@ -5,10 +5,11 @@ import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { DoorArt } from './DoorArt';
 
 /**
- * «أبواب الخير», the page's h1 (`#paths`), in the owner's order: «أعنّي على فعل طاعة» (the primary card) · «تخفّف من
- * معصية» · «شُعَب الإيمان». Round 6 (C-06): the three cards are the same size, each with the reference preview's line
- * drawing (leaf, arch-door, open book) in its corner behind the text (`DoorArt`); colours stay the site's. «مواسم الخير» is gone (round 5, F-17: the
- * occasions live in «سجلّي» and the «مناسبة قريبة» home section); `/names` redirects home (F-19 a).
+ * «أبواب الخير» (`#paths`), the home's reading entry under the reminder of the day; there is no separate doors page.
+ * In the owner's order: «أعنّي على فعل طاعة» (the primary card) · «تخفّف من معصية» · «شُعَب الإيمان». Round 6 (C-06):
+ * the three cards are the same size, each with the reference preview's line drawing (leaf, arch-door, open book) in its
+ * corner behind the text (`DoorArt`); colours stay the site's. «مواسم الخير» is gone (round 5, F-17: the occasions live
+ * in «سجلّي»); `/names` redirects home (F-19 a).
  */
 export async function Pathways() {
   const t = await getTranslations('home');
@@ -23,9 +24,9 @@ export async function Pathways() {
             </span>{' '}
             {t('eyebrow')}
           </p>
-          <h1 id="entry-title" className="entry-title">
+          <h2 id="entry-title" className="entry-title">
             {t('entryTitle')}
-          </h1>
+          </h2>
         </div>
       </div>
 

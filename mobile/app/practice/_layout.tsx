@@ -11,7 +11,7 @@
 import React from 'react';
 import { Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useRequireSignIn } from '@/lib/auth/require-sign-in';
+import { useLocalFirstScreen } from '@/lib/auth/require-sign-in';
 import { useStackScreenOptions } from '@/ui';
 
 export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
@@ -19,11 +19,12 @@ export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoun
 export default function PracticeLayout() {
   const { t } = useTranslation();
   const options = useStackScreenOptions();
-  // Members only (owner, 2026-11-01): a guest who reaches a practice screen by a link or a notification signs in first.
-  // The sign-in keeps the screen the guest asked for («لحظة مجاهدة», «تخفَّف»…), not always «عاداتي» (owner round 8, item 1).
   const pathname = usePathname();
-  const signedIn = useRequireSignIn(pathname.startsWith('/practice/') ? pathname : '/habits');
-  if (!signedIn) return null;
+  // Local-first (owner 2026-12-11): a guest uses these screens with the data on this device; what truly needs the
+  // account asks for it itself (the «تخفَّف» program: SinProgramGuard `requireAccount`). A copy linked to an account is
+  // not a guest's: without a session nothing shows and the sign-in comes back to the screen asked for.
+  const canOpen = useLocalFirstScreen(pathname.startsWith('/practice/') ? pathname : '/habits');
+  if (!canOpen) return null;
   return (
     <Stack screenOptions={options}>
       <Stack.Screen name="add" options={{ title: t('practice.add.title') }} />

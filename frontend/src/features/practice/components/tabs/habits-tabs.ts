@@ -1,26 +1,56 @@
 /**
- * The five tabs of «عاداتي» (round 6 §2, docs/plan/2026-11-09-owner-round-6.md): «اليوم · العادات · الأعمال الدورية ·
- * محاسبتي · سجلّي». Their keys and web routes come from practice-core `HABITS_TABS` / `NAV_FEATURES`; labels are the
- * nav map's names (`nav.menuItems.<key>` in the messages; `habits-tabs.spec.ts` checks them).
+ * The six tabs of «عاداتي» (owner 2026-12-11, the app's trial layout B made the web's design): «الكل · عاداتي · فرائضي ·
+ * توبتي · الأعمال الدورية · السجل». «الكل» is first and is `/practice` (the day's overview). Each tab is a route of its
+ * own; «محاسبتي» (`/practice/review`) has no tab and sits under «السجل». Labels are `practice.tabs.<key>`.
  */
-import { HABITS_TABS as NAV_HABITS_TABS, navFeature } from '@thekra/practice-core';
 
-export type HabitsTabKey = 'today' | 'my-habits' | 'periodic' | 'review' | 'record';
+export type HabitsTabKey = 'all' | 'habits' | 'prayers' | 'tawba' | 'periodic' | 'record';
 
-function route(key: string): string {
-  const web = navFeature(key)?.web;
-  if (!web) throw new RangeError(`No web route for ${key}`);
-  return web;
-}
+export const HABITS_TABS: readonly { key: HabitsTabKey; href: string }[] = [
+  { key: 'all', href: '/practice' },
+  { key: 'habits', href: '/practice/habits' },
+  { key: 'prayers', href: '/practice/prayers' },
+  { key: 'tawba', href: '/practice/tawba' },
+  { key: 'periodic', href: '/practice/periodic' },
+  { key: 'record', href: '/practice/record' },
+];
 
-export const HABITS_TABS: readonly { key: HabitsTabKey; href: string }[] = NAV_HABITS_TABS.map((key) => ({
-  key: key as HabitsTabKey,
-  href: route(key),
-}));
+/** Routes without a tab of their own, marked as the tab they sit under. */
+const UNDER_TAB: Readonly<Record<string, HabitsTabKey>> = { '/practice/review': 'record' };
 
-/** The tab a path belongs to (locale prefix removed), or null outside the five. A habit page belongs to «العادات». */
+/** The tab a path belongs to (locale prefix removed), or null outside «عاداتي». A habit page belongs to «عاداتي». */
 export function habitsTabOf(pathname: string): HabitsTabKey | null {
   const exact = HABITS_TABS.find((tab) => tab.href === pathname);
   if (exact) return exact.key;
+  const under = Object.entries(UNDER_TAB).find(([href]) => pathname === href || pathname.startsWith(`${href}/`));
+  if (under) return under[1];
   return HABITS_TABS.find((tab) => tab.href !== '/practice' && pathname.startsWith(`${tab.href}/`))?.key ?? null;
+}
+
+/**
+ * `?tab=` keys from older links and the app (`/habits?tab=…`), new and old, on their web route: «اليوم» / «ورد اليوم»
+ * open «الكل»; the people and kinship pages open «الأعمال الدورية»; «محاسبتي» keeps its page under «السجل».
+ */
+const TAB_ROUTES: Readonly<Record<string, string>> = {
+  all: '/practice',
+  today: '/practice',
+  wird: '/practice',
+  habits: '/practice/habits',
+  'my-habits': '/practice/habits',
+  plan: '/practice/habits',
+  prayers: '/practice/prayers',
+  fard: '/practice/prayers',
+  qada: '/practice/prayers',
+  tawba: '/practice/tawba',
+  periodic: '/practice/periodic',
+  people: '/practice/periodic',
+  kinship: '/practice/periodic',
+  review: '/practice/review',
+  record: '/practice/record',
+};
+
+/** The route a `?tab=` value asks for, or null when it is unknown or empty. */
+export function habitsTabRoute(raw: string | null): string | null {
+  if (!raw || !Object.prototype.hasOwnProperty.call(TAB_ROUTES, raw)) return null;
+  return TAB_ROUTES[raw] ?? null;
 }

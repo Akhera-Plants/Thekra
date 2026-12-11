@@ -1,0 +1,246 @@
+<section class="screen" id="s13" data-title="الإعدادات والخصوصية" data-shots="member/web-settings-d|الويب الآن (عضو);member/web-settings-m|الويب على الجوال (عضو);shots/settings-m|الويب للزائر;device/21-more-s|الهاتف: المزيد;device/22-account-s|الهاتف: الحساب;device/23-privacy-s|الهاتف: الخصوصية والتشفير;device/24-notif-s|الهاتف: التنبيهات;device/25-prayer-s|الهاتف: أوقات الصلاة بلا مدينة;device/26-customize-s|الهاتف: خصّص الرئيسية">
+<style>
+#s13 .m .r { min-height: 52px; display: flex; align-items: center; gap: 12px; padding-block: 10px; border-top: 1px solid var(--m-rule); }
+#s13 .m .rows > .r:first-child { border-top: 0; }
+#s13 .m .r .t { flex: 1; min-width: 0; }
+#s13 .m .r .t small { display: block; font-weight: 400; font-size: 13px; color: var(--m-ink-2); line-height: 1.5; }
+#s13 .m .r .v { color: var(--m-ink-2); font-size: 14px; white-space: nowrap; }
+#s13 .m .chev { color: var(--m-ctl); }
+#s13 .m .gh { font-size: 13px; font-weight: 600; color: var(--m-ink-2); padding-top: 22px; padding-bottom: 2px; }
+#s13 .m .av { width: 44px; height: 44px; border-radius: 50%; background: var(--m-soft); display: grid; place-items: center; color: var(--m-green-ink); flex: none; }
+#s13 .m .navav { border-radius: 50%; background: var(--m-soft); }
+#s13 .m .out { color: var(--m-warn); font-weight: 600; }
+#s13 .m .col { width: 680px; }
+#s13 .m .pane { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 64px; }
+#s13 .m .side a, #s13 .m .side span { display: flex; align-items: center; min-height: 44px; padding-inline: 14px; border-radius: 10px; font-size: 15px; color: var(--m-ink); text-decoration: none; }
+#s13 .m .side .on { background: var(--m-soft); font-weight: 600; }
+#s13 .m .facts { display: grid; gap: 0; }
+#s13 .m .facts > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding-block: 14px; border-top: 1px solid var(--m-rule); }
+#s13 .m .facts > div:first-child { border-top: 0; }
+#s13 .m .facts dt { font-weight: 600; font-size: 15px; }
+#s13 .m .facts dd { font-size: 15px; line-height: 1.7; }
+#s13 .m .facts.ph > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-block: 12px; }
+#s13 .m .facts.ph dd { font-size: 14px; color: var(--m-ink-2); }
+#s13 .m .stat { border: 1px solid var(--m-rule); border-radius: 14px; padding: 16px; display: grid; gap: 10px; background: var(--m-card); }
+#s13 .m .stat .ln { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.6; }
+#s13 .m .stat .ln svg { color: var(--m-green-ink); margin-top: 2px; }
+#s13 .m .flabel { font-size: 15px; font-weight: 600; }
+#s13 .m .aside { width: 360px; flex: none; }
+</style>
+  <div class="s-head"><!--NUM--><h2>الإعدادات والخصوصية</h2><p class="s-routes">الويب: <code>/settings</code> · التطبيق: <code>settings/account</code> و<code>settings/privacy</code> و<code>settings/appearance</code> من تبويب «المزيد»</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>اللغة والمظهر مكرّران على الويب:</b> في رأس كل صفحة زرّ «En» وزرّ القمر، وفي الإعدادات صفّان يكرّرانهما. وصفّ اللغة يعرض «En» أي اللغة الأخرى لا الحالية، وصفّ المظهر أيقونة قمر دون أن يكتب الحالة.</li>
+      <li><b>لا يشرح أيّ من المنصّتين ما المشفّر ومن يقرؤه.</b> صفّ ««تخفَّف» المشفّر» في الويب مطويّ دون حالة، وشاشة التطبيق تبدأ ببطاقة ««تخفَّف» مشفّر في حسابك» لمستخدم لم يبدأ برنامجًا بعد، والجملة الواضحة («مشفّر لا يقرؤه أحد غيرك، ولا يُذكر في أي إشعار») موجودة لكنها في صفحة «عن ذكرى» وحدها.</li>
+      <li><b>وصف الإعداد نفسه يختلف:</b> «إخفاء برامج التخفّف» تُفتح في الويب «برمز الخصوصية» وفي التطبيق «ببصمتك أو رمزك»، و«التاريخ الهجري» موجود في التطبيق وحده.</li>
+      <li><b>«مزامنة الآن» في التطبيق صفّ بسهم تنقّل</b>، والسهم يَعِد بصفحة لكن الضغط ينفّذ أمرًا. و«تصدير بياناتي» في الويب زرّ «صدّر» بجانب صفّ لا يُضغط.</li>
+      <li><b>شاشة الإعداد الواحد قصيرة جدًا:</b> «الحساب» في التطبيق ثلاثة صفوف وزر حذف، و«اللغة والمظهر» خمسة، فيتنقّل المستخدم بين ست شاشات لمحتوى يسع شاشة واحدة.</li>
+      <li><b>أوقات صلاة بلا مدينة:</b> في «المزيد» يقول صفّها «غير محددة»، وفي صفحتها تظهر «مواعيد اليوم» (بعد الفجر 5:20 ص، بعد الظهر 12:35 م، بعد العصر 3:50 م) كأنها أوقات المستخدم، مع أن حساب الفرائض مفعّل.</li>
+      <li><b>صيغتان للوقت في شاشة التنبيهات:</b> «9:30 ص» و«7:00 م» في الصفوف، و«بين 23:00 و05:00» في السطر الأخير. والشاشة أربعة تبويبات، ووقت العادة يُعرض فيها ولا يُعدَّل إلا من صفحة العادة.</li>
+      <li><b>أقسام بصفّ واحد في «الحساب»:</b> قسم «الخروج» فيه «تسجيل الخروج» وحده، وقسم «منطقة الحذف» فيه زرّ واحد، والاسم ترجمة حرفية لـ Danger zone.</li>
+      <li><b>زخرفة فاصلة بين الأقسام</b> (الوردة بين خطّين) في الحساب والمزيد والتنبيهات، تفصل ما يفصله العنوان أصلًا.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li><b>على الويب لا طريق إلى الإعدادات إلا قائمة الصورة الرمزية</b>، وفيها «الحساب» و«الإعدادات» يفتحان الصفحة نفسها.</li>
+      <li><b>الإعداد الواحد في قسمين مختلفين:</b> القارئ وخصّص الرئيسية في «التجربة» على الويب وفي «اللغة والمظهر» على التطبيق؛ وإخفاء البرامج والتصدير في «الحساب والبيانات» على الويب وفي «الخصوصية والتشفير» على التطبيق.</li>
+      <li><b>«أبواب الخير» تُطفأ بمفتاح في «اللغة والمظهر › خصّص الرئيسية»</b>، ولا يُنبَّه المستخدم أنها طريقه الوحيد في التطبيق إلى قوائم الطاعات والمعاصي والشعب.</li>
+      <li><b>الويب بلا صفحة خصوصية</b>، والتطبيق بلا صفحة «تجربة»: من يتنقّل بين المنصّتين لا يجد الإعداد حيث تركه.</li>
+      <li><b>في التطبيق ستة صفوف إعدادات داخل «المزيد»</b> بجانب الوجهات، فتطول القائمة وتختلط الأدوات بالمحتوى.</li>
+      <li><b>المقترح المشترك:</b> شجرة إعدادات واحدة بالأسماء نفسها والترتيب نفسه على المنصّتين، وفيها قسم خصوصية حقيقي على الويب أيضًا.</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="قائمة واحدة بأقسام">
+      <h4>قائمة واحدة بأقسام</h4>
+      <p class="idea">شاشة إعدادات واحدة بخمسة أقسام بالترتيب نفسه على المنصّتين، كل صفّ يكتب قيمته الحالية ويفتح ما وراءه.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">الإعدادات</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad">
+            <div class="rows">
+              <div class="r"><span class="av"><svg class="i"><use href="#i-user"/></svg></span><span class="t m-b">salem@example.com<small>متزامن · آخر مزامنة 10:42</small></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+            <p class="gh">التنبيهات</p>
+            <div class="rows">
+              <div class="r"><span class="t">التنبيهات</span><span class="v">تذكيران اليوم</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="t">أوقات الصلاة</span><span class="v">عمّان</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+            <p class="gh">اللغة والمظهر</p>
+            <div class="rows">
+              <div class="r"><span class="t">المظهر</span><span class="v">حسب النظام</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="t">اللغة</span><span class="v">العربية</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="t">القارئ</span><span class="v">مشاري راشد العفاسي</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="t">إظهار التاريخ الهجري</span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">خصّص الرئيسية</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+            <p class="gh">الخصوصية والتشفير</p>
+            <div class="rows">
+              <div class="r"><span class="t">«تخفَّف» مشفّر في حسابك</span><span class="v">يُفتح ببصمتك</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="t">إخفاء برامج التخفّف</span><span class="m-switch on"></span></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad m-col">
+            <div class="col m-mt32">
+              <p class="m-crumb"><span>الرئيسية</span><span>/</span><span>الإعدادات</span></p>
+              <h1 class="m-h1 m-mt8">الإعدادات</h1>
+              <div class="rows m-mt16">
+                <div class="r"><span class="av"><svg class="i"><use href="#i-user"/></svg></span><span class="t m-b">salem@example.com<small>متزامن · آخر مزامنة 10:42</small></span><span class="m-btn o sm">تسجيل الخروج</span></div>
+              </div>
+              <p class="gh">التنبيهات</p>
+              <div class="rows">
+                <div class="r"><span class="t">التنبيهات</span><span class="v">مفعّلة على هذا المتصفح</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                <div class="r"><span class="t">أوقات الصلاة</span><span class="v">عمّان</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              </div>
+              <p class="gh">اللغة والمظهر</p>
+              <div class="rows">
+                <div class="r"><span class="t">المظهر</span><span class="v">حسب النظام</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                <div class="r"><span class="t">اللغة</span><span class="v">العربية</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                <div class="r"><span class="t">القارئ</span><span class="v">مشاري راشد العفاسي</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                <div class="r"><span class="t">إظهار التاريخ الهجري</span><span class="m-switch on"></span></div>
+                <div class="r"><span class="t">خصّص الرئيسية</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              </div>
+              <p class="gh">الخصوصية والتشفير</p>
+              <div class="rows">
+                <div class="r"><span class="t">«تخفَّف» مشفّر في حسابك</span><span class="v">محفوظ</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                <div class="r"><span class="t">إخفاء برامج التخفّف</span><span class="m-switch on"></span></div>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>من يعرف الإعداد في منصّة يجده في الأخرى بالاسم والمكان نفسيهما، والقيمة الحالية مكتوبة في كل صفّ فلا حاجة لفتحه لمعرفتها. تُحذف من الويب أزرار اللغة والمظهر المكرّرة في الرأس، ويُدمج «الحساب» و«الإعدادات» في رابط واحد.</dd><dt>يخسر</dt><dd>كل تغيير ما زال يحتاج فتح شاشة (المظهر، اللغة، القارئ)، والقائمة على الهاتف أطول من شاشة واحدة.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/settings">دليل Apple للإعدادات</a>: أقسام قليلة، والقيمة الحالية بجانب كل صفّ</li><li><a href="https://quran.com/ar">Quran.com</a>: الرأس لا يكرّر ما في الإعدادات</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="أقسام وصفحة خصوصية">
+      <h4>أقسام وصفحة خصوصية</h4>
+      <p class="idea">خمسة أقسام تفتح كلٌّ منها صفحته، أولها صفحة خصوصية تقول بجمل قصيرة ما المشفّر ومن يقرؤه وما يحدث عند الخروج، ثم أدواتها.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">الخصوصية والتشفير</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad">
+            <dl class="facts ph m-mt8">
+              <div><dt>«تخفَّف»</dt><dd>مشفّر لا يقرؤه أحد غيرك، ولا يُذكر في أي إشعار.</dd></div>
+              <div><dt>عاداتك ومحفوظاتك</dt><dd>محفوظة في حسابك ومتزامنة على أجهزتك.</dd></div>
+              <div><dt>رمز الخصوصية</dt><dd>لا يمكن استرجاعه إن نسيته، ولا يستطيع أحد قراءة بياناتك بدونه، ولا نحن.</dd></div>
+              <div><dt>عند تسجيل الخروج</dt><dd>يُمحى من هذا الجهاز ما لم يُحفظ في حسابك بعد.</dd></div>
+            </dl>
+            <p class="gh">على هذا الجهاز</p>
+            <div class="rows">
+              <div class="r"><span class="t">«تخفَّف» مشفّر في حسابك<small>محفوظ مشفّرًا في حسابك. يُفتح ببصمتك.</small></span></div>
+              <div class="r"><span class="t">إخفاء برامج التخفّف<small>تظهر في «العادات» صفًّا مغطًّى، وتُفتح ببصمتك أو رمزك.</small></span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">تصدير بياناتي</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <p class="m-crumb m-mt32"><span>الرئيسية</span><span>/</span><span>الإعدادات</span><span>/</span><span>الخصوصية والتشفير</span></p>
+            <div class="pane m-mt24">
+              <nav class="side m-col m-g4">
+                <span>الحساب</span>
+                <span>التنبيهات وأوقات الصلاة</span>
+                <span class="on">الخصوصية والتشفير</span>
+                <span>اللغة والمظهر</span>
+                <span>عن ذكرى</span>
+              </nav>
+              <div>
+                <h1 class="m-h1">الخصوصية والتشفير</h1>
+                <dl class="facts m-mt16">
+                  <div><dt>«تخفَّف»</dt><dd>مشفّر لا يقرؤه أحد غيرك، ولا يُذكر في أي إشعار.</dd></div>
+                  <div><dt>عاداتك ومحفوظاتك</dt><dd>محفوظة في حسابك ومتزامنة على أجهزتك.</dd></div>
+                  <div><dt>رمز الخصوصية</dt><dd>لا يمكن استرجاعه إن نسيته، ولا يستطيع أحد قراءة بياناتك بدونه، ولا نحن.</dd></div>
+                  <div><dt>عند تسجيل الخروج</dt><dd>يُمحى من هذا المتصفح ما لم يُحفظ في حسابك بعد.</dd></div>
+                </dl>
+                <p class="gh">في هذا المتصفح</p>
+                <div class="rows">
+                  <div class="r"><span class="t">«تخفَّف» مشفّر في حسابك<small>محفوظ مشفّرًا في حسابك، ويُحفظ بعد كل تغيير.</small></span></div>
+                  <div class="r"><span class="t">إخفاء برامج التخفّف<small>تظهر في «العادات» صفًّا مغطًّى حتى تفتحها برمز الخصوصية.</small></span><span class="m-switch on"></span></div>
+                  <div class="r"><span class="t">تصدير بياناتي<small>ملف بكل ما حُفظ في حسابك. برنامج «تخفَّف» فيه مشفّر كما هو.</small></span><span class="m-btn o sm">صدّر</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>وعد الخصوصية يُقرأ في مكانه وبجمل تطابق ما يفعله النظام، وللويب صفحة خصوصية لأول مرة. الأقسام الخمسة نفسها تظهر قائمةً على الهاتف وعمودًا جانبيًا على الحاسوب.</dd><dt>يخسر</dt><dd>كل جملة في الصفحة التزام يجب أن يبقى صحيحًا مع كل تغيير في الخادم، ويُراجع قبل كل إصدار. وعلى الهاتف تبقى خطوة إضافية للوصول إلى كل قسم.</dd></dl>
+      <ul class="refs"><li><a href="https://dayoneapp.com/guides/security/end-to-end-encryption/">Day One</a>: التشفير في جملتين قبل التفاصيل</li><li><a href="https://signal.org/blog/signal-doesnt-recall/">Signal</a>: العاقبة المحدّدة بدل سؤال «هل أنت متأكد؟»</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="صفحة واحدة تُعدَّل في مكانها">
+      <h4>صفحة واحدة تُعدَّل في مكانها</h4>
+      <p class="idea">يبدأ الحساب بحالة البيانات في ثلاثة أسطر، ثم تُغيَّر الإعدادات القصيرة في مكانها دون فتح شاشة، فتختفي شاشتا «الحساب» و«اللغة والمظهر» في التطبيق.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>100%</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t">الإعدادات</span><span class="m-icbtn"></span></div>
+          <div class="m-scroll m-pad m-col m-g16">
+            <div class="stat">
+              <p class="m-b">salem@example.com</p>
+              <p class="ln"><svg class="i s"><use href="#i-check"/></svg>متزامن · آخر مزامنة 10:42</p>
+              <p class="ln"><svg class="i s"><use href="#i-lock"/></svg>«تخفَّف» محفوظ مشفّرًا في حسابك. يُفتح ببصمتك.</p>
+              <p class="ln"><svg class="i s"><use href="#i-bell"/></svg>تذكيران مجدولان على هذا الجهاز.</p>
+            </div>
+            <div class="m-col m-g8"><p class="flabel">المظهر</p><div class="m-seg"><span class="on">حسب النظام</span><span>فاتح</span><span>داكن</span></div></div>
+            <div class="m-col m-g8"><p class="flabel">اللغة</p><div class="m-seg"><span class="on">العربية</span><span>English</span></div></div>
+            <div class="rows">
+              <div class="r"><span class="t">إظهار التاريخ الهجري</span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">إخفاء برامج التخفّف</span><span class="m-switch on"></span></div>
+              <div class="r"><span class="t">القارئ</span><span class="v">مشاري راشد العفاسي</span><svg class="i s chev"><use href="#i-chev-d"/></svg></div>
+              <div class="r"><span class="t">التنبيهات</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+              <div class="r"><span class="t">أوقات الصلاة</span><span class="v">عمّان</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span class="on"><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i l"><use href="#i-sprout"/></svg>ذكرى</span><div class="links"><span>الرئيسية</span><span>الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span></div><span class="m-grow"></span><span class="m-icbtn navav"><svg class="i"><use href="#i-user"/></svg></span></div>
+          <div class="m-scroll m-webpad">
+            <h1 class="m-h1 m-mt32">الإعدادات</h1>
+            <div class="m-row m-g48 m-mt24" style="align-items:flex-start">
+              <div class="m-grow m-col m-g24">
+                <div class="m-grid2">
+                  <div class="m-col m-g8"><p class="flabel">المظهر</p><div class="m-seg"><span class="on">حسب النظام</span><span>فاتح</span><span>داكن</span></div></div>
+                  <div class="m-col m-g8"><p class="flabel">اللغة</p><div class="m-seg"><span class="on">العربية</span><span>English</span></div></div>
+                </div>
+                <div class="m-col m-g8"><p class="flabel">القارئ</p><div class="m-row m-g12"><div class="m-input m-grow" style="color:var(--m-ink)">مشاري راشد العفاسي<span class="m-grow"></span><svg class="i s"><use href="#i-chev-d"/></svg></div><span class="m-btn o"><svg class="i s"><use href="#i-play"/></svg>استمع إلى مشاري راشد العفاسي</span></div></div>
+                <div class="rows">
+                  <div class="r"><span class="t">إظهار التاريخ الهجري</span><span class="m-switch on"></span></div>
+                  <div class="r"><span class="t">إخفاء برامج التخفّف<small>تظهر في «العادات» صفًّا مغطًّى حتى تفتحها برمز الخصوصية.</small></span><span class="m-switch on"></span></div>
+                  <div class="r"><span class="t">التنبيهات<small>تذكير العادات والأعمال الدورية والمحاسبة</small></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                  <div class="r"><span class="t">أوقات الصلاة</span><span class="v">عمّان</span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                  <div class="r"><span class="t">خصّص الرئيسية<small>اختر ما يظهر في رئيسيتك وترتيبه. يتبعك على التطبيق أيضًا.</small></span><svg class="i s chev"><use href="#i-chev"/></svg></div>
+                </div>
+              </div>
+              <aside class="aside m-col m-g16">
+                <div class="stat">
+                  <p class="m-h3">حسابك وبياناتك</p>
+                  <p class="m-b">salem@example.com</p>
+                  <p class="ln"><svg class="i s"><use href="#i-check"/></svg>متزامن · آخر مزامنة 10:42</p>
+                  <p class="ln"><svg class="i s"><use href="#i-lock"/></svg>«تخفَّف» مشفّر لا يقرؤه أحد غيرك، ولا يُذكر في أي إشعار.</p>
+                  <p class="ln"><svg class="i s"><use href="#i-bell"/></svg>التنبيهات مفعّلة على هذا المتصفح.</p>
+                  <div class="m-row m-g8 m-mt8"><span class="m-btn o sm m-grow">تصدير بياناتي</span><span class="m-btn o sm m-grow">تسجيل الخروج</span></div>
+                </div>
+                <p class="m-meta">حذف الحساب في آخر هذه الصفحة، داخل «منطقة الحذف».</p>
+              </aside>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>أقل عدد من الضغطات: المظهر واللغة والتاريخ الهجري تُغيَّر في مكانها، وحالة الحساب والتشفير والتنبيهات تُقرأ في نظرة واحدة. يختفي من التطبيق شاشتان، ويقلّ عدد صفوف «المزيد».</dd><dt>يخسر</dt><dd>صفحة أطول وأكثف، ومفاتيح التبديل الكثيرة في مكان واحد تجعل الخطأ باللمس أسهل. وشرح الخصوصية مختصر في سطر، والتفصيل يحتاج رابطًا آخر.</dd></dl>
+      <ul class="refs"><li><a href="https://developer.apple.com/design/human-interface-guidelines/settings">دليل Apple للإعدادات</a>: الإعدادات القليلة تُعرض في مكانها، والمظهر يتبع الجهاز افتراضيًا</li><li><a href="https://thepillarsapp.com/">Pillars</a>: نأخذ وضوح الأسئلة والأجوبة، ونترك الوعد الذي لا يطابق الواقع</li></ul>
+    </article>
+  </div>
+  <!--PICK-->
+</section>

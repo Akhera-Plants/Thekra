@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
-import { MembersOnly } from '@/features/auth/components/MembersOnly';
 import { PrayerTimesView } from '@/features/practice/components/screen/PrayerTimesView';
 
-// «الإعدادات › أوقات الصلاة» (moved from /practice/prayer-times, round 5). A static shell: kept on this device.
+// «الإعدادات › أوقات الصلاة» (moved from /practice/prayer-times, round 5). A static shell: kept on this device, a guest's too
+// (local-first, owner 2026-12-11).
 export async function generateMetadata({ params }: PageProps<'/[locale]/settings/prayer-times'>): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'practice.prayer' });
@@ -29,9 +29,7 @@ export default async function Page({ params }: PageProps<'/[locale]/settings/pra
         </h1>
         <p className="page-lead">{t('lead')}</p>
       </header>
-      <MembersOnly>
-        <PrayerTimesView />
-      </MembersOnly>
+      <PrayerTimesView />
     </div>
   );
 }

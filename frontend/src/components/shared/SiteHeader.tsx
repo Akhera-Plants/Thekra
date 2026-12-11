@@ -17,7 +17,7 @@ import { currentHeaderItem, HEADER_LINKS, HEADER_MORE, isMoreCurrent, type Heade
 
 /**
  * Public site header (owner round 6, C-07 b): the brand, then the links «الرئيسية · الطاعات · تخفّف من ذنب · شعب
- * الإيمان · عاداتي», then «المزيد ▾» (الاستراتيجيات، المحفوظات، «صحبة (في التطبيق)»), then language, theme and the
+ * الإيمان · عاداتي», then «المزيد ▾» (الاستراتيجيات، المحفوظات، المقروء، «صحبة (في التطبيق)»), then language, theme and the
  * account (C-05 a: the settings live only in the account avatar menu). «المزيد» opens on hover, on click and from the
  * keyboard. Below the wide layout the same items open in a side drawer from the inline-start side. «صحبة» opens a
  * short note that it lives in the app (W-12 b; round 8: what it is now, store links, a close button).

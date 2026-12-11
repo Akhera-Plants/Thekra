@@ -1,0 +1,231 @@
+<section class="screen" id="s04" data-title="صفحة الموضوع" data-shots="shots/sin-m|الويب على الجوال: الغضب;shots/sin-d|الويب: الغضب;shots/deed-m|الويب على الجوال: الصدقة;app/app-sin-m|التطبيق: الغضب;device/03-sin-s|الهاتف: الغضب;device/04-tafsir-s|الهاتف: إسناد «بمثله» وأزرار كل بطاقة">
+<style>
+#s04 .m .x-ent { display: grid; gap: 10px; padding-block: 16px; border-top: 1px solid var(--m-rule); }
+#s04 .m .x-ent-h { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--m-ink-2); }
+#s04 .m .x-ent-h b { font-weight: 600; color: var(--m-ink); }
+#s04 .m .x-ent-h .g { color: var(--m-green-ink); font-weight: 600; }
+#s04 .m .x-ent-f { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+#s04 .m .x-ent-f .m-link { font-size: 14px; font-weight: 500; }
+#s04 .m .x-ent-f .m-icbtn { color: var(--m-ink-2); width: 40px; height: 40px; }
+#s04 .m .x-more { font-size: 13px; color: var(--m-ink-2); display: inline-flex; align-items: center; gap: 4px; }
+#s04 .m .x-h2 { font-size: 17px; font-weight: 700; padding-top: 18px; padding-bottom: 4px; display: flex; align-items: baseline; gap: 8px; }
+#s04 .m .x-h2 span { font-size: 13px; font-weight: 400; color: var(--m-ink-2); }
+#s04 .m .x-cta { background: var(--m-soft); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+#s04 .m .x-toc { display: grid; }
+#s04 .m .x-toc > span { min-height: 44px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--m-rule); font-size: 15px; }
+#s04 .m .x-toc > span i { font-style: normal; color: var(--m-ink-2); font-size: 13px; width: 18px; }
+#s04 .m .x-toc > span em { font-style: normal; color: var(--m-ink-2); font-size: 13px; margin-inline-start: auto; }
+#s04 .m .x-toc > .on { font-weight: 600; }
+#s04 .m .x-toc > .on i { color: var(--m-green-ink); }
+#s04 .m .x-sticky { position: absolute; inset-inline: 0; bottom: 82px; padding: 10px 20px; background: var(--m-card); border-top: 1px solid var(--m-rule); }
+#s04 .m .x-irow { display: grid; gap: 4px; padding-block: 12px; border-top: 1px solid var(--m-rule); }
+#s04 .m .x-irow .t { font-family: var(--m-read); font-size: 17px; line-height: 1.8; }
+#s04 .m .x-irow .q { font-family: var(--m-quran); font-size: 21px; line-height: 1.9; }
+#s04 .m .x-irow .mt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--m-ink-2); }
+#s04 .m .x-irow .mt .s { font-size: 12px; padding: 2px 7px; border-radius: 6px; background: var(--m-soft); color: var(--m-green-ink); }
+#s04 .m .x-irow.sel { background: var(--m-soft); border-radius: 10px; padding-inline: 14px; border-top-color: transparent; }
+#s04 .m .x-pop { position: absolute; background: var(--m-card); border: 1px solid var(--m-rule); border-radius: 14px; box-shadow: 0 10px 30px rgb(0 0 0 / .10), 0 2px 6px rgb(0 0 0 / .06); padding: 8px; display: grid; z-index: 3; }
+#s04 .m .x-pop > span { min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-inline: 12px; border-radius: 8px; font-size: 15px; }
+#s04 .m .x-pop > span i { font-style: normal; font-size: 13px; color: var(--m-ink-2); }
+#s04 .m .x-pop > .on { background: var(--m-soft); font-weight: 600; }
+</style>
+  <div class="s-head"><!--NUM--><h2>صفحة الموضوع</h2><p class="s-routes">الويب: <code>/sins/[slug]</code> و<code>/good-deeds/[slug]</code> · التطبيق: صفحة المعصية وصفحة الطاعة (المثال: الغضب، والصدقة والإنفاق في الخير)</p></div>
+  <!--SHOTS-->
+  <div class="s-critique">
+    <div><h3>ما يواجهه المستخدم</h3><ul class="measured">
+      <li><b>أول نص خارج الشاشة الأولى.</b> على عرض 375 تبدأ أول بطاقة عند 83% من الشاشة، ولا يظهر من الآية سطر واحد قبل التمرير: قبلها سطر «تخفَّف من ذنب» فوق العنوان، والعنوان وزرّه، والتعريف، وعنوان من سطرين، وشريط النوع، والموضوعات في ثلاثة أسطر، ثم عنوان القسم.</li>
+      <li><b>زر أساسي على كل بطاقة.</b> في الغضب 11 زرًا مملوءًا «عرض الشرح/التفسير» على الويب، وفي التطبيق 18 زرًا مملوءًا ومعها 18 زر «تعليم كمقروء». ومن ستة أحاديث فحصناها في هذا الباب، اثنان فقط لهما شرح، فالباقي يفتح «لا يوجد شرح لهذا النص بعد».</li>
+      <li><b>إسناد بلا متن معروض نصًّا.</b> صحيح مسلم 2609 يظهر بطاقةً كاملة، وهو سلسلة رواة تنتهي بكلمة «بمثله»، لا يفهم منها القارئ شيئًا. وقصة سليمان بن صرد تظهر مرتين كاملتين (البخاري 6115 ومسلم 2610).</li>
+      <li><b>نصوص بعيدة عن الباب.</b> تحت الغضب يظهر «ما ذئبان جائعان…» عن الحرص على المال، وفي التطبيق سبعة مقتطفات من «مختصر منهاج القاصدين» بعضها في البخل وذم الدنيا، أطولها 7575 حرفًا.</li>
+      <li><b>الأعداد لا تتفق.</b> «الكل 11» على الويب و«الكل 18» في التطبيق، وأعداد الموضوعات 5 و7 و4 مجموعها 16.</li>
+      <li><b>الصدقة:</b> عشرة موضوعات تلتفّ في ستة أسطر على الهاتف، وشريط النوع مقطوع عند «الآثار 3»، و«أضف إلى خطتك» بين العنوان والتعريف.</li>
+    </ul></div>
+    <div><h3>المكان والوصول</h3><ul class="measured">
+      <li>«تخفَّف من هذه المعصية» زرّ مملوء بجانب العنوان، فأول ما يراه من جاء ليقرأ دعوة إلى برنامج خاص، والضيف يُحوَّل منه إلى الدخول. الأنسب أن يأتي بعد أن يقرأ: بعد النصوص الأولى، أو شريطًا ثابتًا أسفل الشاشة، أو في آخر الصفحة.</li>
+      <li>المعصية لها «تخفَّف»، والطاعة لها «أضف إلى خطتك»، والشعبة بلا إجراء. والزرّان في الموضع نفسه وبالوزن نفسه مع أن أثرهما مختلف: الأول يبدأ برنامجًا خاصًا طويلًا، والثاني يضيف عادة.</li>
+      <li>«الفضيلة المقابلة» (كظم الغيظ للغضب) موجودة في البيانات وفي النصوص، ولا تظهر في رأس الصفحة؛ وهي أقرب طريق لمن يريد العمل لا الترك.</li>
+      <li>في التطبيق لا يصل المستخدم إلى صفحة الموضوع إلا من أبواب الرئيسية أو من البحث؛ انظر «فهارس الأبواب والبحث».</li>
+    </ul></div>
+  </div>
+  <div class="alts-head"><h3>ثلاثة بدائل</h3></div>
+  <div class="alts">
+
+    <article class="alt" data-key="a" data-name="النصوص أولًا">
+      <h4>النصوص أولًا</h4>
+      <p class="idea">رأس من ثلاثة أسطر، ثم سطر تصفية واحد (النوع، وموضوعات الباب في قائمة)، ثم النصوص مباشرة بلا بطاقات ولا أزرار مملوءة؛ «اقرأ الشرح» رابط يظهر فقط حين يوجد شرح، والإسناد المكرّر يُطوى تحت «وروي بألفاظ أخرى»، و«تخفَّف» أو «أضف إلى خطتك» يأتي بعد أول نصّين.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t"></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+          <div class="m-scroll m-pad m-col">
+            <h1 class="m-h1">الغضب</h1>
+            <p class="m-small m-muted">الغضب المفضي إلى الأذى بالنفس أو الغير</p>
+            <div class="m-row m-g8" style="margin-top:12px"><span class="m-chip">النوع: الكل <span class="n">11</span><svg class="i s"><use href="#i-chev-d"/></svg></span><span class="m-chip">موضوعات الباب<svg class="i s"><use href="#i-chev-d"/></svg></span></div>
+            <div class="x-h2">ما جاء في التحذير</div>
+            <div class="x-ent">
+              <div class="x-ent-h"><b>آية قرآنية</b><span>الشورى 40</span></div>
+              <p class="m-quran" style="font-size:22px;line-height:1.95">وَجَزَٰٓؤُا۟ سَيِّئَةٍ سَيِّئَةٌ مِّثْلُهَا ۖ فَمَنْ عَفَا وَأَصْلَحَ فَأَجْرُهُۥ عَلَى ٱللَّهِ ۚ إِنَّهُۥ لَا يُحِبُّ ٱلظَّـٰلِمِينَ</p>
+              <div class="x-ent-f"><span class="m-link">اقرأ التفسير</span><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-play"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span></div>
+            </div>
+            <div class="x-ent">
+              <div class="x-ent-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span></div>
+              <p class="m-hadith" style="font-size:18px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+              <div class="x-ent-f"><span class="m-link">اقرأ الشرح</span><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+            </div>
+            <div class="x-cta"><p class="m-small">برنامج خاص بك، يُحفظ في «عاداتي».</p><span class="m-btn full">تخفَّف من هذه المعصية</span></div>
+            <div class="x-ent" style="border-top:0">
+              <div class="x-ent-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6116</span></div>
+              <p class="m-hadith" style="font-size:18px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رجلا قال للنبي صلى الله عليه وسلم: أوصني، قال:</span> «لا تغضب» فردد مرارا، قال: «لا تغضب»</p>
+              <div class="x-ent-f"><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+            </div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span class="on">الطاعات</span><span>تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span>المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn sm">تسجيل الدخول</span></div>
+          <div class="m-scroll" style="position:relative"><div class="m-col" style="width:760px;margin-inline:auto;padding-top:24px">
+            <div class="m-crumb"><span>الرئيسية</span><span>/</span><span>الطاعات</span></div>
+            <h1 class="m-h1" style="font-size:30px;margin-top:8px">الصدقة والإنفاق في الخير</h1>
+            <p class="m-muted">التصدق طوعًا في سبيل الله</p>
+            <div class="m-row m-g8" style="margin-top:16px"><span class="m-chip on">الكل <span class="n">170</span></span><span class="m-chip">الآيات <span class="n">12</span></span><span class="m-chip">الأحاديث <span class="n">155</span></span><span class="m-chip">الآثار <span class="n">3</span></span><span class="m-grow"></span><span class="m-chip" style="border-color:var(--m-ink)">موضوعات الباب: الكل<svg class="i s"><use href="#i-chev-d"/></svg></span></div>
+            <div class="x-h2" style="font-size:19px;padding-top:24px">الفضل والثواب</div>
+            <div class="x-ent">
+              <div class="x-ent-h"><b>آية قرآنية</b><span>البقرة 261</span></div>
+              <p class="m-quran" style="font-size:27px;line-height:2">مَّثَلُ ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمْ فِى سَبِيلِ ٱللَّهِ كَمَثَلِ حَبَّةٍ أَنۢبَتَتْ سَبْعَ سَنَابِلَ فِى كُلِّ سُنۢبُلَةٍ مِّا۟ئَةُ حَبَّةٍ ۗ وَٱللَّهُ يُضَـٰعِفُ لِمَن يَشَآءُ ۗ وَٱللَّهُ وَٰسِعٌ عَلِيمٌ</p>
+              <div class="x-ent-f"><span class="m-link">اقرأ التفسير</span><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-play"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+            </div>
+            <div class="x-ent">
+              <div class="x-ent-h"><b>آية قرآنية</b><span>الليل 5</span></div>
+              <p class="m-quran" style="font-size:27px;line-height:2">فَأَمَّا مَنْ أَعْطَىٰ وَٱتَّقَىٰ</p>
+              <div class="x-ent-f"><span class="m-link">اقرأ التفسير</span><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-play"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+            </div>
+            <div class="x-cta" style="grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:16px 20px"><div class="m-col"><span class="m-h3">اجعلها عادة</span><p class="m-small m-muted">ابدأ صغيرًا جدًا، وداوم عليه، ولا تزد إلا بعد ثبات.</p></div><span class="m-btn"><svg class="i s"><use href="#i-plus"/></svg>أضف إلى خطتك</span></div>
+            <div class="x-ent" style="border-top:0">
+              <div class="x-ent-h"><b>آية قرآنية</b><span>الانسان 8</span></div>
+              <p class="m-quran" style="font-size:27px;line-height:2">وَيُطْعِمُونَ ٱلطَّعَامَ عَلَىٰ حُبِّهِۦ مِسْكِينًا وَيَتِيمًا وَأَسِيرًا</p>
+            </div>
+          </div>
+          <div class="x-pop" style="top:178px;left:262px;width:300px">
+            <span class="on">الكل <i>170</i></span><span>الكرم والإنفاق في وجوه الخير <i>20</i></span><span>الإيثار والمواساة <i>9</i></span><span>الصدقة على الأقربين <i>6</i></span><span>الصدقة عن الميت <i>4</i></span><span>كل معروف صدقة <i>5</i></span><span>فضل المنيحة <i>8</i></span><span>اليد العليا خير <i>4</i></span><span>اتقوا النار ولو بشق تمرة <i>4</i></span><span>ذم الشح والبخل <i>27</i></span><span>مثل المنفق والبخيل <i>4</i></span>
+          </div></div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>أول نص يظهر عند ثلث الشاشة الأولى تقريبًا بدل 83%، والصفحة لا تحمل إلا زرًا مملوءًا واحدًا. موضوعات الصدقة العشرة في قائمة تُفتح عند الحاجة (الصورة تعرضها مفتوحة) بدل ستة أسطر. ويُعرض الإجراء بعد قراءة شيء، ومعه سطر يقول إنه خاص.</dd><dt>يخسر</dt><dd>الموضوعات مخفية حتى تُفتح القائمة، فيقلّ من يستعملها. ومن جاء ليبدأ «تخفَّف» مباشرة ينزل قليلًا ليجده. سطر «برنامج خاص بك…» عبارة جديدة.</dd></dl>
+      <ul class="refs"><li><a href="https://hadeethenc.com/ar/browse/category/1">HadeethEnc</a>: رأس التصنيف قصير، والتصفية في سطر، ثم النصوص.</li><li><a href="https://sunnah.com/bukhari:1">Sunnah.com</a>: الإسناد أخفّ من المتن داخل القائمة نفسها.</li></ul>
+    </article>
+
+    <article class="alt" data-key="b" data-name="فصول الموضوع">
+      <h4>فصول الموضوع</h4>
+      <p class="idea">موضوعات الباب تصير فصولًا مرقّمة يُقرأ كلٌّ منها بنصّين ثم «عرض الكل»، مع فهرس قصير في الرأس؛ و«تخفَّف من هذه المعصية» شريط ثابت أسفل الشاشة في التطبيق، وفي عمود جانبي ثابت على الويب مع «الفضيلة المقابلة».</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t"></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+          <div class="m-scroll m-pad m-col">
+            <h1 class="m-h1">الغضب</h1>
+            <p class="m-small m-muted">الغضب المفضي إلى الأذى بالنفس أو الغير</p>
+            <div class="x-toc" style="margin-top:12px">
+              <span class="on"><i>1</i>الحذر من الغضب<em>5</em></span>
+              <span><i>2</i>من يملك نفسه عند الغضب<em>7</em></span>
+              <span><i>3</i>احتمال الأذى<em>4</em></span>
+            </div>
+            <div class="x-h2" style="border-top:1px solid var(--m-rule);padding-top:20px">1. الحذر من الغضب <span>5</span></div>
+            <div class="x-ent" style="border-top:0">
+              <div class="x-ent-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6116</span></div>
+              <p class="m-hadith" style="font-size:18px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رجلا قال للنبي صلى الله عليه وسلم: أوصني، قال:</span> «لا تغضب» فردد مرارا، قال: «لا تغضب»</p>
+            </div>
+            <div class="x-ent">
+              <div class="x-ent-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span></div>
+              <p class="m-hadith" style="font-size:18px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+            </div>
+          </div>
+          <div class="x-sticky"><span class="m-btn full">تخفَّف من هذه المعصية</span></div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span class="on">تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span>المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn sm">تسجيل الدخول</span></div>
+          <div class="m-scroll m-webpad" style="padding-top:24px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:64px;align-items:start">
+            <div class="m-col">
+              <div class="m-crumb"><span>الرئيسية</span><span>/</span><span>تخفَّف من ذنب</span></div>
+              <h1 class="m-h1" style="font-size:30px;margin-top:8px">الغضب</h1>
+              <p class="m-muted">الغضب المفضي إلى الأذى بالنفس أو الغير</p>
+              <div class="m-row m-g8" style="margin-top:16px"><span class="m-chip on">الكل <span class="n">11</span></span><span class="m-chip">الآيات <span class="n">3</span></span><span class="m-chip">الأحاديث <span class="n">8</span></span></div>
+              <div class="x-h2" style="font-size:20px;padding-top:28px">1. الحذر من الغضب <span>5</span></div>
+              <div class="x-ent">
+                <div class="x-ent-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6116</span></div>
+                <p class="m-hadith lg">  <span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رجلا قال للنبي صلى الله عليه وسلم: أوصني، قال:</span> «لا تغضب» فردد مرارا، قال: «لا تغضب»</p>
+                <div class="x-ent-f"><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+              </div>
+              <div class="x-ent">
+                <div class="x-ent-h"><b>حديث نبوي</b><span class="g">صحيح</span><span>صحيح البخاري، رقم 6114</span></div>
+                <p class="m-hadith lg"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                <div class="x-ent-f"><span class="m-link">اقرأ الشرح</span><span class="m-grow"></span><span class="m-icbtn"><svg class="i"><use href="#i-bookmark"/></svg></span><span class="m-icbtn"><svg class="i"><use href="#i-share"/></svg></span></div>
+              </div>
+              <span class="x-more" style="padding-top:4px">عرض الكل (5)<svg class="i s"><use href="#i-chev-d"/></svg></span>
+            </div>
+            <aside class="m-col m-g16" style="padding-top:40px">
+              <div class="m-col"><span class="m-meta" style="padding-bottom:6px">موضوعات الباب</span><div class="x-toc"><span class="on"><i>1</i>الحذر من الغضب<em>5</em></span><span><i>2</i>من يملك نفسه عند الغضب<em>7</em></span><span><i>3</i>احتمال الأذى<em>4</em></span></div></div>
+              <div class="x-cta"><p class="m-small">برنامج خاص بك، يُحفظ في «عاداتي».</p><span class="m-btn full">تخفَّف من هذه المعصية</span></div>
+              <div class="m-col m-g4" style="border-top:1px solid var(--m-rule);padding-top:12px"><span class="m-meta">الفضيلة المقابلة</span><span class="m-link m-b">كظم الغيظ</span></div>
+            </aside>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>الباب يُقرأ كفصول قصيرة بترتيب، فيرى القارئ كل موضوع بنصّين قبل أن يقرّر التعمّق، بدل تصفية تخفي ما لم يُختر. والإجراء ظاهر دائمًا دون أن يسبق النص، و«الفضيلة المقابلة» تجد مكانًا ثابتًا.</dd><dt>يخسر</dt><dd>الشريط الثابت يأخذ 64 بكسل من كل شاشة على الهاتف، ويظهر للضيف أيضًا. ويحتاج كل نص إلى موضوع واحد على الأقل (اليوم بعضها بلا موضوع)، وأبواب الموضوعات العشرة كالصدقة تصير فهرسًا من عشرة أسطر. توزيع النصوص على الفصول في النموذج تقريبي.</dd></dl>
+      <ul class="refs"><li><a href="https://sunnah.com/riyadussalihin">Sunnah.com</a>: الأبواب المرقّمة داخل الكتاب، يُقرأ كل باب على حدة.</li><li><a href="https://hadeethenc.com/ar/browse/category/1">HadeethEnc</a>: التصنيفات الفرعية بأعدادها في رأس التصنيف.</li></ul>
+    </article>
+
+    <article class="alt" data-key="c" data-name="فهرس مطالع النصوص">
+      <h4>فهرس مطالع النصوص</h4>
+      <p class="idea">صفحة الموضوع فهرس: كل نص صف قصير بمطلعه ومصدره، وعلامة «شرح» أو «تفسير» حين يوجد؛ والنص كاملًا في صفحته (أو في لوح القراءة على الويب). الروايات المكرّرة تُجمع في صف واحد، و«تخفَّف» زرّ محدّد في الرأس لا مملوء.</p>
+      <div class="mocks">
+        <div class="frame phone"><div class="m m-phone">
+          <div class="m-status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="m-appbar"><span class="m-icbtn"><svg class="i"><use href="#i-back"/></svg></span><span class="t"></span><span class="m-icbtn"><svg class="i"><use href="#i-search"/></svg></span></div>
+          <div class="m-scroll m-pad m-col">
+            <div class="m-row m-between" style="align-items:flex-start"><div class="m-col"><h1 class="m-h1">الغضب</h1><p class="m-meta">11 نصًا</p></div><span class="m-btn o sm">تخفَّف من هذه المعصية</span></div>
+            <div class="m-seg" style="margin-top:12px;margin-bottom:6px"><span class="on">الكل 11</span><span>الآيات 3</span><span>الأحاديث 8</span></div>
+            <div class="x-irow"><p class="q m-clamp2">وَجَزَٰٓؤُا۟ سَيِّئَةٍ سَيِّئَةٌ مِّثْلُهَا ۖ فَمَنْ عَفَا وَأَصْلَحَ فَأَجْرُهُۥ عَلَى ٱللَّهِ ۚ إِنَّهُۥ لَا يُحِبُّ ٱلظَّـٰلِمِينَ</p><div class="mt">الشورى 40<span class="s">تفسير</span></div></div>
+            <div class="x-irow"><p class="q">خُذِ ٱلْعَفْوَ وَأْمُرْ بِٱلْعُرْفِ وَأَعْرِضْ عَنِ ٱلْجَـٰهِلِينَ</p><div class="mt">الأعراف 199<span class="s">تفسير</span></div></div>
+            <div class="x-irow"><p class="t">«لا يقضين حكم بين اثنين وهو غضبان»</p><div class="mt">صحيح البخاري، رقم 7158 · صحيح<span class="s">شرح</span></div></div>
+            <div class="x-irow"><p class="t">«لا تغضب» فردد مرارا، قال: «لا تغضب»</p><div class="mt">صحيح البخاري، رقم 6116 · صحيح</div></div>
+            <div class="x-irow"><p class="t m-clamp2">«ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p><div class="mt">صحيح البخاري، رقم 6114 · صحيح<span class="s">شرح</span></div></div>
+            <div class="x-irow"><p class="t m-clamp2">استب رجلان عند النبي صلى الله عليه وسلم فجعل أحدهما يغضب ويحمر وجهه</p><div class="mt">صحيح مسلم، رقم 2610 · صحيح · وروي بألفاظ أخرى (2)</div></div>
+          </div>
+          <div class="m-tabbar"><span class="on"><svg class="i"><use href="#i-home"/></svg>الرئيسية</span><span><svg class="i"><use href="#i-sprout"/></svg>عاداتي</span><span><svg class="i"><use href="#i-more"/></svg>المزيد</span></div>
+          <div class="m-home-ind"></div>
+        </div></div><!--/frame-->
+        <div class="frame web"><div class="m m-web">
+          <div class="m-nav m-webpad"><span class="m-logo"><svg class="i"><use href="#i-leaf"/></svg>ذكرى</span><span class="links"><span>الرئيسية</span><span>الطاعات</span><span class="on">تخفَّف من ذنب</span><span>شعب الإيمان</span><span>عاداتي</span><span>المزيد</span></span><span class="m-grow"></span><span class="m-small">En</span><span class="m-icbtn"><svg class="i"><use href="#i-moon"/></svg></span><span class="m-btn sm">تسجيل الدخول</span></div>
+          <div class="m-scroll m-webpad" style="padding-top:22px">
+            <div class="m-row m-between" style="padding-bottom:16px;border-bottom:1px solid var(--m-rule)"><div class="m-col"><span class="m-crumb"><span>الرئيسية</span><span>/</span><span>تخفَّف من ذنب</span></span><span class="m-row m-g12" style="align-items:baseline"><h1 class="m-h1" style="font-size:28px">الغضب</h1><span class="m-muted m-small">الغضب المفضي إلى الأذى بالنفس أو الغير</span></span></div><span class="m-row m-g8"><span class="m-btn o sm">تخفَّف من هذه المعصية</span></span></div>
+            <div style="display:grid;grid-template-columns:430px minmax(0,1fr);gap:48px">
+              <div class="m-col" style="padding-top:12px">
+                <div class="m-seg" style="margin-bottom:6px"><span class="on">الكل 11</span><span>الآيات 3</span><span>الأحاديث 8</span></div>
+                <div class="x-irow"><p class="q m-clamp2">وَجَزَٰٓؤُا۟ سَيِّئَةٍ سَيِّئَةٌ مِّثْلُهَا ۖ فَمَنْ عَفَا وَأَصْلَحَ فَأَجْرُهُۥ عَلَى ٱللَّهِ ۚ إِنَّهُۥ لَا يُحِبُّ ٱلظَّـٰلِمِينَ</p><div class="mt">الشورى 40<span class="s">تفسير</span></div></div>
+                <div class="x-irow"><p class="q">خُذِ ٱلْعَفْوَ وَأْمُرْ بِٱلْعُرْفِ وَأَعْرِضْ عَنِ ٱلْجَـٰهِلِينَ</p><div class="mt">الأعراف 199<span class="s">تفسير</span></div></div>
+                <div class="x-irow"><p class="t">«لا يقضين حكم بين اثنين وهو غضبان»</p><div class="mt">صحيح البخاري، رقم 7158 · صحيح<span class="s">شرح</span></div></div>
+                <div class="x-irow"><p class="t">«لا تغضب» فردد مرارا، قال: «لا تغضب»</p><div class="mt">صحيح البخاري، رقم 6116 · صحيح</div></div>
+                <div class="x-irow sel"><p class="t">«ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p><div class="mt">صحيح البخاري، رقم 6114 · صحيح<span class="s">شرح</span></div></div>
+                <div class="x-irow"><p class="t m-clamp2">استب رجلان عند النبي صلى الله عليه وسلم فجعل أحدهما يغضب ويحمر وجهه</p><div class="mt">صحيح مسلم، رقم 2610 · صحيح · وروي بألفاظ أخرى (2)</div></div>
+              </div>
+              <div class="m-col m-g16" style="padding-top:24px;border-inline-start:1px solid var(--m-rule);padding-inline-start:48px">
+                <span class="m-tag">حديث نبوي · 5 من 11</span>
+                <p class="m-hadith lg" style="font-size:24px"><span class="m-sanad">عن أبي هريرة رضي الله عنه، أن رسول الله صلى الله عليه وسلم قال</span> «ليس الشديد بالصرعة، إنما الشديد الذي يملك نفسه عند الغضب»</p>
+                <p class="m-small m-muted"><b class="m-green-t m-b">صحيح</b>&nbsp; رواه البخاري · صحيح البخاري، رقم 6114</p>
+                <div class="m-row m-g8"><span class="m-btn o sm"><svg class="i s"><use href="#i-bookmark"/></svg>احفظ هذا النص</span><span class="m-btn o sm"><svg class="i s"><use href="#i-share"/></svg>مشاركة</span></div>
+                <div class="m-col m-g8" style="border-top:1px solid var(--m-rule);padding-top:16px"><span class="m-h3">الشرح</span><p style="font-size:17px;line-height:1.85">يُبَيِّنُ النبيُّ صلى الله عليه وسلم أنَّ القوةَ الحقيقيةَ ليست قوةَ الجَسَد، أو الذي يَصْرَعُ غيرَه من الأقوياء، وإنما القويُّ الشديدُ هو الذي جاهَدَ نفسَه وقَهَرَها حينما يَشتدُّ به الغضبُ؛ لأنَّ هذا يدل على قوّة تَمَكُّنِهِ من نفسه وتَغَلُّبِه على الشيطان.</p></div>
+              </div>
+            </div>
+          </div>
+        </div></div><!--/frame-->
+      </div>
+      <dl class="trade"><dt>يكسب</dt><dd>أكثف البدائل: ستة نصوص في الشاشة الأولى على الهاتف وأحد عشر على الويب، وعلامة «شرح» مرتبطة بالبيانات فلا يفتح أحد شرحًا غير موجود. والإسناد الذي ينتهي بـ«بمثله» لا يظهر وحده، بل عددًا تحت روايته.</dd><dt>يخسر</dt><dd>القارئ يرى المطلع لا النص كاملًا، فيحتاج ضغطة ليقرأ؛ والمطلع المقتطع من الحديث يحتاج قاعدة واضحة (المتن بين علامتي التنصيص). والإجراء المحدّد في الرأس أضعف ظهورًا من اليوم.</dd></dl>
+      <ul class="refs"><li><a href="https://hadeethenc.com/ar/browse/category/1">HadeethEnc</a>: عنوان كل صف مطلع الحديث، والنص الكامل في صفحته.</li><li><a href="https://quran.com/ar/search?q=الصبر">Quran.com</a>: مرجع موجز مع كل نتيجة.</li></ul>
+    </article>
+
+  </div>
+  <!--PICK-->
+</section>

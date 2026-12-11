@@ -6,7 +6,7 @@ import { activePrograms } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { setPendingProgram } from '@/lib/practice/local-store';
-import { usePracticeStore } from '../hooks/usePracticeStore';
+import { useShownPracticeStore } from '../hooks/usePracticeStore';
 import { useSinVault } from '../hooks/useSinVault';
 import { VaultLockState } from './VaultLockState';
 
@@ -22,7 +22,7 @@ interface StartProgramLinkProps {
  */
 export function StartProgramLink({ slug }: StartProgramLinkProps) {
   const t = useTranslations('leaveSin');
-  const snapshot = usePracticeStore();
+  const snapshot = useShownPracticeStore();
   const { vault, session } = useSinVault();
   const isActive = snapshot ? activePrograms(snapshot.store.programs).some((program) => program.sinSlug === slug) : false;
   if (isActive && vault.data && !session) return <VaultLockState />;

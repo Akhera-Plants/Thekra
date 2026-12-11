@@ -1,0 +1,406 @@
+<title><!--TITLE--></title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
+<style>
+/* Layout: a review tool. A sticky switcher picks one of five whole-app directions; the stage shows that
+   direction's phone and web prototypes, both clickable; below sit the comparison, the critique and the pick. */
+:root {
+  --paper: #fbfcfb;
+  --paper-2: #f1f4f1;
+  --ink: #1f332c;
+  --ink-2: #56665e;
+  --rule: #d9e1d8;
+  --accent: #326c59;
+  --accent-ink: #2b5d4c;
+  --on-accent: #ffffff;
+  --part: #b7791f;
+  --reserved: #7a6a9a;
+  --ui: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #111312; --paper-2: #1a1d1b; --ink: #e8ecea; --ink-2: #a5ada9; --rule: #2f3431;
+    --accent: #3f7d68; --accent-ink: #8bc2aa; --on-accent: #ffffff; --part: #e0a95a; --reserved: #b3a6d4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #111312; --paper-2: #1a1d1b; --ink: #e8ecea; --ink-2: #a5ada9; --rule: #2f3431;
+  --accent: #3f7d68; --accent-ink: #8bc2aa; --on-accent: #ffffff; --part: #e0a95a; --reserved: #b3a6d4;
+  color-scheme: dark;
+}
+html { direction: rtl; }
+body { background: var(--paper); color: var(--ink); font-family: var(--ui); font-size: 16px; line-height: 1.7; letter-spacing: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+a { color: var(--accent-ink); text-underline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.page { max-width: 1520px; margin-inline: auto; }
+
+/* Masthead */
+.mast { padding-block: 40px 20px; display: grid; gap: 10px; }
+.mast h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.2; font-weight: 700; }
+.mast .lede { max-width: 72ch; color: var(--ink-2); font-size: 17px; }
+
+/* Switcher */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); border-bottom: 1px solid var(--rule); padding-block: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.dirs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 520px; min-width: 0; }
+.dirs::-webkit-scrollbar { display: none; }
+.dirs button { font: inherit; font-size: 15px; min-height: 44px; padding-inline: 14px; border-radius: 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.dirs button .n { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 13px; }
+.dirs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
+.dirs button[aria-selected="true"] .n { color: inherit; opacity: .7; }
+.dirs button .mine { font-size: 12px; color: var(--accent-ink); }
+.dirs button[aria-selected="true"] .mine { color: inherit; }
+.views { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--paper-2); border-radius: 10px; padding: 3px; }
+.seg button { font: inherit; font-size: 14px; min-height: 38px; padding-inline: 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+.tbtn { font: inherit; font-size: 14px; min-height: 44px; padding-inline: 12px; border-radius: 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+.tbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* Stage */
+.dir { display: none; padding-block: 28px 8px; gap: 28px; }
+.dir.on { display: grid; }
+.dir-head { display: grid; gap: 8px; max-width: 96ch; }
+.dir-head .k { font-size: 14px; color: var(--ink-2); }
+.dir-head h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.25; }
+.dir-head .idea { font-size: 17px; }
+.navmap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.navmap .lbl { color: var(--ink-2); }
+.navmap .t { border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; }
+.navmap .t.new { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.devices { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start; }
+.devices[data-view="phone"] { grid-template-columns: 390px; justify-content: center; }
+.devices[data-view="phone"] .dev.web, .devices[data-view="web"] .dev.phone { display: none; }
+.devices[data-view="web"] { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1180px) { .devices, .devices[data-view="phone"] { grid-template-columns: minmax(0, 1fr); } }
+.dev { min-width: 0; display: grid; gap: 8px; }
+.dev .cap { font-size: 13px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 12px; }
+.dev .fit { border-radius: 26px; overflow: hidden; border: 1px solid var(--rule); box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 12px 32px -16px rgb(20 40 32 / .25); justify-self: center; width: fit-content; }
+.dev.web .fit { border-radius: 12px; justify-self: stretch; width: auto; }
+.dev .fit > .m { zoom: var(--z, 1); }
+.dev.web .fit > .m { width: 1280px; }
+.dev.web .fit.pan { overflow-x: auto; overscroll-behavior-x: contain; }
+.dev.web .cap .pan-hint { display: none; }
+.dev.web:has(.fit.pan) .cap .pan-hint { display: inline; }
+
+.dir-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px 32px; }
+.dir-notes section { display: grid; gap: 8px; align-content: start; }
+.dir-notes h3 { font-size: 16px; }
+.dir-notes ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 15px; }
+.dir-notes .refs { font-size: 14px; color: var(--ink-2); }
+.solves { display: flex; flex-wrap: wrap; gap: 6px; }
+.solves a { font-size: 13px; text-decoration: none; border-radius: 999px; padding: 3px 10px; background: var(--paper-2); color: var(--ink); }
+.solves a.full { background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--accent-ink); }
+.solves a.part { background: color-mix(in oklab, var(--part) 18%, transparent); }
+
+/* Comparison */
+.block { padding-block: 48px 8px; display: grid; gap: 18px; border-top: 1px solid var(--rule); margin-top: 32px; }
+.block > h2 { font-size: 26px; }
+.block > .lede { color: var(--ink-2); max-width: 80ch; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 12px; }
+table.mx { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+.mx th, .mx td { padding: 9px 12px; border-bottom: 1px solid var(--rule); text-align: start; vertical-align: top; }
+.mx thead th { position: sticky; top: 0; background: var(--paper-2); font-weight: 600; white-space: nowrap; }
+.mx td.c { text-align: center; width: 92px; font-size: 13px; }
+.mx td.c .y { color: var(--accent-ink); font-weight: 700; }
+.mx td.c .p { color: var(--part); font-weight: 600; }
+.mx td.c .x { color: var(--ink-2); }
+.mx tr.grp th { background: var(--paper); color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.mx tfoot td { font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--ink-2); }
+
+/* Critique */
+.crit { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px 40px; }
+.crit section { display: grid; gap: 10px; align-content: start; }
+.crit h3 { font-size: 17px; }
+.crit ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.crit li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 2px 10px; font-size: 15px; scroll-margin-top: 90px; }
+.crit li .id { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.crit li b { font-weight: 600; }
+.crit li.reserved b::after { content: " · ينتظر قرارك"; color: var(--reserved); font-weight: 500; font-size: 13px; }
+.crit li:target { background: var(--paper-2); border-radius: 8px; }
+.aside { font-size: 14px; color: var(--ink-2); max-width: 90ch; }
+
+/* Pick */
+.pick { display: grid; gap: 14px; max-width: 760px; }
+.pick fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pick legend { font-weight: 600; margin-bottom: 6px; }
+.pick label.opt { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 12px; border: 1px solid var(--rule); border-radius: 10px; cursor: pointer; }
+.pick label.opt:has(input:checked) { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
+.pick input[type=radio] { width: 18px; height: 18px; accent-color: var(--accent); }
+.pick textarea { font: inherit; width: 100%; min-height: 110px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); box-sizing: border-box; }
+.pick .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pick .save { font: inherit; font-weight: 600; min-height: 46px; padding-inline: 22px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.pick .save:disabled { opacity: .55; cursor: default; }
+.pick .status { font-size: 14px; color: var(--ink-2); min-height: 1.7em; }
+.pick .status.ok { color: var(--accent-ink); }
+.pick .status.err { color: #b3402c; }
+.store-note { font-size: 13px; color: var(--ink-2); }
+
+/*KIT-CSS*/
+</style>
+
+<div class="page">
+  <header class="mast">
+    <h1><!--TITLE--></h1>
+    <p class="lede"><!--LEDE--></p>
+  </header>
+
+  <div class="bar">
+    <div class="dirs" role="tablist" aria-label="الاتجاهات" id="dirTabs"></div>
+    <div class="views">
+      <div class="seg" role="group" aria-label="طريقة العرض">
+        <button type="button" data-view="both" aria-pressed="true">الجوال والويب</button>
+        <button type="button" data-view="phone" aria-pressed="false">الجوال</button>
+        <button type="button" data-view="web" aria-pressed="false">الويب</button>
+      </div>
+      <button type="button" class="tbtn" id="darkMocks" aria-pressed="false">النماذج داكنة</button>
+    </div>
+  </div>
+
+  <main id="stage">
+<!--DIRECTIONS-->
+  </main>
+
+  <section class="block" id="compare" aria-labelledby="compareH">
+    <h2 id="compareH">ما يحلّه كل اتجاه</h2>
+    <p class="lede">كل صف مشكلة من النقد أدناه. اضغط رقمها لتقرأها.</p>
+    <p class="legend"><span><b style="color:var(--accent-ink)">●</b> يحلّها</span><span><b style="color:var(--part)">◐</b> يحلّ بعضها</span><span>— يتركها كما هي</span></p>
+    <div class="tablewrap"><table class="mx" id="matrix"></table></div>
+  </section>
+
+  <section class="block" id="critique" aria-labelledby="critH">
+    <h2 id="critH">النقد: ما يواجهه المستخدم اليوم</h2>
+<!--CRITIQUE-->
+  </section>
+
+  <section class="block" id="choose" aria-labelledby="pickH">
+    <h2 id="pickH">اختيارك</h2>
+    <form class="pick" id="pickForm">
+      <fieldset id="pickOpts"><legend>أيّ خيار نبني عليه؟</legend></fieldset>
+      <label for="pickNote">ملاحظتك (اختياري): ما تأخذه من اتجاه آخر، أو ما لا تريده</label>
+      <textarea id="pickNote" maxlength="2000"></textarea>
+      <div class="row"><button type="submit" class="save" id="pickSave">احفظ اختياري</button><span class="status" id="pickStatus" role="status"></span></div>
+      <p class="store-note" id="storeNote" hidden></p>
+    </form>
+  </section>
+</div>
+
+<!--ICONS-->
+
+<script>
+(() => {
+  const DIRS = [...document.querySelectorAll('.dir')];
+  const tabs = document.getElementById('dirTabs');
+  const AR = ['١', '٢', '٣', '٤', '٥', '٦'];
+  let picked = null;
+
+  /* Switcher */
+  DIRS.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.role = 'tab'; b.id = 'tab-' + d.id; b.setAttribute('aria-controls', d.id);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = AR[i];
+    const t = document.createElement('span'); t.textContent = d.dataset.name;
+    const mine = document.createElement('span'); mine.className = 'mine'; mine.dataset.mine = d.id;
+    b.append(n, t, mine);
+    b.addEventListener('click', () => select(d.id, true));
+    tabs.append(b);
+    d.setAttribute('role', 'tabpanel'); d.setAttribute('aria-labelledby', b.id);
+  });
+  tabs.addEventListener('keydown', (e) => {
+    const bs = [...tabs.children]; const i = bs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const step = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault(); const nb = bs[(i + step + bs.length) % bs.length]; nb.focus(); nb.click();
+  });
+  function select(id, push) {
+    if (!DIRS.some((d) => d.id === id)) id = DIRS[0]?.id;
+    DIRS.forEach((d) => d.classList.toggle('on', d.id === id));
+    [...tabs.children].forEach((b) => { const on = b.getAttribute('aria-controls') === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+      if (on) tabs.scrollTo({ left: b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2 }); });
+    if (push && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    requestAnimationFrame(fitAll);
+  }
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (DIRS.some((d) => d.id === h)) select(h, false); });
+
+  /* View mode and dark mocks */
+  const views = document.querySelectorAll('.seg [data-view]');
+  views.forEach((v) => v.addEventListener('click', () => {
+    views.forEach((x) => x.setAttribute('aria-pressed', String(x === v)));
+    document.querySelectorAll('.devices').forEach((d) => { d.dataset.view = v.dataset.view; });
+    requestAnimationFrame(fitAll);
+  }));
+  /* On a phone the phone prototype comes first; the web one is one tap away. */
+  if (window.matchMedia('(max-width: 700px)').matches) document.querySelector('.seg [data-view="phone"]')?.click();
+  const dm = document.getElementById('darkMocks');
+  dm.addEventListener('click', () => {
+    const on = dm.getAttribute('aria-pressed') !== 'true';
+    dm.setAttribute('aria-pressed', String(on));
+    document.querySelectorAll('.m[data-proto]').forEach((m) => on ? m.setAttribute('data-mode', 'dark') : m.removeAttribute('data-mode'));
+  });
+
+  /* Fit frames: a phone is 375 wide, a web page 1280; zoom them to the space they have. */
+  function fitAll() {
+    document.querySelectorAll('.dir.on .dev').forEach((dev) => {
+      const fit = dev.querySelector('.fit'); const m = fit?.querySelector('.m'); if (!m) return;
+      const isWeb = dev.classList.contains('web');
+      const base = isWeb ? 1280 : 375;
+      const avail = dev.clientWidth - 2;
+      /* On a phone a fitted web page would shrink below reading size: keep it at half size and let it scroll sideways. */
+      const z = Math.min(1, avail / base);
+      fit.style.setProperty('--z', String(isWeb ? Math.max(0.5, z) : z));
+      fit.classList.toggle('pan', isWeb && z < 0.5);
+    });
+  }
+  window.addEventListener('resize', fitAll);
+  document.querySelectorAll('.dev.web .cap').forEach((c) => { const h = document.createElement('span'); h.className = 'pan-hint'; h.textContent = 'اسحب جانبًا لترى الصفحة كاملة'; c.append(h); });
+
+  /* Prototype behaviour */
+  const stacks = new WeakMap();
+  function show(m, id, mode) {
+    const next = m.querySelector(`.scr[data-screen="${id}"]`); if (!next) return false;
+    const cur = m.querySelector('.scr.on');
+    const st = stacks.get(m) || []; stacks.set(m, st);
+    if (mode === 'tab') st.length = 0; else if (mode === 'push' && cur && cur !== next) st.push(cur.dataset.screen);
+    m.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s === next));
+    next.classList.toggle('pushed-in', mode === 'push');
+    const tab = next.dataset.tab || id;
+    m.querySelectorAll('[data-tab-btn]').forEach((b) => { const on = b.dataset.tabBtn === tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    m.classList.toggle('no-tabbar', next.hasAttribute('data-full'));
+    m.querySelectorAll('.overlay.on').forEach((o) => o.classList.remove('on'));
+    next.querySelectorAll('.scrollable').forEach((s) => { s.scrollTop = 0; });
+    return true;
+  }
+  function hint(m) { m.classList.add('hint'); clearTimeout(m._h); m._h = setTimeout(() => m.classList.remove('hint'), 700); }
+  document.addEventListener('click', (e) => {
+    const m = e.target.closest('.m[data-proto]'); if (!m) return;
+    const t = e.target;
+    const go = t.closest('[data-go]');
+    if (go) { show(m, go.dataset.go, go.hasAttribute('data-tab-btn') ? 'tab' : 'push'); return; }
+    if (t.closest('[data-back]')) { const st = stacks.get(m) || []; const prev = st.pop(); const home = m.querySelector('.scr')?.dataset.screen; show(m, prev || home, 'back'); return; }
+    const open = t.closest('[data-open]');
+    if (open) { m.querySelector(`.overlay[data-sheet="${open.dataset.open}"]`)?.classList.add('on'); return; }
+    if (t.closest('[data-close]')) { t.closest('.overlay')?.classList.remove('on'); return; }
+    const one = t.closest('[data-one] > *');
+    if (one) { one.parentElement.querySelectorAll(':scope > *').forEach((b) => b.classList.toggle('on', b === one)); return; }
+    const seg = t.closest('.seg-btn');
+    if (seg) { const scr = seg.closest('.scr') || m; const v = seg.dataset.seg;
+      scr.querySelectorAll(`.seg-btn`).forEach((b) => { if (b.closest('[data-seg-group]') === seg.closest('[data-seg-group]')) b.classList.toggle('on', b === seg); });
+      scr.querySelectorAll('.pv').forEach((p) => { if (p.closest('[data-seg-group]') === seg.closest('[data-seg-group]') || !seg.closest('[data-seg-group]')) p.classList.toggle('on', p.dataset.pane === v); });
+      return; }
+    const tg = t.closest('[data-toggle]');
+    if (tg) { tg.classList.toggle('on'); return; }
+    if (!t.closest('input, textarea, a')) hint(m);
+  });
+  document.querySelectorAll('.m[data-proto]').forEach((m) => {
+    const first = m.querySelector('.scr.on') || m.querySelector('.scr');
+    if (first) show(m, first.dataset.screen, 'tab');
+  });
+
+  /* Comparison table built from the critique and each direction's data-solves */
+  const issues = [...document.querySelectorAll('#critique li[id]')];
+  const marks = DIRS.map((d) => {
+    const map = {};
+    (d.dataset.solves || '').split(/\s+/).filter(Boolean).forEach((tok) => { if (tok.startsWith('~')) map[tok.slice(1)] = 'p'; else map[tok] = 'y'; });
+    return map;
+  });
+  const mx = document.getElementById('matrix');
+  const thead = mx.createTHead().insertRow();
+  const h0 = document.createElement('th'); h0.textContent = 'المشكلة'; thead.append(h0);
+  DIRS.forEach((d, i) => { const th = document.createElement('th'); th.textContent = AR[i] + ' · ' + d.dataset.name; thead.append(th); });
+  const tb = mx.createTBody();
+  let group = '';
+  const totals = DIRS.map(() => 0);
+  issues.forEach((li) => {
+    const g = li.closest('section')?.querySelector('h3')?.textContent || '';
+    if (g !== group) { group = g; const r = tb.insertRow(); r.className = 'grp'; const th = document.createElement('th'); th.colSpan = DIRS.length + 1; th.textContent = g; r.append(th); }
+    const r = tb.insertRow();
+    const c0 = r.insertCell(); const a = document.createElement('a'); a.href = '#' + li.id; a.textContent = li.querySelector('.id').textContent + ' ' + (li.dataset.short || ''); c0.append(a);
+    DIRS.forEach((d, i) => {
+      const c = r.insertCell(); c.className = 'c'; const s = document.createElement('span');
+      const v = li.classList.contains('reserved') ? 'r' : marks[i][li.id];
+      if (v === 'y') { s.className = 'y'; s.textContent = '●'; s.title = 'يحلّها'; totals[i] += 1; }
+      else if (v === 'p') { s.className = 'p'; s.textContent = '◐'; s.title = 'يحلّ بعضها'; totals[i] += .5; }
+      else if (v === 'r') { s.className = 'x'; s.textContent = 'ينتظر قرارك'; }
+      else { s.className = 'x'; s.textContent = '—'; }
+      c.append(s);
+    });
+  });
+  const tf = mx.createTFoot().insertRow(); const f0 = tf.insertCell(); f0.textContent = 'المجموع (النصف لما يحلّ بعضه)';
+  totals.forEach((n) => { const c = tf.insertCell(); c.className = 'c'; c.textContent = String(n).replace('.5', '½'); });
+
+  /* Each direction's chips link to the issues it solves */
+  DIRS.forEach((d, i) => {
+    const box = d.querySelector('.solves'); if (!box) return;
+    Object.entries(marks[i]).forEach(([id, v]) => {
+      const li = document.getElementById(id); if (!li) return;
+      const a = document.createElement('a'); a.href = '#' + id; a.className = v === 'y' ? 'full' : 'part';
+      a.textContent = li.querySelector('.id').textContent + ' ' + (li.dataset.short || '') + (v === 'p' ? ' (جزئيًا)' : '');
+      box.append(a);
+    });
+  });
+
+  /* Pick: saved to the db collection «direction-picks», doc «owner»; localStorage when the db is absent */
+  const opts = document.getElementById('pickOpts');
+  [...DIRS.map((d, i) => [d.id, AR[i] + ' · ' + d.dataset.name]), ['mix', 'مزيج: أكتب ما آخذه من كل اتجاه'], ['none', 'لا شيء منها']].forEach(([v, label]) => {
+    const l = document.createElement('label'); l.className = 'opt';
+    const r = document.createElement('input'); r.type = 'radio'; r.name = 'dir'; r.value = v; r.id = 'pick-' + v;
+    const s = document.createElement('span'); s.textContent = label;
+    l.append(r, s); opts.append(l);
+  });
+  const form = document.getElementById('pickForm');
+  const note = document.getElementById('pickNote');
+  const status = document.getElementById('pickStatus');
+  const save = document.getElementById('pickSave');
+  const LS = 'thekra-direction-pick';
+  let db = null;
+  function paint() {
+    document.querySelectorAll('[data-mine]').forEach((s) => { s.textContent = picked?.choice === s.dataset.mine ? '· اخترته' : ''; });
+    if (!form.dataset.dirty) {
+      form.querySelectorAll('input[name=dir]').forEach((r) => { r.checked = r.value === picked?.choice; });
+      if (document.activeElement !== note) note.value = picked?.note || '';
+    }
+  }
+  form.addEventListener('input', () => { form.dataset.dirty = '1'; status.textContent = 'لم يُحفظ بعد'; status.className = 'status'; save.disabled = false; });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const choice = form.querySelector('input[name=dir]:checked')?.value;
+    if (!choice) { status.textContent = 'اختر اتجاهًا أو «مزيج» أو «لا شيء منها» أولًا.'; status.className = 'status err'; return; }
+    const doc = { choice, choiceName: form.querySelector('input[name=dir]:checked').nextElementSibling.textContent, note: note.value.trim().slice(0, 2000), updatedAt: new Date().toISOString() };
+    save.disabled = true; status.textContent = 'يُحفظ…'; status.className = 'status';
+    try {
+      if (db) await db.collection('direction-picks').doc('owner').set(doc);
+      else { try { localStorage.setItem(LS, JSON.stringify(doc)); } catch {} }
+      picked = doc; delete form.dataset.dirty;
+      status.textContent = db ? 'حُفظ اختيارك' : 'حُفظ في هذا المتصفح فقط'; status.className = 'status ok';
+    } catch {
+      save.disabled = false; status.textContent = 'تعذّر الحفظ. تحقّق من الاتصال ثم اضغط «احفظ اختياري» مرة أخرى.'; status.className = 'status err';
+    }
+    paint();
+  });
+  try { picked = JSON.parse(localStorage.getItem(LS) || 'null'); } catch { picked = null; }
+
+  select(location.hash.slice(1), false);
+  paint();
+
+  const storeNote = document.getElementById('storeNote');
+  (async () => {
+    try { db = window.claude?.use ? await window.claude.use('db') : null; } catch { db = null; }
+    if (!db) { storeNote.hidden = false; storeNote.textContent = 'الحفظ المشترك غير متاح في هذا العرض؛ سيُحفظ اختيارك في هذا المتصفح فقط. افتح الصفحة من حسابك في claude.ai ليصلني.'; return; }
+    let settled = false;
+    const t = setTimeout(() => { if (!settled) { storeNote.hidden = false; storeNote.textContent = 'لم يصل الاختيار المحفوظ بعد؛ قد تكون الصفحة غير متصلة.'; } }, 10000);
+    db.collection('direction-picks').onSnapshot((snap) => {
+      settled = true; clearTimeout(t); storeNote.hidden = true;
+      snap.docs.forEach((d) => { const v = d.data(); if (d.id === 'owner' && v && typeof v.choice === 'string') picked = v; });
+      paint();
+    }, () => { settled = true; clearTimeout(t); storeNote.hidden = false; storeNote.textContent = 'تعذّر الوصول إلى الاختيار المحفوظ.'; });
+  })();
+})();
+</script>

@@ -5,6 +5,7 @@
 
 import {
   MAX_NAME_LENGTH,
+  circleOf,
   createRelative,
   looksLikeContactDetails,
   sickRule,
@@ -13,6 +14,18 @@ import {
   type LocalDate,
   type Relative,
 } from '@thekra/practice-core';
+
+/** The lists of «صلة الرحم والأحباب» in the plan's order (F-15 a). */
+const PEOPLE_ORDER: readonly PeopleCircle[] = ['kin', 'parents', 'neighbors', 'friends', 'sick'];
+
+/**
+ * The lists the screen shows. Visiting the sick is an act of its own (owner 2026-12-10), so «المرضى» shows only while it
+ * still holds people, to edit or delete them.
+ */
+export function shownCircles(relatives: readonly Pick<Relative, 'circle'>[]): PeopleCircle[] {
+  if (relatives.some((r) => circleOf(r) === 'sick')) return [...PEOPLE_ORDER];
+  return PEOPLE_ORDER.filter((c) => c !== 'sick');
+}
 
 export type RhythmChoice = 'weekly' | 'biweekly' | 'monthly' | 'everyNDays';
 

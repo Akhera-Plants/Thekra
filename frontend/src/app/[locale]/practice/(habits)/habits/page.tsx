@@ -5,12 +5,13 @@ import { HabitsListView } from '@/features/practice/components/habits/HabitsList
 import { PracticeLoading } from '@/features/practice/components/PracticeLoading';
 import { localeAlternates } from '@/lib/seo';
 
-// «عاداتي › العادات» (round 6 §2). A static shell: the habits live on the device. HabitsListView reads `?add=1`
+// «عاداتي › عاداتي» (owner 2026-12-11: the habits by part of the day). A static shell: the habits live on the device. HabitsListView reads `?add=1`
 // («أضف عادة» opens here and comes back here), so it renders under Suspense.
 export async function generateMetadata({ params }: PageProps<'/[locale]/practice/habits'>): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'nav.menuItems' });
-  return { title: `${t('my-habits')} · ${t('habits')}`, alternates: localeAlternates(locale, '/practice/habits') };
+  const tTabs = await getTranslations({ locale, namespace: 'practice.tabs' });
+  return { title: `${tTabs('habits')} · ${t('habits')}`, alternates: localeAlternates(locale, '/practice/habits') };
 }
 
 export default async function MyHabitsPage({ params }: PageProps<'/[locale]/practice/habits'>) {

@@ -15,6 +15,8 @@ import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { periodicActsOnly, splitWirdDay, wirdDay, type WirdDay } from '@/lib/practice/wird';
 import { limitOptions } from '@/lib/practice/limits';
+import { notificationPrefsOf } from '@/lib/practice/local-store';
+import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { habitOf } from '@/lib/practice/plans';
 import { currentPrayerTimes, refreshPrayerTimes, usePrayerTimesToday } from '@/lib/practice/screen-stores';
 import { weekBranchOn } from '@/lib/practice/week-branch';
@@ -28,6 +30,7 @@ import { DayDetailsDialog } from '../day/DayDetails';
 import { usePlanWords } from '../plan-words';
 import { SyncStatus } from '../SyncStatus';
 import { AsksCard } from '../today/AsksCard';
+import { habitsTabRoute } from '../tabs/habits-tabs';
 import { WeekStrip } from '../today/WeekStrip';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
 import { DayStateLine, DayStateMenu } from '../wird/DayStateMenu';
@@ -39,7 +42,7 @@ import { DayDoneCard, TallySection, WeekCard } from './KnowledgeCards';
 import { TodayList } from './TodayList';
 
 /**
- * «عاداتي › اليوم» (round 6 §2, C-01r / C-02a / C-03b; reference «اليوم» layout with our visuals):
+ * «عاداتي › الكل», the day's overview (round 6 §2 «اليوم»; first tab since owner 2026-12-11; C-01r / C-02a / C-03b; reference «اليوم» layout with our visuals):
  * - the week strip from the review day (past days open their details, future days are view-only);
  * - the day's title row: the date (Hijri and the next prayer when set), «حال يومي» (a list of states) and «أضف»;
  * - «هل فعلتها؟» for recent days without a log; the gentle line of a hard day;
@@ -63,6 +66,11 @@ export function WirdView() {
       if (result === 'updated') void resendPushPrefs(locale);
     });
   }, [locale]);
+  // An older link or the app's `?tab=` (today, wird, review, people…) opens its tab's route.
+  const tabRoute = habitsTabRoute(params.get('tab'));
+  useEffect(() => {
+    if (tabRoute && tabRoute !== '/practice') router.replace(tabRoute);
+  }, [tabRoute, router]);
 
   if (!context) return <WirdSkeleton />;
   const { store } = context.snapshot;
@@ -87,13 +95,24 @@ function TodayBody({ context }: { context: WirdContext }) {
   const [openDay, setOpenDay] = useState<string | null>(null);
   const day = useMemo(() => wirdDay(store, today, { occasions, ...planDays }), [store, today, occasions, planDays]);
   // Habits in one group, the periodic acts due today or overdue in another (F-14 a): each row logs with its circle.
+  // An act saved «بلا تذكير» is never listed as due (reminder-interval.ts).
+  const { prefs } = snapshot;
   const { habits: habitsDay, periodic: periodicDay } = useMemo(() => {
     const { isPeriodicAct } = limitOptions(habits);
-    return splitWirdDay(day, (planId) => {
-      const plan = store.plans.find((p) => p.id === planId);
-      return plan ? (isPeriodicAct?.(plan) ?? false) : false;
-    });
-  }, [day, habits, store.plans]);
+    const notify = notificationPrefsOf(prefs);
+    const planOf = (planId: string) => store.plans.find((p) => p.id === planId);
+    return splitWirdDay(
+      day,
+      (planId) => {
+        const plan = planOf(planId);
+        return plan ? (isPeriodicAct?.(plan) ?? false) : false;
+      },
+      (planId) => {
+        const plan = planOf(planId);
+        return plan ? isSilentAct(plan, notify) : false;
+      },
+    );
+  }, [day, habits, store.plans, prefs]);
 
   const groups: GroupKey[] = [
     ...(fardEnabled(store) ? (['fard'] as const) : []),
@@ -238,9 +257,13 @@ function Upcoming({ context }: { context: WirdContext }) {
     () =>
       periodicActsOnly(snapshot.store, today, planDays, habits)
         .filter((a) => a.next !== null && a.next > today)
+        .filter((a) => {
+          const plan = a.kind === 'habit' ? snapshot.store.plans.find((p) => p.id === a.id) : undefined;
+          return !(plan && isSilentAct(plan, notificationPrefsOf(snapshot.prefs)));
+        })
         .sort((a, b) => ((a.next as string) < (b.next as string) ? -1 : 1))
         .slice(0, 3),
-    [snapshot.store, today, planDays, habits],
+    [snapshot.store, snapshot.prefs, today, planDays, habits],
   );
   if (acts.length === 0) return null;
   return (

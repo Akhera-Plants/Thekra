@@ -10,14 +10,15 @@
  *    the habits banded بداية / خلال / ختام اليوم with the inline counter; «صلّحها» only on a row in the gap context;
  *    «قضاء الفوائت» is inside «الفرائض»;
  * 5. ONE heart card (practice-core `heartSlot`), as in the reference (after the day's list);
- * 6. one collapsed «المزيد لليوم», «صحبتك» for circle members, the widget line.
+ * 6. one collapsed «المزيد لليوم» and the widget line. No «صحبتك»: «صحبة» is not shown for now (owner 2026-12-11).
+ * It is «عاداتي › الكل»; `FardGroup` is also the top of «فرائضي» (LayoutTabs.tsx).
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Leaf, Plus, Repeat, Users } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Leaf, Plus, Repeat } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -41,13 +42,13 @@ import {
   type HabitItem,
   type LocalDate,
 } from '@thekra/practice-core';
-import { useCircle, useMyCircles } from '@/lib/api/circles';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { safeHijri, shortDayTitle } from '@/lib/practice/calendar-grid';
 import { nowTime } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
 import { bandOf, byBand, dayStateLightenKey, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
 import { currentPrayerLookup } from '@/lib/practice/prayer';
+import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { habitFor } from '@/lib/practice/reminders';
 import { useAgendaActions, useAgendaRows, useDateNames, useDayAgenda, useOffDayHabits, usePlanDays } from '@/lib/practice/use-habits-hub';
@@ -151,7 +152,6 @@ export function TodayTab({ today }: { today: LocalDate }) {
 
       <HeartSlotCard today={today} />
       {store.plans.length > 0 ? <MoreForToday today={today} /> : null}
-      <CirclesLine today={today} />
       <WidgetIntroLine />
       <DaySheet date={openDay} onClose={() => setOpenDay(null)} />
     </View>
@@ -165,11 +165,15 @@ interface TodayModel {
   actions: ReturnType<typeof useAgendaActions>;
 }
 
-/** Today's agenda split into habits (with the private check-in and the occasion) and the periodic acts due. */
+/**
+ * Today's agenda split into habits (with the private check-in and the occasion) and the periodic acts due. An act
+ * saved «بلا تذكير» is never due (reminder-interval.ts `isSilentAct`).
+ */
 function useTodayModel(today: LocalDate): TodayModel {
   const locale = useUiLocale();
   const habits = usePracticeCatalog(locale).data?.habits;
   const plans = usePracticeStore((s) => s.store.plans);
+  const mutedActs = usePracticeStore((s) => s.prefs.mutedActs);
   const items = useDayAgenda(today);
   const rows = useAgendaRows(items, today, today);
   const offDayItems = useOffDayHabits(today);
@@ -181,13 +185,18 @@ function useTodayModel(today: LocalDate): TodayModel {
       return plan ? plan.habitKey === 'custom-periodic' || habitFor(plan, habits ?? [])?.kind === 'periodic' : false;
     };
     const isPeriodicRow = (row: AgendaRowModel) => row.kind === 'relative' || (row.kind === 'habit' && isPeriodicPlan(row.item.planId));
+    const isSilentRow = (row: AgendaRowModel) => {
+      if (row.kind !== 'habit') return false;
+      const plan = plans.find((p) => p.id === row.item.planId);
+      return plan ? isSilentAct(plan, mutedActs) : false;
+    };
     return {
       habitRows: rows.filter((r) => !isPeriodicRow(r)),
       offDayRows: offDay.filter((r) => !isPeriodicRow(r)),
-      periodicRows: rows.filter(isPeriodicRow),
+      periodicRows: rows.filter((r) => isPeriodicRow(r) && !isSilentRow(r)),
       actions,
     };
-  }, [rows, offDay, plans, habits, actions]);
+  }, [rows, offDay, plans, habits, actions, mutedActs]);
 }
 
 /** The date, the Hijri date and the next prayer; «حال يومي» and the one «أضف» on its line. */
@@ -430,8 +439,14 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   );
 }
 
+interface IFardGroupProps {
+  today: LocalDate;
+  /** «قضاء الفوائت» under the prayers; «فرائضي» shows it as its own section (QadaSections.tsx). */
+  showQada?: boolean;
+}
+
 /** «الفرائض»: the five prayers when tracked (or the switch to track them), then «قضاء الفوائت». */
-function FardGroup({ today }: { today: LocalDate }) {
+export function FardGroup({ today, showQada = true }: IFardGroupProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const store = usePracticeStore((s) => s.store);
@@ -456,8 +471,8 @@ function FardGroup({ today }: { today: LocalDate }) {
           />
         </View>
       )}
-      <SectionDivider />
-      {progress ? (
+      {showQada ? <SectionDivider /> : null}
+      {!showQada ? null : progress ? (
         <Pressable onPress={() => router.push('/practice/qada')} accessibilityRole="button" style={({ pressed }) => [styles.qada, pressed && styles.togglePressed]}>
           <QadaRing done={progress.doneTotal} owed={progress.owedTotal} size={64} label={t('habitsHub.qada.ringLabel', { done: progress.doneTotal, owed: progress.owedTotal })} />
           <View style={styles.qadaText}>
@@ -533,31 +548,5 @@ function MoreForToday({ today }: { today: LocalDate }) {
         </View>
       ) : null}
     </View>
-  );
-}
-
-/** «صحبتك: n حضروا اليوم» (F-16): members of a circle only; opens the circle. */
-function CirclesLine({ today }: { today: LocalDate }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const circles = useMyCircles();
-  const first = circles.data?.[0];
-  const detail = useCircle(first?.id ?? '', today);
-  if (!first || !detail.data) return null;
-  const present = detail.data.members.filter((m) => m.presentDays.includes(today)).length;
-  const label = t('habitsTab.wird.circles', { count: present });
-  return (
-    <Pressable
-      onPress={() => router.push(`/circles/${first.id}`)}
-      accessibilityRole="link"
-      accessibilityLabel={`${label}. ${first.name}`}
-      style={({ pressed }) => [styles.toggle, pressed && styles.togglePressed]}
-    >
-      <Icon icon={Users} size={18} tone="link" />
-      <Text variant="small" weight="medium" style={styles.toggleText}>
-        {label}
-      </Text>
-      <ForwardArrow size={16} tone="muted" />
-    </Pressable>
   );
 }

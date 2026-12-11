@@ -2,7 +2,8 @@
  * Sin picker: the website's topic catalogue as a full-screen list, categorized (owner, 2026-11-01): search, the
  * «الكبائر» chip and the topic domains as chips, and the list in domain groups (`TopicCatalog`). Full screen, not a
  * bottom sheet: the keyboard would take half a sheet, and this must work one-handed, fast, under stress
- * (mobile-plan §3). The native header owns Back; the page shows its own title.
+ * (mobile-plan §3). The native header owns Back; the page shows its own title. The title's line also holds «ذنب آخر»
+ * (owner, 2026-12-11), for a sin that is not in the list (`OwnSinStart`).
  */
 
 import React, { useCallback, useMemo } from 'react';
@@ -13,6 +14,7 @@ import { useSins } from '@/lib/api/sins';
 import type { CatalogOptions } from '@/lib/topic-catalog';
 import { useTheme } from '@/theme';
 import { TopicCatalog } from '@/components/TopicCatalog';
+import { OwnSinStart } from '@/components/practice/TopicPracticeLinks';
 
 const OPTIONS: CatalogOptions = { kabira: true };
 const openSin = (slug: string) => router.push(`/sins/${slug}`);
@@ -36,6 +38,7 @@ export default function SinPickerScreen() {
       onRefresh={handleRefresh}
       eyebrow={t('sinPicker.eyebrow')}
       title={t('home.sinEntryLabel')}
+      titleAction={<OwnSinStart />}
       searchPlaceholder={t('sinPicker.searchPlaceholder')}
       emptyMessage={t('sinPicker.empty')}
       icon={DoorOpen}

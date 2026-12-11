@@ -24,11 +24,17 @@ import {
   type Rule,
   type TodayTextSource,
 } from '@thekra/practice-core';
+import { parseFastingQada, type FastingQada } from './fasting-qada';
+import { parseFardPeriodicPlans, type FardPeriodicPlans } from './periodic-suggestions';
 
 export const PREFS_KEY = 'thekra.practice.prefs.v1';
 
 export const ROLE_KEYS = ['parents', 'spouse', 'children', 'work', 'study', 'home'] as const;
 export type RoleKey = (typeof ROLE_KEYS)[number];
+
+/** The calm sign-in reminder for a guest with practice data on the device shows at most once in this many days. */
+export const SIGN_IN_REMINDER_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface PracticePrefs {
   v: 1;
@@ -101,6 +107,22 @@ export interface PracticePrefs {
   prayerCache: PrayerCache | null;
   /** «نص اليوم» of the home-screen widget: where its daily text comes from. */
   todayText: TodayTextSource;
+  /**
+   * When the guest's sign-in reminder on «عاداتي» last showed (ISO time), null = never. Older builds stored the trial
+   * layout switch (`homeLayout`) and three trial switches (`strategiesPlace`, `messagesPlace`, `momentIcon`); they are
+   * ignored.
+   */
+  signInReminderAt: string | null;
+  /**
+   * The plans added from «فرائضي › فرائض دورية» (a member's own periodic acts), by فريضة. «فرائضي»
+   * lists them and «الأعمال الدورية» leaves them out; an id whose plan is gone is dropped.
+   */
+  fardPeriodicPlans: FardPeriodicPlans;
+  /**
+   * «قضاء الصيام» of «فرائضي» (fasting-qada.ts), null = not started. On this device only: it does
+   * not sync yet.
+   */
+  fastingQada: FastingQada | null;
 }
 
 export const DEFAULT_PREFS: PracticePrefs = {
@@ -133,6 +155,9 @@ export const DEFAULT_PREFS: PracticePrefs = {
   prayer: null,
   prayerCache: null,
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
+  signInReminderAt: null,
+  fardPeriodicPlans: {},
+  fastingQada: null,
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -145,10 +170,10 @@ export function parsePrefs(json: unknown): PracticePrefs {
     try {
       raw = JSON.parse(json);
     } catch {
-      return { ...DEFAULT_PREFS, myReminders: [] };
+      return { ...DEFAULT_PREFS, myReminders: [], fardPeriodicPlans: {} };
     }
   }
-  if (!isRecord(raw) || raw.v !== 1) return { ...DEFAULT_PREFS, myReminders: [] };
+  if (!isRecord(raw) || raw.v !== 1) return { ...DEFAULT_PREFS, myReminders: [], fardPeriodicPlans: {} };
   const bool = (k: keyof PracticePrefs) => (typeof raw[k] === 'boolean' ? (raw[k] as boolean) : (DEFAULT_PREFS[k] as boolean));
   const time = (k: 'kinshipTime' | 'sinReminderTime' | 'eveningTime' | 'fridayTime' | 'occasionTime' | 'strategyTime' | 'intentionTime') =>
     isValidTime(raw[k]) ? (raw[k] as string) : DEFAULT_PREFS[k];
@@ -188,10 +213,19 @@ export function parsePrefs(json: unknown): PracticePrefs {
     prayer: parsePrayerSettings(raw.prayer),
     prayerCache: parsePrayerCache(raw.prayerCache),
     todayText: parseTodayTextSource(raw.todayText),
+    signInReminderAt: typeof raw.signInReminderAt === 'string' && !Number.isNaN(Date.parse(raw.signInReminderAt)) ? raw.signInReminderAt : null,
+    fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
+    fastingQada: parseFastingQada(raw.fastingQada),
     roles: Array.isArray(raw.roles)
       ? (raw.roles.filter((r) => (ROLE_KEYS as readonly string[]).includes(r as string)) as RoleKey[])
       : [],
   };
+}
+
+/** Adds or removes one id of a mute list (`mutedPlans`, `mutedActs`). */
+export function muted(list: readonly string[], id: string, mute: boolean): string[] {
+  const rest = list.filter((x) => x !== id);
+  return mute ? [...rest, id] : rest;
 }
 
 /**
@@ -200,6 +234,37 @@ export function parsePrefs(json: unknown): PracticePrefs {
  */
 export function shouldAskOnFirstHabit(planCountBefore: number, prefs: Pick<PracticePrefs, 'habitReminders'>): boolean {
   return planCountBefore === 0 && prefs.habitReminders;
+}
+
+/**
+ * True when the guest's sign-in reminder may show again: never shown, or {@link SIGN_IN_REMINDER_DAYS} days ago. A time
+ * after `now` (the device clock was set back) counts as due, so the reminder is not held back for good.
+ */
+export function signInReminderDue(lastShownAt: string | null, now: Date): boolean {
+  if (lastShownAt === null) return true;
+  const elapsed = now.getTime() - Date.parse(lastShownAt);
+  return elapsed < 0 || elapsed >= SIGN_IN_REMINDER_DAYS * DAY_MS;
+}
+
+/**
+ * Whether the practice data on this device may be shown: `open`, `pending` (wait for the session) or `signIn` (ask for
+ * the sign-in instead).
+ */
+export type PracticeAccess = 'open' | 'pending' | 'signIn';
+
+/**
+ * Local-first is for a copy that belongs to no account (practice-core `ownerRelation` «guest»): the guest's own data, open
+ * with or without a session. A copy linked to an account (`owner`, practice-store `SYNC_META_KEY`) is that member's: with
+ * nobody signed in (an expired session, a sign-out that did not finish, someone else holding the phone) it is never
+ * shown, and the sign-in is asked for. With a session it opens: the same account's data, or another account's, which the
+ * sync wipes first (sync-runner `ensureAccount`). `account` is the signed-in user's id, null for nobody, undefined while
+ * the session is not known yet. «تخفَّف» programs are always an account's (they start only after a sign-in and live in its
+ * vault): a copy that holds any (`holdsPrograms`) counts as linked even before its first sync names the owner.
+ */
+export function practiceAccess(owner: string | null | undefined, account: string | null | undefined, holdsPrograms = false): PracticeAccess {
+  if (!owner && !holdsPrograms) return 'open';
+  if (account === undefined) return 'pending';
+  return account === null ? 'signIn' : 'open';
 }
 
 /** Fields of the first prefs version that moved into the synced Store (migrated once by practice-store). */

@@ -1,10 +1,10 @@
 /**
- * «المزيد» (round 6 §1; src/lib/nav/more-menu.ts `MORE_MENU`, from practice-core `APP_MORE`): «لك» (استراتيجيات
- * العادات، المحفوظات، صحبة، بستان العادات), then «الإعدادات» (الحساب، الخصوصية والتشفير، التنبيهات، أوقات الصلاة، اللغة
- * والمظهر، عن ذكرى). No «تصفّح النصوص» and no people page. On a phone the two groups stack under the flower divider; on
- * a wide screen they sit side by side (the reference's two columns, C-03a). A members-only row asks a guest to sign in
- * first. Rows show their current value where there is one (the account e-mail, the city in the UI language, the
- * language).
+ * «حسابي», the last tab (round 6 §1; owner 2026-12-11; src/lib/nav/more-menu.ts `ACCOUNT_MENU`, from practice-core
+ * `APP_MORE`): «لك» (بستان العادات), then «الإعدادات» (الحساب، الخصوصية والتشفير، التنبيهات، اللغة والمظهر، عن ذكرى).
+ * «المحفوظات» is on «الأبواب» and «استراتيجيات العادات» inside «عاداتي»; «أوقات الصلاة» and «صحبة» are not shown for now
+ * (their screens stay). On a phone the two groups stack under the flower divider; on a wide screen they sit side by side
+ * (the reference's two columns, C-03a). A members-only row asks a guest to sign in first. Rows show their current value
+ * where there is one (the account e-mail, the language).
  */
 
 import React from 'react';
@@ -13,14 +13,13 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Bell, Bookmark, Clock, Flower2, Info, Languages, Lightbulb, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react-native';
 import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
-import { MORE_MENU, moreAction, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
-import { cityLabel } from '@/lib/practice/city-name';
-import { usePracticeStore } from '@/lib/practice/practice-store';
+import { ACCOUNT_MENU, moreAction, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { space, useStyles, type Theme } from '@/theme';
 import { ListRow, PageHeader, ProfileMark, Screen, SectionDivider, SectionHeader } from '@/ui';
 
+/** Every nav-map row's icon (the rows «حسابي» leaves out keep theirs, so a row that comes back has one). */
 const ICONS: Record<MoreKey, LucideIcon> = {
   strategies: Lightbulb,
   saved: Bookmark,
@@ -48,12 +47,10 @@ export default function MoreScreen() {
   const styles = useStyles(makeStyles);
   const { width } = useWindowDimensions();
   const email = useAuthStore((s) => s.user?.email ?? null);
-  const city = usePracticeStore((s) => s.prefs.prayer?.city ?? null);
   const english = i18n.language === 'en';
 
   const values: Partial<Record<MoreKey, string>> = {
     account: email ?? t('settings.signIn'),
-    'prayer-times': city ? cityLabel(city, english ? 'en' : 'ar') : t('prayerTimes.notSet'),
     appearance: english ? t('settings.languageEn') : t('settings.languageAr'),
   };
 
@@ -63,7 +60,7 @@ export default function MoreScreen() {
     else router.push(action.href);
   }
 
-  const groups = MORE_MENU.map((group) => (
+  const groups = ACCOUNT_MENU.map((group) => (
     <View key={group.key} style={styles.group}>
       <SectionHeader title={t(group.titleKey)} size="heading" />
       <View>
@@ -86,7 +83,7 @@ export default function MoreScreen() {
   return (
     <Screen>
       <AppHeader />
-      <PageHeader title={t('tabs.more')} />
+      <PageHeader title={t('tabs.account')} />
       {width >= TWO_COLUMNS ? (
         <View style={styles.columns}>
           {groups.map((g, i) => (

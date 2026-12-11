@@ -1,17 +1,16 @@
 /**
  * Pure models of «عاداتي» (owner round 5, §1 IA; docs/plan/2026-11-07-owner-round-5.md; the round-6 tabs are in
  * hub-view.ts): the one heart card of «ورد اليوم» (F-06 / F-35 / A-01: one line and an action that opens a
- * sheet), the state of «صلّحها» (F-08 a: one good deed after two missed days), the weekly occasions as one row and the
- * next non-weekly one (A-28 a, F-17), the weakest habits of a weekly review (A-12 a), the last review day, and the
+ * sheet), the state of «صلّحها» (F-08 a: one good deed after two missed days), the weekly occasions as one row
+ * (A-28 a), the weakest habits of a weekly review (A-12 a), the last review day, and the
  * two optional questions of «أضف» saved as the plan's loop (F-13 a). Kept apart from the screens so a test can hold
  * every choice.
  */
 
 import {
   addDays,
-  diffDays,
-  isRemindableOccasionRule,
-  occurrences,
+  ANCHOR_LABELS,
+  isPrayerAnchor,
   weekday,
   type AgendaOccasion,
   type HabitLoop,
@@ -19,6 +18,7 @@ import {
   type IsoTime,
   type LocalDate,
   type MakeUpOffer,
+  type PrayerAnchor,
   type Rule,
   type WeeklyReview,
 } from '@thekra/practice-core';
@@ -119,34 +119,6 @@ export function splitOccasions<O extends Pick<AgendaOccasion, 'rule'>>(occasions
   };
 }
 
-/** How far ahead «مناسبة قريبة» looks (F-17: «قريبة»). */
-export const OCCASION_AHEAD_DAYS = 10;
-
-/**
- * «مناسبة قريبة»: the next non-weekly occasion with a day from today to {@link OCCASION_AHEAD_DAYS} days ahead, or null
- * (the home section hides). A window already running (the ten days) reads as today. A rule the runtime cannot evaluate
- * (Hijri without Umm al-Qura) is skipped: a wrong date is worse than none.
- */
-export function nextOccasion<O extends AgendaOccasion>(
-  occasions: readonly O[],
-  today: LocalDate,
-  hijriOffset = 0,
-  ahead = OCCASION_AHEAD_DAYS,
-): { occasion: O; date: LocalDate; inDays: number } | null {
-  let best: { occasion: O; date: LocalDate; inDays: number } | null = null;
-  for (const occasion of occasions) {
-    if (!isRemindableOccasionRule(occasion.rule)) continue;
-    let first: LocalDate | undefined;
-    try {
-      first = occurrences(occasion.rule, today, addDays(today, ahead), { hijriOffset })[0];
-    } catch {
-      continue;
-    }
-    if (first && (!best || first < best.date)) best = { occasion, date: first, inDays: diffDays(today, first) };
-  }
-  return best;
-}
-
 // ── المحاسبة ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The latest review day on or before `today` (0 = Sunday … 6 = Saturday): the week «ابدأ الآن» reviews. */
@@ -190,6 +162,27 @@ export function answersOf(loops: readonly HabitLoop[] | undefined): LoopAnswers 
   const first = loops?.[0];
   return { after: first?.cue ?? '', ifBlocked: first?.ifThen ?? '' };
 }
+
+// ── «أضف»: the steps ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** «العادة · الوقت · القدر · يوم صعب · المراجعة», one question a step (reports/القضاء ونماذج الإضافة.md). */
+export type AddStep = 'what' | 'time' | 'amount' | 'hardDay' | 'review';
+
+const ADD_STEPS: readonly AddStep[] = ['what', 'time', 'amount', 'hardDay', 'review'];
+
+/** The steps of «أضف». A periodic act has no «يوم صعب» (it is a reminder, not a commitment). */
+export function addSteps(periodic: boolean): AddStep[] {
+  return periodic ? ADD_STEPS.filter((s) => s !== 'hardDay') : [...ADD_STEPS];
+}
+
+/** The «بعد ماذا» of the habit's loop: the first prayer the member chose in «الوقت» («بعد الفجر»), or ''. */
+export function cueFromSlots(slots: readonly string[], lang: 'ar' | 'en'): string {
+  const anchor = slots.find((s): s is PrayerAnchor => isPrayerAnchor(s));
+  return anchor ? ANCHOR_LABELS[lang][anchor] : '';
+}
+
+/** The tappable plans of «يوم صعب» (`habitsHub.add.hardDay.plans.<key>`), each fills «إذا منعك شيء». */
+export const HARD_DAY_PLANS = ['minimum', 'later'] as const;
 
 // ── Days of a habit (A-13 a) ─────────────────────────────────────────────────────────────────────────────────
 

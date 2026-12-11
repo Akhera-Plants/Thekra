@@ -29,7 +29,7 @@ interface QuoteDetailProps {
  * The reader, /quotes/[id] (owner round 6, C-13 / C-01n): our design with three parts parted by the flower divider —
  * the text (with its grade, recitation in the member's reciter, share and «⋯») · «وجه التذكير» of the topic it was
  * opened from (`?linkId=`, only when written) · the explanations inline (المختصر، السعدي، ابن عاشور for a verse; the
- * sharh for a hadith). Then the source and the related topics. A member's text is marked «مقروء» when it opens.
+ * sharh for a hadith). Then the source and the related topics. The text is marked «مقروء» when it opens.
  * Server-rendered (ISR) for SEO; the link and the explanations load on the client.
  */
 export function QuoteDetail({ quote }: QuoteDetailProps) {
@@ -37,7 +37,7 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
   const tDetail = useTranslations('quoteDetail');
   const arabic = useLocale() === 'ar';
   const reads = useReadMarks();
-  // Opening the reader marks the text read (members; synced with the account).
+  // Opening the reader marks the text read (this browser; a member's marks sync with the account).
   useEffect(() => {
     if (reads.enabled) markReadOnOpen(quote.id);
   }, [reads.enabled, quote.id]);

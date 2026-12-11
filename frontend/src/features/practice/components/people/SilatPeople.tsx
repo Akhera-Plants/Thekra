@@ -34,6 +34,8 @@ import { cn } from '@/lib/utils';
 
 /** The lists inside the act, in the owner's order (F-15 a). */
 const SECTIONS: readonly PeopleCircle[] = ['kin', 'parents', 'neighbors', 'friends', 'sick'];
+/** Visiting the sick is an act of its own now (owner 2026-12-10): «المرضى» only lists the people already in it. */
+const CLOSED_CIRCLE: PeopleCircle = 'sick';
 
 /**
  * The people of «صلة الرحم والأحباب» (round 6 §6, C-10 / C-01i): the round-5 people lists — الأقارب، الوالدان،
@@ -41,6 +43,8 @@ const SECTIONS: readonly PeopleCircle[] = ['kin', 'parents', 'neighbors', 'frien
  * their own; `/practice/people` redirects here). Who is due this week (or overdue) is on top, across the lists. Each list
  * has «أضف» on its title line, opening a dialog (a toast after adding). A row logs «تواصلت» with an undo; like every
  * periodic row (C-24 a) it has «تعديل» as a link and a visible trash icon (delete asks first). `#circle-<key>` (an old link to one list) scrolls to that list.
+ * «المرضى» takes no new person (visiting the sick is a suggestion of «أضف عملًا دوريًا»): it shows only while it holds
+ * people, who can still be edited, marked visited and deleted. The stored `sick` circle is unchanged.
  */
 export function SilatPeople({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.people');
@@ -99,6 +103,8 @@ export function SilatPeople({ context }: { context: WirdContext }) {
       <div id={listsId} hidden={!listsOpen} className="flex flex-col gap-6">
         {SECTIONS.map((circle) => {
           const people = store.relatives.filter((r) => circleOf(r) === circle);
+          const closed = circle === CLOSED_CIRCLE;
+          if (closed && people.length === 0) return null;
           // Who is due this week is listed once, on top; the list keeps the rest and says how many are up there.
           const list = dueList(people.filter(isRelativeOpen), today);
           const rows = list.later;
@@ -108,9 +114,11 @@ export function SilatPeople({ context }: { context: WirdContext }) {
             <section key={circle} id={`circle-${circle}`} aria-labelledby={`circle-${circle}-title`} className="flex scroll-mt-24 flex-col gap-2 border-t border-border pt-4">
               <TitleRow
                 action={
-                  <Button variant="outline" tone="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => startAdding(circle)}>
-                    {t('add')}
-                  </Button>
+                  closed ? undefined : (
+                    <Button variant="outline" tone="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => startAdding(circle)}>
+                      {t('add')}
+                    </Button>
+                  )
                 }
               >
                 <h4 id={`circle-${circle}-title`} className="text-base font-medium">

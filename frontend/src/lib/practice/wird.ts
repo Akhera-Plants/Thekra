@@ -5,6 +5,8 @@
  * each periodic act.
  */
 import {
+  isCustomPeriodic,
+  isPaused,
   currentStreak,
   dayAgenda,
   groupAgenda,
@@ -19,6 +21,8 @@ import {
   type LocalDate,
   type OccasionItem,
   type PeriodicAct,
+  type Plan,
+  type Rule,
   type PlanDayOptions,
   type Store,
   type StreakDisplay,
@@ -53,10 +57,16 @@ export function wirdDay(store: Store, date: LocalDate, opts: AgendaOptions = {})
 
 /**
  * «ورد اليوم» in two lists (round 5, F-06 a / F-14 a): the habits of the day (and the generic check-in), and the
- * periodic acts due today or overdue (people due, plans of a periodic template). Off-day rows are habits only.
+ * periodic acts due today or overdue (people due, plans of a periodic template). Off-day rows are habits only. An act
+ * saved «بلا تذكير» (`isSilentPlan`, reminder-interval.ts) is in neither list: it is never due.
  */
-export function splitWirdDay(day: WirdDay, isPeriodicPlan: (planId: string) => boolean): { habits: WirdDay; periodic: WirdDay } {
+export function splitWirdDay(
+  day: WirdDay,
+  isPeriodicPlan: (planId: string) => boolean,
+  isSilentPlan: (planId: string) => boolean = () => false,
+): { habits: WirdDay; periodic: WirdDay } {
   const periodic = (item: TaskItem) => item.kind === 'relative' || (item.kind === 'habit' && isPeriodicPlan(item.planId));
+  const listed = (item: TaskItem) => periodic(item) && !(item.kind === 'habit' && isSilentPlan(item.planId));
   return {
     habits: {
       occasions: day.occasions,
@@ -64,7 +74,7 @@ export function splitWirdDay(day: WirdDay, isPeriodicPlan: (planId: string) => b
       done: day.done.filter((item) => !periodic(item)),
       offDay: day.offDay.filter((item) => !isPeriodicPlan(item.planId)),
     },
-    periodic: { occasions: [], open: day.open.filter(periodic), done: day.done.filter(periodic), offDay: [] },
+    periodic: { occasions: [], open: day.open.filter(listed), done: day.done.filter(listed), offDay: [] },
   };
 }
 
@@ -114,4 +124,22 @@ export function periodicActsOnly(
     const plan = plans.get(act.id);
     return plan !== undefined && (isPeriodicAct?.(plan) ?? false);
   });
+}
+
+// ── «فرائض دورية» of «فرائضي» ──────────────────────────────────────────────────────────────────────────────────
+
+const FRIDAY = 5;
+/** «صلاة الجمعة»: every Friday, a reminder in the morning (the member changes it on the act's page). */
+export const JUMUA_RULE: Rule = { kind: 'weekdays', days: [FRIDAY] };
+export const JUMUA_REMINDER = '10:00';
+/** Its title as each language saves it (`practice.fardPeriodic.jumua.title` in ar and en; wird.spec.ts holds them equal). */
+export const JUMUA_TITLES: readonly string[] = ['صلاة الجمعة', 'Friday prayer'];
+
+/**
+ * The member's own «صلاة الجمعة» act: a live custom periodic act carrying one of its titles (Arabic or English, as the
+ * app finds a suggestion already added). It shows in «فرائضي», not in «الأعمال الدورية».
+ */
+export function jumuaPlanOf(plans: readonly Plan[]): Plan | undefined {
+  const names = new Set(JUMUA_TITLES);
+  return plans.find((p) => isCustomPeriodic(p) && !isPaused(p) && names.has(p.title.trim()));
 }

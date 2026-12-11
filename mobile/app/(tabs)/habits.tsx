@@ -1,37 +1,44 @@
 /**
- * «عاداتي» (owner round 6, §2; docs/plan/2026-11-09-owner-round-6.md): ONE place for the practice, with the
- * reference's underline tabs «اليوم · العادات · الأعمال الدورية · محاسبتي · سجلّي» (src/components/practice/habits/*).
- * The tab is the `?tab=` param (`/habits?tab=review`), so a deep link, a notification or another screen can open it;
- * the old `?tab=wird` opens «اليوم» (hub-view `parseHabitsTab`). Members only: the tab bar asks a guest to sign in
- * first; this covers a link or a notification. The app header (wordmark and «لحظة مجاهدة») is first.
+ * «عاداتي» (owner round 6, §2; owner 2026-12-11): the tabs «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل»,
+ * «الكل» first and open by default (the day's overview, without «صحبتك»). The tab is the `?tab=` param, so a deep link,
+ * a notification or another screen can open it: the round-6 keys still open the closest tab (hub-view
+ * `parseLayoutHabitsTab`: `today` and the old `wird` open «الكل», `?tab=review` opens «محاسبتي» under «السجل»). Six labels
+ * take the dense row, which scrolls sideways on a phone. The app header (wordmark and «لحظة مجاهدة») is first, then the
+ * page title «عاداتي» with the «رسائلي» button on every tab. The app is local-first: a guest uses «عاداتي» with the data
+ * on this device (no sign-in gate; sync runs only for a member), and a calm card asks a guest with data to sign in, at
+ * most weekly. A copy linked to an account is not a guest's: without a session it is not shown, and the tab asks for the
+ * sign-in in its place.
  */
 
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useRequireSignIn } from '@/lib/auth/require-sign-in';
-import { HABITS_TABS, parseHabitsTab, type HabitsTab } from '@/lib/practice/hub-view';
+import { LogIn, Mail } from 'lucide-react-native';
+import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
+import { LAYOUT_HABITS_TABS, parseHabitsTab, parseLayoutHabitsTab, type LayoutHabitsTab } from '@/lib/practice/hub-view';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useHubDays } from '@/lib/practice/use-habits-hub';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { HabitsListTab } from '@/components/practice/habits/HabitsListTab';
+import { PrayersTab, TawbaTab } from '@/components/practice/habits/LayoutTabs';
 import { PeriodicTab } from '@/components/practice/habits/PeriodicTab';
+import { GuestSignInReminder } from '@/components/practice/habits/GuestSignInReminder';
 import { RecordTab } from '@/components/practice/habits/RecordTab';
 import { ReviewTab } from '@/components/practice/habits/ReviewTab';
 import { TodayTab } from '@/components/practice/habits/TodayTab';
 import { space, useStyles, type Theme } from '@/theme';
-import { Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
+import { Button, EmptyState, PageHeader, Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
 
 const SKELETON_ROWS = ['r1', 'r2', 'r3'];
 
-/** The tab labels are the nav map's names (tested in navigation.test.ts). */
-const TAB_LABEL_KEYS: Record<HabitsTab, string> = {
-  today: 'habitsTab.tabs.today',
-  habits: 'habitsTab.tabs.habits',
-  periodic: 'habitsTab.tabs.periodic',
-  review: 'habitsTab.tabs.review',
-  record: 'habitsTab.tabs.record',
+const TAB_LABEL_KEYS: Record<LayoutHabitsTab, string> = {
+  all: 'homeLayout.habitsTabs.all',
+  habits: 'homeLayout.habitsTabs.habits',
+  prayers: 'homeLayout.habitsTabs.prayers',
+  tawba: 'homeLayout.habitsTabs.tawba',
+  periodic: 'homeLayout.habitsTabs.periodic',
+  record: 'homeLayout.habitsTabs.record',
 };
 
 const makeStyles = (t: Theme) => ({
@@ -47,29 +54,63 @@ const makeStyles = (t: Theme) => ({
   skeletonTexts: { flex: 1, gap: space.sm },
 });
 
+const openSelfMessages = () => router.push('/practice/self-messages');
+const signInForHabits = () => openSignIn('/habits', 'habits');
+
+/** Six tabs; «محاسبتي» has no tab but still opens from its links, under «السجل». */
 export default function HabitsScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
-  const tab = parseHabitsTab(params.tab);
   const hydrated = usePracticeStore((s) => s.hydrated);
-  const signedIn = useRequireSignIn(`/habits?tab=${tab}`);
+  const access = usePracticeAccess();
+  const tab = parseLayoutHabitsTab(params.tab);
+  const showsReview = tab === 'record' && parseHabitsTab(params.tab) === 'review';
   const { today } = useHubDays();
-  const items: SegmentItem<HabitsTab>[] = HABITS_TABS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) }));
-  const handleTab = useCallback((next: HabitsTab) => router.setParams({ tab: next }), []);
-  const ready = signedIn && hydrated;
+  const items: SegmentItem<LayoutHabitsTab>[] = LAYOUT_HABITS_TABS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) }));
+  const handleTab = useCallback((next: LayoutHabitsTab) => router.setParams({ tab: next }), []);
+  // The device store first: the sign-in reminder decides once from the stored time when it last showed.
+  if (access === 'signIn') {
+    return (
+      <Screen>
+        <AppHeader />
+        <EmptyState
+          icon={LogIn}
+          message={t('auth.prompt.habits.title')}
+          hint={t('auth.prompt.habits.message')}
+          actionLabel={t('auth.signInNow')}
+          onAction={signInForHabits}
+        />
+      </Screen>
+    );
+  }
+  if (!hydrated || access === 'pending') {
+    return (
+      <Screen>
+        <AppHeader />
+        <HabitsSkeleton />
+      </Screen>
+    );
+  }
   return (
     <Screen>
       <AppHeader />
-      <UnderlineTabs items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
-      {!ready ? (
-        <HabitsSkeleton />
-      ) : tab === 'today' ? (
+      <PageHeader
+        title={t('tabs.habits')}
+        action={<Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />}
+      />
+      <GuestSignInReminder />
+      <UnderlineTabs dense items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
+      {tab === 'all' ? (
         <TodayTab today={today} />
       ) : tab === 'habits' ? (
         <HabitsListTab today={today} />
+      ) : tab === 'prayers' ? (
+        <PrayersTab today={today} />
+      ) : tab === 'tawba' ? (
+        <TawbaTab />
       ) : tab === 'periodic' ? (
         <PeriodicTab today={today} />
-      ) : tab === 'review' ? (
+      ) : showsReview ? (
         <ReviewTab today={today} />
       ) : (
         <RecordTab />

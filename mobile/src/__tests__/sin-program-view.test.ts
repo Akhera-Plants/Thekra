@@ -2,7 +2,7 @@
  * «ترك المعصية» list changes (several side by side; end markers kept only for the vault) and the private notebook.
  */
 
-import { checkIn, isActiveProgram, startProgram, type SinProgram } from '@thekra/practice-core';
+import { checkIn, isActiveProgram, ownSinSlug, startProgram, type SinProgram } from '@thekra/practice-core';
 import {
   categoryFromAnswer,
   foldSearch,
@@ -90,5 +90,38 @@ describe('every sin can start «تخفَّف»', () => {
     ]);
     expect(sinChoices(sins, [written], new Set(), 'كذب').map((c) => c.slug)).toEqual(['kadhib']);
     expect(foldSearch('الغِيبةُ')).toBe('الغيبه');
+  });
+});
+
+describe('«ذنب غير موجود في القائمة»: a sin the member names', () => {
+  const written = { sin: 'ghibah', category: 'haqq_ibad' as const, gradualAllowed: true, help: true, actionsAr: ['أ'], evidence: ['q1'] };
+  const own = startProgram(
+    { sinSlug: ownSinSlug('p-1'), ownName: 'اسمي الخاص', category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: '2026-10-01' },
+    '2026-10-01T08:00:00.000Z',
+  );
+
+  it('runs the common program only: no texts, no steps, no alternatives, no help, never gradual', () => {
+    expect(programEntry([written], own.sinSlug, own.category)).toEqual({
+      sin: own.sinSlug,
+      category: 'haqq_allah',
+      gradualAllowed: false,
+      help: false,
+      actionsAr: [],
+      actionsEn: [],
+      alternatives: [],
+      evidence: [],
+    });
+  });
+
+  it('runs beside catalog programs and ends like them, its name gone with the end marker', () => {
+    const list = withProgramStarted([program('a')], own);
+    expect(list.map((p) => p.sinSlug)).toEqual(['a', own.sinSlug]);
+    const ended = withProgramEnded(list, own.sinSlug, true, NOW);
+    expect(ended[1]).toMatchObject({ sinSlug: own.sinSlug, endedAt: NOW });
+    expect(ended[1]?.ownName).toBeUndefined();
+  });
+
+  it('is never offered in the chooser list', () => {
+    expect(sinChoices([{ slug: 'ghibah', name: 'الغيبة' }], [written], new Set([own.sinSlug])).map((c) => c.slug)).toEqual(['ghibah']);
   });
 });
