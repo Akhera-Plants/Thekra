@@ -109,7 +109,8 @@ describe('«أعمال تترك أثرًا في القلب»', () => {
   });
 
   it('opens a suggestion on its title; an act that comes with an event starts with no reminder', () => {
-    expect(suggestionPrefill('hawaij')).toEqual({ titleKey: 'homeLayout.periodic.suggestions.hawaij.title', fixedRule: null, fard: null, onEvent: false });
+    expect(suggestionPrefill('hawaij')).toEqual({ titleKey: 'homeLayout.periodic.suggestions.hawaij.title', fixedRule: null, fard: null, onEvent: false, monthly: false });
+    expect(suggestionPrefill('ziyara')?.monthly).toBe(true);
     expect(suggestionPrefill('yatim')?.onEvent).toBe(false);
     for (const key of ['iyada', 'janaza', 'islah', 'adha']) expect(suggestionPrefill(key)?.onEvent).toBe(true);
     expect(defaultInterval(true).choice).toBe('none');
@@ -119,7 +120,7 @@ describe('«أعمال تترك أثرًا في القلب»', () => {
   it('builds a valid act of the member’s own for every suggestion', () => {
     for (const s of [...HEART_SUGGESTIONS, ...FARD_SUGGESTIONS]) {
       const prefill = suggestionPrefill(s.key)!;
-      const interval = defaultInterval(prefill.onEvent);
+      const interval = defaultInterval(prefill.onEvent, prefill.monthly);
       const rule = prefill.fixedRule ?? ruleToSave({ interval, initial: interval, saved: undefined, today: TODAY });
       expect(rule).not.toBeNull();
       expect(() => custom(s.key, s.key, rule!)).not.toThrow();

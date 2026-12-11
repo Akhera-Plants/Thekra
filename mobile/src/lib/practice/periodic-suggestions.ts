@@ -124,6 +124,8 @@ export interface CustomPrefill {
   fard: FardPeriodicKey | null;
   /** An act that comes when something happens: the form says its monthly check is only a gentle default. */
   onEvent: boolean;
+  /** A suggestion whose rhythm is once a month: the form starts on «كل شهر». */
+  monthly: boolean;
 }
 
 /**
@@ -132,10 +134,16 @@ export interface CustomPrefill {
  */
 export function suggestionPrefill(raw: unknown): CustomPrefill | null {
   const fard = FARD_SUGGESTIONS.find((s) => s.key === raw);
-  if (fard) return { titleKey: suggestionTextKey(fard.key, 'title'), fixedRule: fard.rule, fard: fard.key, onEvent: false };
+  if (fard) return { titleKey: suggestionTextKey(fard.key, 'title'), fixedRule: fard.rule, fard: fard.key, onEvent: false, monthly: false };
   const heart = HEART_SUGGESTIONS.find((s) => s.key === raw);
   if (!heart) return null;
-  return { titleKey: suggestionTextKey(heart.key, 'title'), fixedRule: null, fard: null, onEvent: heart.rhythm === 'onEvent' };
+  return {
+    titleKey: suggestionTextKey(heart.key, 'title'),
+    fixedRule: null,
+    fard: null,
+    onEvent: heart.rhythm === 'onEvent',
+    monthly: heart.rhythm === 'monthly',
+  };
 }
 
 const FORM_RULE_KINDS: ReadonlySet<Rule['kind']> = new Set(['weekdays', 'everyNDays', 'monthlyDay']);

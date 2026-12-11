@@ -39,9 +39,9 @@ export function intervalOf(choice: ReminderChoice): ReminderInterval {
   return { choice, ...DEFAULT_OTHER };
 }
 
-/** A deed that comes when something happens starts with no reminder; every other one weekly. */
-export function defaultInterval(onEvent: boolean): ReminderInterval {
-  return intervalOf(onEvent ? 'none' : 'week');
+/** A deed that comes when something happens starts with no reminder, a monthly suggestion monthly, the rest weekly. */
+export function defaultInterval(onEvent: boolean, monthly = false): ReminderInterval {
+  return intervalOf(onEvent ? 'none' : monthly ? 'month' : 'week');
 }
 
 /** The days between two reminders, or null when «مدة أخرى» is out of range. «بلا تذكير» keeps the monthly rule. */

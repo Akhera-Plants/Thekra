@@ -95,6 +95,7 @@ export default function CustomPeriodicScreen() {
       initialSlots={existing ? slotChoices(existing) : DEFAULT_SLOTS}
       fixedRule={fixedRule}
       onEvent={prefill?.onEvent ?? false}
+      monthly={prefill?.monthly}
       muted={existing ? mutedActs.includes(periodicActKeyOf(existing) ?? '') : false}
       full={full}
       onSave={persist}

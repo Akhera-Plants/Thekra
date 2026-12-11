@@ -66,6 +66,8 @@ describe('interval → rule', () => {
   it('starts an occasion deed with no reminder and the others weekly', () => {
     expect(defaultInterval(true).choice).toBe('none');
     expect(defaultInterval(false).choice).toBe('week');
+    expect(defaultInterval(false, true).choice).toBe('month');
+    expect(defaultInterval(true, true).choice).toBe('none');
   });
 });
 

@@ -46,6 +46,8 @@ interface IPeriodicStepsProps {
   /** A rule the form keeps as is (a فريضة, a Hijri date): no interval chips. */
   fixedRule: Rule | null;
   onEvent: boolean;
+  /** A monthly suggestion: the interval starts on «كل شهر». */
+  monthly?: boolean;
   /** The act's reminders are muted now. */
   muted: boolean;
   full: boolean;
@@ -54,7 +56,7 @@ interface IPeriodicStepsProps {
   onDone: () => void;
 }
 
-export function PeriodicSteps({ title, existing, initialName, initialSlots, fixedRule, onEvent, muted, full, onSave, onDone }: IPeriodicStepsProps) {
+export function PeriodicSteps({ title, existing, initialName, initialSlots, fixedRule, onEvent, monthly, muted, full, onSave, onDone }: IPeriodicStepsProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
@@ -62,7 +64,7 @@ export function PeriodicSteps({ title, existing, initialName, initialSlots, fixe
   const [step, setStep] = useState<PeriodicStep>('act');
   const [name, setName] = useState(initialName);
   const [slots, setSlots] = useState<SlotChoice[]>(initialSlots);
-  const [initial] = useState<ReminderInterval | null>(() => (existing ? intervalOfRule(existing.rule, muted) : defaultInterval(onEvent)));
+  const [initial] = useState<ReminderInterval | null>(() => (existing ? intervalOfRule(existing.rule, muted) : defaultInterval(onEvent, monthly)));
   const [interval, setReminderInterval] = useState<ReminderInterval | null>(initial);
   const [error, setError] = useState<string | null>(null);
   const leaving = useStepBack(step === 'reminder', () => setStep('act'));
