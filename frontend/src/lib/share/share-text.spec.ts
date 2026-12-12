@@ -15,8 +15,6 @@ const AR: ShareLabels = {
   type: { quran: 'آية قرآنية', hadith: 'حديث نبوي', athar: 'أثر', scholar: 'قول عالم', book: 'مقتطف كتاب' },
   grade: { sahih: 'صحيح', hasan: 'حسن', daif: 'ضعيف', mawdu: 'موضوع' },
   weakNotice: 'هذا الحديث ضعيف',
-  outsideSahihayn: 'ليس من الصحيحين',
-  atharNotice: 'أثر، وليس حديثًا',
   atharNarrated: (speaker) => `رواه ${speaker}`,
   byline: 'بواسطة تطبيق ذكرى',
 };
@@ -27,8 +25,6 @@ const EN: ShareLabels = {
   type: { quran: 'Quran verse', hadith: 'Prophetic hadith', athar: 'Athar', scholar: 'Scholar', book: 'Book' },
   grade: { sahih: 'Sahih', hasan: 'Hasan', daif: "Da'if", mawdu: 'Mawdu' },
   weakNotice: 'This narration is weak (da\'if)',
-  outsideSahihayn: 'Not from the two Sahihs',
-  atharNotice: 'A saying, not a hadith',
   atharNarrated: (speaker) => `Narrated by ${speaker}`,
   byline: 'via the Thekra app',
 };
@@ -165,15 +161,13 @@ describe('quoteSharePayload: hadith', () => {
 });
 
 describe('quoteSharePayload: athar', () => {
-  it('Arabic: always labelled «أثر، وليس حديثًا», never with a hadith grade', () => {
+  it('Arabic: headed «أثر», no «أثر، وليس حديثًا» line (owner round 8), never with a hadith grade', () => {
     const payload = quoteSharePayload(athar, { locale: 'ar', labels: AR });
     expect(payload.heading).toBe('أثر');
     expect(payload.isAthar).toBe(true);
     expect(payload.attribution).toEqual([
       'الزهد لابن المبارك · الزهد 1',
       '— عمر بن الخطاب',
-      // The reference is in the capsule line above: said once (owner round 7, B4).
-      'أثر، وليس حديثًا',
     ]);
     expect(payload.attribution.join('\n')).not.toContain('صحيح');
   });
@@ -184,20 +178,20 @@ describe('quoteSharePayload: athar', () => {
     expect(payload.attribution).toContain('رواه عمر بن الخطاب');
   });
 
-  it('English: carries the card\'s English athar label and keeps the Arabic body', () => {
+  it('English: headed with the English athar label and keeps the Arabic body', () => {
     const payload = quoteSharePayload(athar, { locale: 'en', labels: EN });
     expect(payload.body).toBe(athar.textAr);
     expect(payload.bodyLang).toBe('ar');
-    expect(payload.attribution.some((line) => line.startsWith('A saying, not a hadith'))).toBe(true);
+    expect(payload.heading).toBe(EN.type.athar);
   });
 
-  it('a surface with its own attribution still gets the athar label', () => {
+  it('a surface with its own attribution keeps it as given', () => {
     const payload = quoteSharePayload(athar, {
       locale: 'ar',
       labels: AR,
       display: { body: athar.textAr, bodyLang: 'ar', attribution: ['الزهد لابن المبارك'] },
     });
-    expect(payload.attribution).toEqual(['الزهد لابن المبارك', 'أثر، وليس حديثًا']);
+    expect(payload.attribution).toEqual(['الزهد لابن المبارك']);
   });
 });
 

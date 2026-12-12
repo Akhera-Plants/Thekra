@@ -434,7 +434,6 @@
     "gradeReference": "مرجع الحكم",
     "citationMarker": "الكتاب والصفحة",
     "weakNotice": "هذا الحديث ضعيف",
-    "outsideSahihayn": "ليس من الصحيحين",
     "translation": "الترجمة",
     "viewFull": "عرض كامل",
     "viewContext": "عرض السياق كاملًا",
@@ -472,7 +471,9 @@
     "markRead": "تعليم كمقروء",
     "reportRateLimited": "شكرًا لحرصك. وصلنا منك عدد كبير من البلاغات في وقت قصير، فأرسل هذا بعد قليل.",
     "reportPaused": "شكرًا لك. استقبال البلاغات متوقف لبقية اليوم، فأرسله غدًا إن شاء الله.",
-    "reportTooLong": "الملاحظة أطول مما يُرسل. اختصرها قليلًا ثم أرسلها."
+    "reportTooLong": "الملاحظة أطول مما يُرسل. اختصرها قليلًا ثم أرسلها.",
+    "sourcesToggle": "، اعرض مصادره",
+    "sourcesTitle": "المصادر"
   },
   "share": {
     "button": "مشاركة",
@@ -490,7 +491,6 @@
     "copyFailed": "تعذّر النسخ",
     "imageSaved": "حُفظت الصورة",
     "imageFailed": "تعذّر إنشاء الصورة",
-    "atharNotice": "أثر، وليس حديثًا",
     "atharNarrated": "رواه {speaker}",
     "byline": "بواسطة تطبيق ذكرى"
   },

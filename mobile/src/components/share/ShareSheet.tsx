@@ -69,7 +69,6 @@ const ON_GREEN = { ink: '#ffffff', soft: '#d8e6dd' } as const;
 export function useShareLabels(): QuoteShareLabels {
   const { t } = useTranslation();
   return {
-    atharNotice: t('share.atharNotice'),
     atharNarrated: (speaker) => t('share.atharNarrated', { speaker }),
     grade: { SAHIH: t('grade.SAHIH'), HASAN: t('grade.HASAN'), DAIF: t('grade.DAIF'), MAWDU: t('grade.MAWDU') },
     sharedVia: t('share.sharedVia'),
@@ -188,7 +187,7 @@ export function cardContent(quote: QuoteDto, labels: QuoteShareLabels, locale: '
     kicker: grade ? `${type} · ${grade}` : type,
     body: quran ? `﴿${text}﴾` : `«${text}»`,
     quran,
-    // The attribution without the grade (it is in the pill); an athar keeps its «أثر، وليس حديثًا».
+    // The attribution without the grade (it is in the pill).
     source: quoteAttribution(quote, { ...labels, grade: {} }, locale).join('\n'),
     wordmark: t('app.name'),
     via: labels.sharedVia ?? '',

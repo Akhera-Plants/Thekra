@@ -6,7 +6,6 @@ import { collectorReferences, gradeCitationLine, quotePageUrl, quoteShareText, t
 import type { QuoteDto } from '../lib/types/api';
 
 const labels: QuoteShareLabels = {
-  atharNotice: 'أثر، وليس حديثًا',
   atharNarrated: (s) => `رواه ${s}`,
   grade: { SAHIH: 'صحيح', HASAN: 'حسن' },
 };
@@ -46,12 +45,12 @@ describe('quote share text', () => {
     expect(quoteShareText(quote({ textAr: '«قال»' }), { locale: 'ar', showTranslation: false, labels }).startsWith('«قال»\n')).toBe(true);
   });
 
-  it('athar: always labelled, never with a hadith grade', () => {
+  it('athar: no «أثر، وليس حديثًا» line (owner round 8), never with a hadith grade', () => {
     const text = quoteShareText(
       quote({ isAthar: true, atharSpeakerAr: 'عمر بن الخطاب', atharAttributionKind: 'SAID', hadith: { narrator: null, narratorAr: null, grade: null, reference: null } }),
       { locale: 'ar', showTranslation: false, labels },
     );
-    expect(text).toContain('أثر، وليس حديثًا');
+    expect(text).not.toContain('أثر، وليس حديثًا');
     expect(text).toContain('— عمر بن الخطاب');
     expect(text).not.toContain('صحيح ·');
   });

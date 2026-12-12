@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alsoInRepeatsSource, collectorReferences, formatGradeCitation } from './grade-citation';
+import { alsoInRepeatsSource, collectorReferences, formatGradeCitation, hadithSourceLines } from './grade-citation';
 
 describe('formatGradeCitation', () => {
   it('puts the Sunan book and number before the Arnaut grader (en)', () => {
@@ -158,5 +158,44 @@ describe('alsoInRepeatsSource', () => {
   it('drops «ورد في … رقم 6621» under the badge of the same book and number', () => {
     expect(alsoInRepeatsSource('ورد في الجامع لشعب الإيمان للبيهقي، رقم 6621', 'الجامع لشعب الإيمان (ط الرشد)، رقم 6621', 'الجامع لشعب الإيمان (ط الرشد)')).toBe(true);
     expect(alsoInRepeatsSource('ورد في سنن أبي داود، رقم 12', 'الجامع لشعب الإيمان (ط الرشد)، رقم 6621', 'الجامع لشعب الإيمان (ط الرشد)')).toBe(false);
+  });
+});
+
+describe('hadithSourceLines (owner round 8: the sources the type chip opens)', () => {
+  const hadith = (over: { reference: string; source: string; authority?: string; gradeReference?: string; alsoIn?: string; isAthar?: boolean }) => ({
+    source: { name: '', nameAr: over.source },
+    hadith: { narrator: null, narratorAr: null, grade: 'SAHIH' as const, reference: over.reference, outsideSahihayn: false },
+    isAthar: over.isAthar,
+    citation: {
+      volume: null,
+      page: null,
+      gradeAuthority: over.authority ?? null,
+      gradeReference: over.gradeReference ?? null,
+      alsoIn: over.alsoIn ?? null,
+    },
+  });
+
+  it('lists the book, then the graded edition with its grader, one line each', () => {
+    expect(
+      hadithSourceLines(
+        hadith({ source: 'صحيح الترغيب والترهيب', reference: 'صحيح الترغيب والترهيب، رقم 386', authority: 'شعيب الأرنؤوط', gradeReference: 'سنن ابن ماجه، رقم 1424' }),
+        'ar',
+      ),
+    ).toEqual(['صحيح الترغيب والترهيب، رقم 386', 'سنن ابن ماجه، رقم 1424 · صحّحه شعيب الأرنؤوط']);
+  });
+
+  it('adds both collectors of an agreed-upon hadith after the book it was taken from', () => {
+    expect(
+      hadithSourceLines(
+        hadith({ source: 'رياض الصالحين', reference: 'رياض الصالحين، رقم 1050', authority: 'متفق عليه', gradeReference: 'البخاري 555، مسلم 632' }),
+        'ar',
+      ),
+    ).toEqual(['رياض الصالحين، رقم 1050', 'صحيح البخاري، رقم 555', 'صحيح مسلم، رقم 632']);
+  });
+
+  it('says a Sahih source once', () => {
+    expect(
+      hadithSourceLines(hadith({ source: 'صحيح مسلم', reference: 'صحيح مسلم، رقم 668', authority: 'رواه مسلم', gradeReference: 'مسلم 668' }), 'ar'),
+    ).toEqual(['صحيح مسلم، رقم 668']);
   });
 });

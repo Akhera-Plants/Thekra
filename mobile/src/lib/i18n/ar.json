@@ -261,7 +261,6 @@
     "unfavorite": "إلغاء الحفظ",
     "tags": "الوسوم",
     "weakNotice": "هذا الحديث ضعيف",
-    "outsideSahihayn": "ليس من الصحيحين",
     "languages": {
       "en": "الإنجليزية",
       "fr": "الفرنسية",
@@ -1507,7 +1506,6 @@
   },
   "share": {
     "action": "مشاركة",
-    "atharNotice": "أثر، وليس حديثًا",
     "atharNarrated": "رواه {{speaker}}",
     "sharedVia": "بواسطة تطبيق ذكرى",
     "asText": "نص",

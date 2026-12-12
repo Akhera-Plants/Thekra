@@ -1,14 +1,15 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { Suspense, useCallback, useEffect, useId, useState } from 'react';
+import { BookOpen, MessageSquareQuote } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { FormattedNumber } from '@/components/shared/FormattedNumber';
 import { SectionDivider } from '@/components/shared/SectionDivider';
-import { Badge } from '@/components/ui/badge';
 import { Link } from '@/i18n/navigation';
+import { Badge } from '@/components/ui/badge';
 import { GradeBadge } from '@/components/shared/quote/GradeBadge';
-import { SourceBadge } from '@/components/shared/quote/SourceBadge';
+import { QuoteSources, QuoteTypeChip } from '@/components/shared/quote/QuoteTypeChip';
 import { QuoteBody } from '@/components/shared/quote/QuoteBody';
 import { QuoteMoreMenu } from '@/components/shared/quote/QuoteMoreMenu';
 import { RecitationButton } from '@/components/shared/quote/RecitationButton';
@@ -19,7 +20,7 @@ import { ReaderExplanations } from '@/features/study-panel/components/ReaderExpl
 import { markReadOnOpen, useReadMarks } from '@/features/topic/hooks/useReadMarks';
 import type { QuoteDetailDto } from '@/lib/types/api';
 import { HadithGrade } from '@/lib/types/enums';
-import { formatGradeCitation } from '@/lib/format/grade-citation';
+import { formatGradeCitation, hadithSourceLines } from '@/lib/format/grade-citation';
 
 interface QuoteDetailProps {
   quote: QuoteDetailDto;
@@ -37,6 +38,9 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
   const tDetail = useTranslations('quoteDetail');
   const arabic = useLocale() === 'ar';
   const reads = useReadMarks();
+  const sourcesId = useId();
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const handleToggleSources = useCallback(() => setSourcesOpen((open) => !open), []);
   // Opening the reader marks the text read (this browser; a member's marks sync with the account).
   useEffect(() => {
     if (reads.enabled) markReadOnOpen(quote.id);
@@ -47,6 +51,17 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
     grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU;
   const canStudy = quote.type === 'QURAN_VERSE' || quote.type === 'HADITH';
   const isHadith = quote.type === 'HADITH';
+  // A hadith's books open from its type chip (owner round 8).
+  const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
+  const typeKey = quote.isAthar
+    ? 'athar'
+    : quote.type === 'QURAN_VERSE'
+      ? 'quran'
+      : isHadith
+        ? 'hadith'
+        : quote.type === 'SCHOLAR_QUOTE'
+          ? 'scholar'
+          : 'book';
   // What the provenance part adds once the source badge is in the header (owner round 7, B4).
   const footerGradeLine = formatGradeCitation({
     locale: arabic ? 'ar' : 'en',
@@ -65,38 +80,32 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
 
   return (
     <article className="flex flex-col gap-6">
-      {/* Grade badge + type */}
-      <header className="flex flex-wrap items-center gap-2">
-        {/* 13px: the Arabic floor beside the grade and source badges. */}
-        <Badge variant="outline" className="text-[13px]">
-          {t(`type.${
-            quote.isAthar
-              ? 'athar'
-              : quote.type === 'QURAN_VERSE'
-                ? 'quran'
-                : quote.type === 'HADITH'
-                  ? 'hadith'
-                  : quote.type === 'SCHOLAR_QUOTE'
-                    ? 'scholar'
-                    : 'book'
-          }`)}
-        </Badge>
-        {grade && grade !== HadithGrade.UNGRADED && !quote.isAthar && (
-          <GradeBadge
-            grade={grade}
-            label={t(`grade.${grade.toLowerCase()}`)}
+      {/* The type and its grade; pressing the type opens the hadith's sources (owner round 8). */}
+      <header className="flex flex-wrap items-start justify-between gap-x-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <QuoteTypeChip
+            label={t(`type.${typeKey}`)}
+            Icon={isHadith ? MessageSquareQuote : BookOpen}
+            muted={Boolean(quote.isAthar)}
+            sourcesId={sourcesId}
+            sourcesOpen={sourcesOpen}
+            onToggleSources={sources.length > 0 ? handleToggleSources : undefined}
           />
-        )}
-        {/* Beside the grade the source is a badge, as on the cards and in the app (owner round 7, B4). */}
-        {quote.type === 'HADITH' ? <SourceBadge quote={quote} /> : null}
+          {grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
+            <GradeBadge grade={grade} label={t(`grade.${grade.toLowerCase()}`)} />
+          ) : null}
+        </div>
         {canStudy ? (
-          <span className="ms-auto flex items-center gap-0.5">
+          <span className="-me-2 -mt-1 flex shrink-0 items-center gap-0.5">
             {quote.type === 'QURAN_VERSE' && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
               <RecitationButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} />
             ) : null}
             <ShareButton payload={sharePayload} path={`/quotes/${quote.id}`} fileName={`thekra-${quote.id}`} />
-            {quote.type === 'HADITH' ? <QuoteMoreMenu quoteId={quote.id} /> : null}
+            {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
           </span>
+        ) : null}
+        {sources.length > 0 ? (
+          <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full" />
         ) : null}
       </header>
 
@@ -105,10 +114,6 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
         <p className="rounded-md border border-border bg-muted px-4 py-3 text-sm text-muted-foreground" role="note">
           {t('weakNotice')}
         </p>
-      )}
-
-      {quote.type === 'HADITH' && quote.hadith?.outsideSahihayn && (
-        <p className="text-sm text-muted-foreground" role="note">{t('outsideSahihayn')}</p>
       )}
 
       <QuoteBody quote={quote}>
