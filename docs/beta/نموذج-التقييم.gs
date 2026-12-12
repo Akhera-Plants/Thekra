@@ -1,6 +1,6 @@
 /**
- * نموذج تقييم ذكرى للمختبِرين في الإطلاق التجريبي.
- * ينشئ نموذج Google قصيرًا، يأخذ نحو أربع دقائق، وجدولًا تصل إليه الإجابات.
+ * نموذج «رأيك في ذكرى» للمختبِرين في الإطلاق التجريبي.
+ * ينشئ نموذج Google وجدولًا تصل إليه الإجابات. كل الأسئلة فيه اختيارية.
  *
  * طريقة التشغيل، مرة واحدة:
  * ١. افتح https://script.google.com واضغط «مشروع جديد».
@@ -10,80 +10,149 @@
  * ٥. افتح «سجل التنفيذ» تجد فيه ثلاثة روابط: رابط النموذج لترسله إلى المختبِرين، ورابط تعديله، ورابط جدول الإجابات.
  *
  * ملخّص الإجابات بالرسوم يظهر في تبويب «الإجابات» داخل النموذج نفسه.
- * تشغيله مرة ثانية ينشئ نموذجًا جديدًا ولا يمسّ القديم.
  */
 
+const TITLE = 'رأيك في ذكرى';
 const SCALE = ['ضعيف', 'مقبول', 'جيد', 'جيد جدًا', 'ممتاز'];
-const NOT_TRIED = 'لم أجرّبه';
+const YES_MAYBE_NO = ['نعم', 'ربما', 'لا'];
 
-const ASPECTS = [
-  'وضوح فكرة ذكرى من أول زيارة',
-  'سهولة الوصول إلى ما تريد',
-  'راحة القراءة: الخط والمسافات',
-  'الثقة بالنصوص ومصادرها',
-  'فائدة الشرح والتفسير',
-  '«عاداتي» ومتابعة العادات اليومية',
-  'التذكيرات',
-  'الهدوء والطمأنينة في التصميم',
-  'السرعة',
-  'الشعور بالخصوصية والستر',
+// أنواع الأسئلة: rate سلّم التقييم، choice اختيار واحد، checkbox أكثر من اختيار، line سطر قصير، text فقرة.
+const PAGES = [
+  {
+    questions: [
+      { type: 'line', title: 'اسمك' },
+      {
+        type: 'checkbox',
+        title: 'على أي جهاز استعملت ذكرى؟',
+        choices: ['آيفون', 'أندرويد', 'المتصفح على الجوال', 'المتصفح على الحاسوب'],
+      },
+      {
+        type: 'choice',
+        title: 'كم مرة استعملته في الأسبوع الأخير؟',
+        choices: ['كل يوم تقريبًا', 'عدة مرات', 'مرة أو مرتين', 'لم أستعمله'],
+      },
+    ],
+  },
+  {
+    title: 'انطباعك الأول',
+    questions: [
+      { type: 'rate', title: 'ما رأيك في الصفحة الرئيسية؟' },
+      { type: 'choice', title: 'هل فهمت من أول مرة ما الذي يقدّمه ذكرى؟', choices: ['نعم', 'إلى حدٍّ ما', 'لا'] },
+      { type: 'choice', title: 'هل عرفت من أين تبدأ؟', choices: ['نعم', 'بعد بحث قليل', 'لا'] },
+    ],
+  },
+  {
+    title: 'أبواب الخير',
+    questions: [
+      { type: 'rate', title: 'ما رأيك في «الطاعات»؟' },
+      { type: 'rate', title: 'ما رأيك في «تذكّر الآخرة»؟' },
+      { type: 'rate', title: 'ما رأيك في «تخفَّف من ذنب»؟' },
+      { type: 'rate', title: 'ما رأيك في «شعب الإيمان»؟' },
+      { type: 'rate', title: 'ما رأيك في «ورد اليوم»؟' },
+      { type: 'text', title: 'هل عندك ملاحظة على هذه الأبواب؟' },
+    ],
+  },
+  {
+    title: 'الأحاديث والآيات',
+    questions: [
+      { type: 'rate', title: 'ما رأيك في طريقة عرض الأحاديث والآيات؟' },
+      { type: 'rate', title: 'ما رأيك في الشرح والتفسير؟' },
+      { type: 'choice', title: 'هل كان واضحًا لك مصدر كل حديث ودرجته؟', choices: ['نعم', 'أحيانًا', 'لا'] },
+      { type: 'text', title: 'هل رأيت نصًّا أو مصدرًا تظن أن فيه خطأ؟', help: 'اذكر الصفحة والنص إن استطعت.' },
+    ],
+  },
+  {
+    title: 'عاداتي',
+    questions: [
+      { type: 'rate', title: 'ما رأيك في إضافة عادة ومتابعتها في «عاداتي»؟' },
+      { type: 'rate', title: 'ما رأيك في «الأعمال الدورية»؟' },
+      { type: 'rate', title: 'ما رأيك في «صلة الرحم والأحباب»؟' },
+      { type: 'rate', title: 'ما رأيك في «لحظة مجاهدة»؟' },
+      { type: 'rate', title: 'ما رأيك في «رسائلي إلى نفسي»؟' },
+      { type: 'rate', title: 'ما رأيك في «محاسبتي»؟' },
+      { type: 'rate', title: 'ما رأيك في «سجلّي»؟' },
+      { type: 'rate', title: 'ما رأيك في «صحبة»؟' },
+      { type: 'text', title: 'هل عندك ملاحظة على «عاداتي»؟' },
+    ],
+  },
+  {
+    title: 'الاستعمال اليومي',
+    questions: [
+      { type: 'rate', title: 'ما رأيك في التذكيرات؟' },
+      { type: 'rate', title: 'ما رأيك في «المحفوظات»؟' },
+      { type: 'rate', title: 'ما رأيك في مشاركة النصوص؟' },
+      { type: 'rate', title: 'ما رأيك في البحث؟' },
+      { type: 'rate', title: 'ما رأيك في إنشاء الحساب وتسجيل الدخول؟' },
+      { type: 'rate', title: 'ما رأيك في وضوح الخط وسهولة القراءة؟' },
+      { type: 'rate', title: 'ما رأيك في شكل ذكرى وألوانه؟' },
+      { type: 'rate', title: 'ما رأيك في سرعته؟' },
+      { type: 'text', title: 'هل وجدت شيئًا لم تفهم كيف يعمل؟' },
+    ],
+  },
+  {
+    title: 'رأيك العام',
+    questions: [
+      { type: 'rate', title: 'ما تقييمك لذكرى بشكل عام؟' },
+      { type: 'choice', title: 'هل ستستمر في استعماله؟', choices: YES_MAYBE_NO },
+      { type: 'choice', title: 'لو لم يعد ذكرى موجودًا غدًا، هل ستفتقده؟', choices: ['نعم، كثيرًا', 'قليلًا', 'لا'] },
+      { type: 'choice', title: 'هل تنصح به أحدًا تعرفه؟', choices: YES_MAYBE_NO },
+      {
+        type: 'choice',
+        title: 'هل اطمأننت إلى أن ما تسجّله في ذكرى يبقى خاصًّا بك؟',
+        choices: ['نعم', 'لست متأكدًا', 'لا'],
+      },
+    ],
+  },
+  {
+    title: 'بكلماتك',
+    questions: [
+      { type: 'text', title: 'ما أكثر ما أعجبك في ذكرى؟' },
+      { type: 'text', title: 'ما أكثر ما أزعجك؟' },
+      {
+        type: 'text',
+        title: 'هل واجهت خطأ؟ ماذا حدث، وفي أي صفحة؟',
+        help: 'وإن كانت عندك صورة للشاشة فأرسلها إلينا.',
+      },
+      { type: 'text', title: 'ما الذي تتمنى أن يُضاف؟' },
+      { type: 'text', title: 'لو كان بيدك أن تغيّر شيئًا واحدًا، فماذا تغيّر؟' },
+    ],
+  },
 ];
 
-const OPEN_QUESTIONS = [
-  ['ما أكثر ما أعجبك في ذكرى؟', ''],
-  ['ما أكثر ما أزعجك أو أربكك؟', ''],
-  ['هل واجهت خطأ؟ صف ما حدث وفي أي صفحة.', 'وإن كانت عندك لقطة شاشة فأرسلها إلينا مباشرة.'],
-  ['لو كان بيدك تغيير شيء واحد، فما هو؟', ''],
-];
+function addQuestion(form, question) {
+  const item = {
+    rate: () => form.addMultipleChoiceItem().setChoiceValues(SCALE),
+    choice: () => form.addMultipleChoiceItem().setChoiceValues(question.choices),
+    checkbox: () => form.addCheckboxItem().setChoiceValues(question.choices),
+    line: () => form.addTextItem(),
+    text: () => form.addParagraphTextItem(),
+  }[question.type]();
+  item.setTitle(question.title);
+  if (question.help) item.setHelpText(question.help);
+}
 
-function createThekraBetaForm() {
-  const form = FormApp.create('تقييم ذكرى — الإطلاق التجريبي');
+function buildQuestions(form) {
   form
+    .setTitle(TITLE)
     .setDescription(
-      'شكرًا لأنك جرّبت ذكرى قبل إطلاقه. يأخذ هذا النموذج نحو أربع دقائق، والاسم فيه اختياري.',
+      'شكرًا لأنك جرّبت ذكرى قبل إطلاقه. رأيك يساعدنا على تحسينه.\n' +
+        'كل الأسئلة اختيارية: أجب عمّا جرّبته، واترك ما لم تجرّبه.',
     )
     .setProgressBar(true)
     .setAllowResponseEdits(true)
-    .setConfirmationMessage('وصلت إجاباتك. جزاك الله خيرًا على وقتك.');
+    .setConfirmationMessage('وصلتنا إجاباتك. جزاك الله خيرًا.');
 
-  form.addTextItem().setTitle('اسمك (اختياري)');
-  form
-    .addCheckboxItem()
-    .setTitle('على أي جهاز جرّبت ذكرى؟')
-    .setChoiceValues(['آيفون', 'أندرويد', 'متصفح الجوال', 'متصفح الحاسوب'])
-    .setRequired(true);
-  form
-    .addMultipleChoiceItem()
-    .setTitle('كم مرة فتحت ذكرى في الأسبوع الأخير؟')
-    .setChoiceValues(['كل يوم تقريبًا', 'بضع مرات', 'مرة أو مرتين', 'لم أفتحه'])
-    .setRequired(true);
+  PAGES.forEach((page) => {
+    if (page.title) form.addPageBreakItem().setTitle(page.title);
+    page.questions.forEach((question) => addQuestion(form, question));
+  });
+}
 
-  form.addPageBreakItem().setTitle('قيّم تجربتك');
-  form
-    .addGridItem()
-    .setTitle('كيف وجدت كل جانب من هذه الجوانب؟')
-    .setHelpText('اختر «' + NOT_TRIED + '» لما لم تستعمله.')
-    .setRows(ASPECTS)
-    .setColumns(SCALE.concat(NOT_TRIED))
-    .setRequired(true);
+function createThekraBetaForm() {
+  const form = FormApp.create(TITLE);
+  buildQuestions(form);
 
-  form.addPageBreakItem().setTitle('بشكل عام');
-  form.addMultipleChoiceItem().setTitle('تقييمك العام لذكرى').setChoiceValues(SCALE).setRequired(true);
-  form
-    .addMultipleChoiceItem()
-    .setTitle('لو لم يعد ذكرى متاحًا غدًا، كيف ستشعر؟')
-    .setChoiceValues(['سأفتقده كثيرًا', 'سأفتقده قليلًا', 'لن أفتقده'])
-    .setRequired(true);
-  form
-    .addMultipleChoiceItem()
-    .setTitle('هل تنصح به أحدًا تعرفه؟')
-    .setChoiceValues(['نعم', 'ربما', 'لا'])
-    .setRequired(true);
-
-  form.addPageBreakItem().setTitle('بكلماتك').setHelpText('كل الأسئلة هنا اختيارية.');
-  OPEN_QUESTIONS.forEach(([title, help]) => form.addParagraphTextItem().setTitle(title).setHelpText(help));
-
-  const sheet = SpreadsheetApp.create('إجابات تقييم ذكرى — الإطلاق التجريبي');
+  const sheet = SpreadsheetApp.create('إجابات: ' + TITLE);
   form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
 
   Logger.log('رابط النموذج للمختبِرين: ' + form.getPublishedUrl());
