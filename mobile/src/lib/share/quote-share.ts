@@ -1,10 +1,9 @@
 /**
- * Share text for one quote, as the QuoteCard shows it: the displayed text, the attribution lines, the
- * «أثر، وليس حديثًا» line for an athar, and the public page link. Mirrors the web's
+ * Share text for one quote, as the QuoteCard shows it: the displayed text, the attribution lines and the public page
+ * link (owner round 8: no «أثر، وليس حديثًا» line; the athar's type says it). Mirrors the web's
  * frontend/src/lib/share/share-text.ts rules (roadmap §6, PROJECT_GUIDE §3):
  * - the text is never shortened and never machine-translated (a translation is shared only when the card
  *   shows the sourced one);
- * - an athar is never shared without its label;
  * - Western digits in attribution lines;
  * - nothing about the user (plans, progress, sin program) is ever part of a share.
  *
@@ -20,8 +19,6 @@ import { SITE_URL } from '../site';
 export type ShareLocale = 'ar' | 'en';
 
 export interface QuoteShareLabels {
-  /** «أثر، وليس حديثًا» / its English wording. */
-  atharNotice: string;
   /** The closing line before the link (round 6, C-08): «بواسطة تطبيق ذكرى» / "via the Thekra app". */
   sharedVia?: string;
   /** «رواه {{speaker}}» */
@@ -195,7 +192,6 @@ export function quoteAttribution(quote: QuoteDto, labels: QuoteShareLabels, loca
   if (gradeLine) lines.push(gradeLine);
   const speaker = atharSpeakerLine(quote, labels);
   if (speaker) lines.push(speaker);
-  if (quote.isAthar) lines.push(labels.atharNotice);
   return lines.map(toWesternDigits);
 }
 

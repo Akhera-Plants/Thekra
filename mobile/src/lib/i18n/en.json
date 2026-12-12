@@ -237,7 +237,6 @@
     "unfavorite": "Unsave",
     "tags": "Tags",
     "weakNotice": "This narration is weak (da'if)",
-    "outsideSahihayn": "Not from the two Sahihs",
     "languages": {
       "en": "English",
       "fr": "French",
@@ -1415,7 +1414,6 @@
   },
   "share": {
     "action": "Share",
-    "atharNotice": "A saying, not a hadith",
     "atharNarrated": "Narrated by {{speaker}}",
     "sharedVia": "via the Thekra app",
     "asText": "Text",

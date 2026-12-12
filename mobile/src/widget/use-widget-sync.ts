@@ -43,7 +43,6 @@ export function useWidgetSync(): void {
     if (!hydrated) return;
     const catalog = qc.getQueryData<{ data: PracticeCatalog }>(queryKeys.practice.catalog(locale))?.data;
     const shareLabels: QuoteShareLabels = {
-      atharNotice: t('share.atharNotice'),
       atharNarrated: (speaker) => t('share.atharNarrated', { speaker }),
       grade: { SAHIH: t('grade.SAHIH'), HASAN: t('grade.HASAN'), DAIF: t('grade.DAIF'), MAWDU: t('grade.MAWDU') },
     };

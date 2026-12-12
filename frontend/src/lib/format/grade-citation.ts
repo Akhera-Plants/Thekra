@@ -1,5 +1,6 @@
 import { englishProvenance } from '@/lib/format/provenance';
 import { formatDigits } from '@/lib/format/digits';
+import type { QuoteDto } from '@/lib/types/api';
 
 const SAHIHAYN = /^(?:رواه البخاري|رواه مسلم|متفق عليه)$/;
 /** Book reference, then who graded it. */
@@ -196,6 +197,54 @@ export function repeatsSource(part: string | null | undefined, badge: string | n
     .replace(/\s+/g, ' ')
     .trim();
   return core.length > 0 && foldArabic(formatDigits(badge)).replace(/[،,:؛()\-–—.]/g, ' ').replace(/\s+/g, ' ').includes(core);
+}
+
+const LATIN = /[A-Za-z]/;
+
+/**
+ * Where a hadith or athar is found, one line per book, in a fixed order (owner round 8): the book it was taken from with
+ * its number, the original collectors (البخاري / مسلم), the graded edition with its grader («سنن ابن ماجه، رقم 1424 ·
+ * حسّنه شعيب الأرنؤوط»), then any further collection. Nothing is said twice, and an Arabic page shows no Latin line.
+ * The cards list them only when the type chip («حديث نبوي» / «أثر») is pressed.
+ */
+export function hadithSourceLines(
+  quote: {
+    source: Pick<QuoteDto['source'], 'name' | 'nameAr'>;
+    hadith: Pick<NonNullable<QuoteDto['hadith']>, 'reference' | 'grade'> | null;
+    isAthar?: boolean;
+    citation?: Pick<QuoteDto['citation'], 'gradeAuthority' | 'gradeReference' | 'alsoIn'>;
+  },
+  locale: 'ar' | 'en',
+): string[] {
+  const arabic = locale === 'ar';
+  const sourceName = arabic ? quote.source.nameAr : (quote.source.name || quote.source.nameAr);
+  const source = sourceName && !(arabic && LATIN.test(sourceName)) ? sourceName : null;
+  const raw = quote.hadith?.reference?.trim() || null;
+  const reference = raw && !(arabic && LATIN.test(raw)) ? (arabic ? raw : (englishProvenance(raw) ?? raw)) : null;
+  const main = [source && !(reference && reference.includes(source)) ? source : null, reference]
+    .filter(Boolean)
+    .join(GRADER_SEPARATOR);
+  const citation = quote.citation;
+  const collectors = collectorReferences({
+    locale,
+    gradeAuthority: citation?.gradeAuthority,
+    gradeReference: citation?.gradeReference,
+    besideSource: [source, raw].filter(Boolean).join(' '),
+  });
+  const graded = quote.isAthar
+    ? null
+    : formatGradeCitation({
+        locale,
+        gradeAuthority: citation?.gradeAuthority,
+        gradeReference: citation?.gradeReference,
+        grade: quote.hadith?.grade,
+        besideSource: raw,
+        collectorInBadge: true,
+      });
+  const alsoIn = citation?.alsoIn?.trim() || null;
+  const further =
+    alsoIn && !alsoInRepeatsSource(alsoIn, raw, quote.source.nameAr) && !(arabic && LATIN.test(alsoIn)) ? alsoIn : null;
+  return [...new Set([main, ...collectors, graded, further].filter((line): line is string => Boolean(line)))];
 }
 
 /** «سنن أبي داود، رقم 5186» → «Sunan Abi Dawud 5186» */

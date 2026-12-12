@@ -33,8 +33,6 @@ export function useShareLabels(): ShareLabels {
         mawdu: tQuote('grade.mawdu'),
       },
       weakNotice: tQuote('weakNotice'),
-      outsideSahihayn: tQuote('outsideSahihayn'),
-      atharNotice: tShare('atharNotice'),
       atharNarrated: (speaker: string) => tShare('atharNarrated', { speaker }),
       byline: tShare('byline'),
     }),

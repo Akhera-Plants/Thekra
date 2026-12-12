@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { BookOpen, BookOpenText, Check, CheckCheck, ChevronDown, ChevronUp, MessageSquareQuote } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -11,9 +12,9 @@ import { cn } from '@/lib/utils';
 import type { QuoteDto, QuoteLinkDto } from '@/lib/types/api';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import { englishProvenance } from '@/lib/format/provenance';
-import { alsoInRepeatsSource, formatGradeCitation } from '@/lib/format/grade-citation';
+import { hadithSourceLines } from '@/lib/format/grade-citation';
 import { GradeBadge } from './GradeBadge';
-import { SourceBadge } from './SourceBadge';
+import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
 import { FavoriteButton } from './FavoriteButton';
 import { QuoteMoreMenu } from './QuoteMoreMenu';
@@ -35,20 +36,25 @@ const QUOTE_TYPE_CONFIG = {
   { typeKey: string; Icon: typeof BookOpen }
 >;
 
-/** «اقرأ كاملًا» opens and closes the text with a short height reveal (owner round 7); instant under reduced motion. */
-const REVEAL_MS = 240;
-const REVEAL_EASING = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/**
+ * «اقرأ كاملًا» opens and closes the text with a height reveal (owner round 7); instant under reduced motion. Owner round
+ * 8: the old 240ms snap rushed the first frames and dragged the tail, and closing let the full text flash back for a
+ * frame before the 4-line cut. Now a calm, even curve, and closing holds its end height until the cut is in place.
+ */
+const REVEAL_MS = 320;
+const REVEAL_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
-function revealHeight(node: HTMLElement, from: number, to: number): Animation {
+function revealHeight(node: HTMLElement, from: number, to: number, holdEnd = false): Animation {
   node.style.overflow = 'hidden';
   const animation = node.animate([{ height: `${from}px` }, { height: `${to}px` }], {
     duration: REVEAL_MS,
     easing: REVEAL_EASING,
+    fill: holdEnd ? 'forwards' : 'none',
   });
   const release = () => {
     node.style.overflow = '';
   };
-  animation.addEventListener('finish', release);
+  if (!holdEnd) animation.addEventListener('finish', release);
   animation.addEventListener('cancel', release);
   return animation;
 }
@@ -147,6 +153,9 @@ export function QuoteCard({
   // kasra of «وَإِذْ», owner round 7, B7).
   const [fits, setFits] = useState<boolean | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const sourcesId = useId();
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const handleToggleSources = useCallback(() => setSourcesOpen((open) => !open), []);
   const isClamped = clamp && fits !== true && !expanded;
   /** The body's 4-line height, read before opening: where closing eases back to. */
   const clampedHeight = useRef<number | null>(null);
@@ -170,10 +179,18 @@ export function QuoteCard({
       setExpanded(true);
       return;
     }
-    // Closing: the whole text stays while the box eases to the 4-line height, and is clamped once it gets there.
-    const animation = revealHeight(node, current, clampedHeight.current ?? current);
+    // Closing: the whole text stays while the box eases to the 4-line height and holds there; the clamp is committed in
+    // the same task the hold is released, so no frame shows the full text again.
+    const target = clampedHeight.current ?? current;
+    const animation = revealHeight(node, current, target, true);
     reveal.current = animation;
-    animation.addEventListener('finish', () => setExpanded(false));
+    // The text's top is above the screen (a long text read to its end): the page follows the button up, so it stays
+    // where the reader's thumb is instead of jumping out of view.
+    if (node.getBoundingClientRect().top < 0) window.scrollBy({ top: target - current, behavior: 'smooth' });
+    animation.addEventListener('finish', () => {
+      flushSync(() => setExpanded(false));
+      animation.cancel();
+    });
   }, [expanded]);
 
   // Opening: the text is whole now; ease the box from the 4-line height to the full one.
@@ -241,16 +258,8 @@ export function QuoteCard({
     : (quote.source.name || quote.source.nameAr);
   const quietSource =
     sourceName && !(arabic && /[A-Za-z]/.test(sourceName)) ? sourceName : null;
-  const hadithRefRaw = quote.hadith?.reference?.trim() || null;
-  const gradeLine = formatGradeCitation({
-    locale: arabic ? 'ar' : 'en',
-    gradeAuthority: quote.citation?.gradeAuthority,
-    gradeReference: quote.citation?.gradeReference,
-    grade: quote.hadith?.grade,
-    // The source badge already names the book and number: the line never repeats it (owner round 7, B4).
-    besideSource: hadithRefRaw,
-    collectorInBadge: true,
-  });
+  // A hadith's books are listed under its type chip, closed until it is pressed (owner round 8).
+  const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
   // Verses, hadith and athar (stored as hadith) are the shareable public texts.
   const shareable = isQuran || isHadith;
   const sharePayload = useQuoteSharePayload(quote);
@@ -260,23 +269,18 @@ export function QuoteCard({
         className={cn(quoteCardVariants({ density, intent }), className)}
         aria-labelledby={`quote-${quote.id}-text`}
       >
-        <header className="flex items-start justify-between gap-3">
+        <header className="flex flex-wrap items-start justify-between gap-x-3">
           <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-            {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only. */}
+            {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only; the type opens the sources (round 8). */}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  'inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1',
-                  'text-[13px] font-medium md:text-[14px]',
-                  isAthar
-                    ? 'bg-muted text-muted-foreground'
-                    : 'bg-primary/10 text-primary-text',
-                  arabic && 'font-arabic-ui',
-                )}
-              >
-                <Icon className="size-3.5 shrink-0" aria-hidden />
-                {typeLabel}
-              </span>
+              <QuoteTypeChip
+                label={typeLabel}
+                Icon={Icon}
+                muted={isAthar}
+                sourcesId={sourcesId}
+                sourcesOpen={sourcesOpen}
+                onToggleSources={sources.length > 0 ? handleToggleSources : undefined}
+              />
               {isHadith && grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
                 <GradeBadge grade={grade} label={t(`grade.${grade.toLowerCase()}`)} />
               ) : null}
@@ -320,9 +324,8 @@ export function QuoteCard({
               </span>
             ) : null}
 
-            {isHadith ? (
+            {isHadith && (narrator || (isAthar && quote.atharSpeakerAr) || isWeak) ? (
               <div className="flex min-w-0 flex-col items-start gap-1.5">
-                <SourceBadge quote={quote} />
                 {narrator ? (
                   <p
                     dir={arabic ? 'rtl' : undefined}
@@ -334,23 +337,6 @@ export function QuoteCard({
                   >
                     <span className="me-1">{t('narrator')}:</span>
                     {arabic ? narrator : (englishProvenance(narrator) ?? narrator)}
-                  </p>
-                ) : null}
-                {gradeLine && !quote.isAthar ? (
-                  <p className="text-[13px] text-muted-foreground">
-                    <FormattedNumber value={gradeLine} />
-                  </p>
-                ) : null}
-                {quote.citation?.alsoIn && !alsoInRepeatsSource(quote.citation.alsoIn, hadithRefRaw, quote.source.nameAr) ? (
-                  <p
-                    dir={/[\u0600-\u06FF]/.test(quote.citation.alsoIn) ? 'rtl' : 'ltr'}
-                    lang={/[\u0600-\u06FF]/.test(quote.citation.alsoIn) ? 'ar' : 'en'}
-                    className={cn(
-                      'text-[13px] text-muted-foreground',
-                      arabic && 'font-arabic-ui',
-                    )}
-                  >
-                    <FormattedNumber value={quote.citation.alsoIn} />
                   </p>
                 ) : null}
                 {quote.isAthar && quote.atharSpeakerAr && arabic ? (
@@ -377,27 +363,9 @@ export function QuoteCard({
                     </bdi>
                   </p>
                 ) : null}
-                {quote.isAthar ? (
-                  <p
-                    dir={arabic ? 'rtl' : 'ltr'}
-                    lang={arabic ? 'ar' : 'en'}
-                    className={cn(
-                      'text-[13px] text-muted-foreground',
-                      arabic && 'font-arabic-ui',
-                    )}
-                  >
-                    {/* The reference is in the badge above: never a second time here (B4). */}
-                    {arabic ? 'أثر، وليس حديثًا' : 'A saying, not a hadith'}
-                  </p>
-                ) : null}
                 {isWeak ? (
                   <p role="note" className="text-[13px] text-muted-foreground">
                     {t('weakNotice')}
-                  </p>
-                ) : null}
-                {quote.hadith?.outsideSahihayn ? (
-                  <p role="note" className="text-[13px] text-muted-foreground">
-                    {t('outsideSahihayn')}
                   </p>
                 ) : null}
               </div>
@@ -438,6 +406,9 @@ export function QuoteCard({
               ) : null}
               {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
             </div>
+          ) : null}
+          {sources.length > 0 ? (
+            <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full" />
           ) : null}
         </header>
 

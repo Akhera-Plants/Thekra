@@ -43,7 +43,7 @@ interface QuoteCardProps {
   onToggleFavorite?: () => void;
   /** Show the share action (default true). */
   shareable?: boolean;
-  /** On the quote page itself: the site's weak and «ليس من الصحيحين» notices, and the text does not link to the page. */
+  /** On the quote page itself: the site's weak notice, and the text does not link to the page. */
   detail?: boolean;
   /** The topic↔text link (`TopicText.link.id`): the reader shows that link's «وجه التذكير». */
   linkId?: string | null;
@@ -116,7 +116,6 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const grade = isHadith && !isAthar ? quote.hadith?.grade : null;
 
   const shareLabels: QuoteShareLabels = {
-    atharNotice: t('share.atharNotice'),
     atharNarrated: (speaker) => t('share.atharNarrated', { speaker }),
     grade: { SAHIH: t('grade.SAHIH'), HASAN: t('grade.HASAN'), DAIF: t('grade.DAIF'), MAWDU: t('grade.MAWDU') },
   };
@@ -132,7 +131,6 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const showSourceInCapsule = Boolean(sourceName && !(hadithRef && sourceName && hadithRef.includes(sourceName)));
   const translation = arabicUI ? null : quote.translation?.text;
   const isWeak = grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU;
-  const isOutsideSahihayn = isHadith && Boolean(quote.hadith?.outsideSahihayn);
   const handleOpenQuote = useCallback(() => router.push(`/quotes/${quote.id}`), [quote.id]);
   const handleOpenStudy = useCallback(
     () => router.push(linkId ? { pathname: '/quotes/study/[id]', params: { id: quote.id, linkId } } : `/quotes/study/${quote.id}`),
@@ -258,11 +256,6 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
                   {speakerLine}
                 </Text>
               ) : null}
-              {isAthar ? (
-                <Text variant="caption" tone="muted" style={{ fontSize: 13 }}>
-                  {t('share.atharNotice')}
-                </Text>
-              ) : null}
             </View>
           ) : null}
 
@@ -292,11 +285,6 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
       </View>
 
       {detail && isWeak ? <Notice>{t('quoteDetail.weakNotice')}</Notice> : null}
-      {detail && isOutsideSahihayn ? (
-        <Text variant="small" tone="muted">
-          {t('quoteDetail.outsideSahihayn')}
-        </Text>
-      ) : null}
 
       {detail ? (
         <View style={styles.body}>{body}</View>

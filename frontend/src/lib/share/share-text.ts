@@ -5,7 +5,6 @@
  * Content rules (docs/guide/PROJECT_GUIDE.md §3):
  * - no machine translation: English is shared only when the card shows a sourced translation,
  *   otherwise the Arabic text is shared as is;
- * - an athar always carries its «أثر، وليس حديثًا» line (English UI: its English label);
  * - Western digits in every attribution line.
  *
  * Pure: no DOM, no React. The UI passes localized labels in.
@@ -35,10 +34,6 @@ export interface ShareLabels {
   grade: Record<'sahih' | 'hasan' | 'daif' | 'mawdu', string>;
   /** `quote.weakNotice` */
   weakNotice: string;
-  /** `quote.outsideSahihayn` */
-  outsideSahihayn: string;
-  /** «أثر، وليس حديثًا» / «A saying, not a hadith» — the card's own wording. */
-  atharNotice: string;
   /** «رواه X» / «Narrated by X» */
   atharNarrated: (speaker: string) => string;
   /** «بواسطة تطبيق ذكرى» / «via the Thekra app»: the last line of a shared text and the image footer (C-08). */
@@ -110,11 +105,6 @@ export function displayedBody(
   const english = locale === 'en' && scripture ? quote.translation?.text?.trim() : null;
   if (english) return { body: english, bodyLang: 'en' };
   return { body: quote.textAr.trim(), bodyLang: 'ar' };
-}
-
-/** The athar line exactly as QuoteCard writes it. */
-function atharLine(labels: ShareLabels, hadithRef: string | null): string {
-  return `${labels.atharNotice}${hadithRef ? `${SEPARATOR}${hadithRef}` : ''}`;
 }
 
 /** Attribution lines in the order QuoteCard shows them. */
@@ -205,21 +195,13 @@ export function quoteCardAttribution(
         quote.atharAttributionKind === 'NARRATED' ? labels.atharNarrated(speaker) : `— ${speaker}`,
       );
     }
-    // The reference is already in the capsule line (B4).
-    if (isAthar) lines.push(atharLine(labels, capsule.length > 0 ? null : hadithRef));
 
     if (grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU) lines.push(labels.weakNotice);
-    if (quote.hadith?.outsideSahihayn) lines.push(labels.outsideSahihayn);
   }
 
   if (!isQuran && !isHadith) {
     const fallback = quietSource ?? visible(quote.book?.bookTitle, arabic);
     if (fallback) lines.push(fallback);
-  }
-
-  // An athar is never shared without its label, whatever its stored type.
-  if (isAthar && !lines.some((line) => line.includes(labels.atharNotice))) {
-    lines.push(atharLine(labels, hadithRef));
   }
 
   return lines.map((line) => formatDigits(line));
@@ -232,12 +214,9 @@ export function quoteSharePayload(quote: QuoteDto, options: QuoteShareOptions): 
   const { body, bodyLang } = display
     ? { body: display.body.trim(), bodyLang: display.bodyLang }
     : displayedBody(quote, locale);
-  let attribution = display
+  const attribution = display
     ? display.attribution.map((line) => formatDigits(line.trim())).filter(Boolean)
     : quoteCardAttribution(quote, locale, labels);
-  if (isAthar && !attribution.some((line) => line.includes(labels.atharNotice))) {
-    attribution = [...attribution, labels.atharNotice];
-  }
   const bodyFace: ShareBodyFace =
     bodyLang === 'en'
       ? 'english'

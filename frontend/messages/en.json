@@ -434,7 +434,6 @@
     "gradeReference": "Grade reference",
     "citationMarker": "Source and page",
     "weakNotice": "This narration is weak (da'if)",
-    "outsideSahihayn": "Not from the two Sahihs",
     "translation": "Translation",
     "viewFull": "View full",
     "viewContext": "View full context",
@@ -472,7 +471,9 @@
     "markRead": "Mark as read",
     "reportRateLimited": "Thank you for caring. We have received many reports from you in a short time; please send this one a little later.",
     "reportPaused": "Thank you. Reports are paused for the rest of today; please send it tomorrow.",
-    "reportTooLong": "The note is too long to send. Shorten it a little, then send it."
+    "reportTooLong": "The note is too long to send. Shorten it a little, then send it.",
+    "sourcesToggle": ", show its sources",
+    "sourcesTitle": "Sources"
   },
   "share": {
     "button": "Share",
@@ -490,7 +491,6 @@
     "copyFailed": "Could not copy",
     "imageSaved": "Image saved",
     "imageFailed": "Could not create the image",
-    "atharNotice": "A saying, not a hadith",
     "atharNarrated": "Narrated by {speaker}",
     "byline": "via the Thekra app"
   },
