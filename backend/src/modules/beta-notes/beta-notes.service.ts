@@ -15,8 +15,9 @@ import type {
 
 /**
  * Abuse limits of the public notes endpoints, kept in the database so they hold across serverless instances. They
- * count by writer (account, or address for the day), never by the device key, which the client chooses. Screenshots
- * have their own caps, so the table cannot fill the database (at most 200 KB each).
+ * count by the address (for the day) and, when signed in, by the account too; never by the device key, which the
+ * client chooses. A note has at most one screenshot, so a writer's screenshots stay under his note limit; the
+ * screenshot caps keep the table from filling the database (at most 200 KB each).
  */
 export const BETA_NOTE_QUOTA = {
   perWriterDay: 60,
@@ -105,22 +106,23 @@ export class BetaNotesService {
     this.hashKey = createHmac('sha256', secret).update('thekra:beta-note-writer:v1').digest();
   }
 
-  /** A signed-in writer is one key on every address; an anonymous one is the address, for that UTC day only. */
+  /** The writer's address for that UTC day, as a keyed hash (the address itself is never stored). */
   writerKey(owner: BetaNoteOwner, now: Date): string {
-    const hash = (value: string) => createHmac('sha256', this.hashKey).update(value).digest('hex').slice(0, 32);
-    if (owner.userId) return `u:${hash(`user:${owner.userId}`)}`;
-    return `a:${hash(`ip:${owner.ip ?? 'unknown'}:${now.toISOString().slice(0, 10)}`)}`;
+    const value = `ip:${owner.ip ?? 'unknown'}:${now.toISOString().slice(0, 10)}`;
+    return `a:${createHmac('sha256', this.hashKey).update(value).digest('hex').slice(0, 32)}`;
   }
 
   async create(dto: CreateBetaNoteDto, owner: BetaNoteOwner, now = new Date()) {
     const body = requiredBody(dto.body);
     const writerKey = this.writerKey(owner, now);
     const since = new Date(now.getTime() - DAY_MS);
-    const [byWriter, all] = await Promise.all([
+    const [byAddress, byAccount, all] = await Promise.all([
       this.prisma.betaNote.count({ where: { writerKey, createdAt: { gte: since } } }),
+      owner.userId ? this.prisma.betaNote.count({ where: { userId: owner.userId, createdAt: { gte: since } } }) : 0,
       this.prisma.betaNote.count({ where: { createdAt: { gte: since } } }),
     ]);
-    if (byWriter >= BETA_NOTE_QUOTA.perWriterDay || all >= BETA_NOTE_QUOTA.globalDay) throw tooMany();
+    const perWriter = BETA_NOTE_QUOTA.perWriterDay;
+    if (byAddress >= perWriter || byAccount >= perWriter || all >= BETA_NOTE_QUOTA.globalDay) throw tooMany();
     const row = await this.prisma.betaNote.create({
       data: {
         deviceKey: owner.deviceKey,
@@ -178,10 +180,14 @@ export class BetaNotesService {
       this.prisma.betaNote.count({ where: { screenshotAt: { not: null } } }),
     ]);
     if (today >= BETA_NOTE_QUOTA.screenshotsPerDay || stored >= BETA_NOTE_QUOTA.screenshotsStored) throw tooMany();
-    await this.prisma.betaNote.update({
-      where: { id },
+    // Conditional, so two requests at once cannot both attach a picture to the same note.
+    const { count } = await this.prisma.betaNote.updateMany({
+      where: { id, screenshotType: null },
       data: { screenshot: bytes, screenshotType: dto.type, screenshotAt: now },
     });
+    if (count === 0) {
+      throw new HttpException({ code: 'SCREENSHOT_EXISTS', message: 'The note already has a screenshot' }, HttpStatus.CONFLICT);
+    }
   }
 
   async adminList(query: AdminBetaNotesQueryDto) {

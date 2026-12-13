@@ -1466,7 +1466,7 @@ enum BetaNoteStatus {
 /// A beta tester's note on a screen (the «ملاحظة» button). Owned by the device that wrote it, and by the account
 /// when the tester was signed in. Anchors are where it points: [{selector, text}] on the web, [{x, y}] screen
 /// fractions in the app. The screenshot is optional and never sent back to the tester. `writerKey` is what the
-/// limits count: a keyed hash of the account, or of the address for that UTC day (the address is never stored).
+/// address limit counts: a keyed hash of the address for that UTC day (the address is never stored).
 model BetaNote {
   id             String         @id @default(uuid())
   deviceKey      String

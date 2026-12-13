@@ -31,6 +31,7 @@ function setup() {
       findFirst: vi.fn().mockResolvedValue({ screenshotType: null }),
       findUnique: vi.fn(),
       update: vi.fn().mockResolvedValue(ROW),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       delete: vi.fn().mockResolvedValue(ROW),
     },
   };
@@ -73,9 +74,6 @@ describe('BetaNotesService', () => {
     const now = new Date('2026-12-13T10:00:00Z');
     const other = '33333333-3333-4333-8333-333333333333';
     expect(service.writerKey({ deviceKey: DEVICE, ip: '1.2.3.4' }, now)).toBe(service.writerKey({ deviceKey: other, ip: '1.2.3.4' }, now));
-    expect(service.writerKey({ deviceKey: DEVICE, userId: 'u1', ip: '1.1.1.1' }, now)).toBe(
-      service.writerKey({ deviceKey: other, userId: 'u1', ip: '9.9.9.9' }, now),
-    );
     expect(service.writerKey({ deviceKey: DEVICE, ip: '1.2.3.4' }, now)).not.toContain('1.2.3.4');
   });
 
@@ -99,7 +97,7 @@ describe('BetaNotesService', () => {
   it('keeps the first screenshot and refuses a second', async () => {
     const { prisma, service } = setup();
     await service.setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE });
-    expect(prisma.betaNote.update.mock.calls[0][0].data).toMatchObject({ screenshotType: 'image/jpeg' });
+    expect(prisma.betaNote.updateMany.mock.calls[0][0]).toMatchObject({ where: { id: NOTE, screenshotType: null }, data: { screenshotType: 'image/jpeg' } });
     prisma.betaNote.findFirst.mockResolvedValue({ screenshotType: 'image/jpeg' });
     const error = await service
       .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE })
@@ -118,7 +116,14 @@ describe('BetaNotesService', () => {
       .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE })
       .catch((e: unknown) => e);
     expect(statusOf(full)).toBe(429);
-    expect(prisma.betaNote.update).not.toHaveBeenCalled();
+    expect(prisma.betaNote.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('applies the account limit as well as the address limit', async () => {
+    const { prisma, service } = setup();
+    prisma.betaNote.count.mockResolvedValueOnce(0).mockResolvedValueOnce(BETA_NOTE_QUOTA.perWriterDay).mockResolvedValueOnce(0);
+    const error = await service.create(draft(), { deviceKey: DEVICE, userId: 'u1', ip: '5.5.5.5' }).catch((e: unknown) => e);
+    expect(statusOf(error)).toBe(429);
   });
 
   it('gives the desk a short device tag, not the device key', async () => {
