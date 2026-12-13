@@ -892,6 +892,7 @@ model User {
   /// Round 7 (D8): abuse reports this user filed, and those about them (both kept, unlinked, if an account goes).
   circleReportsFiled    CircleReport[]     @relation("CircleReportReporter")
   circleReportsAbout    CircleReport[]     @relation("CircleReportReported")
+  betaNotes             BetaNote[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 }
@@ -1446,4 +1447,46 @@ model HomeMoment {
   updatedAt   DateTime        @updatedAt
 
   @@index([published, sortOrder])
+}
+
+enum BetaNoteKind {
+  LOOK
+  WORDING
+  BUG
+  IDEA
+}
+
+enum BetaNoteStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+  DEFERRED
+}
+
+/// A beta tester's note on a screen (the «ملاحظة» button). Owned by the device that wrote it, and by the account
+/// when the tester was signed in. Anchors are where it points: [{selector, text}] on the web, [{x, y}] screen
+/// fractions in the app. The screenshot is optional and never sent back to the tester.
+model BetaNote {
+  id             String         @id @default(uuid())
+  deviceKey      String
+  userId         String?
+  user           User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform       String
+  path           String
+  kind           BetaNoteKind
+  body           String
+  anchors        Json
+  viewport       Json?
+  appVersion     String?
+  screenshot     Bytes?
+  screenshotType String?
+  status         BetaNoteStatus @default(NEW)
+  ownerNote      String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([deviceKey, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
 }
