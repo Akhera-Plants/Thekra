@@ -1,17 +1,17 @@
 'use client';
 
-import { type ComponentType, useEffect, useState, useSyncExternalStore } from 'react';
+import { type ComponentType, useEffect, useState } from 'react';
 import { BETA_NOTES_QUERY_PARAM } from '@/lib/beta-notes/constants';
-import { isBetaNotesEnabled, setBetaNotesEnabled, subscribeBetaNotes } from '@/lib/beta-notes/store';
-
-const isOffOnServer = () => false;
+import { setBetaNotesEnabled } from '@/lib/beta-notes/store';
+import { useBetaNotesEnabled } from '../hooks/useBetaNotesEnabled';
 
 /**
- * `?beta-notes=on` in any link turns the notes on in that browser; `?beta-notes=off` turns them off.
+ * The switch «وضع الملاحظات» in the site menu turns the notes on in that browser; `?beta-notes=on|off` in a link
+ * does the same.
  * The layer's code is imported only once the notes are on, so other visitors never download it.
  */
 export function BetaNotesGate() {
-  const isEnabled = useSyncExternalStore(subscribeBetaNotes, isBetaNotesEnabled, isOffOnServer);
+  const isEnabled = useBetaNotesEnabled();
   const [Layer, setLayer] = useState<ComponentType | null>(null);
 
   useEffect(() => {

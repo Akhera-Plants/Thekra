@@ -1,6 +1,7 @@
 /**
  * Whether this install shows the «ملاحظة» button, and the key that owns its notes on the server. Test builds turn it
- * on with EXPO_PUBLIC_BETA_NOTES=1 (the test APK workflow); `thekra://?beta-notes=on` / `=off` switches it anywhere.
+ * on with EXPO_PUBLIC_BETA_NOTES=1 (the test APK workflow); «وضع الملاحظات» in «حسابي» and
+ * `thekra://?beta-notes=on` / `=off` switch it in any build.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';

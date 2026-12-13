@@ -1,14 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, Smartphone, X } from 'lucide-react';
+import { Check, ChevronDown, Menu, MessageSquareText, Smartphone, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { setBetaNotesEnabled } from '@/lib/beta-notes/store';
+import { useBetaNotesEnabled } from '@/features/beta-notes/hooks/useBetaNotesEnabled';
 import { LocaleSwitcher } from './LocaleSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { AppStoreLinks } from './AppStoreLinks';
@@ -103,6 +112,7 @@ const HOVER_CLOSE_MS = 180;
 function MoreMenu({ current, onAppNote }: MenuProps) {
   const tNav = useTranslations('nav');
   const label = useItemLabel();
+  const isNotesMode = useBetaNotesEnabled();
   const [open, setOpen] = useState(false);
   const byHover = useRef(false);
   /** A click that pinned the hover-opened list: the close requests of that same click are ignored until then. */
@@ -196,6 +206,15 @@ function MoreMenu({ current, onAppNote }: MenuProps) {
             )}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+          checked={isNotesMode}
+          onCheckedChange={setBetaNotesEnabled}
+          className="min-h-11 gap-2 px-2.5 text-[15px]"
+        >
+          <MessageSquareText aria-hidden className="size-4 text-muted-foreground" />
+          {tNav('betaNotesMode')}
+        </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -210,6 +229,7 @@ function MenuDrawer({ current, onAppNote }: MenuProps) {
   const tNav = useTranslations('nav');
   const label = useItemLabel();
   const side = useLocale() === 'en' ? 'left' : 'right';
+  const isNotesMode = useBetaNotesEnabled();
   const [open, setOpen] = useState(false);
   const rowClass =
     'flex min-h-12 w-full items-center gap-2 rounded-lg px-3 text-start text-base transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:font-medium aria-[current=page]:text-primary-text';
@@ -272,6 +292,19 @@ function MenuDrawer({ current, onAppNote }: MenuProps) {
               {HEADER_MORE.map((entry) => (
                 <li key={entry.key}>{row(entry)}</li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isNotesMode}
+                  className={rowClass}
+                  onClick={() => setBetaNotesEnabled(!isNotesMode)}
+                >
+                  <MessageSquareText aria-hidden className="size-4 text-muted-foreground" />
+                  {tNav('betaNotesMode')}
+                  {isNotesMode && <Check aria-hidden className="ms-auto size-4 text-primary-text" />}
+                </button>
+              </li>
             </ul>
           </section>
         </nav>
