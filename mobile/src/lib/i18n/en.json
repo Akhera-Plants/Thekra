@@ -2913,6 +2913,8 @@
     "deleted": "Note deleted.",
     "saveError": "The note was not saved. Check your connection and try again.",
     "enabled": "The «Note» button is on. Tap any screen to comment on it.",
-    "disabled": "The «Note» button is off."
+    "disabled": "The «Note» button is off.",
+    "mode": "Notes mode",
+    "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
   }
 }

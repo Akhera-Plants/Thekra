@@ -59,6 +59,7 @@
     },
     "inApp": "{name} (in the app)",
     "more": "More",
+    "betaNotesMode": "Notes mode",
     "accountMenu": "Account menu",
     "signOut": "Sign out"
   },
