@@ -94,6 +94,8 @@ export const queryKeys = {
     detail: (userId: string, id: string) => ['circles', userId, 'detail', id] as const,
   },
   session: ['session'] as const,
+  /** Beta testers' notes on one screen (never persisted: not in PERSISTED_QUERY_KEYS). */
+  betaNotes: (path: string) => ['beta-notes', path] as const,
 } as const;
 
 /**
