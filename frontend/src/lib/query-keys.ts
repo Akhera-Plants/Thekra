@@ -127,4 +127,9 @@ export const queryKeys = {
     circleReportsOpen: ['admin', 'review', 'circle-reports', 'open-count'] as const,
     linkConcerns: (p: object) => ['admin', 'review', 'link-concerns', p] as const,
   },
+  betaNotes: {
+    all: ['beta-notes'] as const,
+    mine: (path: string) => ['beta-notes', 'mine', path] as const,
+    admin: (p: object) => ['beta-notes', 'admin', p] as const,
+  },
 } as const;

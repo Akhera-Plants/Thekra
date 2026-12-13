@@ -1,6 +1,7 @@
 'use client';
 
 import { useSelectedLayoutSegment } from 'next/navigation';
+import { BetaNotesGate } from '@/features/beta-notes/components/BetaNotesGate';
 
 /** Segments under /[locale] that bring their own product shell instead of the public chrome. */
 const OWN_SHELL_SEGMENTS = new Set(['admin']);
@@ -32,6 +33,7 @@ export function SiteChrome({ header, footer, skipLink, children }: SiteChromePro
         {children}
       </main>
       {footer}
+      <BetaNotesGate />
     </div>
   );
 }

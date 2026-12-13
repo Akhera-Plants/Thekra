@@ -929,7 +929,8 @@
       "reminderSets": "Reminder sets",
       "circleReports": "Circle reports",
       "linkConcerns": "Unrelated links",
-      "reportsOpen": "{count} reports waiting"
+      "reportsOpen": "{count} reports waiting",
+      "betaNotes": "Tester notes"
     },
     "command": {
       "title": "Command palette",
@@ -1116,6 +1117,45 @@
       "saveError": "Could not save the set",
       "deleteSuccess": "Set deleted",
       "deleteError": "Could not delete the set"
+    },
+    "betaNotes": {
+      "title": "Tester notes",
+      "description": "What testers wrote on the pages of the site and the app, with where each note points. A tester sees only their own notes.",
+      "all": "All",
+      "statuses": {
+        "NEW": "New",
+        "IN_PROGRESS": "In progress",
+        "DONE": "Done",
+        "DEFERRED": "Deferred"
+      },
+      "kinds": {
+        "LOOK": "Look",
+        "WORDING": "Wording",
+        "BUG": "Bug",
+        "IDEA": "Idea"
+      },
+      "platforms": {
+        "web": "Web",
+        "android": "Android",
+        "ios": "iPhone"
+      },
+      "page": "Page",
+      "marked": "Marked",
+      "screen": "Screen",
+      "tester": "Tester",
+      "signedIn": "Signed in",
+      "guest": "No account",
+      "showScreenshot": "Show screenshot",
+      "hideScreenshot": "Hide screenshot",
+      "screenshotAlt": "The screen when the note was written",
+      "screenshotError": "The screenshot could not be loaded.",
+      "point": "A point on the screen ({x}% across, {y}% down)",
+      "statusLabel": "Status",
+      "statusSaved": "Status updated.",
+      "saveError": "The status was not saved. Try again.",
+      "loadError": "The notes could not be loaded.",
+      "empty": "No notes here yet.",
+      "more": "Show more"
     }
   },
   "footer": {
@@ -3343,5 +3383,39 @@
     "stepOpen": "Tap “Open in the app”, or open Companions in the app and type the code under “I have an invite”.",
     "open": "Open in the app",
     "terms": "The invitation is for you alone: it works once, within seven days."
+  },
+  "betaNotes": {
+    "open": "Note",
+    "openWithCount": "Note; you have {count, plural, one {one note} other {# notes}} on this page",
+    "markHint": "Tap what you want to comment on",
+    "markHintMore": "You can pick more than one thing",
+    "markedCount": "{count, plural, one {One thing picked} other {# things picked}}",
+    "write": "Write the note",
+    "cancel": "Cancel",
+    "newTitle": "New note",
+    "noteTitle": "Note {number}",
+    "kindLabel": "Kind of note",
+    "kinds": {
+      "LOOK": "Look",
+      "WORDING": "Wording",
+      "BUG": "Bug",
+      "IDEA": "Idea"
+    },
+    "currentText": "Current text",
+    "bodyLabel": {
+      "LOOK": "What does not work for you, and how would it be better?",
+      "WORDING": "The text you suggest",
+      "BUG": "What did you do, and what happened?",
+      "IDEA": "What is your idea?"
+    },
+    "bodyRequired": "Write your note first.",
+    "save": "Save the note",
+    "saveEdit": "Save changes",
+    "delete": "Delete the note",
+    "saved": "Note saved.",
+    "pin": "Note {number}",
+    "privacy": "Only you and the Thekra team see your notes.",
+    "saveError": "The note was not saved. Check your connection and try again.",
+    "loadError": "Your notes could not be loaded."
   }
 }
