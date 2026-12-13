@@ -2912,6 +2912,7 @@
     "saved": "Note saved.",
     "deleted": "Note deleted.",
     "saveError": "The note was not saved. Check your connection and try again.",
+    "closed": "Notes are closed for now. Thank you for everything you sent.",
     "enabled": "The «Note» button is on. Tap any screen to comment on it.",
     "disabled": "The «Note» button is off.",
     "mode": "Notes mode",

@@ -22,7 +22,7 @@ const ROW = {
 const statusOf = (error: unknown) => (error as HttpException).getStatus();
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]).toString('base64');
 
-function setup() {
+function setup(open = 'true') {
   const prisma = {
     betaNote: {
       count: vi.fn().mockResolvedValue(0),
@@ -35,7 +35,8 @@ function setup() {
       delete: vi.fn().mockResolvedValue(ROW),
     },
   };
-  const config = { get: vi.fn().mockReturnValue('test-access-secret') } as unknown as ConfigService;
+  const get = (key: string) => (key === 'BETA_NOTES_OPEN' ? open : 'test-access-secret');
+  const config = { get: vi.fn(get) } as unknown as ConfigService;
   return { prisma, service: new BetaNotesService(prisma as unknown as PrismaService, config as never) };
 }
 
@@ -55,6 +56,18 @@ describe('BetaNotesService', () => {
     expect(prisma.betaNote.create.mock.calls[0][0].data).toMatchObject({ deviceKey: DEVICE, userId: 'u1', body: 'نص' });
     expect(note).toMatchObject({ id: NOTE, hasScreenshot: false });
     expect(note).not.toHaveProperty('screenshot');
+  });
+
+  it('takes no new note, edit or screenshot once notes are closed, but still lists and deletes', async () => {
+    const { prisma, service } = setup('false');
+    const owner = { deviceKey: DEVICE };
+    const closed = { status: 403, response: { code: 'NOTES_CLOSED' } };
+    await expect(service.create(draft(), owner)).rejects.toMatchObject(closed);
+    await expect(service.update(NOTE, { deviceKey: DEVICE, body: 'نص' }, owner)).rejects.toMatchObject(closed);
+    await expect(service.setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, owner)).rejects.toMatchObject(closed);
+    expect(prisma.betaNote.create).not.toHaveBeenCalled();
+    await expect(service.listMine(owner)).resolves.toHaveLength(1);
+    await expect(service.remove(NOTE, owner)).resolves.toBeUndefined();
   });
 
   it('refuses an empty note', async () => {

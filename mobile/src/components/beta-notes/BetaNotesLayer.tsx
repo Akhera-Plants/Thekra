@@ -22,6 +22,7 @@ import {
 } from '@/lib/api/beta-notes';
 import { queryKeys } from '@/lib/query-keys';
 import { useBetaNotesStore } from '@/lib/stores/beta-notes-store';
+import { ApiError } from '@/lib/types/api';
 import type { BetaNote, BetaNoteDraft, BetaNotePoint } from '@/lib/types/beta-notes';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Icon, ListRow, Text, toast } from '@/ui';
@@ -160,7 +161,8 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
           toast(t('betaNotes.saved'));
           handleClose();
         },
-        onError: () => toast(t('betaNotes.saveError')),
+        onError: (error) =>
+          toast(t(error instanceof ApiError && error.code === 'NOTES_CLOSED' ? 'betaNotes.closed' : 'betaNotes.saveError')),
       });
     },
     [save, t, handleClose],
