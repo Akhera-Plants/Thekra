@@ -6,6 +6,7 @@ import {
   Library,
   Link2,
   ListChecks,
+  MessageSquareText,
   RefreshCcw,
   Scale,
   Tags,
@@ -19,6 +20,7 @@ export type AdminNavKey =
   | 'proposals'
   | 'linkConcerns'
   | 'circleReports'
+  | 'betaNotes'
   | 'quotes'
   | 'sins'
   | 'goodDeeds'
@@ -48,6 +50,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { key: 'proposals', href: '/admin/linking', icon: Link2 },
       { key: 'linkConcerns', href: '/admin/link-concerns', icon: Unlink },
       { key: 'circleReports', href: '/admin/circle-reports', icon: UsersRound },
+      { key: 'betaNotes', href: '/admin/beta-notes', icon: MessageSquareText },
     ],
   },
   {

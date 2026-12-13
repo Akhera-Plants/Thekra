@@ -2876,5 +2876,43 @@
     "privacyTitle": "Privacy",
     "privacyBody": "Your habits are kept in your account; “Lighten” is encrypted so no one else can read it, and no notification names it. Logging is for reminding and following up; acceptance is with Allah.",
     "more": "The full methodology on the website"
+  },
+  "betaNotes": {
+    "open": "Note",
+    "openWithCount_one": "Note. You have one note on this screen",
+    "openWithCount_other": "Note. You have {{count}} notes on this screen",
+    "markHint": "Tap what you want to comment on",
+    "markedCount_one": "One place marked",
+    "markedCount_other": "{{count}} places marked",
+    "markArea": "The screen. Tap a place to mark it",
+    "mine": "Your notes here",
+    "write": "Write the note",
+    "cancel": "Cancel",
+    "newTitle": "New note",
+    "editTitle": "Your note",
+    "listTitle": "Your notes on this screen",
+    "privacy": "Only you and the Thekra team see your notes. A picture of the screen as it was is sent with it.",
+    "kindLabel": "Kind of note",
+    "kinds": {
+      "LOOK": "Look",
+      "WORDING": "Wording",
+      "BUG": "Bug",
+      "IDEA": "Idea"
+    },
+    "bodyLabel": {
+      "LOOK": "What doesn't work for you, and how would it be better?",
+      "WORDING": "Which text, and what would you write instead?",
+      "BUG": "What did you do, and what happened?",
+      "IDEA": "What's your idea?"
+    },
+    "bodyRequired": "Write your note first.",
+    "save": "Save the note",
+    "saveEdit": "Save the change",
+    "delete": "Delete the note",
+    "saved": "Note saved.",
+    "deleted": "Note deleted.",
+    "saveError": "The note was not saved. Check your connection and try again.",
+    "enabled": "The «Note» button is on. Tap any screen to comment on it.",
+    "disabled": "The «Note» button is off."
   }
 }

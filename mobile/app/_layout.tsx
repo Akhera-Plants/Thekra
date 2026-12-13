@@ -32,6 +32,7 @@ import { AppSwitcherCover } from '@/components/practice/PrivacyCover';
 import { usePracticeLifecycle } from '@/lib/practice/use-practice-lifecycle';
 import { useWidgetSync } from '@/widget/use-widget-sync';
 import { ConfirmHost, ToastHost, useStackScreenOptions } from '@/ui';
+import { BetaNotesGate } from '@/components/beta-notes/BetaNotesLayer';
 
 // A deep link or a reminder tap that cold-starts the app lands on its screen with the tabs under it, so Back works.
 export const unstable_settings = { anchor: '(tabs)' };
@@ -159,6 +160,8 @@ function ThemedShell() {
       <PracticeLifecycle />
       {/* The app-switcher cover over every screen while a «تخفَّف» program exists. */}
       <AppSwitcherCover />
+      {/* Beta testers' «ملاحظة» button (test builds, or `thekra://?beta-notes=on`). */}
+      <BetaNotesGate />
       {/* The one save confirmation (A-11), above every screen. */}
       <ToastHost />
       <ConfirmHost />

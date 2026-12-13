@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 60
     env:
       EXPO_PUBLIC_API_URL: https://thekra.vercel.app
+      # Testers' APK: the «ملاحظة» button is on (mobile/src/lib/stores/beta-notes-store.ts). Store builds leave it unset.
+      EXPO_PUBLIC_BETA_NOTES: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
