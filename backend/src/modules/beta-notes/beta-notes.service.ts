@@ -1,6 +1,9 @@
+import { createHmac } from 'node:crypto';
 import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Prisma, type BetaNote } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { EnvironmentVariables } from '../../config/env.validation.js';
 import { cleanReportNote } from '../quotes/quote-reports.service.js';
 import type {
   AdminBetaNotesQueryDto,
@@ -10,10 +13,16 @@ import type {
   UpdateBetaNoteDto,
 } from './dto/beta-note.dto.js';
 
-/** Abuse limits of the public notes endpoints. Kept in the database, so they hold across serverless instances. */
+/**
+ * Abuse limits of the public notes endpoints, kept in the database so they hold across serverless instances. They
+ * count by writer (account, or address for the day), never by the device key, which the client chooses. Screenshots
+ * have their own caps, so the table cannot fill the database (at most 200 KB each).
+ */
 export const BETA_NOTE_QUOTA = {
-  perOwnerDay: 100,
-  globalDay: 3000,
+  perWriterDay: 60,
+  globalDay: 600,
+  screenshotsPerDay: 200,
+  screenshotsStored: 1500,
   adminPageSize: 50,
 } as const;
 
@@ -23,6 +32,8 @@ const DAY_MS = 86_400_000;
 export interface BetaNoteOwner {
   deviceKey: string;
   userId?: string;
+  /** The client address (Express `req.ip`), only hashed for the limits. */
+  ip?: string;
 }
 
 /** Every column except the screenshot bytes, which only the desk reads, one at a time. */
@@ -70,23 +81,50 @@ function ownerWhere(owner: BetaNoteOwner): Prisma.BetaNoteWhereInput {
   return owner.userId ? { OR: [{ deviceKey: owner.deviceKey }, { userId: owner.userId }] } : { deviceKey: owner.deviceKey };
 }
 
+/** The first bytes of each accepted image type, so a screenshot is the image it says it is. */
+function isImageOfType(bytes: Buffer, type: BetaNoteScreenshotDto['type']): boolean {
+  if (type === 'image/jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (type === 'image/png') return bytes.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  return bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP';
+}
+
+function tooMany(): HttpException {
+  return new HttpException({ code: 'NOTES_LIMIT', message: 'Too many notes today' }, HttpStatus.TOO_MANY_REQUESTS);
+}
+
 @Injectable()
 export class BetaNotesService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly hashKey: Buffer;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService<EnvironmentVariables>,
+  ) {
+    // Derived from the access-token secret, as the quote reports' key: no new environment variable.
+    const secret = config.get('JWT_ACCESS_SECRET') ?? '';
+    this.hashKey = createHmac('sha256', secret).update('thekra:beta-note-writer:v1').digest();
+  }
+
+  /** A signed-in writer is one key on every address; an anonymous one is the address, for that UTC day only. */
+  writerKey(owner: BetaNoteOwner, now: Date): string {
+    const hash = (value: string) => createHmac('sha256', this.hashKey).update(value).digest('hex').slice(0, 32);
+    if (owner.userId) return `u:${hash(`user:${owner.userId}`)}`;
+    return `a:${hash(`ip:${owner.ip ?? 'unknown'}:${now.toISOString().slice(0, 10)}`)}`;
+  }
 
   async create(dto: CreateBetaNoteDto, owner: BetaNoteOwner, now = new Date()) {
     const body = requiredBody(dto.body);
+    const writerKey = this.writerKey(owner, now);
     const since = new Date(now.getTime() - DAY_MS);
-    const [mine, all] = await Promise.all([
-      this.prisma.betaNote.count({ where: { ...ownerWhere(owner), createdAt: { gte: since } } }),
+    const [byWriter, all] = await Promise.all([
+      this.prisma.betaNote.count({ where: { writerKey, createdAt: { gte: since } } }),
       this.prisma.betaNote.count({ where: { createdAt: { gte: since } } }),
     ]);
-    if (mine >= BETA_NOTE_QUOTA.perOwnerDay || all >= BETA_NOTE_QUOTA.globalDay) {
-      throw new HttpException({ code: 'NOTES_LIMIT', message: 'Too many notes today' }, HttpStatus.TOO_MANY_REQUESTS);
-    }
+    if (byWriter >= BETA_NOTE_QUOTA.perWriterDay || all >= BETA_NOTE_QUOTA.globalDay) throw tooMany();
     const row = await this.prisma.betaNote.create({
       data: {
         deviceKey: owner.deviceKey,
+        writerKey,
         userId: owner.userId ?? null,
         platform: dto.platform,
         path: dto.path,
@@ -125,15 +163,24 @@ export class BetaNotesService {
     await this.prisma.betaNote.delete({ where: { id } });
   }
 
-  /** The screenshot taken when the note was written; set once. */
-  async setScreenshot(id: string, dto: BetaNoteScreenshotDto, owner: BetaNoteOwner): Promise<void> {
+  /** The screenshot taken when the note was written; set once, within the daily and the stored caps. */
+  async setScreenshot(id: string, dto: BetaNoteScreenshotDto, owner: BetaNoteOwner, now = new Date()): Promise<void> {
+    const bytes = Buffer.from(dto.image, 'base64');
+    if (!isImageOfType(bytes, dto.type)) {
+      throw new BadRequestException({ code: 'SCREENSHOT_INVALID', message: 'The screenshot is not a valid image' });
+    }
     const note = await this.findOwned(id, owner);
     if (note.screenshotType !== null) {
       throw new HttpException({ code: 'SCREENSHOT_EXISTS', message: 'The note already has a screenshot' }, HttpStatus.CONFLICT);
     }
+    const [today, stored] = await Promise.all([
+      this.prisma.betaNote.count({ where: { screenshotAt: { gte: new Date(now.getTime() - DAY_MS) } } }),
+      this.prisma.betaNote.count({ where: { screenshotAt: { not: null } } }),
+    ]);
+    if (today >= BETA_NOTE_QUOTA.screenshotsPerDay || stored >= BETA_NOTE_QUOTA.screenshotsStored) throw tooMany();
     await this.prisma.betaNote.update({
       where: { id },
-      data: { screenshot: Buffer.from(dto.image, 'base64'), screenshotType: dto.type },
+      data: { screenshot: bytes, screenshotType: dto.type, screenshotAt: now },
     });
   }
 

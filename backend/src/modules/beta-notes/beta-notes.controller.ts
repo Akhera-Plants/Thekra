@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Ip,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -32,8 +33,8 @@ const NOTE_BODY_BYTES = 16_384;
 
 /**
  * Beta testers' notes («ملاحظة»). No login needed: the device key owns the notes, and a token, when sent, lets the
- * account see its notes from any device. Limits: 20 writes a minute per address here, a per-owner and a global daily
- * cap in the service, and small bodies.
+ * account see its notes from any device. Limits: 20 writes a minute per address here; in the service a daily cap per
+ * writer (account, or address for the day), a global daily cap and caps on stored screenshots; and small bodies.
  */
 @Controller('beta-notes')
 @UseGuards(OptionalJwtAuthGuard)
@@ -48,8 +49,8 @@ export class BetaNotesController {
   @Post()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseGuards(MaxBodyBytes(NOTE_BODY_BYTES))
-  create(@Body() dto: CreateBetaNoteDto, @CurrentUser() user: JwtPayload | undefined) {
-    return this.notes.create(dto, { deviceKey: dto.deviceKey, userId: user?.sub });
+  create(@Body() dto: CreateBetaNoteDto, @CurrentUser() user: JwtPayload | undefined, @Ip() ip: string | undefined) {
+    return this.notes.create(dto, { deviceKey: dto.deviceKey, userId: user?.sub, ip });
   }
 
   @Patch(':id')

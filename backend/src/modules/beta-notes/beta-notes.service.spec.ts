@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../../prisma/prisma.service.js';
 import { BETA_NOTE_QUOTA, BetaNotesService } from './beta-notes.service.js';
 import type { CreateBetaNoteDto } from './dto/beta-note.dto.js';
@@ -19,6 +20,7 @@ const ROW = {
 };
 
 const statusOf = (error: unknown) => (error as HttpException).getStatus();
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]).toString('base64');
 
 function setup() {
   const prisma = {
@@ -32,7 +34,8 @@ function setup() {
       delete: vi.fn().mockResolvedValue(ROW),
     },
   };
-  return { prisma, service: new BetaNotesService(prisma as unknown as PrismaService) };
+  const config = { get: vi.fn().mockReturnValue('test-access-secret') } as unknown as ConfigService;
+  return { prisma, service: new BetaNotesService(prisma as unknown as PrismaService, config as never) };
 }
 
 const draft = (body = '  نص  '): CreateBetaNoteDto => ({
@@ -58,11 +61,22 @@ describe('BetaNotesService', () => {
     await expect(service.create(draft('  \n '), { deviceKey: DEVICE })).rejects.toMatchObject({ status: 400 });
   });
 
-  it('answers 429 once the owner reached the daily cap', async () => {
+  it('answers 429 once the writer reached the daily cap', async () => {
     const { prisma, service } = setup();
-    prisma.betaNote.count.mockResolvedValueOnce(BETA_NOTE_QUOTA.perOwnerDay).mockResolvedValueOnce(0);
-    const error = await service.create(draft(), { deviceKey: DEVICE }).catch((e: unknown) => e);
+    prisma.betaNote.count.mockResolvedValueOnce(BETA_NOTE_QUOTA.perWriterDay).mockResolvedValueOnce(0);
+    const error = await service.create(draft(), { deviceKey: DEVICE, ip: '1.2.3.4' }).catch((e: unknown) => e);
     expect(statusOf(error)).toBe(429);
+  });
+
+  it('counts the limit by address or account, so a new device key does not reset it', async () => {
+    const { service } = setup();
+    const now = new Date('2026-12-13T10:00:00Z');
+    const other = '33333333-3333-4333-8333-333333333333';
+    expect(service.writerKey({ deviceKey: DEVICE, ip: '1.2.3.4' }, now)).toBe(service.writerKey({ deviceKey: other, ip: '1.2.3.4' }, now));
+    expect(service.writerKey({ deviceKey: DEVICE, userId: 'u1', ip: '1.1.1.1' }, now)).toBe(
+      service.writerKey({ deviceKey: other, userId: 'u1', ip: '9.9.9.9' }, now),
+    );
+    expect(service.writerKey({ deviceKey: DEVICE, ip: '1.2.3.4' }, now)).not.toContain('1.2.3.4');
   });
 
   it('lists only the notes of this device, or of this account when signed in', async () => {
@@ -84,13 +98,27 @@ describe('BetaNotesService', () => {
 
   it('keeps the first screenshot and refuses a second', async () => {
     const { prisma, service } = setup();
-    await service.setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: 'aGk=' }, { deviceKey: DEVICE });
+    await service.setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE });
     expect(prisma.betaNote.update.mock.calls[0][0].data).toMatchObject({ screenshotType: 'image/jpeg' });
     prisma.betaNote.findFirst.mockResolvedValue({ screenshotType: 'image/jpeg' });
     const error = await service
-      .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: 'aGk=' }, { deviceKey: DEVICE })
+      .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE })
       .catch((e: unknown) => e);
     expect(statusOf(error)).toBe(409);
+  });
+
+  it('refuses bytes that are not the declared image, and screenshots past the stored cap', async () => {
+    const { prisma, service } = setup();
+    const notImage = await service
+      .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: 'aGk=' }, { deviceKey: DEVICE })
+      .catch((e: unknown) => e);
+    expect(statusOf(notImage)).toBe(400);
+    prisma.betaNote.count.mockResolvedValueOnce(0).mockResolvedValueOnce(BETA_NOTE_QUOTA.screenshotsStored);
+    const full = await service
+      .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE })
+      .catch((e: unknown) => e);
+    expect(statusOf(full)).toBe(429);
+    expect(prisma.betaNote.update).not.toHaveBeenCalled();
   });
 
   it('gives the desk a short device tag, not the device key', async () => {
