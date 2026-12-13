@@ -10,6 +10,7 @@ import { usePathname } from '@/i18n/navigation';
 import { anchorFor, boxOf } from '@/lib/beta-notes/anchor';
 import { BETA_NOTES_UI_ATTR } from '@/lib/beta-notes/constants';
 import type { IBetaNoteAnchor, IBetaNoteDraft, IPlacedPin } from '@/lib/beta-notes/types';
+import { ApiError } from '@/lib/types/api';
 import { useAnchorBoxes } from '../hooks/useAnchorBoxes';
 import { useBetaNotesData, useBetaNotesMutations } from '../hooks/useBetaNotes';
 import { useMarkingMode } from '../hooks/useMarkingMode';
@@ -79,8 +80,8 @@ export function BetaNotesLayer() {
         else await addNote.mutateAsync({ draft, anchors: pendingAnchors });
         toast(t('saved'));
         handleClose();
-      } catch {
-        toast.error(t('saveError'));
+      } catch (error) {
+        toast.error(t(error instanceof ApiError && error.code === 'NOTES_CLOSED' ? 'closed' : 'saveError'));
       }
     },
     [openNoteId, pendingAnchors, addNote, updateNote, handleClose, t],

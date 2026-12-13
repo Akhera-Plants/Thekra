@@ -138,6 +138,7 @@ jobs:
       ADMIN_API_KEY: test-admin-key
       VARIETY_SCORE_FLOOR: '70'
       SYNC_ENABLED: 'false'
+      BETA_NOTES_OPEN: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -268,6 +269,7 @@ jobs:
           JWT_REFRESH_SECRET: ci-build-refresh-secret
           VARIETY_SCORE_FLOOR: '70'
           SYNC_ENABLED: 'false'
+          BETA_NOTES_OPEN: 'true'
         run: |
           nohup node --enable-source-maps dist/bundle/main.mjs > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 30); do

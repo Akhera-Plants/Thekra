@@ -3417,6 +3417,7 @@
     "pin": "Note {number}",
     "privacy": "Only you and the Thekra team see your notes.",
     "saveError": "The note was not saved. Check your connection and try again.",
+    "closed": "Notes are closed for now. Thank you for everything you sent.",
     "loadError": "Your notes could not be loaded."
   }
 }

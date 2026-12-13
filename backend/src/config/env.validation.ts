@@ -62,6 +62,14 @@ export class EnvironmentVariables {
   @IsString()
   ADMIN_API_KEY?: string;
 
+  /**
+   * Whether testers' notes («ملاحظة») are taken. "false" stops new notes, edits and screenshots from every device
+   * (403 NOTES_CLOSED); reading, deleting and the admin desk keep working. Default "true".
+   */
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  BETA_NOTES_OPEN?: string = 'true';
+
   // ── Phase 5: Content-sync ──────────────────────────────────────────────────
 
   /**
