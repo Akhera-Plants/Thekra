@@ -114,6 +114,9 @@ export const queryKeys = {
     detail: (id: string) => ['admin', 'sync-logs', id] as const,
   },
   adminStats: ['admin', 'stats'] as const,
+  adminUsers: {
+    list: (p: object) => ['admin', 'users', p] as const,
+  },
   // Review desk (flags, counts, proposals, publish probe)
   adminReview: {
     all: ['admin', 'review'] as const,

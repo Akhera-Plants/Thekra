@@ -931,7 +931,8 @@
       "circleReports": "Circle reports",
       "linkConcerns": "Unrelated links",
       "reportsOpen": "{count} reports waiting",
-      "betaNotes": "Tester notes"
+      "betaNotes": "Tester notes",
+      "users": "Users"
     },
     "command": {
       "title": "Command palette",
@@ -1157,6 +1158,24 @@
       "loadError": "The notes could not be loaded.",
       "empty": "No notes here yet.",
       "more": "Show more"
+    },
+    "users": {
+      "title": "Users",
+      "description": "Every registered account, newest first. Read-only.",
+      "account": "Account",
+      "role": "Role",
+      "createdAt": "Signed up",
+      "lastLoginAt": "Last sign-in",
+      "noName": "No name",
+      "neverSignedIn": "—",
+      "roles": {
+        "USER": "User",
+        "REVIEWER": "Reviewer",
+        "ADMIN": "Admin"
+      },
+      "total": "{count} accounts",
+      "empty": "No accounts yet.",
+      "loadError": "Couldn't load users."
     }
   },
   "footer": {

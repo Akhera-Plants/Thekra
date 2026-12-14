@@ -11,6 +11,7 @@ import {
   Scale,
   Tags,
   Unlink,
+  UserRound,
   UsersRound,
 } from 'lucide-react';
 
@@ -27,7 +28,8 @@ export type AdminNavKey =
   | 'sources'
   | 'tags'
   | 'reminderSets'
-  | 'sync';
+  | 'sync'
+  | 'users';
 
 export interface AdminNavItem {
   key: AdminNavKey;
@@ -66,7 +68,10 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     key: 'groupSystem',
-    items: [{ key: 'sync', href: '/admin/sync', icon: RefreshCcw }],
+    items: [
+      { key: 'sync', href: '/admin/sync', icon: RefreshCcw },
+      { key: 'users', href: '/admin/users', icon: UserRound },
+    ],
   },
 ];
 
