@@ -20,7 +20,12 @@ export function useBetaNotesData(path: string) {
 
 export function useBetaNotesMutations(path: string) {
   const queryClient = useQueryClient();
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys.betaNotes.mine(path) });
+  const key = queryKeys.betaNotes.mine(path);
+  // The list is patched at once and refreshed in the background, so the sheet closes after one request, not two.
+  const patchNotes = (change: (notes: IBetaNote[]) => IBetaNote[]) => {
+    queryClient.setQueryData<IBetaNote[]>(key, (notes) => change(notes ?? NO_NOTES));
+    void queryClient.invalidateQueries({ queryKey: key });
+  };
 
   const addNote = useMutation({
     mutationFn: ({ draft, anchors }: { draft: IBetaNoteDraft; anchors: IBetaNoteAnchor[] }) =>
@@ -32,16 +37,16 @@ export function useBetaNotesMutations(path: string) {
         deviceKey: betaNotesDeviceKey(),
         viewport: { width: window.innerWidth, height: window.innerHeight },
       }),
-    onSuccess,
+    onSuccess: (note) => patchNotes((notes) => [...notes, note]),
   });
   const updateNote = useMutation({
     mutationFn: ({ id, draft }: { id: string; draft: IBetaNoteDraft }) =>
       updateBetaNote(id, { ...draft, deviceKey: betaNotesDeviceKey() }),
-    onSuccess,
+    onSuccess: (note) => patchNotes((notes) => notes.map((n) => (n.id === note.id ? note : n))),
   });
   const removeNote = useMutation({
     mutationFn: (id: string) => deleteBetaNote(id, betaNotesDeviceKey()),
-    onSuccess,
+    onSuccess: (_, id) => patchNotes((notes) => notes.filter((n) => n.id !== id)),
   });
 
   return { addNote, updateNote, removeNote };
