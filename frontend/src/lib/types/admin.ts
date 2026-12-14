@@ -391,3 +391,16 @@ export interface LibraryLedgerRow {
   graded: number;
   unlinked: number;
 }
+
+// ── Accounts (GET /admin/users, ADMIN only) ────────────────────────────────────
+
+export type AdminUserRole = 'USER' | 'REVIEWER' | 'ADMIN';
+
+export interface AdminUserDto {
+  id: string;
+  email: string;
+  displayName: string | null;
+  role: AdminUserRole;
+  createdAt: string;
+  lastLoginAt: string | null;
+}

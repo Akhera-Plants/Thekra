@@ -931,7 +931,8 @@
       "circleReports": "بلاغات الصحبة",
       "linkConcerns": "روابط بلا علاقة",
       "reportsOpen": "{count} بلاغ ينتظر",
-      "betaNotes": "ملاحظات المختبِرين"
+      "betaNotes": "ملاحظات المختبِرين",
+      "users": "المستخدمون"
     },
     "command": {
       "title": "لوحة الأوامر",
@@ -1157,6 +1158,24 @@
       "loadError": "تعذّر تحميل الملاحظات.",
       "empty": "لا ملاحظات هنا بعد.",
       "more": "أرني المزيد"
+    },
+    "users": {
+      "title": "المستخدمون",
+      "description": "كل الحسابات المسجّلة، الأحدث أولًا. للاطلاع فقط.",
+      "account": "الحساب",
+      "role": "الدور",
+      "createdAt": "تاريخ التسجيل",
+      "lastLoginAt": "آخر دخول",
+      "noName": "بلا اسم",
+      "neverSignedIn": "—",
+      "roles": {
+        "USER": "مستخدم",
+        "REVIEWER": "مراجع",
+        "ADMIN": "مشرف"
+      },
+      "total": "{count} حساب",
+      "empty": "لا حسابات بعد.",
+      "loadError": "تعذّر تحميل المستخدمين."
     }
   },
   "footer": {
