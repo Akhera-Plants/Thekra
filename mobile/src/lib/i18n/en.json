@@ -1479,7 +1479,13 @@
     "showLess": "Show less",
     "whyVerse": "Why this verse?",
     "whyHadith": "Why this hadith?",
-    "whyText": "Why this text?"
+    "whyText": "Why this text?",
+    "atharNote": {
+      "toggle": ", show who said it",
+      "title": "What is an athar?",
+      "said": "Said by {{speaker}}",
+      "narrated": "Narrated by {{speaker}}"
+    }
   },
   "theme": {
     "title": "Appearance",

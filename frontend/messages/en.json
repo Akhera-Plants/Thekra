@@ -475,6 +475,12 @@
     "reportPaused": "Thank you. Reports are paused for the rest of today; please send it tomorrow.",
     "reportTooLong": "The note is too long to send. Shorten it a little, then send it.",
     "sourcesToggle": ", show its sources",
+    "atharToggle": ", show who said it and its sources",
+    "atharNote": {
+      "title": "What is an athar?",
+      "said": "Said by <name>{speaker}</name>",
+      "narrated": "Narrated by <name>{speaker}</name>"
+    },
     "sourcesTitle": "Sources"
   },
   "share": {

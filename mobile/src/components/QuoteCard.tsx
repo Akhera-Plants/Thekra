@@ -30,6 +30,7 @@ import { Button, ButtonPair, IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { Notice } from '@/ui/feedback';
+import { AtharNote, hasAtharNote } from './AtharNote';
 import { GradeBadge } from './GradeBadge';
 import { VerseAudioButton, VerseReciterLine } from './VerseAudioButton';
 import { stripOuterQuotes } from '@/lib/quote-text';
@@ -84,6 +85,7 @@ const makeStyles = (t: Theme) => ({
     backgroundColor: t.colors.primarySoft,
   },
   typePillQuiet: { backgroundColor: t.colors.muted },
+  typePillPressed: { opacity: 0.7 },
   capsuleRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: space.sm },
   capsule: {
     flexDirection: 'row' as const,
@@ -137,6 +139,10 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
     [quote.id, linkId],
   );
   const [sharing, setSharing] = useState(false);
+  // The «أثر» pill opens what an athar is and whose saying this one is (Samah's notes, 2026-12; as on the website).
+  const atharNote = hasAtharNote(quote, arabicUI);
+  const [atharOpen, setAtharOpen] = useState(false);
+  const handleToggleAthar = useCallback(() => setAtharOpen((open) => !open), []);
   // Marks linked to an account are not shown or changed without its sign-in (a guest's own are).
   const access = usePracticeAccess();
   const showsRead = showRead && access === 'open';
@@ -183,12 +189,29 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
         <View style={styles.meta}>
           {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only. */}
           <View style={styles.capsuleRow}>
-            <View style={[styles.typePill, isAthar && styles.typePillQuiet]}>
-              <Icon icon={type.icon} size={14} tone={isAthar ? 'muted' : 'link'} />
-              <Text variant="caption" weight="medium" tone={isAthar ? 'muted' : 'link'}>
-                {typeLabel}
-              </Text>
-            </View>
+            {atharNote ? (
+              <Pressable
+                onPress={handleToggleAthar}
+                accessibilityRole="button"
+                accessibilityLabel={`${typeLabel}${t('quoteCard.atharNote.toggle')}`}
+                accessibilityState={{ expanded: atharOpen }}
+                hitSlop={8}
+                style={({ pressed }) => [styles.typePill, styles.typePillQuiet, pressed && styles.typePillPressed]}
+              >
+                <Icon icon={type.icon} size={14} tone="muted" />
+                <Text variant="caption" weight="medium" tone="muted">
+                  {typeLabel}
+                </Text>
+                <Icon icon={atharOpen ? ChevronUp : ChevronDown} size={14} tone="muted" />
+              </Pressable>
+            ) : (
+              <View style={[styles.typePill, isAthar && styles.typePillQuiet]}>
+                <Icon icon={type.icon} size={14} tone={isAthar ? 'muted' : 'link'} />
+                <Text variant="caption" weight="medium" tone={isAthar ? 'muted' : 'link'}>
+                  {typeLabel}
+                </Text>
+              </View>
+            )}
             {grade && grade !== HadithGrade.UNGRADED ? <GradeBadge grade={grade} /> : null}
           </View>
 
@@ -286,6 +309,8 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
           ) : null}
         </View>
       </View>
+
+      {atharNote && atharOpen ? <AtharNote quote={quote} /> : null}
 
       {detail && isWeak ? <Notice>{t('quoteDetail.weakNotice')}</Notice> : null}
 

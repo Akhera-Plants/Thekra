@@ -8,6 +8,7 @@ import { FormattedNumber } from '@/components/shared/FormattedNumber';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
+import { AtharNote } from '@/components/shared/quote/AtharNote';
 import { GradeBadge } from '@/components/shared/quote/GradeBadge';
 import { QuoteSources, QuoteTypeChip } from '@/components/shared/quote/QuoteTypeChip';
 import { QuoteBody } from '@/components/shared/quote/QuoteBody';
@@ -53,6 +54,9 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
   const isHadith = quote.type === 'HADITH';
   // A hadith's books open from its type chip (owner round 8).
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
+  // An athar's chip also says what an athar is and whose saying it is (Samah's notes, 2026-12).
+  const isAthar = Boolean(quote.isAthar);
+  const hasSourcesPanel = sources.length > 0 || isAthar;
   const typeKey = quote.isAthar
     ? 'athar'
     : quote.type === 'QURAN_VERSE'
@@ -86,10 +90,11 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
           <QuoteTypeChip
             label={t(`type.${typeKey}`)}
             Icon={isHadith ? MessageSquareQuote : BookOpen}
-            muted={Boolean(quote.isAthar)}
+            muted={isAthar}
             sourcesId={sourcesId}
             sourcesOpen={sourcesOpen}
-            onToggleSources={sources.length > 0 ? handleToggleSources : undefined}
+            onToggleSources={hasSourcesPanel ? handleToggleSources : undefined}
+            toggleLabel={isAthar ? t('atharToggle') : undefined}
           />
           {grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
             <GradeBadge grade={grade} label={t(`grade.${grade.toLowerCase()}`)} />
@@ -107,8 +112,10 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
         {quote.type === 'QURAN_VERSE' && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
           <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
         ) : null}
-        {sources.length > 0 ? (
-          <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full" />
+        {hasSourcesPanel ? (
+          <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full">
+            {isAthar ? <AtharNote quote={quote} /> : null}
+          </QuoteSources>
         ) : null}
       </header>
 

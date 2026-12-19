@@ -1572,7 +1572,13 @@
     "showLess": "اعرض أقل",
     "whyVerse": "لماذا هذه الآية؟",
     "whyHadith": "لماذا هذا الحديث؟",
-    "whyText": "لماذا هذا النص؟"
+    "whyText": "لماذا هذا النص؟",
+    "atharNote": {
+      "toggle": "، اعرض تعريفه ومن قاله",
+      "title": "ما الأثر؟",
+      "said": "من قول {{speaker}}",
+      "narrated": "رواه {{speaker}}"
+    }
   },
   "theme": {
     "title": "المظهر",
