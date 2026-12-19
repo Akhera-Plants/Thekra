@@ -128,6 +128,11 @@ describe('practice strings', () => {
     expect(i18n.getFixedT('ar')('myReminders.count', { n: 2, max: 20 })).toBe('2 من 20');
   });
 
+  it('names the reciter while a verse plays, in both languages', () => {
+    expect(i18n.getFixedT('ar')('audio.reciting', { reciter: 'سعد الغامدي' })).toBe('بصوت سعد الغامدي');
+    expect(i18n.getFixedT('en')('audio.reciting', { reciter: 'Saad Al-Ghamdi' })).toBe('Recited by Saad Al-Ghamdi');
+  });
+
   it('gives every Arabic counted string all six plural forms', () => {
     // i18next picks zero/one/two/few/many/other for Arabic; a missing form falls back to the bare key.
     const forms = ['zero', 'one', 'two', 'few', 'many', 'other'];

@@ -463,7 +463,8 @@
     "recitation": {
       "play": "Listen to the verse",
       "pause": "Stop the recitation",
-      "failed": "The recitation could not play. Check your connection and try again."
+      "failed": "The recitation could not play. Check your connection and try again.",
+      "reciter": "Recited by {name}"
     },
     "openReaderTafsir": "Show the tafsir",
     "openReaderSharh": "Show the explanation",

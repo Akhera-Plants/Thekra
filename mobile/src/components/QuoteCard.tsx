@@ -31,7 +31,7 @@ import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { Notice } from '@/ui/feedback';
 import { GradeBadge } from './GradeBadge';
-import { VerseAudioButton } from './VerseAudioButton';
+import { VerseAudioButton, VerseReciterLine } from './VerseAudioButton';
 import { stripOuterQuotes } from '@/lib/quote-text';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
@@ -213,6 +213,9 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
               ) : null}
               {/* No «القرآن الكريم» beside «آية قرآنية» (owner round 7, B8). */}
             </View>
+          ) : null}
+          {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
+            <VerseReciterLine surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} />
           ) : null}
 
           {isHadith ? (

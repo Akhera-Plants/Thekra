@@ -13,7 +13,7 @@ import { chosenReciter, reciterOf } from '@thekra/practice-core';
 import { RECITATION, ayahAudioUrl, recitationKey, stopRecitation, toggleRecitation, useRecitation } from '@/lib/audio/recitation';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { radius, useTheme } from '@/theme';
-import { Icon } from '@/ui';
+import { Icon, Text } from '@/ui';
 
 export function VerseAudioButton({ surah, ayah, previewReciter }: { surah: number; ayah: number; previewReciter?: string }) {
   const { t, i18n } = useTranslation();
@@ -54,5 +54,22 @@ export function VerseAudioButton({ surah, ayah, previewReciter }: { surah: numbe
         )}
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * The reciter's name, quiet under a verse card's head while that verse plays (beta notes, 2026-12): the reciter is
+ * chosen in the settings, and the listener should know whose voice it is without going there. Nothing while idle.
+ */
+export function VerseReciterLine({ surah, ayah }: { surah: number; ayah: number }) {
+  const { t, i18n } = useTranslation();
+  const key = recitationKey(surah, ayah);
+  const reciter = usePracticeStore((s) => chosenReciter(s.store));
+  const active = useRecitation((s) => s.key === key && (s.state === 'playing' || s.state === 'loading'));
+  if (!active) return null;
+  return (
+    <Text variant="caption" tone="muted">
+      {t('audio.reciting', { reciter: i18n.language === 'en' ? reciter.en : reciter.ar })}
+    </Text>
   );
 }
