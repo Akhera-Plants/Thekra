@@ -63,6 +63,7 @@ export function SiteHeader() {
                 href={entry.href ?? '/'}
                 className="nav-link header-link"
                 aria-current={current === entry.key ? 'page' : undefined}
+                data-tour={entry.key === 'habits' ? 'habits' : undefined}
               >
                 {tNav(`menuItems.${entry.key}`)}
               </Link>
@@ -81,7 +82,7 @@ export function SiteHeader() {
             dark: tTheme('dark'),
           }}
         />
-        <div className="header-auth ms-1 flex items-center gap-1">
+        <div className="header-auth ms-1 flex items-center gap-1" data-tour="account">
           <AuthNavItems />
         </div>
         <MenuDrawer key={pathname} current={current} onAppNote={() => setAppNoteOpen(true)} />
@@ -260,7 +261,8 @@ function MenuDrawer({ current, onAppNote }: MenuProps) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <button type="button" className="nav-link menu-toggle">
+        {/* The tour's «عاداتي» step points here on a phone, where the header links live in this drawer. */}
+        <button type="button" className="nav-link menu-toggle" data-tour="habits" data-tour-menu="">
           <Menu className="size-5" aria-hidden />
           <span className="menu-toggle-label">{tNav('menu')}</span>
         </button>

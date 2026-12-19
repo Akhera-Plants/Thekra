@@ -107,3 +107,22 @@
   border: 1px solid var(--control-border);
   color: var(--foreground);
 }
+
+/* ── «جولة في ذكرى» (features/tour): the lit frame around a step's target ────────────────────────────────────
+   The frame's own shadow dims everything outside it, so the target stays at full colour; a hairline ring marks the
+   edge. It glides to the next target, and only fades in where motion is reduced. */
+.tour-frame {
+  box-shadow:
+    0 0 0 2px var(--ring),
+    0 0 0 100vmax var(--overlay);
+  transition:
+    top 220ms ease-out,
+    left 220ms ease-out,
+    width 220ms ease-out,
+    height 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-frame {
+    transition: none;
+  }
+}

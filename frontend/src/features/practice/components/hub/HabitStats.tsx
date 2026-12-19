@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { establishPlan, graduationReady, updatePlan, type Plan } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
+import { InfoTip } from '@/components/shared/InfoTip';
 import { habitOf } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { formatDigits } from '@/lib/format/digits';
@@ -36,6 +37,8 @@ export function StreakLine({ context }: { context: WirdContext }) {
         <StreakFlame className="size-8" />
         <span className="text-4xl leading-none font-medium tabular-nums">{formatDigits(summary.streak)}</span>
         <span className="text-lg">{t('current')}</span>
+        {/* How the streak counts (practice-core `streak.ts`): excused days, heavy days, the make-up until noon. */}
+        <InfoTip label={t('currentHelpLabel')}>{t('currentHelp')}</InfoTip>
       </p>
       <p className="text-sm text-muted-foreground">{t('longest', { count: summary.longest, n: formatDigits(summary.longest) })}</p>
     </section>

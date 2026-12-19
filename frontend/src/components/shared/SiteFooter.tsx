@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { TOUR_WEB_REPLAY_HREF } from '@thekra/practice-core';
 
 export async function SiteFooter() {
   const tApp = await getTranslations('app');
@@ -32,6 +33,7 @@ export async function SiteFooter() {
           <Link href="/about">{tNav('about')}</Link>
           <Link href="/about#content-methodology">{tFooter('methodology')}</Link>
           <Link href="/favorites">{tNav('favorites')}</Link>
+          <Link href={TOUR_WEB_REPLAY_HREF}>{tFooter('tour')}</Link>
         </nav>
       </div>
       <div className="footer-bottom page-width">

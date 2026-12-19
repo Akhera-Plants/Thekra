@@ -250,6 +250,7 @@
       "prayerTimes": "Prayer times",
       "appearance": "Language and appearance",
       "about": "About Thekra",
+      "tour": "Site tour",
       "signIn": "Sign in",
       "signInHint": "To keep your habits and texts in your account",
       "cityNotSet": "No city set",
@@ -1185,6 +1186,7 @@
     "pathsHeading": "Gateways of good",
     "aboutHeading": "About the project",
     "methodology": "Content methodology",
+    "tour": "Site tour",
     "copyright": "© 2026 Thekra"
   },
   "catalog": {
@@ -1766,6 +1768,8 @@
     },
     "record": {
       "current": "Current streak",
+      "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and yesterday stays open to make up until noon.",
+      "currentHelpLabel": "What is the streak?",
       "longest": "{count, plural, =0 {Longest streak: none yet} one {Longest streak: 1 day} other {Longest streak: {n} days}}",
       "showHijri": "Show the Hijri date"
     },
@@ -2590,6 +2594,7 @@
       "summary": "Habit summary",
       "archivedSince": "Archived since {date}",
       "minimumLine": "Minimum: {amount}",
+      "minimumHelpLabel": "What is the minimum?",
       "restore": "Bring it back",
       "archive": "Archive it",
       "restoredKept": "The habit is back, with its progress.",
@@ -3357,6 +3362,37 @@
   },
   "infoTip": {
     "label": "More information"
+  },
+  "tour": {
+    "invite": {
+      "title": "A short tour of Thekra",
+      "body": "A few steps showing where to read, where to follow your habits, and where your account is.",
+      "later": "You can find it any time at the bottom of the page.",
+      "video": "Watch the walkthrough",
+      "start": "Start the tour",
+      "dismiss": "No, thanks"
+    },
+    "stepOf": "Step {n} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "close": "Close the tour",
+    "steps": {
+      "doors": {
+        "title": "Gateways of good"
+      },
+      "habits": {
+        "title": "My habits",
+        "guest": "Your day: your habits, your prayers and what you log. It works without an account and is kept in this browser.",
+        "member": "Your day: your habits, your prayers and what you log, kept in your account.",
+        "inMenu": "You'll find it in the menu."
+      },
+      "account": {
+        "title": "Your account",
+        "guest": "Sign in to keep your habits and saved texts in your account and to get reminders.",
+        "member": "Settings and notifications are here, and from the settings you can take this tour again."
+      }
+    }
   },
   "reads": {
     "filterLabel": "By reading",

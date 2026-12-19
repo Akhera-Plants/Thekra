@@ -15,8 +15,9 @@ export async function Pathways() {
   const t = await getTranslations('home');
 
   return (
-    <section className="entry-section scroll-mt-6" id="paths" aria-labelledby="entry-title">
-      <div className="intro-row">
+    // The tour's first step frames the doors, or only their title where the stacked cards are taller than the window.
+    <section className="entry-section scroll-mt-6" id="paths" aria-labelledby="entry-title" data-tour="doors">
+      <div className="intro-row" data-tour="doors">
         <div>
           <p className="eyebrow">
             <span className="tiny-sprout">
