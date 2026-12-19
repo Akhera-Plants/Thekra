@@ -12,7 +12,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, View, type GestureRespo
 import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, LockKeyhole, X } from 'lucide-react-native';
+import { LockKeyhole, X } from 'lucide-react-native';
 import { flowerCount, flowerKind, flowerPaths, gardenBeds, isCustomPeriodic, type HabitBed, type LocalDate, type ProgramBed } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
@@ -25,7 +25,7 @@ import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { Button, Icon, IconButton, Text, TextLink } from '@/ui';
-import { addMonths, dateLine, monthEnd, monthStart, monthTitle, type DateNames } from '@/lib/practice/calendar-grid';
+import { dateLine, type DateNames } from '@/lib/practice/calendar-grid';
 
 export interface GardenPeriod {
   kind: 'week' | 'month';
@@ -47,8 +47,6 @@ const noteDate = (date: LocalDate, names: DateNames) => dateLine(date, names, 0,
 
 const makeStyles = (t: Theme) => ({
   root: { gap: space.xl },
-  nav: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
-  navSpacer: { width: 48, height: 48 },
   bed: { gap: space.sm },
   bedHead: { flexDirection: 'row' as const, alignItems: 'baseline' as const, justifyContent: 'space-between' as const, gap: space.md },
   grow: { flex: 1, minWidth: 0 },
@@ -58,38 +56,6 @@ const makeStyles = (t: Theme) => ({
   noteText: { flex: 1, minWidth: 0, gap: 2 },
   covered: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: t.colors.muted },
 });
-
-/** «شهر» as a garden: its own month arrows (no next month after the current one), then the month's beds. */
-export function GardenMonth({ today }: { today: LocalDate }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const locale = useUiLocale();
-  const names = useDateNames();
-  const current = monthStart(today);
-  const [month, setMonth] = useState(current);
-  const isCurrent = month >= current;
-  return (
-    <View style={styles.root}>
-      <View style={styles.nav}>
-        <IconButton icon={locale === 'ar' ? ChevronRight : ChevronLeft} label={t('practice.hub.previousMonth')} onPress={() => setMonth((m) => addMonths(m, -1))} />
-        <View style={styles.grow}>
-          <Text variant="heading" align="center">
-            {monthTitle(month, names)}
-          </Text>
-          <Text variant="small" tone="muted" align="center">
-            {t('habitsHub.record.garden.monthLead')}
-          </Text>
-        </View>
-        {isCurrent ? (
-          <View style={styles.navSpacer} />
-        ) : (
-          <IconButton icon={locale === 'ar' ? ChevronLeft : ChevronRight} label={t('practice.hub.nextMonth')} onPress={() => setMonth((m) => addMonths(m, 1))} />
-        )}
-      </View>
-      <RecordGarden from={month} to={monthEnd(month)} today={today} period={{ kind: 'month', current: isCurrent }} empty={t('habitsHub.record.garden.monthEmpty')} />
-    </View>
-  );
-}
 
 export function RecordGarden({ from, to, today, period, days, empty }: { from: LocalDate; to: LocalDate; today: LocalDate; period: GardenPeriod; days?: readonly LocalDate[]; empty: string }) {
   const { t } = useTranslation();
