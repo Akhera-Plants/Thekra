@@ -28,6 +28,7 @@ import {
   isArchived,
   isHijriSupported,
   qadaProgress,
+  reviewDayOf,
   toHijri,
   updateSettings,
   weekDays,
@@ -139,7 +140,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
   const locale = useUiLocale();
   const names = useDateNames();
   const store = usePracticeStore((s) => s.store);
-  const reviewDay = usePracticeStore((s) => s.heart.prefs.reviewDay);
+  const reviewDay = usePracticeStore((s) => reviewDayOf(s.store));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const planDays = usePlanDays();
   const [offset, setOffset] = useState(0);
@@ -296,7 +297,7 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
   const catalog = usePracticeCatalog(locale);
   const { today, month, shiftMonth } = useHubDays();
   // The month rows start on the review day too, like the week strip and the week table (round 6 §2; web parity).
-  const first = usePracticeStore((s) => s.heart.prefs.reviewDay);
+  const first = usePracticeStore((s) => reviewDayOf(s.store));
   const summary = useMonthPresence(today);
   const marks = usePresenceMarks(month, monthEnd(month), today);
   const split = useMemo(() => splitOccasions(catalog.data?.occasions ?? []), [catalog.data?.occasions]);

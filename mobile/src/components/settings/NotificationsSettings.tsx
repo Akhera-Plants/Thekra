@@ -29,7 +29,9 @@ import {
   listedStrategies,
   periodicActKeyOf,
   reminderSlots,
+  reviewDayOf,
   setHeartPrefs,
+  setReviewDay,
   toggleStrategy,
   type HeartPrefs,
   type LocalTime,
@@ -132,7 +134,7 @@ function StatusLine() {
     locale,
     texts: reminderTexts(t as unknown as Parameters<typeof reminderTexts>[0], locale),
     days: 1,
-    reviewDay: heart.prefs.reviewDay,
+    reviewDay: reviewDayOf(store),
     reviewDoneOn: (day) => !heart.prefs.fridayReview || heart.weekly.some((w) => w.weekOf === day),
     intentionDoneOn: (day) => heart.intentions.some((i) => i.date === day),
     occasions: catalog.data?.occasions,
@@ -356,6 +358,8 @@ function HeartTab({ allowed }: { allowed: Allowed }) {
   const setPrefs = usePracticeStore((s) => s.setPrefs);
   const heart = usePracticeStore((s) => s.heart);
   const setHeart = usePracticeStore((s) => s.setHeart);
+  const reviewDay = usePracticeStore((s) => reviewDayOf(s.store));
+  const setStore = usePracticeStore((s) => s.setStore);
   const [pickingDay, setPickingDay] = useState(false);
   const setHeartPref = (patch: Partial<HeartPrefs>) => setHeart((h) => setHeartPrefs(h, patch));
   const timeLabel = t('practice.notifyPrefs.time');
@@ -413,7 +417,7 @@ function HeartTab({ allowed }: { allowed: Allowed }) {
           {/* The day and the time: the same value row, each opening its sheet (A-29 a). */}
           <ListRow
             title={t('practice.notifyPrefs.reviewDay')}
-            value={t(`practice.weekdays.${heart.prefs.reviewDay}`)}
+            value={t(`practice.weekdays.${reviewDay}`)}
             chevron
             onPress={() => setPickingDay(true)}
           />
@@ -423,9 +427,9 @@ function HeartTab({ allowed }: { allowed: Allowed }) {
       <BottomSheet visible={pickingDay} title={t('practice.notifyPrefs.reviewDay')} onClose={() => setPickingDay(false)}>
         <WeekdayPicker
           single
-          value={[heart.prefs.reviewDay]}
+          value={[reviewDay]}
           onChange={(days) => {
-            setHeartPref({ reviewDay: days[0] ?? heart.prefs.reviewDay });
+            setStore((s) => setReviewDay(s, days[0] ?? reviewDay));
             setPickingDay(false);
           }}
         />

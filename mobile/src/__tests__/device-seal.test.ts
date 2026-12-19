@@ -2,7 +2,7 @@
  * «تخفَّف» on the device (owner round 8, Q1): sealed at rest with a device key from the keystore, wiped at sign-out, and
  * never inherited or uploaded by the next account.
  */
-import { addSelfMessage, checkIn, startProgram, upsertPlan, createPlan, type SinProgram } from '@thekra/practice-core';
+import { addSelfMessage, checkIn, emptyHeart, reviewDayOf, serializeHeart, setHeartPrefs, startProgram, upsertPlan, createPlan, type SinProgram } from '@thekra/practice-core';
 
 const mockStorage = new Map<string, string>();
 const mockSecure = new Map<string, string>();
@@ -175,5 +175,27 @@ describe('whose copy this is (the store owner)', () => {
     await clearSyncMeta();
     expect(usePracticeStore.getState().owner).toBeNull();
     expect(mockStorage.has(SYNC_META_KEY)).toBe(false);
+  });
+});
+
+describe('the old device review day (beta notes 2026-12)', () => {
+  const thursdayHeart = serializeHeart(setHeartPrefs(emptyHeart(), { reviewDay: 4 }));
+
+  it('a guest’s copy moves it into the synced settings at start, once', async () => {
+    mockStorage.set(HEART_KEY, thursdayHeart);
+    await freshStart();
+    const { store, heart } = usePracticeStore.getState();
+    expect(reviewDayOf(store)).toBe(4);
+    expect(heart.prefs.reviewDay).toBe(5);
+  });
+
+  it('an account’s copy waits for a sync (the account may hold newer settings), then moves it', async () => {
+    mockStorage.set(HEART_KEY, thursdayHeart);
+    mockStorage.set(SYNC_META_KEY, JSON.stringify({ userId: 'user-r' }));
+    await freshStart();
+    expect(reviewDayOf(usePracticeStore.getState().store)).toBe(5);
+    usePracticeStore.getState().adoptReviewDay();
+    expect(reviewDayOf(usePracticeStore.getState().store)).toBe(4);
+    expect(usePracticeStore.getState().heart.prefs.reviewDay).toBe(5);
   });
 });

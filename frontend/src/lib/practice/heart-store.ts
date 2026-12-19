@@ -3,7 +3,8 @@
  * «التزام شخصي», as one practice-core `HeartData` under `thekra.practice.heart.v1`. Private and device-local: never
  * synced, never sent anywhere. Wrapped like the practice store: blocked storage keeps it in memory for the session.
  */
-import { emptyHeart, parseHeart, serializeHeart, type HeartData } from '@thekra/practice-core';
+import { adoptHeartReviewDay, emptyHeart, parseHeart, serializeHeart, type HeartData } from '@thekra/practice-core';
+import { getPracticeSnapshot, updateStore } from './local-store';
 
 export const HEART_KEY = 'thekra.practice.heart.v1';
 
@@ -63,6 +64,18 @@ export function updateHeart(change: (data: HeartData) => HeartData): void {
     // Storage refused: the change lasts for this tab.
   }
   for (const listener of listeners) listener();
+}
+
+/**
+ * The one-time move of this browser's review day into the synced settings (beta notes 2026-12, practice-core
+ * `adoptHeartReviewDay`). Run once the device copy is current (`PracticeSyncHost`), so the move never replaces newer
+ * settings from the account.
+ */
+export function adoptDeviceReviewDay(): void {
+  const moved = adoptHeartReviewDay(getPracticeSnapshot().store, getHeartSnapshot());
+  if (!moved) return;
+  updateStore(() => moved.store);
+  updateHeart(() => moved.heart);
 }
 
 /** Sign-out: «نية اليوم», the reviews, the messages to oneself and the pledges leave this browser. */

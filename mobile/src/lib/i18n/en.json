@@ -7,6 +7,10 @@
     "account": "My account"
   },
   "homeLayout": {
+    "reviewInvite": {
+      "text": "Today is your weekly review: a few minutes to look back on your week.",
+      "start": "Start the review"
+    },
     "logDay": "Log your day",
     "openHabits": "Open my habits",
     "summary": {
@@ -2344,7 +2348,16 @@
       "more_other": "More ({{count}})",
       "less": "Less",
       "missed_one": "Not done on 1 day",
-      "missed_other": "Not done on {{count}} days"
+      "missed_other": "Not done on {{count}} days",
+      "prompts": {
+        "lead": "Questions that may help you reflect this week; none needs an answer:",
+        "blessing": "What blessing did you feel this week?",
+        "helpedByAllah": "What did Allah help you with this week?",
+        "rights": "Do you owe anyone a right you need to fulfil?",
+        "betterDone": "Which moment do you wish you had handled better?",
+        "obedience": "What helped you obey, and what held you back?",
+        "nextStep": "What small step will you start next week with?"
+      }
     },
     "record": {
       "habitsTitle": "Your habits",

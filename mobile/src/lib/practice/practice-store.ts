@@ -20,6 +20,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   VaultLockedError,
+  adoptHeartReviewDay,
   emptyHeart,
   emptyStore,
   openFromDevice,
@@ -110,6 +111,12 @@ interface PracticeState {
    * copy and its key) and the link to the account. Device preferences stay, except the sin-related ones.
    */
   wipeAll: () => Promise<void>;
+  /**
+   * The one-time move of this device's old review day into the synced settings (beta notes 2026-12, practice-core
+   * `adoptHeartReviewDay`). Run at hydrate for a guest's own copy, and after a successful sync for an account's, so
+   * it never replaces newer settings from the account.
+   */
+  adoptReviewDay: () => void;
 }
 
 let writeChain: Promise<void> = Promise.resolve();
@@ -277,6 +284,14 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       void persist(STORE_KEY, plainStoreText(next));
       void persist(PREFS_KEY, JSON.stringify(prefs));
     }
+    if (owner === null) get().adoptReviewDay();
+  },
+
+  adoptReviewDay: () => {
+    const moved = adoptHeartReviewDay(get().store, get().heart);
+    if (!moved) return;
+    get().setStore(() => moved.store);
+    get().setHeart(() => moved.heart);
   },
 
   setStore: (fn) => {

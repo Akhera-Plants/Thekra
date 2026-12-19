@@ -163,7 +163,7 @@ function TodayBody({ context }: { context: WirdContext }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="flex min-w-0 flex-col gap-6">
-        <WeekStrip context={context} heart={heart} onOpenDay={setOpenDay} />
+        <WeekStrip context={context} onOpenDay={setOpenDay} />
         <DayTitleRow context={context} />
         <DayStateLine store={store} today={today} />
         {catalog.isError ? (

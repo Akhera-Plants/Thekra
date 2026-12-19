@@ -3,6 +3,7 @@
  * re-send the subscription on signed-in visits (keys rotate, the zone may change), a test notification, and the
  * clean-up on sign-out. The worker that shows them is public/sw.js (registered in production builds only).
  */
+import { reviewDayOf } from '@thekra/practice-core';
 import {
   deletePushSubscription,
   getPushConfig,
@@ -127,7 +128,8 @@ function pushPrefsBody(): PushPrefsBody {
     eveningTime: n.eveningTime,
     fridayReview: n.fridayReview,
     fridayTime: n.fridayTime,
-    reviewDay: n.reviewDay,
+    // The account's synced setting (practice-core `reviewDayOf`); the server plans with it too.
+    reviewDay: reviewDayOf(getPracticeSnapshot().store),
     // «مناسبة قريبة» (round 5): the day before a non-weekly occasion. Strategies are no longer sent (F-12 a).
     occasions: n.occasions,
     occasionTime: n.occasionTime,

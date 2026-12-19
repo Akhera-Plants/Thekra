@@ -5,7 +5,8 @@
  * - Tabs «اليوم / الأسبوع»:
  *   - اليوم: «نية اليوم» (its switch, «ابدأ» in the morning), «محاسبة المساء» (any hour), and «تعلّم من الخطأ»: what the
  *     member wrote was hard on his habits these last days;
- *   - الأسبوع: «ثقيلٌ الآن، خفيفٌ بعد», the weekly review («ابدأ محاسبة الأسبوع» beside its day), «تعلّم من الخطأ» for
+ *   - الأسبوع: «ثقيلٌ الآن، خفيفٌ بعد», the weekly review («ابدأ محاسبة الأسبوع» beside its day, and two optional
+ *     questions for the week until it is saved: practice-core `weeklyPrompts`), «تعلّم من الخطأ» for
  *     the habits that slipped this week, and «وقفات سابقة»: every earlier review, always reachable.
  * «رسائلي إلى نفسي» moved to «العادات» (its own list). Device-local, never synced.
  */
@@ -20,11 +21,14 @@ import {
   eveningOf,
   INTENTION_UNTIL,
   intentionOf,
+  reviewDayOf,
   reviewHistory,
   reviewSteps,
   setHeartPrefs,
+  setReviewDay,
   weekSummary,
   weeklyOf,
+  weeklyPrompts,
   type EveningReview,
   type LocalDate,
   type WeeklyReview,
@@ -57,16 +61,18 @@ const makeStyles = (t: Theme) => ({
   step: { gap: space.sm, padding: space.lg, borderRadius: radius.card, backgroundColor: t.colors.primarySoft },
   review: { gap: space.xs, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   learn: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
+  prompts: { gap: space.xs, paddingTop: space.sm },
   more: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const },
 });
 
-export function ReviewTab({ today }: { today: LocalDate }) {
+/** `weekFirst`: opened on «الأسبوع» (the weekly reminder and the home's invitation, `?part=week`). */
+export function ReviewTab({ today, weekFirst = false }: { today: LocalDate; weekFirst?: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const heart = usePracticeStore((s) => s.heart);
-  const [part, setPart] = useState<Part>('day');
+  const reviewDay = usePracticeStore((s) => reviewDayOf(s.store));
+  const [part, setPart] = useState<Part>(weekFirst ? 'week' : 'day');
   const [sheet, setSheet] = useState<HeartSheet | null>(null);
-  const weekOf = lastReviewDay(today, heart.prefs.reviewDay);
+  const weekOf = lastReviewDay(today, reviewDay);
   return (
     <View style={styles.root}>
       <View style={styles.head}>
@@ -194,14 +200,16 @@ function WeekPart({ today, onSheet }: { today: LocalDate; onSheet: (s: HeartShee
   const heart = usePracticeStore((s) => s.heart);
   const setHeart = usePracticeStore((s) => s.setHeart);
   const store = usePracticeStore((s) => s.store);
+  const setStore = usePracticeStore((s) => s.setStore);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const planDays = usePlanDays();
   const [pickingDay, setPickingDay] = useState(false);
   const [allPast, setAllPast] = useState(false);
   const reviews = reviewHistory(heart);
-  const weekOf = lastReviewDay(today, heart.prefs.reviewDay);
+  const reviewDay = reviewDayOf(store);
+  const weekOf = lastReviewDay(today, reviewDay);
   const thisWeek = weeklyOf(heart, weekOf);
-  const dayName = t(`practice.weekdays.${heart.prefs.reviewDay}`);
+  const dayName = t(`practice.weekdays.${reviewDay}`);
   const summary = useMemo(() => weekSummary(store, weekOf, today, planDays), [store, weekOf, today, planDays]);
   const titleOf = (planId: string, stored: string) => {
     const plan = store.plans.find((p) => p.id === planId);
@@ -218,6 +226,18 @@ function WeekPart({ today, onSheet }: { today: LocalDate; onSheet: (s: HeartShee
           onPress={() => onSheet('weekly')}
         />
         <ListRow icon={CalendarDays} title={t('habitsTab.review.dayRow')} value={dayName} chevron last onPress={() => setPickingDay(true)} />
+        {thisWeek ? null : (
+          <View style={styles.prompts}>
+            <Text variant="small" tone="muted">
+              {t('habitsTab.review.prompts.lead')}
+            </Text>
+            {weeklyPrompts(weekOf).map((key) => (
+              <Text key={key} variant="body">
+                {t(`habitsTab.review.prompts.${key}`)}
+              </Text>
+            ))}
+          </View>
+        )}
       </Section>
 
       {summary.weak.length > 0 ? (
@@ -251,11 +271,12 @@ function WeekPart({ today, onSheet }: { today: LocalDate; onSheet: (s: HeartShee
         </Text>
         <WeekdayPicker
           single
-          value={[heart.prefs.reviewDay]}
+          value={[reviewDay]}
           onChange={(days) => {
             const day = days[0];
             if (day === undefined) return;
-            setHeart((h) => setHeartPrefs(h, { reviewDay: day, fridayReview: true }));
+            setStore((s) => setReviewDay(s, day));
+            setHeart((h) => setHeartPrefs(h, { fridayReview: true }));
             setPickingDay(false);
             toast(t('habitsTab.review.daySaved', { day: t(`practice.weekdays.${day}`) }));
           }}
