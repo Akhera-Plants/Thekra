@@ -1865,7 +1865,7 @@
     "strategies": "Habit strategies",
     "commitment": {
       "title": "Commitment rate",
-      "lead": "For each habit: the days you logged something, of its days in the last {{days}} days.",
+      "lead": "For each habit: the days you logged something, of its days in the last {{days}} days. Days marked “Sudden demands” count in full.",
       "empty": "The rate shows after your habits' first full day.",
       "mean": "Average: {{percent}}%"
     },

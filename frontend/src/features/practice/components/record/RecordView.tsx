@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CloudSun, Repeat } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   addDays,
@@ -16,6 +16,7 @@ import {
   fardEnabled,
   fardStats,
   habitCompletion,
+  heavyDaysIn,
   parseDate,
   qadaProgress,
   weekday,
@@ -54,6 +55,7 @@ const TABS: readonly RecordTab[] = ['week', 'month', 'tally'];
 /**
  * «عاداتي › سجلّي» (round 6 §4, C-02d / C-03d; reference layout with our visuals): three tabs.
  * - «أسبوع»: a table of the habits over the week from the review day (future days disabled); a day opens its details.
+ *   A heavy day («انشغالات طارئة») carries the «حال يومي» cloud under its date (it counts as done in «نسبة الالتزام»).
  * - «شهر»: our calendar with the Hijri month and the occasions; the picked day's details beside it on a wide screen.
  * - «حصيلة»: the streak, each habit's commitment and completion, «الفرائض» and «قضاء الفوائت», and «تخفَّف» (covered).
  * A day's details hold the two answers and the note; a slipped day offers its review or shows it, with «تعلّم من
@@ -114,6 +116,8 @@ function RecordBody({ context, initial }: { context: WirdContext; initial: Recor
 function WeekTable({ context, reviewDay, onOpenDay }: { context: WirdContext; reviewDay: number; onOpenDay: (date: string) => void }) {
   const t = useTranslations('practice.recordTab');
   const tDays = useTranslations('practice.weekdaysShort');
+  const tState = useTranslations('practice.dayState.states');
+  const heavyWord = tState('busy');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const word = useDayLogWord();
   const { snapshot, today, habits, planDays } = context;
@@ -127,6 +131,11 @@ function WeekTable({ context, reviewDay, onOpenDay }: { context: WirdContext; re
       .map((plan) => ({ plan, states: days.map((d) => dayLogState(store, plan, d, today, planDays)) }))
       .filter((r) => r.states.some((s) => s !== 'archived' && s !== 'beforeStart' && s !== 'future'));
   }, [store, habits, days, today, planDays]);
+  const heavy = useMemo(() => new Set(heavyDaysIn(store, days[0] as string, days[6] as string)), [store, days]);
+  const withHeavy = useCallback(
+    (label: string, d: string) => (heavy.has(d) ? `${label}${locale === 'ar' ? '، ' : ', '}${heavyWord}` : label),
+    [heavy, locale, heavyWord],
+  );
 
   return (
     <section aria-labelledby="record-week" className="flex flex-col gap-4">
@@ -176,7 +185,7 @@ function WeekTable({ context, reviewDay, onOpenDay }: { context: WirdContext; re
                       <button
                         type="button"
                         onClick={() => onOpenDay(d)}
-                        aria-label={t('openDay', { date: formatGregorian(d, locale, true) })}
+                        aria-label={withHeavy(t('openDay', { date: formatGregorian(d, locale, true) }), d)}
                         className={cn(
                           'mx-auto flex min-h-11 min-w-9 flex-col items-center justify-center rounded-lg leading-5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring',
                           d === today && 'bg-secondary font-semibold text-primary-text',
@@ -184,6 +193,7 @@ function WeekTable({ context, reviewDay, onOpenDay }: { context: WirdContext; re
                       >
                         <span className="text-xs">{tDays(`d${weekday(d)}`)}</span>
                         <span className="tabular-nums">{formatDigits(parseDate(d).day)}</span>
+                        {heavy.has(d) ? <CloudSun aria-hidden className="size-3.5 text-muted-foreground" /> : null}
                       </button>
                     )}
                   </th>
@@ -192,7 +202,7 @@ function WeekTable({ context, reviewDay, onOpenDay }: { context: WirdContext; re
             </thead>
             <tbody>
               {rows.map(({ plan, states }) => (
-                <WeekRow key={plan.id} plan={plan} states={states} days={days} habits={habits} word={word} today={today} onOpenDay={onOpenDay} />
+                <WeekRow key={plan.id} plan={plan} states={states} days={days} habits={habits} word={word} withHeavy={withHeavy} today={today} onOpenDay={onOpenDay} />
               ))}
             </tbody>
           </table>
@@ -205,6 +215,12 @@ function WeekTable({ context, reviewDay, onOpenDay }: { context: WirdContext; re
             {word(s)}
           </li>
         ))}
+        {heavy.size > 0 ? (
+          <li className="flex items-center gap-1.5">
+            <CloudSun aria-hidden className="size-3.5" />
+            {heavyWord}
+          </li>
+        ) : null}
       </ul>
     </section>
   );
@@ -219,6 +235,7 @@ function WeekRow({
   days,
   habits,
   word,
+  withHeavy,
   today,
   onOpenDay,
 }: {
@@ -227,6 +244,8 @@ function WeekRow({
   days: string[];
   habits: ReadonlyMap<string, PracticeHabit>;
   word: (s: DayLogState) => string;
+  /** Adds «انشغالات طارئة» to a heavy day's label. */
+  withHeavy: (label: string, date: string) => string;
   today: string;
   onOpenDay: (date: string) => void;
 }) {
@@ -241,7 +260,7 @@ function WeekRow({
       </th>
       {states.map((state, i) => {
         const d = days[i] as string;
-        const label = `${formatGregorian(d, locale, true)}: ${word(state)}`;
+        const label = withHeavy(`${formatGregorian(d, locale, true)}: ${word(state)}`, d);
         return (
           <td key={d} className="px-0.5 py-2 text-center">
             {d > today ? (

@@ -2492,7 +2492,7 @@
       "monthTitle": "The month",
       "weekly": "Every week:",
       "commitmentTitle": "Your commitment to each habit",
-      "commitmentLead": "The share of asked days you did it, over the last 30 days.",
+      "commitmentLead": "The share of asked days you did it, over the last 30 days. Days marked “Sudden demands” count in full.",
       "fardLead": "Last {days} days: {onTime} on time, {qada} made up.",
       "fardCountNote": "The number under each prayer: how often you prayed it on time.",
       "tabsLabel": "My record sections",
