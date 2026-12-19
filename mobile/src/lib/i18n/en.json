@@ -2431,6 +2431,7 @@
     "markRead": "Unread. Tap to mark as read",
     "markUnread": "Read. Tap to mark as unread",
     "markAction": "Mark as read",
+    "resume": "Continue where you left off",
     "filter": {
       "all": "All",
       "unread": "Unread",
