@@ -47,6 +47,14 @@ describe('«إظهار التاريخ الهجري» pref', () => {
   });
 });
 
+describe('«سجلّي» garden pref', () => {
+  it('shows the table by default and keeps the garden once chosen', () => {
+    expect(DEFAULT_PREFS.recordGarden).toBe(false);
+    expect(parsePrefs(JSON.stringify({ ...DEFAULT_PREFS, recordGarden: true })).recordGarden).toBe(true);
+    expect(parsePrefs(JSON.stringify({ v: 1 })).recordGarden).toBe(false);
+  });
+});
+
 describe('settings strings', () => {
   const i18n = i18next.createInstance();
 
