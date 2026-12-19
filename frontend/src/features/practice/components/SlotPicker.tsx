@@ -22,19 +22,30 @@ import { windowParts, type WindowPoint } from '@/lib/practice/windows';
 const CUSTOM = 'custom';
 const NONE = 'none';
 
-/** «من بعد الشروق إلى قبل الظهر», for the line under a habit and for the «outside the window» error. */
-export function useWindowRange() {
+/**
+ * «من بعد الشروق إلى قبل الظهر», for the line under a habit and for the «outside the window» error; `reminderRange`
+ * says it as the reminder's time («نذكّرك من … إلى …»).
+ */
+export function useWindowRange(key: 'range' | 'reminderRange' = 'range') {
   const t = useTranslations('practice.window');
   const point = ({ edge, side }: WindowPoint) => t('point', { side, edge: t(`edges.${edge}`) });
   return (window: DeedWindow) => {
     const { from, to } = windowParts(window);
-    return t('range', { from: point(from), to: point(to) });
+    return t(key, { from: point(from), to: point(to) });
   };
 }
 
-/** One short line: when the deed suits, with the clock times when the user's prayer times are known. */
-export function WindowLine({ window, prayer, id }: { window: DeedWindow | undefined; prayer: PrayerTimesWithSunrise | undefined; id?: string }) {
-  const range = useWindowRange();
+interface WindowLineProps {
+  window: DeedWindow | undefined;
+  prayer: PrayerTimesWithSunrise | undefined;
+  id?: string;
+  /** A periodic act: the window is when we remind of it, not the deed's own time (a fast is not done after Isha). */
+  reminder?: boolean;
+}
+
+/** One short line: when the deed suits (or, for a periodic act, when we remind), with the clock times when known. */
+export function WindowLine({ window, prayer, id, reminder = false }: WindowLineProps) {
+  const range = useWindowRange(reminder ? 'reminderRange' : 'range');
   if (!window) return null;
   const bounds = prayer ? windowBounds(window, prayer) : null;
   return (

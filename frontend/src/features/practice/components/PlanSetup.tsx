@@ -76,7 +76,8 @@ function suggestedSchedule(habit: PracticeHabit | undefined): { slots: string[];
 }
 
 /**
- * «أضف عادة»: «العادة» («اختر لي» picks one) → «الوقت» (after which prayer, or a time, and the days; the first prayer
+ * «أضف عادة»: «العادة» («اختر لي» picks one) → «الوقت» (after which prayer, or a time, and the days; a periodic act asks
+ * «متى نذكّرك» instead and its window reads as the reminder's time, owner 2026-12-19 after the beta notes; the first prayer
  * chosen fills the habit loop's «بعد ماذا»; «احفظ بالمقترح» goes to the review) → «القدر» (far/near → a very small
  * start, «القدر الأدنى») → «يوم صعب» (optional, not for a periodic act: «إذا منعك شيء» and a line to oneself) →
  * «المراجعة» (each row opens its step; the free minutes are asked here and saved only with the habit). Every step
@@ -227,17 +228,24 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   }
 
   if (step === 'time') {
+    // A periodic act is a reminder (a fast is not «after a prayer»): its time step asks when to remind, not when to act.
+    const timeTitle = periodic
+      ? tAdd('reminderTitle', { habit: title })
+      : suitableAnchors(habit).length > 0
+        ? tStrategy('items.anchor-prayer.ask', { habit: title })
+        : tAdd('timeTitle', { habit: title });
     return (
       <StepFrame
         {...frame}
         eyebrow={title}
-        title={suitableAnchors(habit).length > 0 ? tStrategy('items.anchor-prayer.ask', { habit: title }) : tAdd('timeTitle', { habit: title })}
-        example={habit.window ? ((english ? habit.timeHintEn : habit.timeHintAr) ?? range(habit.window)) : t('when.example')}
+        title={timeTitle}
+        lead={periodic ? tAdd('reminderLead') : undefined}
+        example={periodic ? undefined : habit.window ? ((english ? habit.timeHintEn : habit.timeHintAr) ?? range(habit.window)) : t('when.example')}
         onNext={() => void goFrom('time')}
         secondary={suggested}
       >
-        <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} />
-        <WindowLine window={habit.window} prayer={prayer} />
+        {periodic ? null : <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} />}
+        <WindowLine window={habit.window} prayer={prayer} reminder={periodic} />
         <SlotChips
           legend={t('slots')}
           value={values.slots}
@@ -289,7 +297,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const message = periodic ? '' : values.message.trim();
   const rows: (ReviewRow<AddStep> | null)[] = [
     { label: tAdd('review.habit'), value: title, step: 'what' },
-    { label: tAdd('review.times'), value: slotsText(values.slots), step: 'time' },
+    { label: periodic ? t('slots') : tAdd('review.times'), value: slotsText(values.slots), step: 'time' },
     { label: tAdd('review.days'), value: days, step: 'time' },
     { label: tAdd('review.amount'), value: words(startAmount), step: 'amount' },
     { label: tAdd('minimum'), value: words(chosenMinimum), step: 'amount' },

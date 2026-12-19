@@ -1108,6 +1108,7 @@
     },
     "window": {
       "line": "Its time: {{from}} to {{to}}",
+      "reminderLine": "We remind you from {{from}} to {{to}}",
       "outside": "Choose a time between {{from}} and {{to}}.",
       "unsuitable": "Some reminder times do not suit this deed.",
       "fix": "Fix the times",
@@ -2813,6 +2814,8 @@
       "pickForMe": "Pick for me",
       "saveSuggested": "Save as suggested",
       "reviewTimes": "Its times",
+      "reminderTitle": "When should we remind you of “{{habit}}”?",
+      "reminderLead": "This is when we remind you, not the time of the deed itself.",
       "reviewEditHint": "Opens its step to change it",
       "hardDay": {
         "title": "A hard day (optional)",

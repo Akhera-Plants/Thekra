@@ -87,13 +87,15 @@ export interface SlotsEditorProps {
   onChange: (slots: SlotChoice[]) => void;
   /** The deed's time window: only its anchors and the times inside it are offered. */
   window?: DeedWindow;
+  /** A periodic act: the window line says when we remind («نذكّرك من … إلى …»), not the deed's own time. */
+  reminder?: boolean;
 }
 
 /**
  * Reminder slots: the prayer anchors that suit the deed first («بعد الفجر»…, resolved from «أوقات الصلاة», default
  * times otherwise), then «وقت أختاره» to add a fixed time inside the deed's window. Tapping a chosen time removes it.
  */
-export function SlotsEditor({ slots, onChange, window }: SlotsEditorProps) {
+export function SlotsEditor({ slots, onChange, window, reminder = false }: SlotsEditorProps) {
   const { t, i18n } = useTranslation();
   const styles = useStyles(makeStyles);
   const show = useDisplayTime();
@@ -124,7 +126,7 @@ export function SlotsEditor({ slots, onChange, window }: SlotsEditorProps) {
         <View style={styles.windowLine}>
           <Icon icon={Clock} size={17} tone="link" />
           <Text variant="small" style={{ flex: 1 }}>
-            {t('practice.window.line', { from: show(range.from), to: show(range.to) })}
+            {t(reminder ? 'practice.window.reminderLine' : 'practice.window.line', { from: show(range.from), to: show(range.to) })}
           </Text>
         </View>
       ) : null}

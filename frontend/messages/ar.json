@@ -2208,6 +2208,7 @@
     },
     "window": {
       "range": "من {from} إلى {to}",
+      "reminderRange": "نذكّرك من {from} إلى {to}",
       "point": "{side, select, after {بعد {edge}} before {قبل {edge}} other {{edge}}}",
       "edges": {
         "fajr": "الفجر",
@@ -2928,7 +2929,9 @@
         "line": "عاداتك بالدقائق اليوم: {load} من {free} دقيقة حرة",
         "ok": "عاداتك في حدود وقتك."
       },
-      "timeTitle": "متى تعمل {habit}؟"
+      "timeTitle": "متى تعمل {habit}؟",
+      "reminderTitle": "متى نذكّرك بـ«{habit}»؟",
+      "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه."
     },
     "fastingQada": {
       "title": "قضاء الصيام",
