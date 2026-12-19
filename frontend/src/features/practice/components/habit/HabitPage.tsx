@@ -398,7 +398,7 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
 
       <SectionDivider />
       <section aria-label={t('commitment')} className="flex flex-col gap-3">
-        <CommitmentChart plan={plan} today={today} label={t('commitment')} />
+        <CommitmentChart plan={plan} store={snapshot.store} today={today} label={t('commitment')} />
       </section>
     </div>
   );

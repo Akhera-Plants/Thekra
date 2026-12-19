@@ -2,7 +2,8 @@
  * «عاداتي › سجلّي» (owner round 6, §4; C-02d, C-03d, C-27): three tabs «أسبوع · شهر · حصيلة».
  * - أسبوع: the reference's table — one row per habit (archived ones too, while they have days that week), one column
  *   per day from the review day; a cell is kept, part kept, «لم تتم» (calm), an excused day, or empty when the day was
- *   not one of the habit's days; future days are disabled. A day's head opens that day (`DaySheet`).
+ *   not one of the habit's days; future days are disabled. A day's head opens that day (`DaySheet`). A heavy day
+ *   («انشغالات طارئة», counted as done in «نسبة الالتزام») carries the «حال يومي» cloud under its date.
  * - شهر: our calendar with the presence marks, the occasions and the Hijri dates (±2 days behind its icon); a tapped
  *   day opens `DaySheet` (states, answers of the two questions, «الفرائض», «قضاء», and on a slip the review and
  *   «تعلّم من الخطأ»).
@@ -14,7 +15,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarCog, Check, ChevronLeft, ChevronRight, DoorOpen, LockKeyhole, Minus, Sparkles } from 'lucide-react-native';
+import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, DoorOpen, LockKeyhole, Minus, Sparkles } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -24,6 +25,7 @@ import {
   fardStats,
   formatHijriAr,
   habitCompletion,
+  heavyDaysIn,
   isCustomPeriodic,
   isArchived,
   isHijriSupported,
@@ -148,6 +150,8 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
   const end = days[6]!;
   const plans = store.plans.filter((p) => !isCustomPeriodic(p) && habitFor(p, habits)?.kind !== 'periodic' && p.createdOn <= end);
   const range = weekRangeTitle(end, names);
+  const heavy = useMemo(() => new Set(heavyDaysIn(store, start, end)), [store, start, end]);
+  const heavyWord = t('habitsHub.dayState.states.busy');
   return (
     <View style={styles.section}>
       <View style={styles.weekNav}>
@@ -180,13 +184,14 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
               </Text>
               {days.map((d) => {
                 const opens = d <= today;
+                const dayName = `${names.weekday(weekdayOf(d))} ${Number(d.slice(8))}`;
                 return (
                   <Pressable
                     key={d}
                     disabled={!opens}
                     onPress={() => onOpenDay(d)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${names.weekday(weekdayOf(d))} ${Number(d.slice(8))}`}
+                    accessibilityLabel={heavy.has(d) ? `${dayName}${t('practice.hub.separator')}${heavyWord}` : dayName}
                     // A future day is plain muted text (readable, AA), not faded (web parity).
                     style={({ pressed }) => [styles.head, pressed && opens && styles.headPressed]}
                   >
@@ -196,6 +201,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
                     <Text variant="small" weight={d === today ? 'semibold' : 'regular'} tone={d === today ? 'link' : opens ? 'default' : 'muted'} style={styles.num}>
                       {String(Number(d.slice(8)))}
                     </Text>
+                    {heavy.has(d) ? <Icon icon={CloudSun} size={12} tone="muted" /> : null}
                   </Pressable>
                 );
               })}
@@ -227,6 +233,14 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
         <Legend state="partial" label={t('habitsHub.record.legendPartial')} />
         <Legend state="notDone" label={t('habitsHub.week.notDone')} />
         <Legend state="notAsked" label={t('habitsHub.record.legendEmpty')} />
+        {heavy.size > 0 ? (
+          <View style={styles.legendItem}>
+            <Icon icon={CloudSun} size={14} tone="muted" />
+            <Text variant="caption" tone="muted">
+              {heavyWord}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -299,6 +313,7 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
   const first = usePracticeStore((s) => s.heart.prefs.reviewDay);
   const summary = useMonthPresence(today);
   const marks = usePresenceMarks(month, monthEnd(month), today);
+  const heavy = useMemo(() => new Set(heavyDaysIn(store, month, monthEnd(month))), [store, month]);
   const split = useMemo(() => splitOccasions(catalog.data?.occasions ?? []), [catalog.data?.occasions]);
   const occasions = useMemo(() => occasionDates(split.other, month, monthEnd(month), hijriOffset), [split.other, month, hijriOffset]);
   const [adjusting, setAdjusting] = useState(false);
@@ -322,6 +337,7 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
         selected={null}
         showHijri={showHijri}
         marks={marks}
+        heavy={heavy}
         occasions={occasions}
         onSelect={(d) => (d <= today ? onOpenDay(d) : undefined)}
         onShiftMonth={shiftMonth}

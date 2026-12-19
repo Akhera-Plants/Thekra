@@ -1,6 +1,6 @@
 /**
  * «نسبة الالتزام» in «عاداتي» › «الإحصاء» (owner round 3, item 9): one bar per habit over the last 30 full days
- * (src/lib/practice/commitment.ts on practice-core `adherence`), the share of its asked days with anything logged.
+ * (practice-core `commitmentRates`), the share of its asked days with anything logged, a heavy day counted as done.
  * Bars start on the reading side (RTL-aware through flex), one brand colour, the value written beside each bar (no
  * colour-only meaning), Western digits. Kind words only: no band reads as a failure.
  */

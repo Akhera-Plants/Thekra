@@ -1,17 +1,18 @@
 /**
  * The one month calendar, in «سجلّي»: the days present in the last 30 and the kind band (practice-core
- * `monthSummary`), then the month grid with presence marks and occasion dots, and a small legend drawn with the same
- * marks. The Hijri months under the title follow «إظهار التاريخ الهجري».
+ * `monthSummary`), then the month grid with presence marks, occasion dots and the heavy days' cloud, and a small legend
+ * drawn with the same marks. The Hijri months under the title follow «إظهار التاريخ الهجري».
  */
 
 import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { CloudSun } from 'lucide-react-native';
 import type { LocalDate } from '@thekra/practice-core';
 import type { PresenceMark } from '@/lib/practice/hub';
 import type { MonthPresence } from '@/lib/practice/use-habits-hub';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Section, Text } from '@/ui';
+import { Icon, Section, Text } from '@/ui';
 import { MonthGrid } from './MonthGrid';
 import { PresenceDot } from './PresenceDot';
 
@@ -29,12 +30,14 @@ export interface PresenceMonthProps {
   selected: LocalDate | null;
   showHijri: boolean;
   marks: ReadonlyMap<LocalDate, PresenceMark>;
+  /** The heavy days («انشغالات طارئة»). */
+  heavy: ReadonlySet<LocalDate>;
   occasions: ReadonlySet<LocalDate>;
   onSelect: (date: LocalDate) => void;
   onShiftMonth: (delta: number) => void;
 }
 
-export function PresenceMonth({ summary, month, first, today, selected, showHijri, marks, occasions, onSelect, onShiftMonth }: PresenceMonthProps) {
+export function PresenceMonth({ summary, month, first, today, selected, showHijri, marks, heavy, occasions, onSelect, onShiftMonth }: PresenceMonthProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   return (
@@ -54,6 +57,7 @@ export function PresenceMonth({ summary, month, first, today, selected, showHijr
         selected={selected}
         showHijri={showHijri}
         marks={marks}
+        heavy={heavy}
         occasions={occasions}
         onSelect={onSelect}
         onShiftMonth={onShiftMonth}
@@ -77,6 +81,14 @@ export function PresenceMonth({ summary, month, first, today, selected, showHijr
             {t('practice.hub.occasionTag')}
           </Text>
         </View>
+        {heavy.size > 0 ? (
+          <View style={styles.legendItem}>
+            <Icon icon={CloudSun} size={12} tone="muted" />
+            <Text variant="caption" tone="muted">
+              {t('habitsHub.dayState.states.busy')}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </Section>
   );

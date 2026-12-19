@@ -3,20 +3,22 @@
  * the website's MonthGrid. The first day of the week sits at the reading start; each
  * day is a rounded tile and a button labelled with its full Gregorian and Hijri date; the selected day is filled,
  * today outlined, a small green dot in the end corner marks an occasion, and on the hub a mark under the number shows
- * whether some or all of the day was done (PresenceDot: empty ring, half, full). The Hijri months under the title and
+ * whether some or all of the day was done (PresenceDot: empty ring, half, full); a small cloud in the start corner marks
+ * a heavy day («انشغالات طارئة», the «حال يومي» icon). The Hijri months under the title and
  * in the day labels can be left out (`showHijri`, «إظهار التاريخ الهجري» in «سجلّي»).
  */
 
 import React, { memo, useCallback, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { CloudSun } from 'lucide-react-native';
 import type { LocalDate } from '@thekra/practice-core';
 import { dayTitle, hijriMonthsTitle, monthTitle, monthWeeks, shortDayTitle, weekdayOrder } from '@/lib/practice/calendar-grid';
 import type { PresenceMark } from '@/lib/practice/hub';
 import { useDateNames } from '@/lib/practice/use-habits-hub';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { BackChevron, ForwardChevron, Text } from '@/ui';
+import { BackChevron, ForwardChevron, Icon, Text } from '@/ui';
 import { PresenceDot } from './PresenceDot';
 
 const OCCASION_DOT = 6;
@@ -53,6 +55,7 @@ const makeStyles = (t: Theme) => ({
     backgroundColor: t.colors.link,
   },
   occasionOnSelected: { backgroundColor: t.colors.primaryForeground },
+  heavyMark: { position: 'absolute' as const, top: 3, start: 3 },
   step: {
     width: 44,
     height: 44,
@@ -101,6 +104,8 @@ export interface MonthGridProps {
   showHijri?: boolean;
   /** Presence per day («سجلّي»); absent on the calendar page. */
   marks?: ReadonlyMap<LocalDate, PresenceMark>;
+  /** The heavy days («سجلّي»), marked with a small cloud. */
+  heavy?: ReadonlySet<LocalDate>;
   /** Days with a sunnah occasion. */
   occasions?: ReadonlySet<LocalDate>;
   onSelect: (date: LocalDate) => void;
@@ -112,9 +117,10 @@ interface CellModel {
   label: string;
   mark: PresenceMark | undefined;
   occasion: boolean;
+  heavy: boolean;
 }
 
-export function MonthGrid({ month, first, today, selected, showHijri = true, marks, occasions, onSelect, onShiftMonth }: MonthGridProps) {
+export function MonthGrid({ month, first, today, selected, showHijri = true, marks, heavy, occasions, onSelect, onShiftMonth }: MonthGridProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const names = useDateNames();
@@ -128,15 +134,17 @@ export function MonthGrid({ month, first, today, selected, showHijri = true, mar
           // An empty ring on a past day with nothing logged, nothing on a day to come.
           const mark = marks && date <= today ? (marks.get(date) ?? 'none') : undefined;
           const occasion = occasions?.has(date) ?? false;
+          const isHeavy = heavy?.has(date) ?? false;
           const parts = [showHijri ? dayTitle(date, hijriOffset, names) : shortDayTitle(date, names)];
           if (date === today) parts.push(t('practice.today'));
           if (mark === 'full') parts.push(t('practice.hub.markFull'));
           if (mark === 'partial') parts.push(t('practice.hub.markPartial'));
           if (occasion) parts.push(t('practice.hub.occasionTag'));
-          return { date, label: parts.join(t('practice.hub.separator')), mark, occasion };
+          if (isHeavy) parts.push(t('habitsHub.dayState.states.busy'));
+          return { date, label: parts.join(t('practice.hub.separator')), mark, occasion, heavy: isHeavy };
         }),
       ),
-    [month, first, marks, occasions, showHijri, hijriOffset, names, today, t],
+    [month, first, marks, heavy, occasions, showHijri, hijriOffset, names, today, t],
   );
   const hijri = useMemo(
     () => (showHijri ? hijriMonthsTitle(month, hijriOffset, names, t('practice.hub.separator')) : null),
@@ -183,6 +191,7 @@ export function MonthGrid({ month, first, today, selected, showHijri = true, mar
                 mark={cell.mark}
                 hasMarks={Boolean(marks)}
                 occasion={cell.occasion}
+                heavy={cell.heavy}
                 isToday={cell.date === today}
                 isSelected={cell.date === selected}
                 onSelect={onSelect}
@@ -204,12 +213,13 @@ interface MonthCellProps {
   /** «سجلّي» shows presence under the number; the calendar page does not. */
   hasMarks: boolean;
   occasion: boolean;
+  heavy: boolean;
   isToday: boolean;
   isSelected: boolean;
   onSelect: (date: LocalDate) => void;
 }
 
-const MonthCell = memo(function MonthCell({ date, label, mark, hasMarks, occasion, isToday, isSelected, onSelect }: MonthCellProps) {
+const MonthCell = memo(function MonthCell({ date, label, mark, hasMarks, occasion, heavy, isToday, isSelected, onSelect }: MonthCellProps) {
   const styles = useStyles(makeStyles);
   const handlePress = useCallback(() => onSelect(date), [onSelect, date]);
   return (
@@ -221,6 +231,11 @@ const MonthCell = memo(function MonthCell({ date, label, mark, hasMarks, occasio
       style={({ pressed }) => [styles.cell, isToday && styles.today, pressed && !isSelected && styles.pressed, isSelected && styles.selected]}
     >
       {occasion ? <View style={[styles.occasionDot, isSelected && styles.occasionOnSelected]} /> : null}
+      {heavy ? (
+        <View style={styles.heavyMark}>
+          <Icon icon={CloudSun} size={10} tone={isSelected ? 'inverse' : 'muted'} />
+        </View>
+      ) : null}
       <Text
         variant="small"
         weight={isToday || isSelected ? 'semibold' : 'medium'}
