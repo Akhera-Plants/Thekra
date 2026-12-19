@@ -1186,6 +1186,7 @@
     },
     "window": {
       "line": "وقتها: من {{from}} إلى {{to}}",
+      "reminderLine": "نذكّرك من {{from}} إلى {{to}}",
       "outside": "اختر وقتًا بين {{from}} و{{to}}.",
       "unsuitable": "بعض أوقات التذكير لا تناسب هذه العبادة.",
       "fix": "صحّح الأوقات",
@@ -2983,6 +2984,8 @@
       "pickForMe": "اختر لي",
       "saveSuggested": "احفظ بالمقترح",
       "reviewTimes": "أوقاتها",
+      "reminderTitle": "متى نذكّرك بـ«{{habit}}»؟",
+      "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه.",
       "reviewEditHint": "يفتح خطوته لتعدّله",
       "hardDay": {
         "title": "يوم صعب (اختياري)",
