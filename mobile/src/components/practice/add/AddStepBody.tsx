@@ -81,6 +81,8 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const show = useDisplayTime();
   const { steps, step, labelOf, habit, locale, amount, floors, draft, on, error } = props;
   const title = pick(habit, 'title', locale);
+  // A periodic act is a reminder (a fast is not «after a prayer»): its time step asks when to remind, not when to act.
+  const periodic = habit.kind === 'periodic';
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amountLabel = (n: number) => formatAmount(n, habit.unit, habit, locale, unitFallback);
   const frame = { steps, step, labelOf, eyebrow: title, nextLabel: t('practice.add.next'), onNext: props.onNext };
@@ -95,19 +97,22 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const amountFields = (
     <AmountFields distance={draft.distance} onDistance={on.distance} amount={amount} floors={floors} minimum={draft.minimum} onMinimum={on.minimum} amountLabel={amountLabel} />
   );
-  const scheduleFields = <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} />;
+  const scheduleFields = (
+    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={periodic} />
+  );
   const loadCheck = <LoadCheck plans={plansWithPreview(props, today())} free={draft.free} today={today()} onChooseFree={on.free} />;
 
   if (step === 'time') {
     return (
       <StepFrame
         {...frame}
-        title={t('practice.strategies.items.anchor-prayer.ask', { habit: title })}
-        example={whenExample}
+        title={periodic ? t('habitsHub.add.reminderTitle', { habit: title }) : t('practice.strategies.items.anchor-prayer.ask', { habit: title })}
+        lead={periodic ? t('habitsHub.add.reminderLead') : undefined}
+        example={periodic ? undefined : whenExample}
         nextDisabled={scheduleIncomplete}
         secondary={{ label: t('habitsHub.add.saveSuggested'), onPress: () => props.onStep('review'), disabled: scheduleIncomplete }}
       >
-        <StrategyLine strategy="anchor-prayer" />
+        {periodic ? null : <StrategyLine strategy="anchor-prayer" />}
         {scheduleFields}
         {errorNotice}
       </StepFrame>
@@ -146,7 +151,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const message = draft.message.trim();
   const rows: (IReviewRow<AddStep> | null)[] = [
     { label: t('habitsHub.add.reviewHabit'), value: title, step: 'what' },
-    { label: t('habitsHub.add.reviewTimes'), value: slotsText, step: 'time' },
+    { label: periodic ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: 'time' },
     { label: t('habitsHub.add.reviewStart'), value: amountLabel(amount), step: 'amount' },
     draft.minimum !== null ? { label: t('habitsHub.minimum.title'), value: amountLabel(draft.minimum), step: 'amount' } : null,
     { label: t('habitsHub.add.reviewDays'), value: days, step: 'time' },

@@ -1449,7 +1449,8 @@
       "rhythmCustom": "Custom rhythm",
       "overdueBy": "{count, plural, one {due {n} day ago} other {due {n} days ago}}",
       "dueToday": "Today",
-      "lastContact": "last contact {date}",
+      "lastContact": "Last contact: {date}",
+      "never": "No contact logged yet",
       "contacted": "I contacted them",
       "contactedToday": "Contacted today",
       "undo": "Undo",
@@ -2208,6 +2209,7 @@
     },
     "window": {
       "range": "From {from} to {to}",
+      "reminderRange": "We remind you from {from} to {to}",
       "point": "{side, select, after {after {edge}} before {before {edge}} other {{edge}}}",
       "edges": {
         "fajr": "Fajr",
@@ -2492,7 +2494,7 @@
       "monthTitle": "The month",
       "weekly": "Every week:",
       "commitmentTitle": "Your commitment to each habit",
-      "commitmentLead": "The share of asked days you did it, over the last 30 days.",
+      "commitmentLead": "The share of asked days you did it, over the last 30 days. Days marked “Sudden demands” count in full.",
       "fardLead": "Last {days} days: {onTime} on time, {qada} made up.",
       "fardCountNote": "The number under each prayer: how often you prayed it on time.",
       "tabsLabel": "My record sections",
@@ -2928,7 +2930,9 @@
         "line": "Your habits in minutes today: {load} of {free} free minutes",
         "ok": "Your habits fit your time."
       },
-      "timeTitle": "When do you do {habit}?"
+      "timeTitle": "When do you do {habit}?",
+      "reminderTitle": "When should we remind you of “{habit}”?",
+      "reminderLead": "This is when we remind you, not the time of the deed itself."
     },
     "fastingQada": {
       "title": "Making up fasts",

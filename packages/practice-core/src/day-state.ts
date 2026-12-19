@@ -120,6 +120,18 @@ export function isHardDay(store: Pick<Store, 'settings' | 'plans'>, date: LocalD
 }
 
 /**
+ * The heavy days from `from` to `to` (inclusive), ascending: «انشغالات طارئة» (`busy`), or an old «يومي ثقيل» ebb read
+ * as `busy`. The excused days (`sick`, `travel`, «عذر») are not among them. «نسبة الالتزام» counts these days as done,
+ * and «سجلّي» marks them.
+ */
+export function heavyDaysIn(store: Pick<Store, 'settings' | 'plans'>, from: LocalDate, to: LocalDate): LocalDate[] {
+  const candidates = new Set<LocalDate>();
+  for (const e of store.settings.dayStates ?? []) if (e.state === 'busy') candidates.add(e.date);
+  for (const p of store.plans) if (p.ebb) candidates.add(p.ebb.since);
+  return [...candidates].filter((d) => d >= from && d <= to && dayStateOn(store, d).state === 'busy').sort();
+}
+
+/**
  * The amount a plan asks on `date` with the day's state: on a hard day its «القدر الأدنى» (`minimumOf`, never more
  * than the day's own amount), else `requiredOn`.
  */

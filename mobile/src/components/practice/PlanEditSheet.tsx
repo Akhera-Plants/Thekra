@@ -121,7 +121,8 @@ export function PlanEditSheet({ visible, plan, title, window, ruleWeekdays, toda
         <Text variant="heading" accessibilityRole="header">
           {t('practice.add.slots')}
         </Text>
-        <SlotsEditor slots={slots} onChange={setSlots} window={window} />
+        {/* Without amounts this is a periodic act: its window is when we remind of it. */}
+        <SlotsEditor slots={slots} onChange={setSlots} window={window} reminder={!editAmounts} />
       </View>
       {weekdays ? (
         <>

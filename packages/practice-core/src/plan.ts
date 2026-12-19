@@ -263,7 +263,7 @@ export const GRADUATION_MIN_DAYS = 66;
 /** The window, in full days before today, whose adherence decides graduation. */
 export const GRADUATION_WINDOW_DAYS = 30;
 /** Adherence over {@link GRADUATION_WINDOW_DAYS} needed to offer graduation. */
-export const GRADUATION_ADHERENCE = 0.8;
+export const GRADUATION_ADHERENCE = 0.7;
 
 /**
  * How a prayer habit counts its unit in rak'ahs: `pairs` (Duha, the night prayer: one unit is two rak'ahs, so the
@@ -596,20 +596,21 @@ export function targetDaysIn(plan: Plan, from: LocalDate, to: LocalDate): number
 
 /**
  * Share of target days with anything logged, capped at 1. The window is clipped to start no earlier than
- * `createdOn`. An empty window (nothing was asked) counts as 1.
+ * `createdOn`. An empty window (nothing was asked) counts as 1. `alsoDone`: days that count as done without a log
+ * (the heavy days of «نسبة الالتزام», `commitment.ts`), each once, only on a day the plan asks for (`isPlanDueOn`)
+ * and never on a day it was paused.
  */
-export function adherence(plan: Plan, from: LocalDate, to: LocalDate): number {
+export function adherence(plan: Plan, from: LocalDate, to: LocalDate, alsoDone: readonly LocalDate[] = []): number {
   const start = maxDate(from, plan.createdOn);
   const target = targetDaysIn(plan, start, to);
   if (target <= 0) return 1;
   const lo = toDayNumber(start);
   const hi = toDayNumber(to);
+  const inWindow = (d: string) => isValidDate(d) && toDayNumber(d) >= lo && toDayNumber(d) <= hi;
   let done = 0;
-  for (const [d, v] of Object.entries(plan.log)) {
-    if (v > 0 && isValidDate(d)) {
-      const n = toDayNumber(d);
-      if (n >= lo && n <= hi) done++;
-    }
+  for (const [d, v] of Object.entries(plan.log)) if (v > 0 && inWindow(d)) done++;
+  for (const d of new Set(alsoDone)) {
+    if (inWindow(d) && !((plan.log[d] ?? 0) > 0) && !isPausedOn(plan, d) && isPlanDueOn(plan, d)) done++;
   }
   return Math.min(1, done / target);
 }

@@ -121,14 +121,20 @@ export function dayTitle(date: LocalDate, hijriOffset: number, names: DateNames)
   return `${day} ${h.day} ${names.hijriMonth(h.month)} ${h.year} · ${gregorian(date, names)}`;
 }
 
+/** «13 جمادى الآخرة 1448», or null where the runtime lacks the Hijri calendar. */
+export function hijriDayTitle(date: LocalDate, hijriOffset: number, names: DateNames): string | null {
+  const h = safeHijri(date, hijriOffset);
+  return h ? `${h.day} ${names.hijriMonth(h.month)} ${h.year}` : null;
+}
+
 /**
  * The date line of «ورد اليوم»: Gregorian by default («السبت 31 أكتوبر 2026»); with «إظهار التاريخ الهجري» on, the
  * Hijri date follows («السبت 31 أكتوبر 2026 · 9 جمادى الأولى 1448»), and is left out where the runtime lacks it.
  */
 export function dateLine(date: LocalDate, names: DateNames, hijriOffset: number, showHijri: boolean): string {
   const greg = `${names.weekday(weekday(date))} ${gregorian(date, names)} ${date.slice(0, 4)}`;
-  const h = showHijri ? safeHijri(date, hijriOffset) : null;
-  return h ? `${greg} · ${h.day} ${names.hijriMonth(h.month)} ${h.year}` : greg;
+  const hijri = showHijri ? hijriDayTitle(date, hijriOffset, names) : null;
+  return hijri ? `${greg} · ${hijri}` : greg;
 }
 
 /** «الخميس 29 أكتوبر»: the day list header for a day other than today. */

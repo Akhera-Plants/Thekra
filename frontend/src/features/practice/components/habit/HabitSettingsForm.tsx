@@ -11,6 +11,7 @@ import { planWeekdays, sameWeekdays, withWeekdays } from '@/lib/practice/days';
 import { editPlan, lowerAmounts } from '@/lib/practice/plans';
 import { usePrayerTimesToday } from '@/lib/practice/screen-stores';
 import { updateStore } from '@/lib/practice/local-store';
+import { isPeriodicTemplate } from '@/lib/practice/limits';
 import { slotProblem, suitableAnchors } from '@/lib/practice/windows';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { DayChips } from '../DayChips';
@@ -91,7 +92,7 @@ export function HabitSettingsForm({ plan, habit, today, amountLabel, onDone, wit
     <div className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-base font-medium">{t('times')}</legend>
-        <WindowLine window={window} prayer={prayer} />
+        <WindowLine window={window} prayer={prayer} reminder={isPeriodicTemplate(habit)} />
         <div className="grid gap-4 sm:grid-cols-2">
           {slots.map((value, index) => (
             <SlotPicker

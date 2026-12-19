@@ -1449,7 +1449,8 @@
       "rhythmCustom": "إيقاع خاص",
       "overdueBy": "{count, plural, one {فات منذ يوم} two {فات منذ يومين} few {فات منذ {n} أيام} many {فات منذ {n} يومًا} other {فات منذ {n} يوم}}",
       "dueToday": "اليوم",
-      "lastContact": "آخر تواصل {date}",
+      "lastContact": "آخر تواصل: {date}",
+      "never": "لم تسجّل تواصلًا بعد",
       "contacted": "تواصلت معه",
       "contactedToday": "تواصلت اليوم",
       "undo": "تراجع",
@@ -2208,6 +2209,7 @@
     },
     "window": {
       "range": "من {from} إلى {to}",
+      "reminderRange": "نذكّرك من {from} إلى {to}",
       "point": "{side, select, after {بعد {edge}} before {قبل {edge}} other {{edge}}}",
       "edges": {
         "fajr": "الفجر",
@@ -2492,7 +2494,7 @@
       "monthTitle": "الشهر",
       "weekly": "كل أسبوع:",
       "commitmentTitle": "التزامك بكل عادة",
-      "commitmentLead": "نسبة الأيام المطلوبة التي عملت فيها، في آخر 30 يومًا.",
+      "commitmentLead": "نسبة الأيام المطلوبة التي عملت فيها، في آخر 30 يومًا. وأيام «انشغالات طارئة» تُحسب لك كاملة.",
       "fardLead": "آخر {days} يومًا: {onTime} في وقتها، و{qada} قضاء.",
       "fardCountNote": "العدد تحت كل صلاة: كم مرة صلّيتها في وقتها.",
       "tabsLabel": "أقسام سجلّي",
@@ -2928,7 +2930,9 @@
         "line": "عاداتك بالدقائق اليوم: {load} من {free} دقيقة حرة",
         "ok": "عاداتك في حدود وقتك."
       },
-      "timeTitle": "متى تعمل {habit}؟"
+      "timeTitle": "متى تعمل {habit}؟",
+      "reminderTitle": "متى نذكّرك بـ«{habit}»؟",
+      "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه."
     },
     "fastingQada": {
       "title": "قضاء الصيام",

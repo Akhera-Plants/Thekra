@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CloudSun } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { tidyArabicNumberRuns } from '@/lib/format/ranges';
 import { addDays, parseDate, toHijri, weekday, isHijriSupported, type DayPresence } from '@thekra/practice-core';
@@ -44,6 +44,8 @@ interface MonthGridProps {
   occasions: ReadonlyMap<string, readonly MonthGridOccasion[]>;
   /** «سجلّي»: the day's presence mark. Absent on «مواسم الخير». */
   presence?: ReadonlyMap<string, DayPresence>;
+  /** «سجلّي»: the heavy days («انشغالات طارئة»), marked with the «حال يومي» cloud. */
+  heavyDays?: ReadonlySet<string>;
   /** «مواسم الخير»: the Hijri day under each Gregorian day. */
   showHijriDay?: boolean;
   minMonth?: YearMonth;
@@ -99,6 +101,7 @@ export function MonthGrid({
   hijriOffset,
   occasions,
   presence,
+  heavyDays,
   showHijriDay = false,
   showHijri = true,
   minMonth,
@@ -109,6 +112,7 @@ export function MonthGrid({
 }: MonthGridProps) {
   const t = useTranslations('practice.monthGrid');
   const tDays = useTranslations('practice.weekdays');
+  const tState = useTranslations('practice.dayState.states');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const hijriLabel = useHijriLabel();
   const hijriMonthLabel = useHijriMonthLabel();
@@ -152,6 +156,7 @@ export function MonthGrid({
       date === today ? t('today') : null,
       ...names,
       level === 'full' ? t('presenceFull') : level === 'partial' ? t('presencePartial') : null,
+      heavyDays?.has(date) ? tState('busy') : null,
     ]
       .filter(Boolean)
       .join(t('separator'));
@@ -211,6 +216,7 @@ export function MonthGrid({
                       isSelected={date === selected}
                       isTabbable={date === tabbable}
                       hasOccasion={occasions.has(date)}
+                      isHeavy={heavyDays?.has(date) ?? false}
                       hijriDay={showHijriDay && hijriOk ? toHijri(date, hijriOffset).day : null}
                       level={presence ? presenceLevel(presence.get(date), today) : null}
                       onSelect={onSelect}
@@ -234,13 +240,14 @@ interface DayCellProps {
   isSelected: boolean;
   isTabbable: boolean;
   hasOccasion: boolean;
+  isHeavy: boolean;
   hijriDay: number | null;
   level: ReturnType<typeof presenceLevel> | null;
   onSelect: (date: string) => void;
   onFocus: (date: string) => void;
 }
 
-function DayCell({ date, label, isToday, isSelected, isTabbable, hasOccasion, hijriDay, level, onSelect, onFocus }: DayCellProps) {
+function DayCell({ date, label, isToday, isSelected, isTabbable, hasOccasion, isHeavy, hijriDay, level, onSelect, onFocus }: DayCellProps) {
   return (
     <button
       type="button"
@@ -270,6 +277,9 @@ function DayCell({ date, label, isToday, isSelected, isTabbable, hasOccasion, hi
             isSelected ? 'bg-primary-foreground' : 'bg-intent-good-deed',
           )}
         />
+      ) : null}
+      {isHeavy ? (
+        <CloudSun aria-hidden className={cn('absolute start-1 top-1 size-3', isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground')} />
       ) : null}
       <span className="text-sm leading-none font-medium tabular-nums">{formatDigits(parseDate(date).day)}</span>
       {hijriDay !== null ? (
