@@ -108,11 +108,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { lockVault } = await import('../practice/vault-runner');
     const { usePracticeStore } = await import('../practice/practice-store');
     const { clearWidgetSnapshot } = await import('../../widget/update');
-    const { useReadingSpotsStore } = await import('./reading-spots-store');
     await clearSyncMeta();
     await lockVault();
     await usePracticeStore.getState().wipeAll();
-    await useReadingSpotsStore.getState().wipe();
     await clearWidgetSnapshot();
     set({ user: null, isLoading: false, error: null });
   },

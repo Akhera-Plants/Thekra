@@ -1,6 +1,7 @@
 /**
  * «تابع من حيث توقفت» (Samah's notes, 2026-12): the last text opened per list is kept on the device (merged with what
- * was stored, never overwriting it before it is read), forgotten per list and wiped at sign-out; the jump finds a text
+ * was stored, never overwriting it before it is read), forgotten per list and wiped (a change begun before the wipe is
+ * dropped); the jump finds a text
  * in the topic sections in `SectionList.scrollToLocation` terms.
  */
 import { buildTopicSections, sectionLocation } from '../lib/topics';
@@ -46,6 +47,20 @@ describe('reading spots on the device', () => {
     expect(stored().map((s) => s.list)).toEqual(['branch:12']);
 
     await useReadingSpotsStore.getState().wipe();
+    expect(mockStorage.has(READING_SPOTS_KEY)).toBe(false);
+    expect(useReadingSpotsStore.getState().spots).toEqual([]);
+  });
+});
+
+describe('a wipe', () => {
+  it('drops a change begun before it, so a late write cannot bring the spots back', async () => {
+    mockStorage.clear();
+    await useReadingSpotsStore.getState().wipe();
+    useReadingSpotsStore.setState({ isHydrated: false });
+    useReadingSpotsStore.getState().remember('branch:7', A); // waits for the stored spots to be read
+    await useReadingSpotsStore.getState().wipe();
+    await flush();
+    await flush();
     expect(mockStorage.has(READING_SPOTS_KEY)).toBe(false);
     expect(useReadingSpotsStore.getState().spots).toEqual([]);
   });
