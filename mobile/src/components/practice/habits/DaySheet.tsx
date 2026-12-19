@@ -131,7 +131,10 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
   const weekOf = reviewWeekOf(date, heart.prefs.reviewDay);
   const weeklyReview = weeklyOf(heart, weekOf);
   const evening = eveningOf(heart, date);
-  const marks = FARD_PRAYERS.filter((p) => details.fard[p] !== null);
+  const marks = FARD_PRAYERS.flatMap((prayer) => {
+    const status = details.fard[prayer];
+    return status ? [{ prayer, status }] : [];
+  });
 
   function didIt(planId: string, title: string) {
     setStore((s) => updatePlan(s, planId, (p) => answerDidIt(s, p, date, d)));
@@ -200,7 +203,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
       {!single && fardEnabled(store) && marks.length > 0 ? (
         <Text variant="small">
           {`${FARD_LABELS[locale].title}: ${marks
-            .map((p) => `${FARD_LABELS[locale].prayers[p]} ${t(details.fard[p] === 'onTime' ? 'habitsTab.fard.onTime' : 'habitsTab.fard.qada')}`)
+            .map(({ prayer, status }) => `${FARD_LABELS[locale].prayers[prayer]} ${t(`habitsTab.fard.${status}`)}`)
             .join(locale === 'ar' ? '، ' : ', ')}`}
         </Text>
       ) : null}

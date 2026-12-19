@@ -551,7 +551,7 @@ function parseFard(raw: unknown, latestDay: string): FardWire {
   if (day > latestDay) throw new ItemError('date must not be in the future');
   if (!isFardPrayer(raw['prayer'])) throw new ItemError('prayer must be one of fajr, dhuhr, asr, maghrib, isha');
   const status = raw['status'] ?? null;
-  if (status !== null && !isFardStatus(status)) throw new ItemError('status must be onTime, qada or null');
+  if (status !== null && !isFardStatus(status)) throw new ItemError('status must be early, onTime, qada or null');
   return { date: day, prayer: raw['prayer'], status, clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
 }
 
