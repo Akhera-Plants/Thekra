@@ -40,7 +40,7 @@ Proposed 2026-12-19. The owner wants this live by the end of Sha'ban 1448 (early
 - **Login is required to join.** Everything else stays usable without an account.
 - **Nobody sees anybody.** A member sees only a total for the challenge: how many finished today, or better the share of participants who finished. The total is computed on the server and cached (refreshed about every 15 minutes), so the database is not asked once per reader. The total stays hidden until a challenge has enough participants (about 10), so a small group cannot point to one person.
 - **No moderation.** A member only marks «أتممت اليوم». There are no messages, names or comments.
-- **Limits.** A challenge counts toward the member's habit limit like any habit (the owner allows more than three habits in total).
+- **Limits.** Joining a challenge is allowed even when the member already has three habits or more (owner decision).
 - **What differs from a normal habit in privacy.** A normal habit stays on the device and syncs privately. Joining a challenge tells the server that this account joined it. For a good deed that is harmless. For a challenge about leaving a sin (for example «الغيبة»), joining would reveal what the member struggles with. So such challenges are shown only as anonymous totals, and the joined list is never exposed to anyone, admins included, through any screen.
 - **Abuse checks.**
   - One mark per member per challenge per day, enforced by a unique key on the server.
