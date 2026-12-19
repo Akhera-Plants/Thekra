@@ -13,6 +13,7 @@ import type { QuoteDto, QuoteLinkDto } from '@/lib/types/api';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import { englishProvenance } from '@/lib/format/provenance';
 import { hadithSourceLines } from '@/lib/format/grade-citation';
+import { AtharNote } from './AtharNote';
 import { GradeBadge } from './GradeBadge';
 import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
@@ -260,6 +261,8 @@ export function QuoteCard({
     sourceName && !(arabic && /[A-Za-z]/.test(sourceName)) ? sourceName : null;
   // A hadith's books are listed under its type chip, closed until it is pressed (owner round 8).
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
+  // An athar's chip also says what an athar is and whose saying it is (beta notes, 2026-12).
+  const hasSourcesPanel = sources.length > 0 || isAthar;
   // Verses, hadith and athar (stored as hadith) are the shareable public texts.
   const shareable = isQuran || isHadith;
   const sharePayload = useQuoteSharePayload(quote);
@@ -279,7 +282,8 @@ export function QuoteCard({
                 muted={isAthar}
                 sourcesId={sourcesId}
                 sourcesOpen={sourcesOpen}
-                onToggleSources={sources.length > 0 ? handleToggleSources : undefined}
+                onToggleSources={hasSourcesPanel ? handleToggleSources : undefined}
+                toggleLabel={isAthar ? t('atharToggle') : undefined}
               />
               {isHadith && grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
                 <GradeBadge grade={grade} label={t(`grade.${grade.toLowerCase()}`)} />
@@ -410,8 +414,10 @@ export function QuoteCard({
           {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
             <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
           ) : null}
-          {sources.length > 0 ? (
-            <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full" />
+          {hasSourcesPanel ? (
+            <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full">
+              {isAthar ? <AtharNote quote={quote} /> : null}
+            </QuoteSources>
           ) : null}
         </header>
 

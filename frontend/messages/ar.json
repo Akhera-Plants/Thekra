@@ -475,6 +475,12 @@
     "reportPaused": "شكرًا لك. استقبال البلاغات متوقف لبقية اليوم، فأرسله غدًا إن شاء الله.",
     "reportTooLong": "الملاحظة أطول مما يُرسل. اختصرها قليلًا ثم أرسلها.",
     "sourcesToggle": "، اعرض مصادره",
+    "atharToggle": "، اعرض تعريفه ومصادره",
+    "atharNote": {
+      "title": "ما الأثر؟",
+      "said": "من قول <name>{speaker}</name>",
+      "narrated": "رواه <name>{speaker}</name>"
+    },
     "sourcesTitle": "المصادر"
   },
   "share": {
