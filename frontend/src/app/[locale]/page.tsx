@@ -6,12 +6,12 @@ import { Moments } from '@/components/home/Moments';
 import { OrnamentalDivider } from '@/components/home/OrnamentalDivider';
 import { Pathways } from '@/components/home/Pathways';
 import { SourceStrip } from '@/components/home/SourceStrip';
-import { SiteTour } from '@/features/tour/components/SiteTour';
 import { getHomeMoments } from '@/lib/api/home-moments';
 import { getReminderOfTheDay } from '@/lib/api/quotes';
 import { getSourceStripNames } from '@/lib/api/source-strip';
 import { reportFailure } from '@/lib/errors';
 import { localeAlternates } from '@/lib/seo';
+import { SiteTour } from '@/features/tour/components/SiteTour';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
@@ -30,7 +30,7 @@ export const revalidate = 300;
 /**
  * The home (owner, 2026-12): one fixed page for visitors and members alike — the doors («أعنّي على فعل طاعة» ·
  * «تخفَّف من ذنب» · «شُعَب الإيمان», each opening its list page), the reminder of the day under them,
- * «في لحظاتٍ مثل هذه», and the drifting source names at the foot. A first visit is offered «جولة في ذكرى».
+ * «في لحظاتٍ مثل هذه», and the drifting source names at the foot.
  * No habit sections: the member's habits live in «عاداتي».
  */
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
