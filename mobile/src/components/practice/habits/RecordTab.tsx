@@ -86,6 +86,8 @@ const makeStyles = (t: Theme) => ({
   cellPartial: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
   cellNot: { backgroundColor: t.colors.muted },
   cellFuture: { opacity: 0.35 },
+  // A day still to come is not «ليس من أيامها»: a dashed box, with its own legend entry.
+  cellUpcoming: { borderStyle: 'dashed' as const },
   legend: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.md },
   legendItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   weekly: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
@@ -148,6 +150,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
   const end = days[6]!;
   const plans = store.plans.filter((p) => !isCustomPeriodic(p) && habitFor(p, habits)?.kind !== 'periodic' && p.createdOn <= end);
   const range = weekRangeTitle(end, names);
+  const hasUpcomingDay = days.some((d) => d > today);
   return (
     <View style={styles.section}>
       <View style={styles.weekNav}>
@@ -227,6 +230,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
         <Legend state="partial" label={t('habitsHub.record.legendPartial')} />
         <Legend state="notDone" label={t('habitsHub.week.notDone')} />
         <Legend state="notAsked" label={t('habitsHub.record.legendEmpty')} />
+        {hasUpcomingDay ? <Legend state="future" label={t('habitsHub.week.future')} /> : null}
       </View>
     </View>
   );
@@ -243,6 +247,7 @@ function Cell({ state }: { state: DayLogState }) {
     markedNotDone: t('habitsHub.week.notDone'),
     excused: t('habitsHub.week.excused'),
     open: t('practice.today'),
+    future: t('habitsHub.week.future'),
   };
   const notDone = state === 'ask' || state === 'notDone' || state === 'markedNotDone';
   return (
@@ -256,6 +261,7 @@ function Cell({ state }: { state: DayLogState }) {
         notDone && styles.cellNot,
         state === 'excused' && styles.cellNot,
         (state === 'future' || state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
+        state === 'future' && styles.cellUpcoming,
       ]}
     >
       {state === 'done' ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.4} /> : null}
