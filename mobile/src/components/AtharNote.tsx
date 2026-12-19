@@ -19,7 +19,7 @@ import { Text } from '@/ui/Text';
  */
 const ATHAR_DEFINITION = {
   text: 'ما أُضيف إلى الصحابة والتابعين من أقوال أو أفعال',
-  citation: 'محمود الطحان، تيسير مصطلح الحديث، ص 18',
+  citation: 'محمود الطحان، تيسير مصطلح الحديث، ص 18، وهو أحد قولين ذكرهما في تعريفه',
 } as const;
 
 type AtharFields = Pick<QuoteDto, 'isAthar' | 'atharSpeakerAr' | 'atharAttributionKind'>;
