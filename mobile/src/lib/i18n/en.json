@@ -2639,7 +2639,28 @@
       "savedToast": "Your message is saved",
       "deletedToast": "Message deleted",
       "full": "You have 10 messages, the limit. Delete one to add another.",
-      "emptyError": "Write the message first."
+      "emptyError": "Write the message first.",
+      "prompts": {
+        "whyStarted": "Why did you start this habit?",
+        "remember": "What would you like to remember when your energy fades?",
+        "ifSlipped": "What do you need to hear from yourself if you slip?",
+        "return": "What helps you come back after a break?"
+      },
+      "showOnTitle": "When should it show again?",
+      "showOn": {
+        "moment": "In a moment of striving",
+        "slip": "When I slip in a habit",
+        "hardDay": "On a hard day"
+      },
+      "showOnHint": "It shows on the page, for you alone, never as a notification.",
+      "showOnList": "Shows: {{places}}",
+      "showOnNone": "In the list only",
+      "dayCard": {
+        "hardDay": "You wrote this for a day like this",
+        "slip": "You wrote this for when you slip"
+      },
+      "next": "Another message",
+      "momentEmpty": "Write yourself a few words to read in a moment like this."
     },
     "strategies": {
       "open": "Habit strategies",

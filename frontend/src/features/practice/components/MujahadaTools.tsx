@@ -8,7 +8,7 @@ import {
   logMinimum,
   minimumToLog,
   SELF_MESSAGES_MAX,
-  selfMessages,
+  selfMessagesFor,
   updatePlan,
   type HabitItem,
   type Plan,
@@ -189,7 +189,7 @@ function ShortRow({ plan, habit, today }: { plan: Plan; habit: PracticeHabit | u
 
 /**
  * «رسائلي إلى نفسي» inside the moment (owner round 7), after the first act: the member's own words, one at a time
- * (newest first) with «رسالة أخرى» for the next, so each is read whole and the screen stays short. The text only: never
+ * (newest first; those chosen for «لحظة مجاهدة», beta notes 2026-12) with «رسالة أخرى» for the next, so each is read whole and the screen stays short. The text only: never
  * the habit a message was written for (the moment names nothing). «أضف رسالة» opens the list's add form in a dialog
  * and returns here, showing the new message. Device-local heart data, the same for a visitor and a member.
  */
@@ -200,7 +200,7 @@ export function MomentMessages() {
   const [index, setIndex] = useState(0);
   const [adding, setAdding] = useState(false);
   if (!heart) return null;
-  const list = selfMessages(heart);
+  const list = selfMessagesFor(heart, 'moment');
   const at = list.length > 0 ? index % list.length : 0;
   const shown = list[at];
   return (
@@ -209,7 +209,7 @@ export function MomentMessages() {
         <h2 id="moment-messages" className="text-xl font-medium">
           {tm('title')}
         </h2>
-        {list.length < SELF_MESSAGES_MAX ? (
+        {(heart.messages?.length ?? 0) < SELF_MESSAGES_MAX ? (
           <Button variant="ghost" tone="primary" size="sm" icon={<Plus aria-hidden />} aria-haspopup="dialog" onClick={() => setAdding(true)}>
             {tm('add')}
           </Button>

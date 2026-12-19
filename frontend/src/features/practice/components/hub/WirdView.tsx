@@ -34,6 +34,7 @@ import { habitsTabRoute } from '../tabs/habits-tabs';
 import { WeekStrip } from '../today/WeekStrip';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
 import { DayStateLine, DayStateMenu } from '../wird/DayStateMenu';
+import { DayMessageCard } from '../messages/DayMessageCard';
 import { FardSection } from '../wird/FardSection';
 import { HeartSlotCard } from '../wird/HeartSlotCard';
 import { Onboarding, useOnboardingDone } from '../wird/Onboarding';
@@ -166,6 +167,7 @@ function TodayBody({ context }: { context: WirdContext }) {
         <WeekStrip context={context} onOpenDay={setOpenDay} />
         <DayTitleRow context={context} />
         <DayStateLine store={store} today={today} />
+        {heart ? <DayMessageCard store={store} heart={heart} today={today} habits={habits} planDays={planDays} /> : null}
         {catalog.isError ? (
           <QueryErrorState error={catalog.error} onRetry={() => void catalog.refetch()} message={tToday('catalogError')} className="py-4" />
         ) : null}
