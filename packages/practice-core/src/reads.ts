@@ -82,3 +82,58 @@ export function markRead(store: Store, quoteId: string, now: IsoTime = nowIso())
 export function markUnread(store: Store, quoteId: string, now: IsoTime = nowIso()): Store {
   return setRead(store, quoteId, false, now);
 }
+
+// ── «تابع من حيث توقفت» ───────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The last text the reader opened in one list of texts (Samah's notes, 2026-12: a branch of faith, a good deed), so the
+ * list can offer «تابع من حيث توقفت». On the device only, never synced or sent. The list key is `<kind>:<id>`
+ * ({@link readingListKey}); only lists a client chooses to remember get one (the clients leave the sins out).
+ */
+export interface ReadingSpot {
+  list: string;
+  quoteId: string;
+  /** ISO time it was opened: the newest {@link READING_SPOTS_MAX} lists are kept. */
+  at: IsoTime;
+}
+
+/** Lists remembered per device. */
+export const READING_SPOTS_MAX = 100;
+const LIST_KEY = /^[a-z]+:[a-z0-9-]{1,80}$/;
+
+/** «branch:12», «deed:salah». */
+export function readingListKey(kind: 'branch' | 'deed', id: string | number): string {
+  return `${kind}:${String(id).toLowerCase()}`;
+}
+
+/** Valid spots, one per list (the newest), the newest {@link READING_SPOTS_MAX}, oldest first. Never throws. */
+export function parseReadingSpots(raw: unknown): ReadingSpot[] {
+  if (!Array.isArray(raw)) return [];
+  const byList = new Map<string, ReadingSpot>();
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue;
+    const r = item as Record<string, unknown>;
+    if (typeof r.list !== 'string' || !LIST_KEY.test(r.list) || !isQuoteId(r.quoteId) || !isIsoTime(r.at)) continue;
+    const spot: ReadingSpot = { list: r.list, quoteId: r.quoteId.toLowerCase(), at: r.at };
+    const prev = byList.get(spot.list);
+    if (!prev || isoMillis(spot.at) >= isoMillis(prev.at)) byList.set(spot.list, spot);
+  }
+  const out = [...byList.values()].sort((a, b) => isoMillis(a.at) - isoMillis(b.at) || (a.list < b.list ? -1 : 1));
+  return out.slice(Math.max(0, out.length - READING_SPOTS_MAX));
+}
+
+/** The text last opened in `list`, or null. */
+export function readingSpotOf(spots: readonly ReadingSpot[], list: string): string | null {
+  return spots.find((s) => s.list === list)?.quoteId ?? null;
+}
+
+/** Remembers `quoteId` as the last text opened in `list`. A bad list key or id leaves the spots as they are. */
+export function setReadingSpot(spots: readonly ReadingSpot[], list: string, quoteId: string, now: IsoTime = nowIso()): ReadingSpot[] {
+  if (!LIST_KEY.test(list) || !isQuoteId(quoteId)) return [...spots];
+  return parseReadingSpots([...spots.filter((s) => s.list !== list), { list, quoteId: quoteId.toLowerCase(), at: now }]);
+}
+
+/** Forgets `list` (its text is no longer in it). */
+export function clearReadingSpot(spots: readonly ReadingSpot[], list: string): ReadingSpot[] {
+  return spots.filter((s) => s.list !== list);
+}

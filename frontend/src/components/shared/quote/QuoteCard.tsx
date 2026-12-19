@@ -110,6 +110,8 @@ export interface QuoteCardProps extends VariantProps<typeof quoteCardVariants> {
   onOpenStudy?: (quote: QuoteDto) => void;
   /** The topic↔text link, so the reader can show its «وجه التذكير» (`/quotes/<id>?linkId=`). */
   linkId?: string | null;
+  /** Called when the reader action (`detailHref`) is followed: a list remembers where the reader stopped. */
+  onOpenDetail?: () => void;
   /** «مقروء» / «غير مقروء» (round 6): shown when given (members). */
   read?: boolean;
   onToggleRead?: (read: boolean) => void;
@@ -131,6 +133,7 @@ export function QuoteCard({
   quote,
   link,
   linkId,
+  onOpenDetail,
   read,
   onToggleRead,
   detailHref,
@@ -460,7 +463,7 @@ export function QuoteCard({
           >
             {showViewLink && detailHref ? (
               <Button asChild variant="solid" tone="primary" size="md">
-                <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref}>
+                <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref} onClick={onOpenDetail}>
                   {opensCommentary ? <BookOpenText aria-hidden /> : null}
                   {isQuran ? t('openReaderTafsir') : opensCommentary ? t('openReaderSharh') : t('viewFull')}
                   {opensCommentary ? null : <DirectionalArrow className="size-3.5" />}

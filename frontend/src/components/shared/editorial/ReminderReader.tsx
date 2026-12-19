@@ -1,18 +1,19 @@
 'use client';
 
-import { useMemo, useState, useId, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, useId, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown } from 'lucide-react';
 import { QuoteCard } from '@/components/shared/quote/QuoteCard';
 import { QuoteCardSkeletonList } from '@/components/shared/quote/QuoteCardSkeleton';
-import { NarrationList } from '@/components/shared/quote/NarrationList';
+import { NarrationList, type NarrationReveal } from '@/components/shared/quote/NarrationList';
 import { Button } from '@/components/shared/kit/button';
 import { SegmentTabs } from '@/components/shared/kit/segment-tabs';
 import { ThemeChips, type ThemeChip } from '@/components/shared/editorial/ThemeChips';
+import { ResumeReading } from '@/components/shared/editorial/ResumeReading';
 import type { QuoteCardIntent } from '@/components/shared/quote/QuoteCard';
 import type { CountsByKind, QuoteDto } from '@/lib/types/api';
 import { QuoteType } from '@/lib/types/enums';
-import { useReadMarks } from '@/features/topic/hooks/useReadMarks';
+import { useReadingSpot, useReadMarks } from '@/features/topic/hooks/useReadMarks';
 import { useQuoteFavoriteProps } from '@/features/favorites/hooks/useQuoteFavoriteProps';
 import { cn } from '@/lib/utils';
 
@@ -80,6 +81,11 @@ interface ReminderReaderProps {
    * هذه الطاعة». With it, the section headings and «الميزان» become its sub-headings (h3).
    */
   heading?: string;
+  /**
+   * practice-core `readingListKey` of this list: the last text opened in it is kept in this browser and the list offers
+   * «تابع من حيث توقفت» (Samah's notes, 2026-12). Omitted (the sins' lists): nothing is kept.
+   */
+  resumeList?: string;
   labels: {
     showMore: string;
     tabAll: string;
@@ -150,6 +156,7 @@ export function ReminderReader({
   highlight = null,
   intro,
   heading,
+  resumeList,
   labels,
 }: ReminderReaderProps) {
   void _total;
@@ -164,6 +171,10 @@ export function ReminderReader({
   const readFilterOn = reads.enabled && readFilter !== 'all';
   const passesRead = (item: ReaderItem) => !readFilterOn || reads.isRead(item.quote.id) === (readFilter === 'read');
   const listId = useId();
+  const { remember: rememberSpot } = useReadingSpot(resumeList);
+  /** «تابع من حيث توقفت» asks for a text shown only under «وروي بألفاظ أخرى» to be opened. */
+  const [reveal, setReveal] = useState<NarrationReveal | null>(null);
+  const handleReveal = useCallback((quoteId: string) => setReveal({ quoteId }), []);
 
   const baseSections = useMemo(
     () => withAtharSection(items, sections, labels.atharSection),
@@ -316,10 +327,22 @@ export function ReminderReader({
       intent={intent}
       clamp
       read={reads.enabled ? reads.isRead(item.quote.id) : undefined}
-      onToggleRead={reads.enabled ? (value) => reads.setRead(item.quote.id, value) : undefined}
+      onToggleRead={
+        reads.enabled
+          ? (value) => {
+              reads.setRead(item.quote.id, value);
+              if (value) rememberSpot(item.quote.id);
+            }
+          : undefined
+      }
+      onOpenDetail={resumeList ? () => rememberSpot(item.quote.id) : undefined}
+      // The header stays on screen: «تابع من حيث توقفت» brings the card just under it.
+      className={resumeList ? 'scroll-mt-24' : undefined}
       {...favoriteProps(item.quote)}
     />
   );
+  // «تابع من حيث توقفت» on the whole list only (no type tab, theme or read filter narrowing it).
+  const showResume = activeFilter === 'all' && !activeTheme && readFilter === 'all';
 
   return (
     <section
@@ -384,6 +407,16 @@ export function ReminderReader({
             ) : null}
           </div>
         ) : null}
+        {resumeList && showResume ? (
+          <ResumeReading
+            list={resumeList}
+            itemIds={[...readHighlight, ...readSections.flatMap((section) => section.items)].map((item) => item.quote.id)}
+            canShowMore={canShowMore}
+            loadingMore={loadingMore}
+            onShowMore={handleShowMore}
+            onReveal={handleReveal}
+          />
+        ) : null}
       </div>
 
       <div
@@ -399,7 +432,7 @@ export function ReminderReader({
               {highlight.title}
             </SectionHeading>
             {highlight.lead ? <p className="-mt-1 text-sm leading-7 text-muted-foreground">{highlight.lead}</p> : null}
-            <NarrationList items={readHighlight} renderItem={(item) => renderCard({ ...item, note: null })} />
+            <NarrationList items={readHighlight} renderItem={(item) => renderCard({ ...item, note: null })} reveal={reveal} />
           </section>
         ) : null}
         {showIntro ? intro : null}
@@ -413,7 +446,7 @@ export function ReminderReader({
                 {section.heading}
               </SectionHeading>
             ) : null}
-            <NarrationList items={section.items} renderItem={renderCard} />
+            <NarrationList items={section.items} renderItem={renderCard} reveal={reveal} />
           </section>
         ))}
       </div>

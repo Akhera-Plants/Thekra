@@ -3366,6 +3366,7 @@
   },
   "reads": {
     "filterLabel": "By reading",
+    "resume": "Continue where you left off",
     "all": "All",
     "unread": "Unread",
     "read": "Read",
