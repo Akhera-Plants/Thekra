@@ -7,15 +7,16 @@
  * - شهر: our calendar with the presence marks, the occasions and the Hijri dates (±2 days behind its icon); a tapped
  *   day opens `DaySheet` (states, answers of the two questions, «الفرائض», «قضاء», and on a slip the review and
  *   «تعلّم من الخطأ»).
+ * - «جدول · بستان» beside the week and month: the same days as a garden (`RecordGarden`), kept on this device.
  * - حصيلة: the streak, each habit's commitment and completion, «الفرائض», «قضاء الفوائت», «تخفّف» (covered until the
  *   device lock), «حصيلتي».
  */
 
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, DoorOpen, LockKeyhole, Minus, Sparkles } from 'lucide-react-native';
+import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, DoorOpen, Flower2, LockKeyhole, Minus, Sparkles, Table2 } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -62,6 +63,7 @@ import { StreakFlame } from '@/components/practice/hub/StreakFlame';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { BottomSheet, Button, Chip, Icon, IconButton, Section, SectionDivider, SectionHeader, SegmentTabs, Text, Wrap, toast } from '@/ui';
 import { DaySheet } from './DaySheet';
+import { GardenMonth, RecordGarden } from './RecordGarden';
 import { QadaRing } from './QadaRing';
 
 type Part = 'week' | 'month' | 'total';
@@ -108,6 +110,11 @@ const makeStyles = (t: Theme) => ({
   fill: { height: 4, backgroundColor: t.colors.primary },
   qada: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.lg },
   covered: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: t.colors.muted },
+  partRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
+  shape: { flexDirection: 'row' as const, borderWidth: 1, borderColor: t.colors.border, borderRadius: radius.control, overflow: 'hidden' as const },
+  shapeActive: { backgroundColor: t.colors.primarySoft },
+  gardenHead: { flexDirection: 'row' as const },
+  gardenDay: { flex: 1, alignItems: 'center' as const, minHeight: 48, justifyContent: 'center' as const, borderRadius: radius.control },
 });
 
 export function RecordTab() {
@@ -116,26 +123,60 @@ export function RecordTab() {
   const { today } = useHubDays();
   const [part, setPart] = useState<Part>('week');
   const [openDay, setOpenDay] = useState<LocalDate | null>(null);
+  const garden = usePracticeStore((s) => s.prefs.recordGarden);
   return (
     <View style={styles.root}>
-      <SegmentTabs
-        items={[
-          { key: 'week', label: t('habitsHub.record.week') },
-          { key: 'month', label: t('habitsHub.record.month') },
-          { key: 'total', label: t('habitsHub.record.total') },
-        ]}
-        value={part}
-        onChange={setPart}
-      />
-      {part === 'week' ? <WeekPart today={today} onOpenDay={setOpenDay} /> : part === 'month' ? <MonthPart onOpenDay={setOpenDay} /> : <TotalPart today={today} />}
+      <View style={styles.partRow}>
+        <View style={styles.grow}>
+          <SegmentTabs
+            items={[
+              { key: 'week', label: t('habitsHub.record.week') },
+              { key: 'month', label: t('habitsHub.record.month') },
+              { key: 'total', label: t('habitsHub.record.total') },
+            ]}
+            value={part}
+            onChange={setPart}
+          />
+        </View>
+        {part === 'total' ? null : <ShapeToggle garden={garden} />}
+      </View>
+      {part === 'week' ? (
+        <WeekPart today={today} garden={garden} onOpenDay={setOpenDay} />
+      ) : part === 'month' ? (
+        garden ? (
+          <GardenMonth today={today} />
+        ) : (
+          <MonthPart onOpenDay={setOpenDay} />
+        )
+      ) : (
+        <TotalPart today={today} />
+      )}
       <DaySheet date={openDay} onClose={() => setOpenDay(null)} />
+    </View>
+  );
+}
+
+/** «جدول · بستان»: how the week and the month are shown. */
+function ShapeToggle({ garden }: { garden: boolean }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const setPrefs = usePracticeStore((s) => s.setPrefs);
+  const choose = (on: boolean) => setPrefs((p) => ({ ...p, recordGarden: on }));
+  return (
+    <View style={styles.shape} accessibilityLabel={t('habitsHub.record.view.label')}>
+      <View style={!garden && styles.shapeActive}>
+        <IconButton icon={Table2} label={t('habitsHub.record.view.table')} active={!garden} onPress={() => choose(false)} />
+      </View>
+      <View style={garden && styles.shapeActive}>
+        <IconButton icon={Flower2} label={t('habitsHub.record.view.garden')} active={garden} onPress={() => choose(true)} />
+      </View>
     </View>
   );
 }
 
 // ── أسبوع ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: LocalDate) => void }) {
+function WeekPart({ today, garden, onOpenDay }: { today: LocalDate; garden: boolean; onOpenDay: (d: LocalDate) => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
@@ -175,6 +216,18 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
         <Text variant="body" tone="muted">
           {t('practice.noPlans')}
         </Text>
+      ) : garden ? (
+        <>
+          <Text variant="small" tone="muted">
+            {t('habitsHub.record.garden.weekLead')}
+          </Text>
+          <View style={styles.gardenHead}>
+            {days.map((d) => (
+              <DayHead key={d} date={d} today={today} heavy={heavy.has(d)} style={styles.gardenDay} onOpenDay={onOpenDay} />
+            ))}
+          </View>
+          <RecordGarden from={start} to={end} today={today} days={days} period={{ kind: 'week', current: offset === 0 }} empty={t('practice.noPlans')} />
+        </>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={[styles.table, { flexGrow: 1 }]}>
@@ -182,29 +235,9 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
               <Text variant="caption" tone="muted" style={styles.name}>
                 {t('habitsHub.record.habit')}
               </Text>
-              {days.map((d) => {
-                const opens = d <= today;
-                const dayName = `${names.weekday(weekdayOf(d))} ${Number(d.slice(8))}`;
-                return (
-                  <Pressable
-                    key={d}
-                    disabled={!opens}
-                    onPress={() => onOpenDay(d)}
-                    accessibilityRole="button"
-                    accessibilityLabel={heavy.has(d) ? `${dayName}${t('practice.hub.separator')}${heavyWord}` : dayName}
-                    // A future day is plain muted text (readable, AA), not faded (web parity).
-                    style={({ pressed }) => [styles.head, pressed && opens && styles.headPressed]}
-                  >
-                    <Text variant="caption" tone={d === today ? 'link' : 'muted'} numberOfLines={1}>
-                      {t(`practice.hub.weekdayShort.${weekdayOf(d)}`)}
-                    </Text>
-                    <Text variant="small" weight={d === today ? 'semibold' : 'regular'} tone={d === today ? 'link' : opens ? 'default' : 'muted'} style={styles.num}>
-                      {String(Number(d.slice(8)))}
-                    </Text>
-                    {heavy.has(d) ? <Icon icon={CloudSun} size={12} tone="muted" /> : null}
-                  </Pressable>
-                );
-              })}
+              {days.map((d) => (
+                <DayHead key={d} date={d} today={today} heavy={heavy.has(d)} style={styles.head} onOpenDay={onOpenDay} />
+              ))}
             </View>
             {plans.map((plan, i) => (
               <View key={plan.id} style={[styles.tr, i === plans.length - 1 && styles.trLast]}>
@@ -229,10 +262,14 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
         </ScrollView>
       )}
       <View style={styles.legend}>
-        <Legend state="done" label={t('habitsHub.record.legendDone')} />
-        <Legend state="partial" label={t('habitsHub.record.legendPartial')} />
-        <Legend state="notDone" label={t('habitsHub.week.notDone')} />
-        <Legend state="notAsked" label={t('habitsHub.record.legendEmpty')} />
+        {garden ? null : (
+          <>
+            <Legend state="done" label={t('habitsHub.record.legendDone')} />
+            <Legend state="partial" label={t('habitsHub.record.legendPartial')} />
+            <Legend state="notDone" label={t('habitsHub.week.notDone')} />
+            <Legend state="notAsked" label={t('habitsHub.record.legendEmpty')} />
+          </>
+        )}
         {heavy.size > 0 ? (
           <View style={styles.legendItem}>
             <Icon icon={CloudSun} size={14} tone="muted" />
@@ -243,6 +280,33 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
         ) : null}
       </View>
     </View>
+  );
+}
+
+/** A day's head over the week (table or garden): its weekday and date, the «حال يومي» cloud; a past day opens it. */
+function DayHead({ date, today, heavy, style, onOpenDay }: { date: LocalDate; today: LocalDate; heavy: boolean; style: ViewStyle; onOpenDay: (d: LocalDate) => void }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const names = useDateNames();
+  const opens = date <= today;
+  const dayName = `${names.weekday(weekdayOf(date))} ${Number(date.slice(8))}`;
+  return (
+    <Pressable
+      disabled={!opens}
+      onPress={() => onOpenDay(date)}
+      accessibilityRole="button"
+      accessibilityLabel={heavy ? `${dayName}${t('practice.hub.separator')}${t('habitsHub.dayState.states.busy')}` : dayName}
+      // A future day is plain muted text (readable, AA), not faded (web parity).
+      style={({ pressed }) => [style, pressed && opens && styles.headPressed]}
+    >
+      <Text variant="caption" tone={date === today ? 'link' : 'muted'} numberOfLines={1}>
+        {t(`practice.hub.weekdayShort.${weekdayOf(date)}`)}
+      </Text>
+      <Text variant="small" weight={date === today ? 'semibold' : 'regular'} tone={date === today ? 'link' : opens ? 'default' : 'muted'} style={styles.num}>
+        {String(Number(date.slice(8)))}
+      </Text>
+      {heavy ? <Icon icon={CloudSun} size={12} tone="muted" /> : null}
+    </Pressable>
   );
 }
 
