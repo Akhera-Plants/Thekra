@@ -86,8 +86,9 @@ const makeStyles = (t: Theme) => ({
   cellPartial: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
   cellNot: { backgroundColor: t.colors.muted },
   cellFuture: { opacity: 0.35 },
-  // A day still to come is not «ليس من أيامها»: a dashed box, with its own legend entry.
-  cellUpcoming: { borderStyle: 'dashed' as const },
+  // A day still to come is not «ليس من أيامها»: a dashed box at full opacity, its edge a control token (3.3:1 on the
+  // page), with its own legend entry.
+  cellUpcoming: { borderStyle: 'dashed' as const, borderColor: t.colors.controlBorder },
   legend: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.md },
   legendItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   weekly: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
@@ -260,7 +261,7 @@ function Cell({ state }: { state: DayLogState }) {
         state === 'partial' && styles.cellPartial,
         notDone && styles.cellNot,
         state === 'excused' && styles.cellNot,
-        (state === 'future' || state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
+        (state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
         state === 'future' && styles.cellUpcoming,
       ]}
     >
