@@ -10,6 +10,7 @@ import {
   followToday,
   dayTitle,
   firstWeekday,
+  hijriDayTitle,
   hijriMonthsTitle,
   monthEnd,
   monthStart,
@@ -94,6 +95,11 @@ describe('labels', () => {
   hijri('the date line adds the Hijri date only with «إظهار التاريخ الهجري»', () => {
     expect(dateLine('2026-10-29', names, 0, true)).toBe('الخميس 29 أكتوبر 2026 · 18 جمادى الأولى 1448');
     expect(dateLine('2026-10-29', names, -1, true)).toBe('الخميس 29 أكتوبر 2026 · 17 جمادى الأولى 1448');
+  });
+
+  hijri('the Hijri date of a periodic act follows the offset', () => {
+    expect(hijriDayTitle('2026-10-29', 0, names)).toBe('18 جمادى الأولى 1448');
+    expect(hijriDayTitle('2026-10-29', 1, names)).toBe('19 جمادى الأولى 1448');
   });
 
   hijri('lists the Hijri months a Gregorian month touches', () => {
