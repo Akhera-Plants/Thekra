@@ -1856,6 +1856,8 @@
   "record": {
     "title": "My habits",
     "current": "Current streak",
+    "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and yesterday stays open to make up until noon.",
+    "currentHelpLabel": "What is the streak?",
     "longest_one": "Longest streak: 1 day",
     "longest_other": "Longest streak: {{count}} days",
     "periodicCount_zero": "None yet",
@@ -2786,7 +2788,8 @@
       "savedToast": "Minimum: {{amount}}",
       "clear": "Back to the suggested minimum",
       "clearedToast": "Suggested minimum restored",
-      "headLine": "Minimum: {{amount}}"
+      "headLine": "Minimum: {{amount}}",
+      "helpLabel": "What is the minimum?"
     },
     "return": {
       "title": "Mend it",
@@ -2918,5 +2921,41 @@
     "disabled": "The «Note» button is off.",
     "mode": "Notes mode",
     "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
+  },
+  "tour": {
+    "invite": {
+      "title": "A short tour of Thekra",
+      "body": "A few steps showing where to read, where to follow your habits, and where your account is.",
+      "later": "You can find it any time in “My account”.",
+      "video": "Watch the walkthrough",
+      "start": "Start the tour",
+      "dismiss": "No, thanks"
+    },
+    "stepOf": "Step {{n}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "close": "Close the tour",
+    "replay": "Tour of Thekra",
+    "steps": {
+      "doors": {
+        "title": "Doors",
+        "body": "Pick a door, then a topic, and read the verses and hadith on it. From a good deed's page you start a habit; from a sin's page you start “Lighten”."
+      },
+      "habits": {
+        "title": "My habits",
+        "guest": "Your day: your habits, your prayers and what you log. It works without an account and is kept on this device.",
+        "member": "Your day: your habits, your prayers and what you log, kept in your account."
+      },
+      "moment": {
+        "title": "A moment of striving",
+        "body": "For an hour when your self presses hard on you: open it and find one thing to do now, and close it whenever you like."
+      },
+      "account": {
+        "title": "My account",
+        "guest": "Sign in here to keep your habits in your account and get reminders. You can also take this tour again from here.",
+        "member": "Settings and notifications are here, and from here you can take this tour again."
+      }
+    }
   }
 }

@@ -4,19 +4,20 @@
  * «المحفوظات» is on «الأبواب» and «استراتيجيات العادات» inside «عاداتي»; «أوقات الصلاة» and «صحبة» are not shown for now
  * (their screens stay). On a phone the two groups stack under the flower divider; on a wide screen they sit side by side
  * (the reference's two columns, C-03a). A members-only row asks a guest to sign in first. Rows show their current value
- * where there is one (the account e-mail, the language). «وضع الملاحظات» at the end shows or hides the testers' «ملاحظة»
+ * where there is one (the account e-mail, the language). «جولة في ذكرى» replays the first-launch tour from «الرئيسية». «وضع الملاحظات» at the end shows or hides the testers' «ملاحظة»
  * button on every screen.
  */
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Bell, Bookmark, Clock, Flower2, Info, Languages, Lightbulb, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react-native';
+import { Bell, Bookmark, Clock, Flower2, Info, Languages, Lightbulb, ShieldCheck, Signpost, UserRound, Users, type LucideIcon } from 'lucide-react-native';
 import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
 import { ACCOUNT_MENU, moreAction, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { useBetaNotesStore } from '@/lib/stores/beta-notes-store';
+import { useTourStore } from '@/lib/tour/tour-store';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { space, useStyles, type Theme } from '@/theme';
 import { ListRow, PageHeader, ProfileMark, Screen, SectionDivider, SectionHeader, SwitchRow } from '@/ui';
@@ -52,6 +53,11 @@ export default function MoreScreen() {
   const english = i18n.language === 'en';
   const isNotesMode = useBetaNotesStore((s) => s.isEnabled);
   const setNotesMode = useBetaNotesStore((s) => s.setEnabled);
+  const startTour = useTourStore((s) => s.start);
+  const handleTour = useCallback(() => {
+    router.navigate('/');
+    startTour();
+  }, [startTour]);
 
   const values: Partial<Record<MoreKey, string>> = {
     account: email ?? t('settings.signIn'),
@@ -104,6 +110,7 @@ export default function MoreScreen() {
           </React.Fragment>
         ))
       )}
+      <ListRow icon={Signpost} title={t('tour.replay')} chevron last onPress={handleTour} />
       <SectionDivider />
       <SwitchRow
         label={t('betaNotes.mode')}

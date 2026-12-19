@@ -58,7 +58,7 @@ import { TallySection } from '@/components/practice/hub/KnowledgeCards';
 import { PresenceMonth } from '@/components/practice/hub/PresenceMonth';
 import { StreakFlame } from '@/components/practice/hub/StreakFlame';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { BottomSheet, Button, Chip, Icon, IconButton, Section, SectionDivider, SectionHeader, SegmentTabs, Text, Wrap, toast } from '@/ui';
+import { BottomSheet, Button, Chip, HelpTip, Icon, IconButton, Section, SectionDivider, SectionHeader, SegmentTabs, Text, Wrap, toast } from '@/ui';
 import { DaySheet } from './DaySheet';
 import { QadaRing } from './QadaRing';
 
@@ -72,6 +72,9 @@ const makeStyles = (t: Theme) => ({
   streakRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   num: { fontVariant: ['tabular-nums' as const] },
   grow: { flex: 1, minWidth: 0 },
+  shrink: { flexShrink: 1, minWidth: 0 },
+  /** «أطول: n» at the row's end, after the «؟». */
+  end: { marginStart: 'auto' as const },
   navSpacer: { width: 44, height: 44 },
   weekNav: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   table: { borderWidth: 1, borderColor: t.colors.border, borderRadius: radius.card, backgroundColor: t.colors.card, paddingVertical: space.xs },
@@ -402,15 +405,21 @@ function TotalPart({ today }: { today: LocalDate }) {
             <Text variant="body">{t('practice.wird.streakFresh', { n: streak.display.longest })}</Text>
           </View>
         ) : (
-          <View style={styles.streakRow} accessible accessibilityLabel={`${t('practice.wird.streakLabel', { count: streak.current })}. ${t('record.longest', { count: streak.longest })}`}>
-            <StreakFlame size={24} />
-            <Text variant="title" style={styles.num}>
-              {String(streak.current)}
-            </Text>
-            <Text variant="body" style={styles.grow} numberOfLines={1}>
-              {t('record.current')}
-            </Text>
-            <Text variant="small" tone="muted">
+          <View style={styles.streakRow}>
+            <View style={[styles.streakRow, styles.shrink]} accessible accessibilityLabel={`${t('practice.wird.streakLabel', { count: streak.current })}. ${t('record.longest', { count: streak.longest })}`}>
+              <StreakFlame size={24} />
+              <Text variant="title" style={styles.num}>
+                {String(streak.current)}
+              </Text>
+              <Text variant="body" style={styles.shrink} numberOfLines={1}>
+                {t('record.current')}
+              </Text>
+            </View>
+            {/* How the streak counts (practice-core `streak.ts`): excused days, heavy days, the make-up until noon. */}
+            <HelpTip label={t('record.currentHelpLabel')} title={t('record.current')}>
+              {t('record.currentHelp')}
+            </HelpTip>
+            <Text variant="small" tone="muted" style={styles.end} accessibilityElementsHidden importantForAccessibility="no">
               {t('record.longestShort', { count: streak.longest })}
             </Text>
           </View>

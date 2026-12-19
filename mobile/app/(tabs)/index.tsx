@@ -4,6 +4,8 @@
  * مثل هذه» (`LayoutHome`). The reading lists are on «الأبواب». A guest sees the same day: the app is local-first, the log
  * is kept on this device.
  *
+ * A first launch shows the tour's invitation under the header (`TourInvite`), until it is answered.
+ *
  * The device-local «شعبة الأسبوع» switch of round 3 still moves once into the synced home sections (src/lib/home/
  * home-edit.ts), which «عاداتي › الكل» and «شعب الإيمان» read.
  */
@@ -16,6 +18,7 @@ import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useHubDays } from '@/lib/practice/use-habits-hub';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { LayoutHome } from '@/components/home/LayoutHome';
+import { TourInvite } from '@/components/tour/TourInvite';
 import { Screen } from '@/ui';
 
 export default function HomeScreen() {
@@ -44,6 +47,7 @@ export default function HomeScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={handleRefresh}>
       <AppHeader />
+      <TourInvite />
       <LayoutHome today={today} />
     </Screen>
   );
