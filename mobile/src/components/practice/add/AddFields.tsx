@@ -6,14 +6,25 @@
 
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Lightbulb } from 'lucide-react-native';
-import { dailyLoad, loadWarning, SELF_MESSAGE_MAX_LENGTH, type DeedWindow, type LocalDate, type Plan } from '@thekra/practice-core';
+import { CircleCheck, Lightbulb, LockKeyhole } from 'lucide-react-native';
+import {
+  CUSTOM_HABIT_TITLE_MAX,
+  CUSTOM_HABIT_UNITS,
+  dailyLoad,
+  loadWarning,
+  SELF_MESSAGE_MAX_LENGTH,
+  type CustomHabitUnit,
+  type DeedWindow,
+  type LocalDate,
+  type Plan,
+} from '@thekra/practice-core';
 import { SlotsEditor, WeekdayPicker, type SlotChoice } from '@/components/practice/editors';
 import { HARD_DAY_PLANS } from '@/lib/practice/habits-view';
 import type { Distance } from '@/lib/practice/plan-view';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { CheckRow, Chip, ErrorText, Field, ForwardChevron, NextStep, Notice, Text, Wrap } from '@/ui';
+import { CheckRow, Chip, ErrorText, Field, ForwardChevron, NextStep, Notice, Text, TextLink, Wrap } from '@/ui';
 
 const DISTANCES: Distance[] = ['far', 'near'];
 const FREE_CHOICES = [15, 30, 60, 90, 120, 180];
@@ -25,6 +36,58 @@ const makeStyles = (t: Theme) => ({
   summaryText: { flex: 1, minWidth: 0, gap: 2 },
   pressed: { backgroundColor: t.colors.accent, borderRadius: radius.control },
 });
+
+export interface IOwnHabitFieldsProps {
+  checked: boolean;
+  name: string;
+  unit: CustomHabitUnit;
+  error: string | null;
+  onChoose: () => void;
+  onName: (name: string) => void;
+  onUnit: (unit: CustomHabitUnit) => void;
+}
+
+/**
+ * «عادة ليست في القائمة» (owner 2026-12-19), the last choice of «العادة»: chosen, it asks only the name and how the habit
+ * is tracked (times or minutes); the later steps are the catalog habit's (practice-core `customHabitTemplate`). The name
+ * syncs in clear like any plan, so a line sends a sin to «تخفَّف», where the name is encrypted.
+ */
+export function OwnHabitFields({ checked, name, unit, error, onChoose, onName, onUnit }: IOwnHabitFieldsProps) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={styles.group}>
+      <CheckRow radio title={t('practice.add.own.option')} hint={t('practice.add.own.optionHint')} checked={checked} onPress={onChoose} />
+      {checked ? (
+        <View style={styles.group}>
+          <Field
+            label={t('practice.add.own.nameLabel')}
+            value={name}
+            onChangeText={onName}
+            placeholder={t('practice.add.own.namePlaceholder')}
+            maxLength={CUSTOM_HABIT_TITLE_MAX}
+            autoCorrect={false}
+            autoComplete="off"
+            returnKeyType="done"
+            error={error ?? undefined}
+          />
+          <View style={styles.group}>
+            <Text variant="heading" accessibilityRole="header">
+              {t('practice.add.own.unitLegend')}
+            </Text>
+            <Wrap>
+              {CUSTOM_HABIT_UNITS.map((u) => (
+                <Chip key={u} label={t(`practice.add.own.${u}`)} selected={unit === u} onPress={() => onUnit(u)} />
+              ))}
+            </Wrap>
+          </View>
+          <Notice icon={LockKeyhole}>{t('practice.add.own.sinNote')}</Notice>
+          <TextLink label={t('practice.add.own.sinLink')} onPress={() => router.push('/practice/sin-program')} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 interface IScheduleFieldsProps {
   window?: DeedWindow;

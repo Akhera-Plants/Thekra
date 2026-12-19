@@ -20,6 +20,7 @@ import { chosenPath } from '@/lib/practice/programs';
 import { groupSinsForChooser, type SinOption } from '@/lib/practice/sin-choice';
 import type { SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
 import { z } from '@/lib/zod';
+import { OwnSinStart } from './OwnSinStart';
 
 const DOMAIN_ORDER = TOPIC_DOMAINS.map((domain) => domain.key);
 
@@ -38,6 +39,8 @@ interface ProgramChooserProps {
    * that name and only the category question is asked; the program gets a private `own:<id>` slug.
    */
   ownName?: string | null;
+  /** «ذنب آخر» under the list (owner 2026-12-19): the member names a sin that is not in it; the search text fills the name. */
+  onOwnName?: (name: string) => void;
   today: string;
   /** Called after the program is saved. */
   onDone: () => void;
@@ -55,7 +58,7 @@ interface ProgramChooserProps {
  * starts the common five stages. Saved in the account, encrypted (the page seals it). With `ownName` the list gives way
  * to that name (shown as plain text, never a heading or the tab title).
  */
-export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, today, onDone, onCancel, onStart }: ProgramChooserProps) {
+export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, onOwnName, today, onDone, onCancel, onStart }: ProgramChooserProps) {
   const t = useTranslations('leaveSin.choose');
   const locale = useLocale();
   const english = locale === 'en';
@@ -210,6 +213,12 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                         );
                       })}
                     </div>
+                    {onOwnName ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm text-muted-foreground">{t('own.notListed')}</span>
+                        <OwnSinStart onName={onOwnName} initialName={query} />
+                      </div>
+                    ) : null}
                   </>
                 )}
               </fieldset>

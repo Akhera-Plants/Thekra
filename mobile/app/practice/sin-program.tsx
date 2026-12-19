@@ -68,6 +68,7 @@ import {
   type Triggers,
 } from '@thekra/practice-core';
 import { StoryLine } from '@/components/practice/hub/KnowledgeCards';
+import { OwnSinStart } from '@/components/practice/TopicPracticeLinks';
 import { usePracticeCatalog, useSinProgramEvidence } from '@/lib/api/practice';
 import { pick, pickList, type CatalogSinProgram, type StageContent } from '@/lib/practice/catalog-types';
 import {
@@ -319,6 +320,7 @@ function SinProgramContent() {
             following={following}
             preselected={preselected}
             ownName={ownDraft}
+            onOwnName={setOwnDraft}
             onStarted={handleStarted}
             onCancel={programs.length > 0 || ownDraft !== null ? closeChooser : undefined}
           />
@@ -491,6 +493,8 @@ interface ChooseProgramProps {
   preselected: string | null;
   /** «ذنب آخر»: the member's own name for a sin not in the list; the chooser then asks only the category. */
   ownName: string | null;
+  /** «ذنب آخر» under the list (owner 2026-12-19): names a sin that is not in it; the search text fills the name. */
+  onOwnName: (name: string) => void;
   onStarted: (slug: string) => void;
   /** Back to the programs being followed (only when there are some). */
   onCancel?: () => void;
@@ -504,7 +508,7 @@ const CHOICES_SHOWN = 8;
  * category question; starting one runs it beside the others. With `ownName` (a sin the member named) the list gives way
  * to that name, and only the category question is asked.
  */
-function ChooseProgram({ sins, entries, following, preselected, ownName, onStarted, onCancel }: ChooseProgramProps) {
+function ChooseProgram({ sins, entries, following, preselected, ownName, onOwnName, onStarted, onCancel }: ChooseProgramProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
@@ -627,6 +631,12 @@ function ChooseProgram({ sins, entries, following, preselected, ownName, onStart
           {!showAll && query.trim() === '' && choices.length > CHOICES_SHOWN ? (
             <TextLink label={t('common.more')} onPress={() => setShowAll(true)} />
           ) : null}
+          <View style={styles.deviceLine}>
+            <Text variant="small" tone="muted">
+              {t('sinProgram.own.notListed')}
+            </Text>
+            <OwnSinStart onName={onOwnName} initialName={query} />
+          </View>
         </>
       )}
       {selected && !written ? (

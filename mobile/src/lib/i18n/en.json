@@ -501,6 +501,18 @@
     "add": {
       "title": "Help me keep a good deed",
       "chooseHabit": "Choose a habit to start with",
+      "own": {
+        "option": "A habit not in the list",
+        "optionHint": "Name it yourself, then choose its time and amount like any habit.",
+        "nameLabel": "Habit name",
+        "namePlaceholder": "Example: a walk after Asr",
+        "required": "Write a name for the habit.",
+        "unitLegend": "How do you track it?",
+        "times": "By times",
+        "minutes": "By minutes",
+        "sinNote": "The habit's name is saved as you write it. If what you want is to leave a sin, add it in “Lighten” instead, where its name stays encrypted.",
+        "sinLink": "Open “Lighten”"
+      },
       "alreadyAdded": "In your habits",
       "distanceQuestion": "How close are you to this habit right now?",
       "far": "Far from it",
@@ -1357,6 +1369,7 @@
     "switchLabel": "{{name}}. Switch the program or start another",
     "own": {
       "chooseTitle": "A sin you named",
+      "notListed": "Not in the list?",
       "hint": "Only you see this name, here inside “Lighten”.",
       "tawbaLink": "Read about repentance and seeking forgiveness"
     },

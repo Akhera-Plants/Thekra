@@ -180,6 +180,7 @@ export function LeaveSinView() {
             names={names}
             preselected={preselectNew}
             ownName={ownName}
+            onOwnName={setOwnName}
             today={clock.today}
             onDone={closeChooser}
             onStart={start}

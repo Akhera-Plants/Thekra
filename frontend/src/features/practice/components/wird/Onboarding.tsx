@@ -4,7 +4,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { BookOpen, DoorOpen, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { isValidTime, upsertPlan } from '@thekra/practice-core';
+import { cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -16,7 +16,7 @@ import { isPeriodicTemplate } from '@/lib/practice/limits';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useFocusOnChange } from '../../hooks/useFocusOnChange';
-import { HabitChoices } from '../add/AddFields';
+import { HabitChoices, OwnHabitFields } from '../add/AddFields';
 import { amountLabel } from '../amount-label';
 import { StepBack } from '../steps/StepFrame';
 import { TimeField } from '../TimeField';
@@ -76,11 +76,19 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   const [step, setStep] = useState<Step>('goal');
   const [goal, setGoal] = useState<Goal | null>(null);
   const [habitKey, setHabitKey] = useState<string | null>(null);
+  const [ownTitle, setOwnTitle] = useState('');
+  const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [time, setTime] = useState('');
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const timeId = useId();
   const offered = habits.filter((h) => !isPeriodicTemplate(h));
-  const chosen = offered.find((h) => h.key === habitKey);
+  // «عادة ليست في القائمة» (owner 2026-12-19) is chosen once it has a name.
+  const chosen =
+    habitKey === CUSTOM_HABIT_KEY
+      ? cleanCustomHabitTitle(ownTitle) !== null
+        ? customHabitTemplate(ownTitle, ownUnit)
+        : undefined
+      : offered.find((h) => h.key === habitKey);
   const index = step === 'goal' ? 1 : step === 'habit' ? 2 : 3;
   const back = step === 'goal' ? null : { label: tSteps('back'), onClick: () => setStep(step === 'time' ? 'habit' : 'goal') };
   const firstTime = (habit: PracticeHabit) => habit.defaultSlots.find(isValidTime) ?? DEFAULT_TIME;
@@ -193,6 +201,20 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
                 habits={offered}
                 value={habitKey ?? ''}
                 onChange={setHabitKey}
+                renderOwn={(query) => (
+                  <OwnHabitFields
+                    checked={habitKey === CUSTOM_HABIT_KEY}
+                    query={query}
+                    name={ownTitle}
+                    unit={ownUnit}
+                    onChoose={(name) => {
+                      if (name !== undefined && ownTitle.trim() === '') setOwnTitle(cleanCustomHabitTitle(name) ?? '');
+                      setHabitKey(CUSTOM_HABIT_KEY);
+                    }}
+                    onName={setOwnTitle}
+                    onUnit={setOwnUnit}
+                  />
+                )}
                 detail={(h) =>
                   // A deed's own habit always starts at once a day: the line would repeat on every card.
                   h.generic ? undefined : t('habit.amount', { amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah) })

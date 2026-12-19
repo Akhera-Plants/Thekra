@@ -1,12 +1,25 @@
 'use client';
 
-import { useId, useState } from 'react';
-import { ChevronRight, Search } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { ChevronRight, LockKeyhole, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ANCHOR_LABELS, isPrayerAnchor, MAX_LOOP_TEXT, orderedSlots, slotChoices, SELF_MESSAGE_MAX_LENGTH, SELF_MESSAGES_MAX } from '@thekra/practice-core';
+import {
+  ANCHOR_LABELS,
+  CUSTOM_HABIT_TITLE_MAX,
+  CUSTOM_HABIT_UNITS,
+  isPrayerAnchor,
+  MAX_LOOP_TEXT,
+  orderedSlots,
+  slotChoices,
+  SELF_MESSAGE_MAX_LENGTH,
+  SELF_MESSAGES_MAX,
+  type CustomHabitUnit,
+} from '@thekra/practice-core';
+import { Button } from '@/components/shared/kit/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Link } from '@/i18n/navigation';
 import { formatDigits } from '@/lib/format/digits';
 import { normalizeArabicText } from '@/lib/texts/quote-text';
 import type { Distance } from '@/lib/practice/plans';
@@ -32,13 +45,15 @@ interface HabitChoicesProps {
   error?: string;
   /** The muted line under a habit's name; its time hint when absent. */
   detail?: (habit: PracticeHabit) => string | undefined;
+  /** «عادة ليست في القائمة», after the list; gets the search text (a name to start from). */
+  renderOwn?: (query: string) => ReactNode;
 }
 
 /**
  * «العادة»: the habits not added yet, one card each (a radio group: the arrow keys move the choice). The written habits
  * first; then, under «سائر الطاعات», every other good deed (owner round 7, `PracticeHabit.generic`) with a search field.
  */
-export function HabitChoices({ habits, value, onChange, error, detail }: HabitChoicesProps) {
+export function HabitChoices({ habits, value, onChange, error, detail, renderOwn }: HabitChoicesProps) {
   const t = useTranslations('practice.onboarding');
   const tDeeds = useTranslations('goodDeeds');
   const english = useLocale() === 'en';
@@ -91,6 +106,7 @@ export function HabitChoices({ habits, value, onChange, error, detail }: HabitCh
           )}
         </section>
       ) : null}
+      {renderOwn?.(query.trim())}
       {error ? (
         <p id={errorId} className="text-sm text-destructive" role="alert">
           {error}
@@ -124,6 +140,91 @@ function HabitCard({ habit, title, detail, checked, onChange }: HabitCardProps) 
         </span>
       </label>
     </li>
+  );
+}
+
+const LEAVE_SIN_HREF = '/practice/leave-sin';
+
+interface OwnHabitFieldsProps {
+  checked: boolean;
+  /** The search text: offered as the name in one tap. */
+  query: string;
+  name: string;
+  unit: CustomHabitUnit;
+  /** Chooses «عادة ليست في القائمة»; with a name, it fills the name too. */
+  onChoose: (name?: string) => void;
+  onName: (name: string) => void;
+  onUnit: (unit: CustomHabitUnit) => void;
+  error?: string;
+}
+
+/**
+ * «عادة ليست في القائمة» (owner 2026-12-19): one more card in the radio group of «العادة». Chosen, it asks only the name
+ * and how the habit is tracked (times or minutes); every later step is the catalog habit's. The name syncs in clear like
+ * any plan, so a line sends a sin to «تخفَّف», where the name is encrypted.
+ */
+export function OwnHabitFields({ checked, query, name, unit, onChoose, onName, onUnit, error }: OwnHabitFieldsProps) {
+  const t = useTranslations('practice.addFlow.own');
+  const nameId = useId();
+  const offerQuery = !checked && query !== '';
+  return (
+    <section className="mt-4 flex flex-col gap-3" aria-label={t('option')}>
+      <ul className="grid gap-3">
+        <li>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-dashed border-border bg-card p-4 has-[:checked]:border-solid has-[:checked]:border-primary has-[:checked]:bg-secondary/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
+            <input type="radio" name="habit" className="mt-1.5 size-4 shrink-0 accent-primary" checked={checked} onChange={() => onChoose()} />
+            <span className="flex flex-col gap-1">
+              <span className="text-lg font-medium">{t('option')}</span>
+              <span className="text-sm text-muted-foreground">{t('optionHint')}</span>
+            </span>
+          </label>
+        </li>
+      </ul>
+      {offerQuery ? (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => onChoose(query)}>
+          <bdi>{t('useSearch', { name: query })}</bdi>
+        </Button>
+      ) : null}
+      {checked ? (
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={nameId} className="text-base font-medium">
+              {t('nameLabel')}
+            </label>
+            <Input
+              id={nameId}
+              value={name}
+              maxLength={CUSTOM_HABIT_TITLE_MAX}
+              placeholder={t('namePlaceholder')}
+              className="h-11"
+              dir="auto"
+              autoComplete="off"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={`${nameId}-hint`}
+              onChange={(e) => onName(e.target.value)}
+            />
+            <p id={`${nameId}-hint`} className="text-xs text-muted-foreground">
+              {t('limit', { max: formatDigits(CUSTOM_HABIT_TITLE_MAX) })}
+            </p>
+            {error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </div>
+          <ChoiceChips legend={t('unitLegend')} options={CUSTOM_HABIT_UNITS.map((u) => ({ value: u, label: t(u) }))} value={unit} onChange={onUnit} />
+          <p className="flex items-start gap-2 text-sm leading-7 text-muted-foreground">
+            <LockKeyhole aria-hidden className="mt-1.5 size-4 shrink-0 text-primary-text" />
+            <span>
+              {t('sinNote')}{' '}
+              <Link href={LEAVE_SIN_HREF} className="whitespace-nowrap font-medium text-primary-text underline underline-offset-4">
+                {t('sinLink')}
+              </Link>
+            </span>
+          </p>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

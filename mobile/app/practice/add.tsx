@@ -7,7 +7,8 @@
  * With 3 habits already, «أضف» opens the choice «أرشِف واحدة أو احذفها» (with the 3-day note) instead; a periodic
  * template past its 7 shows the periodic limit sheet. Saving toasts and returns to «الكل» (to «الأعمال الدورية» for a
  * periodic act). `?habit=` preselects a habit (a good deed's «اجعلها عادتي», a periodic act) and opens on step 2. The
- * system Back goes one step back inside the steps, so no input is lost.
+ * system Back goes one step back inside the steps, so no input is lost. «عادة ليست في القائمة» (owner 2026-12-19)
+ * asks its name and unit in «العادة», then runs the same steps on practice-core `customHabitTemplate`.
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -16,6 +17,9 @@ import { useTranslation } from 'react-i18next';
 import { BellOff } from 'lucide-react-native';
 import {
   addSelfMessage,
+  cleanCustomHabitTitle,
+  CUSTOM_HABIT_KEY,
+  customHabitTemplate,
   defaultHabitKey,
   LADDER,
   nowIso,
@@ -27,6 +31,7 @@ import {
   updateSettings,
   upsertPlan,
   validatePlan,
+  type CustomHabitUnit,
   type LocalTime,
 } from '@thekra/practice-core';
 import { LimitSheet } from '@/components/practice/LimitSheet';
@@ -66,6 +71,8 @@ export default function AddHabitScreen() {
 
   const [entryStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [habitKey, setHabitKey] = useState<string | null>(params.habit ?? null);
+  const [ownTitle, setOwnTitle] = useState('');
+  const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [step, setStep] = useState<AddStep>(entryStep);
   const [distance, setDistance] = useState<Distance>('far');
   // null = the habit's own default times (computed from the habit on every render, so the first render is already valid).
@@ -75,13 +82,17 @@ export default function AddHabitScreen() {
   const [minimum, setMinimumChoice] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [ownError, setOwnError] = useState<string | null>(null);
   const [firstHabit] = useState(() => usePracticeStore.getState().store.plans.length === 0);
   const [intention, setIntention] = useState(heart.prefs.intention);
   const [evening, setEvening] = useState(heart.prefs.eveningReview);
   // The review's «كم دقيقة حرة لديك في اليوم؟»: saved only with the habit.
   const [pendingFree, setPendingFree] = useState<number | null>(null);
 
-  const habit = useMemo(() => catalog.data?.habits.find((h) => h.key === habitKey), [catalog.data, habitKey]);
+  const habit = useMemo<CatalogHabit | undefined>(
+    () => (habitKey === CUSTOM_HABIT_KEY ? customHabitTemplate(ownTitle, ownUnit) : catalog.data?.habits.find((h) => h.key === habitKey)),
+    [catalog.data, habitKey, ownTitle, ownUnit],
+  );
   const planLimits = useLimits();
   const preselected = catalog.data?.habits.find((h) => h.key === params.habit);
   const periodic = (habit ?? preselected)?.kind === 'periodic';
@@ -139,6 +150,12 @@ export default function AddHabitScreen() {
   const planByHabit = new Map(plans.map((p) => [p.habitKey ?? p.id, p.id]));
   const offered = catalog.data.habits.filter((h) => !h.people && (h.kind !== 'periodic' || h.key === params.habit));
   const next = () => setStep(steps[index + 1] ?? 'review');
+
+  function chooseHabit(key: string) {
+    setHabitKey(key);
+    setSlots(null);
+    setError(null);
+  }
 
   function create() {
     if (!habit) return;
@@ -201,19 +218,35 @@ export default function AddHabitScreen() {
         labelOf={labelOf}
         habits={offered}
         locale={locale}
-        selectedKey={habit && !planByHabit.has(habit.key) ? habit.key : null}
+        selectedKey={habit && (habitKey === CUSTOM_HABIT_KEY || !planByHabit.has(habit.key)) ? habit.key : null}
         planByHabit={planByHabit}
         showStory={firstHabit}
         error={error}
         pickForMeLabel={t('habitsHub.add.pickForMe')}
-        onSelect={(key) => {
-          setHabitKey(key);
-          setSlots(null);
-          setError(null);
+        own={{
+          checked: habitKey === CUSTOM_HABIT_KEY,
+          name: ownTitle,
+          unit: ownUnit,
+          error: ownError,
+          onChoose: () => chooseHabit(CUSTOM_HABIT_KEY),
+          onName: (name) => {
+            setOwnTitle(name);
+            setOwnError(null);
+          },
+          onUnit: (unit) => {
+            setOwnUnit(unit);
+            setMinimumChoice(null);
+          },
         }}
-        onNext={() => (habitKey ? setStep(steps[1] ?? 'review') : setError(t('practice.add.chooseHabit')))}
+        onSelect={chooseHabit}
+        onNext={() => {
+          if (!habitKey) setError(t('practice.add.chooseHabit'));
+          else if (habitKey === CUSTOM_HABIT_KEY && cleanCustomHabitTitle(ownTitle) === null) setOwnError(t('practice.add.own.required'));
+          else setStep(steps[1] ?? 'review');
+        }}
         onPickForMe={() => {
-          const key = habitKey ?? defaultHabitKey(offered.filter((h) => !planByHabit.has(h.key)).map((h) => h.key));
+          const chosen = habitKey === CUSTOM_HABIT_KEY ? null : habitKey;
+          const key = chosen ?? defaultHabitKey(offered.filter((h) => !planByHabit.has(h.key)).map((h) => h.key));
           if (!key) return;
           setHabitKey(key);
           setSlots(null);

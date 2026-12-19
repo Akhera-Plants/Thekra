@@ -15,6 +15,7 @@ import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-t
 import { space, useStyles } from '@/theme';
 import { CheckRow, ErrorText, ListRow, Notice, Screen, Section, Skeleton } from '@/ui';
 import { StepFrame, StepIndicator } from '@/components/practice/steps/StepFrame';
+import { OwnHabitFields, type IOwnHabitFieldsProps } from '@/components/practice/add/AddFields';
 
 const SKELETON_OPTIONS = ['a', 'b', 'c', 'd'];
 
@@ -34,13 +35,15 @@ interface IChooseStepProps<S extends string> {
   error: string | null;
   /** The label of the second action that picks a habit for the member. */
   pickForMeLabel: string;
+  /** «عادة ليست في القائمة», after the catalog's habits. */
+  own: IOwnHabitFieldsProps;
   onSelect: (key: string) => void;
   onNext: () => void;
   onPickForMe: () => void;
 }
 
 export function ChooseStep<S extends string>(props: IChooseStepProps<S>) {
-  const { steps, step, labelOf, habits, locale, selectedKey, planByHabit, showStory, error, pickForMeLabel, onSelect, onNext, onPickForMe } = props;
+  const { steps, step, labelOf, habits, locale, selectedKey, planByHabit, showStory, error, pickForMeLabel, own, onSelect, onNext, onPickForMe } = props;
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const available = habits.filter((h) => !planByHabit.has(h.key));
@@ -75,6 +78,7 @@ export function ChooseStep<S extends string>(props: IChooseStepProps<S>) {
           ))}
         </View>
       ) : null}
+      <OwnHabitFields {...own} />
       {error ? <ErrorText>{error}</ErrorText> : null}
       {added.length > 0 ? (
         <Section title={t('practice.add.alreadyAdded')}>
