@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { Loader2, Pause, Play } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { reciterOf } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { recitationUrl } from '@/lib/quran/recitation';
 import { usePracticeStore } from '@/features/practice/hooks/usePracticeStore';
@@ -55,6 +56,13 @@ function useVerseState(src: string | null): PlayState {
   );
 }
 
+/** The reciter key a verse plays in: the given one (the settings' preview), else the member's (settings, synced). */
+function usePlayingReciter(chosen?: string): string | null {
+  // The default reciter until the device store is read.
+  const stored = usePracticeStore()?.store.settings.reciter ?? null;
+  return chosen ?? stored;
+}
+
 /**
  * Play / pause the recitation of one verse (F-03 a) in the member's chosen reciter (round 6). A toggle button with a changing name («استمع إلى الآية» /
  * «أوقف التلاوة»), 44px like every icon action of the card. A failed load says so in a polite live region.
@@ -75,9 +83,7 @@ export function RecitationButton({
   className?: string;
 }) {
   const t = useTranslations('quote.recitation');
-  // The member's reciter (settings, synced); the default reciter until the device store is read.
-  const stored = usePracticeStore()?.store.settings.reciter ?? null;
-  const reciter = chosen ?? stored;
+  const reciter = usePlayingReciter(chosen);
   const src = recitationUrl(surah, ayah, reciter);
   const state = useVerseState(src);
   // The failure is said once in the live region; a new press clears it (the state leaves 'error').
@@ -134,5 +140,23 @@ export function RecitationButton({
         {announce}
       </span>
     </>
+  );
+}
+
+/**
+ * The reciter's name, quiet under the card's actions while this verse plays (beta notes, 2026-12): the reciter is chosen
+ * in the settings, so the listener knows whose voice it is without going there. Nothing while idle.
+ */
+export function RecitationReciter({ surah, ayah, className }: { surah: number; ayah: number; className?: string }) {
+  const t = useTranslations('quote.recitation');
+  const english = useLocale() === 'en';
+  const reciter = usePlayingReciter();
+  const state = useVerseState(recitationUrl(surah, ayah, reciter));
+  if (state !== 'playing' && state !== 'loading') return null;
+  const { ar, en } = reciterOf(reciter);
+  return (
+    <p className={cn('text-[13px] text-muted-foreground', className)}>
+      {t('reciter', { name: english ? en : ar })}
+    </p>
   );
 }

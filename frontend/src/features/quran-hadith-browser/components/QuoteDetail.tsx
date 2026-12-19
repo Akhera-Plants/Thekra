@@ -12,7 +12,7 @@ import { GradeBadge } from '@/components/shared/quote/GradeBadge';
 import { QuoteSources, QuoteTypeChip } from '@/components/shared/quote/QuoteTypeChip';
 import { QuoteBody } from '@/components/shared/quote/QuoteBody';
 import { QuoteMoreMenu } from '@/components/shared/quote/QuoteMoreMenu';
-import { RecitationButton } from '@/components/shared/quote/RecitationButton';
+import { RecitationButton, RecitationReciter } from '@/components/shared/quote/RecitationButton';
 import { SourceAttribution } from '@/components/shared/quote/SourceAttribution';
 import { ShareButton } from '@/components/shared/share/ShareButton';
 import { useQuoteSharePayload } from '@/components/shared/share/useQuoteSharePayload';
@@ -103,6 +103,9 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
             <ShareButton payload={sharePayload} path={`/quotes/${quote.id}`} fileName={`thekra-${quote.id}`} />
             {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
           </span>
+        ) : null}
+        {quote.type === 'QURAN_VERSE' && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
+          <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
         ) : null}
         {sources.length > 0 ? (
           <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full" />

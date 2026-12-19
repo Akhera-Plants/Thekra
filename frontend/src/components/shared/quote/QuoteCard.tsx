@@ -18,7 +18,7 @@ import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
 import { FavoriteButton } from './FavoriteButton';
 import { QuoteMoreMenu } from './QuoteMoreMenu';
-import { RecitationButton } from './RecitationButton';
+import { RecitationButton, RecitationReciter } from './RecitationButton';
 import { Button } from '@/components/shared/kit/button';
 import { ShareButton } from '../share/ShareButton';
 import { useQuoteSharePayload } from '../share/useQuoteSharePayload';
@@ -406,6 +406,9 @@ export function QuoteCard({
               ) : null}
               {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
             </div>
+          ) : null}
+          {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
+            <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
           ) : null}
           {sources.length > 0 ? (
             <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full" />

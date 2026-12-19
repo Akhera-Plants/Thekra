@@ -28,11 +28,12 @@ import {
 
 // ─── API response shapes ─────────────────────────────────────────────────────
 
+/** `/verses/by_chapter` omits `chapter_id` unless `fields` asks for it; `verse_key` ("2:238") is always there. */
 interface QuranComVerse {
   id: number;
   verse_number: number;
   verse_key: string;
-  chapter_id: number;
+  chapter_id?: number;
   text_uthmani?: string;
   text_imlaei?: string;
   juz_number?: number;
@@ -53,9 +54,9 @@ interface QuranComVersesResponse {
   pagination: QuranComPagination;
 }
 
+/** `/chapters` keys a chapter by `id` (the surah number); there is no `chapter_number`. */
 interface QuranComChapter {
   id: number;
-  chapter_number: number;
   name_simple: string;
   name_arabic: string;
 }
@@ -158,7 +159,11 @@ export class QuranComProvider implements ContentProvider {
       );
     }
 
-    const chapter = this.chapterCache.get(verse.chapter_id);
+    const surahNumber = surahOfVerse(verse);
+    const chapter = this.chapterCache.get(surahNumber);
+    if (!chapter) {
+      throw new SkipRecordError(`quran.com verse ${verse.verse_key}: surah ${surahNumber} is not in the chapter list`);
+    }
 
     const translations = (verse.translations ?? []).map((t) => ({
       languageCode: 'en', // resource 131 is English; resolved from catalogue in real use
@@ -180,9 +185,9 @@ export class QuranComProvider implements ContentProvider {
         textSource: 'DIGITAL',
         textAr,
         sourceId: source.id,
-        surahNumber: verse.chapter_id,
-        surahName: chapter?.nameSimple ?? null,
-        surahNameAr: chapter?.nameArabic ?? null,
+        surahNumber,
+        surahName: chapter.nameSimple,
+        surahNameAr: chapter.nameArabic,
         ayahNumber: verse.verse_number,
         narrator: null,
         narratorAr: null,
@@ -213,13 +218,14 @@ export class QuranComProvider implements ContentProvider {
         ),
       );
       for (const c of resp.data.chapters) {
-        this.chapterCache.set(c.chapter_number, {
+        this.chapterCache.set(c.id, {
           nameSimple: c.name_simple,
           nameArabic: c.name_arabic,
         });
       }
-    } catch {
-      this.logger.warn('quran.com: failed to load chapter cache; surahName will be null');
+    } catch (err: unknown) {
+      // No verse is mapped without its surah's name: the batch fails and the run retries it.
+      throw this.wrapAxiosError(err);
     }
   }
 
@@ -245,6 +251,22 @@ export class QuranComProvider implements ContentProvider {
     }
     return new ProviderHttpError(0, String(err));
   }
+}
+
+/**
+ * The surah number of a verse, read from its `verse_key`. A `chapter_id` that disagrees with the key, or a key that is
+ * not `surah:ayah` with a surah from 1 to 114, skips the record rather than file the verse under the wrong surah.
+ */
+export function surahOfVerse(verse: { verse_key: string; chapter_id?: number }): number {
+  const match = /^(\d{1,3}):\d{1,3}$/.exec(verse.verse_key);
+  const surah = match ? Number(match[1]) : NaN;
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114) {
+    throw new SkipRecordError(`quran.com verse key "${verse.verse_key}" has no valid surah number`);
+  }
+  if (verse.chapter_id !== undefined && verse.chapter_id !== surah) {
+    throw new SkipRecordError(`quran.com verse ${verse.verse_key} carries chapter_id ${verse.chapter_id}`);
+  }
+  return surah;
 }
 
 function parseRetryAfter(header: string): number {
