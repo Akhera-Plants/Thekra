@@ -210,7 +210,8 @@
     "searchPlaceholder": "Which deed are you looking for?",
     "empty": "No results",
     "eyebrow": "A step toward good",
-    "lead": "Know its virtue, and take the first step."
+    "lead": "Know its virtue, and take the first step.",
+    "akhira": "The Hereafter"
   },
   "motivations": {
     "title": "Motivations",
@@ -1479,7 +1480,13 @@
     "showLess": "Show less",
     "whyVerse": "Why this verse?",
     "whyHadith": "Why this hadith?",
-    "whyText": "Why this text?"
+    "whyText": "Why this text?",
+    "atharNote": {
+      "toggle": ", show who said it",
+      "title": "What is an athar?",
+      "said": "Said by {{speaker}}",
+      "narrated": "Narrated by {{speaker}}"
+    }
   },
   "theme": {
     "title": "Appearance",
@@ -2425,6 +2432,7 @@
     "markRead": "Unread. Tap to mark as read",
     "markUnread": "Read. Tap to mark as unread",
     "markAction": "Mark as read",
+    "resume": "Continue where you left off",
     "filter": {
       "all": "All",
       "unread": "Unread",

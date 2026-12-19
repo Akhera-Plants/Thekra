@@ -58,8 +58,15 @@ export function FardSection({ today }: { today: LocalDate }) {
         title={labels.title}
         action={
           <View style={styles.actions}>
-            <IconButton icon={BookOpenText} label={t('habitsTab.fard.evidence')} tone="link" onPress={() => setEvidenceOpen(true)} />
+            <IconButton
+              icon={BookOpenText}
+              label={t('habitsTab.fard.evidence')}
+              tone="link"
+              onPress={() => setEvidenceOpen(true)}
+              labelOnLongPress
+            />
             <ActionMenu
+              labelOnLongPress
               items={[
                 {
                   label: t('habitsTab.fard.off'),

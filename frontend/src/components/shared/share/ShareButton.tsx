@@ -251,6 +251,7 @@ export function ShareButton({
               type="button"
               className={cn('icon-button save-button', className)}
               aria-label={t('button')}
+              title={t('button')}
             >
               <TriggerIcon className="size-[19px]" aria-hidden />
             </button>
@@ -263,6 +264,7 @@ export function ShareButton({
               iconOnly
               icon={<TriggerIcon aria-hidden />}
               aria-label={t('button')}
+              title={t('button')}
               className={cn(
                 'size-11 text-muted-foreground hover:text-foreground md:size-11',
                 className,

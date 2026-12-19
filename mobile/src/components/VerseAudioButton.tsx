@@ -13,9 +13,20 @@ import { chosenReciter, reciterOf } from '@thekra/practice-core';
 import { RECITATION, ayahAudioUrl, recitationKey, stopRecitation, toggleRecitation, useRecitation } from '@/lib/audio/recitation';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { radius, useTheme } from '@/theme';
-import { Icon, Text } from '@/ui';
+import { Icon, Text, toast } from '@/ui';
 
-export function VerseAudioButton({ surah, ayah, previewReciter }: { surah: number; ayah: number; previewReciter?: string }) {
+export function VerseAudioButton({
+  surah,
+  ayah,
+  previewReciter,
+  labelOnLongPress,
+}: {
+  surah: number;
+  ayah: number;
+  previewReciter?: string;
+  /** A long press shows the label (IconButton `labelOnLongPress`; the text cards' row of icons). */
+  labelOnLongPress?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const key = recitationKey(surah, ayah, previewReciter);
@@ -31,6 +42,7 @@ export function VerseAudioButton({ surah, ayah, previewReciter }: { surah: numbe
   return (
     <Pressable
       onPress={() => toggleRecitation(surah, ayah, previewReciter)}
+      onLongPress={labelOnLongPress ? () => toast({ message: label, tone: 'info' }) : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ busy: state === 'loading', selected: active }}

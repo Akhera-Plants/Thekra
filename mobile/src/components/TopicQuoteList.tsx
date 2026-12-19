@@ -7,20 +7,23 @@
  * The screen owns the query; this renders its states (skeletons, error, empty, refresh, next page).
  */
 
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, SectionList, View, type SectionListRenderItem } from 'react-native';
 import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { History } from 'lucide-react-native';
 import { readSet } from '@thekra/practice-core';
 import { useToggleFavorite } from '@/lib/api/favorites';
 import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { filterSectionsByRead, type ReadFilter, type TopicSection } from '@/lib/topics';
+import { useResumeReading } from '@/lib/use-resume-reading';
 import type { QuoteDto } from '@/lib/types/api';
 import type { QuoteType } from '@/lib/types/enums';
 import { QuoteCard } from '@/components/QuoteCard';
 import { GUTTER, space, useStyles, useTheme } from '@/theme';
 import {
+  Button,
   Chip,
   EmptyState,
   ErrorState,
@@ -88,7 +91,8 @@ interface TopicQuoteListProps {
   counts?: Partial<Record<QuoteType, number>>;
   filter: TopicFilter;
   onFilterChange: (filter: TopicFilter) => void;
-  eyebrow: string;
+  /** None where the website shows none («تذكّر الآخرة»). */
+  eyebrow?: string;
   /** Null while the topic itself is loading. */
   title: string | null;
   lead?: string | null;
@@ -105,6 +109,11 @@ interface TopicQuoteListProps {
   theme?: string | null;
   onThemeChange?: (key: string | null) => void;
   footer?: React.ReactNode;
+  /**
+   * practice-core `readingListKey` of this list: the last text opened in it is kept on the device and the list offers
+   * «تابع من حيث توقفت» (beta notes, 2026-12). Omitted (the sins' lists): nothing is kept.
+   */
+  resumeList?: string;
 }
 
 const makeStyles = () => ({
@@ -125,9 +134,28 @@ const makeStyles = () => ({
  * One row: a component, so the favorite hook runs under React's rules (never inside `renderItem` itself). Also the card
  * of «المقروء» (app/reads.tsx).
  */
-export const QuoteItem = memo(function QuoteItem({ quote, linkId }: { quote: QuoteDto; linkId?: string }) {
+export const QuoteItem = memo(function QuoteItem({
+  quote,
+  linkId,
+  onOpen,
+}: {
+  quote: QuoteDto;
+  linkId?: string;
+  /** With the opened text's id: «تابع من حيث توقفت». */
+  onOpen?: (quoteId: string) => void;
+}) {
   const { isFavorite, toggle } = useToggleFavorite(quote.id);
-  return <QuoteCard quote={quote} isFavorite={isFavorite} onToggleFavorite={toggle} linkId={linkId} showRead />;
+  const handleOpen = useCallback(() => onOpen?.(quote.id), [onOpen, quote.id]);
+  return (
+    <QuoteCard
+      quote={quote}
+      isFavorite={isFavorite}
+      onToggleFavorite={toggle}
+      linkId={linkId}
+      showRead
+      onOpen={onOpen ? handleOpen : undefined}
+    />
+  );
 });
 
 function CardGap() {
@@ -146,9 +174,6 @@ function SectionTitle({ section }: { section: TopicSection }) {
 }
 
 const keyExtractor = (quote: QuoteDto) => quote.id;
-const renderItem: SectionListRenderItem<QuoteDto, TopicSection> = ({ item, section }) => (
-  <QuoteItem quote={item} linkId={section.links[item.id]} />
-);
 const renderSectionHeader = ({ section }: { section: TopicSection }) => <SectionTitle section={section} />;
 
 export function TopicQuoteList({
@@ -168,6 +193,7 @@ export function TopicQuoteList({
   themes,
   theme = null,
   onThemeChange,
+  resumeList,
 }: TopicQuoteListProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -205,6 +231,23 @@ export function TopicQuoteList({
 
   const shownThemes = (themes ?? []).filter((chip) => chip.count > 0 || chip.key === theme);
   const showThemes = Boolean(onThemeChange) && shownThemes.length > 0;
+
+  const listRef = useRef<SectionList<QuoteDto, TopicSection>>(null);
+  const resumeReading = useResumeReading({
+    list: resumeList,
+    sections: shownSections,
+    listRef,
+    hasNextPage: Boolean(hasNextPage),
+    isFetchingNextPage,
+    fetchNextPage,
+  });
+  const { rememberOpened } = resumeReading;
+  const renderItem = useCallback<SectionListRenderItem<QuoteDto, TopicSection>>(
+    ({ item, section }) => <QuoteItem quote={item} linkId={section.links[item.id]} onOpen={resumeList ? rememberOpened : undefined} />,
+    [resumeList, rememberOpened],
+  );
+  // «تابع من حيث توقفت» on the whole list only (no type, theme or read filter narrowing it).
+  const showResume = resumeReading.canResume && filter === 'ALL' && theme === null && readFilter === 'all';
 
   const handleRefresh = useCallback(() => void refetch(), [refetch]);
   const handleRetryMore = useCallback(() => void fetchNextPage(), [fetchNextPage]);
@@ -246,6 +289,7 @@ export function TopicQuoteList({
           ) : null}
         </Wrap>
       ) : null}
+      {showResume ? <Button variant="ghost" size="sm" icon={History} label={t('reads.resume')} onPress={resumeReading.resume} /> : null}
       {intro ? <View style={styles.intro}>{intro}</View> : null}
     </View>
   ) : isLoading ? (
@@ -281,6 +325,8 @@ export function TopicQuoteList({
   return (
     <Screen edges={['bottom']} scroll={false} contentStyle={styles.frame}>
       <SectionList
+        ref={listRef}
+        onScrollToIndexFailed={resumeReading.onScrollToIndexFailed}
         sections={isLoading ? [] : shownSections}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
