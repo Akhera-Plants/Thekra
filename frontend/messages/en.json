@@ -2394,10 +2394,11 @@
       "hide": "Hide the obligatory prayers",
       "hidden": "Hidden. Bring them back from «My obligations» or «Add».",
       "shown": "The obligatory prayers are on «All» and «My obligations».",
-      "addHint": "Mark your five prayers: on time or made up",
-      "onTime": "On time",
+      "addHint": "Mark your five prayers: at the start of their time, within it, or made up",
+      "early": "Start of its time",
+      "onTime": "Within its time",
       "qada": "Made up",
-      "offLine": "The obligatory prayers are hidden. Show them to mark your five prayers: on time or made up.",
+      "offLine": "The obligatory prayers are hidden. Show them to mark your five prayers: at the start of their time, within it, or made up.",
       "turnOn": "Show the obligatory prayers"
     },
     "evidenceButton": {
@@ -2494,8 +2495,8 @@
       "weekly": "Every week:",
       "commitmentTitle": "Your commitment to each habit",
       "commitmentLead": "The share of asked days you did it, over the last 30 days.",
-      "fardLead": "Last {days} days: {onTime} on time, {qada} made up.",
-      "fardCountNote": "The number under each prayer: how often you prayed it on time.",
+      "fardLead": "Last {days} days: {within} within their time, {early} of them at the start of their time, and {qada} made up.",
+      "fardCountNote": "The number under each prayer: how often you prayed it within its time; the filled part of the line is how often at its start.",
       "tabsLabel": "My record sections",
       "tabs": {
         "week": "Week",

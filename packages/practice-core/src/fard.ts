@@ -1,7 +1,8 @@
 /**
  * «الفرائض» (owner round 5, F-05 a; docs/plan/2026-11-07-owner-round-5.md §3): opt-in rows for the five obligatory
- * prayers at the top of «ورد اليوم». Per day and prayer the member marks «صلّيتها في وقتها» (`onTime`) or «قضاء»
- * (`qada`), or leaves it empty.
+ * prayers at the top of «ورد اليوم». Per day and prayer the member marks «في أول وقتها» (`early`, added 2026-12),
+ * «في وقتها» (`onTime`) or «قضاء» (`qada`), or leaves it empty. `early` is a kind of «في وقتها»: every count of prayers
+ * made within their time adds the two. Marks from before `early` existed stay `onTime` («في وقتها»).
  *
  * - Not a habit: the marks are not plans, so they are outside the limit of 3 young habits (`limits.ts`), the streak
  *   (`streak.ts`), adherence, the weekly review and the habit reminders. Only {@link fardStats} reads them.
@@ -20,9 +21,14 @@ import type { Store } from './storage.js';
 export const FARD_PRAYERS: readonly Prayer[] = PRAYERS;
 export type FardPrayer = Prayer;
 
-/** «صلّيتها في وقتها» / «قضاء». */
-export const FARD_STATUSES = ['onTime', 'qada'] as const;
+/** «في أول وقتها» / «في وقتها» / «قضاء», in the order the rows show them. */
+export const FARD_STATUSES = ['early', 'onTime', 'qada'] as const;
 export type FardStatus = (typeof FARD_STATUSES)[number];
+
+/** True for the two marks of a prayer made within its time («في أول وقتها» or «في وقتها»). */
+export function isWithinTime(status: FardStatus | null): boolean {
+  return status === 'early' || status === 'onTime';
+}
 
 /** Days {@link fardStats} looks back over by default. */
 export const FARD_STATS_DAYS = 30;
@@ -52,13 +58,15 @@ export interface FardMark {
 export const FARD_LABELS = {
   ar: {
     title: 'الفرائض',
-    onTime: 'صلّيتها في وقتها',
+    early: 'في أول وقتها',
+    onTime: 'في وقتها',
     qada: 'قضاء',
     prayers: { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<FardPrayer, string>,
   },
   en: {
     title: 'Obligatory prayers',
-    onTime: 'Prayed on time',
+    early: 'At the start of its time',
+    onTime: 'Within its time',
     qada: 'Made up (qaḍāʾ)',
     prayers: { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' } as Record<FardPrayer, string>,
   },
@@ -77,7 +85,7 @@ export function fardKey(date: LocalDate, prayer: FardPrayer): string {
   return `${date}|${prayer}`;
 }
 
-/** Orders two versions of one mark: > 0 when `a` wins. Later `updatedAt`; then a cleared mark; then `qada` > `onTime`. */
+/** Orders two versions of one mark: > 0 when `a` wins. Later `updatedAt`; then a cleared mark; then `qada` > `onTime` > `early`. */
 export function compareFardMarks(a: Pick<FardMark, 'status' | 'updatedAt'>, b: Pick<FardMark, 'status' | 'updatedAt'>): number {
   const ta = isoMillis(a.updatedAt);
   const tb = isoMillis(b.updatedAt);
@@ -154,14 +162,16 @@ export interface FardStats {
   days: number;
   /** Days with at least one prayer marked. */
   markedDays: number;
-  /** Days with all five prayers marked «في وقتها». */
+  /** Days with all five prayers made within their time («في أول وقتها» or «في وقتها»). */
   allOnTimeDays: number;
-  /** Prayers marked «في وقتها». */
+  /** Prayers marked «في أول وقتها». */
+  early: number;
+  /** Prayers marked «في وقتها» (without «في أول وقتها»). */
   onTime: number;
   /** Prayers marked «قضاء». */
   qada: number;
-  /** Per prayer: how often each was marked. */
-  perPrayer: Record<FardPrayer, { onTime: number; qada: number }>;
+  /** Per prayer: how often each status was marked. */
+  perPrayer: Record<FardPrayer, Record<FardStatus, number>>;
 }
 
 /**
@@ -170,22 +180,16 @@ export interface FardStats {
  */
 export function fardStats(store: Pick<Store, 'fard'>, today: LocalDate, days: number = FARD_STATS_DAYS): FardStats {
   const from = addDays(today, -(Math.max(1, Math.trunc(days)) - 1));
-  const perPrayer = Object.fromEntries(FARD_PRAYERS.map((p) => [p, { onTime: 0, qada: 0 }])) as FardStats['perPrayer'];
+  const perPrayer = Object.fromEntries(FARD_PRAYERS.map((p) => [p, { early: 0, onTime: 0, qada: 0 }])) as FardStats['perPrayer'];
+  const totals: Record<FardStatus, number> = { early: 0, onTime: 0, qada: 0 };
   const byDay = new Map<LocalDate, FardMark[]>();
-  let onTime = 0;
-  let qada = 0;
   for (const m of store.fard ?? []) {
     if (m.date < from || m.date > today || m.status === null) continue;
-    if (m.status === 'onTime') {
-      onTime++;
-      perPrayer[m.prayer].onTime++;
-    } else {
-      qada++;
-      perPrayer[m.prayer].qada++;
-    }
+    totals[m.status]++;
+    perPrayer[m.prayer][m.status]++;
     byDay.set(m.date, [...(byDay.get(m.date) ?? []), m]);
   }
   let allOnTimeDays = 0;
-  for (const list of byDay.values()) if (list.length === FARD_PRAYERS.length && list.every((m) => m.status === 'onTime')) allOnTimeDays++;
-  return { days: Math.max(1, Math.trunc(days)), markedDays: byDay.size, allOnTimeDays, onTime, qada, perPrayer };
+  for (const list of byDay.values()) if (list.length === FARD_PRAYERS.length && list.every((m) => isWithinTime(m.status))) allOnTimeDays++;
+  return { days: Math.max(1, Math.trunc(days)), markedDays: byDay.size, allOnTimeDays, ...totals, perPrayer };
 }

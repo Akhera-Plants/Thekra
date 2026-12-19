@@ -933,7 +933,7 @@ model FardMark {
   date            DateTime @db.Date
   /// fajr | dhuhr | asr | maghrib | isha
   prayer          String
-  /// onTime | qada, or null for a cleared mark.
+  /// early | onTime | qada, or null for a cleared mark. `early` («في أول وقتها», 2026-12) needs no migration: plain text.
   status          String?
   clientUpdatedAt DateTime
   updatedAt       DateTime @updatedAt

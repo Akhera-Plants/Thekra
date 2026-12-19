@@ -2278,7 +2278,8 @@
       "intentionOnToast": "Intention of the day is on"
     },
     "fard": {
-      "onTime": "On time",
+      "early": "Start of its time",
+      "onTime": "Within its time",
       "evidence": "What helps",
       "off": "Stop tracking the obligatory prayers",
       "offHint": "Your marks are kept; turn it on again from «Add».",
@@ -2297,7 +2298,7 @@
     "add": {
       "count": "{{n}} of {{max}}",
       "fard": "Obligatory prayers",
-      "fardHint": "Mark each prayer: on time or made up. Not one of your three habits.",
+      "fardHint": "Mark each prayer: at the start of its time, within it, or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
       "freeQuestion": "How many free minutes do you have a day?",
       "freeHint": "After your duties and work. We ask once."
@@ -2352,12 +2353,14 @@
       "establishedToast": "Moved to your established habits",
       "offsetSaved": "Hijri adjustment saved",
       "fardLead": "The last {{days}} days",
-      "fardOnTime_one": "On time: 1 prayer",
-      "fardOnTime_other": "On time: {{count}} prayers",
+      "fardOnTime_one": "Within their time: 1 prayer",
+      "fardOnTime_other": "Within their time: {{count}} prayers",
+      "fardEarly_one": "Of them at the start of their time: 1 prayer",
+      "fardEarly_other": "Of them at the start of their time: {{count}} prayers",
       "fardQada_one": "Made up: 1 prayer",
       "fardQada_other": "Made up: {{count}} prayers",
-      "fardFullDays_one": "1 day with all five on time",
-      "fardFullDays_other": "{{count}} days with all five on time"
+      "fardFullDays_one": "1 day with all five within their time",
+      "fardFullDays_other": "{{count}} days with all five within their time"
     },
     "people": {
       "lead": "A nickname only, no phone numbers. Each one is a reminder at their time.",
@@ -2685,7 +2688,7 @@
       "savedToast": "“{{act}}” saved"
     },
     "fard": {
-      "offLine": "Mark your five prayers each day: on time or made up. They do not count toward your three habits.",
+      "offLine": "Mark your five prayers each day: at the start of their time, within it, or made up. They do not count toward your three habits.",
       "on": "Track the obligatory prayers"
     },
     "qada": {

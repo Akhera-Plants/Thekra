@@ -501,7 +501,11 @@ function FardStats({ today }: { today: LocalDate }) {
   return (
     <View style={styles.section}>
       <SectionHeader title={FARD_LABELS[locale].title} lead={t('habitsTab.record.fardLead', { days: stats.days })} />
-      <Text variant="body">{t('habitsTab.record.fardOnTime', { count: stats.onTime })}</Text>
+      {/* «في وقتها» counts every prayer made within its time; «أول وقتها» is the part of it at its start. */}
+      <Text variant="body">{t('habitsTab.record.fardOnTime', { count: stats.early + stats.onTime })}</Text>
+      <Text variant="body" tone="link">
+        {t('habitsTab.record.fardEarly', { count: stats.early })}
+      </Text>
       <Text variant="body">{t('habitsTab.record.fardQada', { count: stats.qada })}</Text>
       <Text variant="body">{t('habitsTab.record.fardFullDays', { count: stats.allOnTimeDays })}</Text>
     </View>
