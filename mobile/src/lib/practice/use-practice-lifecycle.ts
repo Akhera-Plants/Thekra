@@ -13,7 +13,7 @@ import { AppState } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import type { PlanUnit } from '@thekra/practice-core';
+import { reviewDayOf, type PlanUnit } from '@thekra/practice-core';
 import { useAuthStore } from '../stores/auth-store';
 import { queryKeys } from '../query-keys';
 import type { PracticeCatalog, UiLocale } from './catalog-types';
@@ -74,8 +74,8 @@ export function useRescheduleReminders(): () => Promise<void> {
       now: nowTime(),
       locale,
       texts: reminderTexts(t as unknown as T, locale),
-      // The weekly review's day is the heart's; no reminder once that day's review is saved, or while the review is off.
-      reviewDay: heart.prefs.reviewDay,
+      // The weekly review's day is the synced setting; no reminder once that day's review is saved, or while it is off.
+      reviewDay: reviewDayOf(store),
       reviewDoneOn: (day) => !heart.prefs.fridayReview || heart.weekly.some((w) => w.weekOf === day),
       // «نية اليوم» (round 6): no reminder on a day whose intention is made.
       intentionDoneOn: (day) => heart.intentions.some((i) => i.date === day),
@@ -148,7 +148,11 @@ export function usePracticeLifecycle(): void {
   useEffect(() => {
     if (hydrated && user?.id) {
       const id = user.id;
-      void syncPractice(id).then(() => refreshVault(id));
+      void syncPractice(id).then((result) => {
+        // The account's settings are in: the device's old review day may move now (practice-store `adoptReviewDay`).
+        if (result === 'ok') usePracticeStore.getState().adoptReviewDay();
+        return refreshVault(id);
+      });
     }
   }, [hydrated, user?.id]);
 

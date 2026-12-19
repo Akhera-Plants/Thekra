@@ -7,6 +7,10 @@
     "account": "My account"
   },
   "homeLayout": {
+    "reviewInvite": {
+      "text": "Today is your weekly review: a few minutes to look back on your week.",
+      "start": "Start the review"
+    },
     "logDay": "Log your day",
     "openHabits": "Open my habits",
     "summary": {
@@ -2344,7 +2348,16 @@
       "more_other": "More ({{count}})",
       "less": "Less",
       "missed_one": "Not done on 1 day",
-      "missed_other": "Not done on {{count}} days"
+      "missed_other": "Not done on {{count}} days",
+      "prompts": {
+        "lead": "Questions that may help you reflect this week; none needs an answer:",
+        "blessing": "What blessing did you feel this week?",
+        "helpedByAllah": "What did Allah help you with this week?",
+        "rights": "Do you owe anyone a right you need to fulfil?",
+        "betterDone": "Which moment do you wish you had handled better?",
+        "obedience": "What helped you obey, and what held you back?",
+        "nextStep": "What small step will you start next week with?"
+      }
     },
     "record": {
       "habitsTitle": "Your habits",
@@ -2626,7 +2639,28 @@
       "savedToast": "Your message is saved",
       "deletedToast": "Message deleted",
       "full": "You have 10 messages, the limit. Delete one to add another.",
-      "emptyError": "Write the message first."
+      "emptyError": "Write the message first.",
+      "prompts": {
+        "whyStarted": "Why did you start this habit?",
+        "remember": "What would you like to remember when your energy fades?",
+        "ifSlipped": "What do you need to hear from yourself if you slip?",
+        "return": "What helps you come back after a break?"
+      },
+      "showOnTitle": "When should it show again?",
+      "showOn": {
+        "moment": "In a moment of striving",
+        "slip": "When I slip in a habit",
+        "hardDay": "On a hard day"
+      },
+      "showOnHint": "It shows on the page, for you alone, never as a notification.",
+      "showOnList": "Shows: {{places}}",
+      "showOnNone": "In the list only",
+      "dayCard": {
+        "hardDay": "You wrote this for a day like this",
+        "slip": "You wrote this for when you slip"
+      },
+      "next": "Another message",
+      "momentEmpty": "Write yourself a few words to read in a moment like this."
     },
     "strategies": {
       "open": "Habit strategies",

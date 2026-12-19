@@ -12,11 +12,14 @@ import {
   eveningOf,
   intentionOf,
   intentionState,
+  reviewDayOf,
   reviewHistory,
   reviewSteps,
   type EveningReview,
   setHeartPrefs,
+  setReviewDay,
   weeklyOf,
+  weeklyPrompts,
   weeklyReviewDue,
   type Plan,
   type WeeklyReview,
@@ -33,7 +36,7 @@ import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { updateHeart } from '@/lib/practice/heart-store';
 import { limitOptions } from '@/lib/practice/limits';
-import { notificationPrefsOf, updatePrefs } from '@/lib/practice/local-store';
+import { notificationPrefsOf, updatePrefs, updateStore } from '@/lib/practice/local-store';
 import { habitOf } from '@/lib/practice/plans';
 import { resendPushPrefs } from '@/lib/push/web-push';
 import { useHeart } from '../../hooks/useHeart';
@@ -80,12 +83,13 @@ function ReviewBody({ ctx, context }: { ctx: HeartContext; context: WirdContext 
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const params = useSearchParams();
   const { heart, today, time } = ctx;
+  const reviewDay = reviewDayOf(ctx.store);
   const [tab, setTab] = useState<ReviewTab>(params.get('tab') === 'week' ? 'week' : 'day');
   const [open, setOpen] = useState<Open>(null);
   const intention = intentionOf(heart, today);
   const state = intentionState(heart, today, time);
   const evening = eveningOf(heart, today);
-  const weekDue = weeklyReviewDue(heart, today, time);
+  const weekDue = weeklyReviewDue(heart, today, time, reviewDay);
   const weekOf = weekDue ?? today;
   const weekSaved = weeklyOf(heart, today) !== undefined;
   const reviews = reviewHistory(heart);
@@ -167,9 +171,10 @@ function ReviewBody({ ctx, context }: { ctx: HeartContext; context: WirdContext 
                 {weekSaved
                   ? t('weeklyDone')
                   : heart.prefs.fridayReview
-                    ? t('weeklyDay', { day: tDays(`d${heart.prefs.reviewDay}`) })
+                    ? t('weeklyDay', { day: tDays(`d${reviewDay}`) })
                     : t('weeklyOff')}
               </p>
+              {weekSaved ? null : <WeekPrompts date={weekOf} />}
               <ActionPair className="sm:max-w-md">
                 <Button onClick={() => setOpen('weekly')} disabled={weekSaved}>
                   {t('reviewWeek')}
@@ -211,11 +216,12 @@ function ReviewBody({ ctx, context }: { ctx: HeartContext; context: WirdContext 
             {open === 'weekly' ? <WeeklyCard ctx={ctx} bare weekOf={weekOf} onSaved={() => saved(t('weeklySaved'))} /> : null}
             {open === 'day' ? (
               <DayPicker
-                value={heart.prefs.reviewDay}
+                value={reviewDay}
                 on={heart.prefs.fridayReview}
                 onSave={(day, on) => {
-                  updateHeart((h) => setHeartPrefs(h, { reviewDay: day, fridayReview: on }));
-                  updatePrefs((p) => ({ ...p, notify: { ...notificationPrefsOf(p), reviewDay: day, fridayReview: on } }));
+                  updateStore((s) => setReviewDay(s, day));
+                  updateHeart((h) => setHeartPrefs(h, { fridayReview: on }));
+                  updatePrefs((p) => ({ ...p, notify: { ...notificationPrefsOf(p), fridayReview: on } }));
                   void resendPushPrefs(locale);
                   saved(on ? t('daySaved', { day: tDays(`d${day}`) }) : t('weeklyOff'));
                 }}
@@ -238,6 +244,28 @@ function Section({ id, title, action, children }: { id: string; title: string; a
       </TitleRow>
       {children}
     </section>
+  );
+}
+
+/**
+ * Optional questions for the week (beta notes 2026-12): two at a time, another pair the next week (practice-core
+ * `weeklyPrompts`). Something to think about, never a field to fill.
+ */
+function WeekPrompts({ date }: { date: string }) {
+  const t = useTranslations('practice.review.prompts');
+  const keys = weeklyPrompts(date);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-sm text-muted-foreground">{t('lead')}</p>
+      <ul className="flex flex-col gap-1.5">
+        {keys.map((key) => (
+          <li key={key} className="flex gap-2 text-base leading-8">
+            <span aria-hidden className="mt-3.5 size-1.5 shrink-0 rounded-full bg-primary" />
+            {t(key)}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

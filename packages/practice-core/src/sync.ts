@@ -20,7 +20,7 @@
  *
  * Sin programs never appear here: every body is built field by field from plans, relatives and settings.
  */
-import { isIsoTime, isValidDate, isValidTime, isoMillis, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
+import { DEFAULT_REVIEW_DAY, isIsoTime, isValidDate, isValidTime, isWeekday, isoMillis, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
 import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { compareFardMarks, FARD_PRAYERS, fardKey, isFardPrayer, isFardStatus, type FardMark, type FardPrayer, type FardStatus } from './fard.js';
 import { cloneHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
@@ -101,6 +101,8 @@ export interface WireSettings {
   lightenCovered?: boolean;
   /** Reciter key (round 6): null or absent = the default. */
   reciter?: string | null;
+  /** «محاسبتي» day, 0…6 (beta notes 2026-12): null or absent (an older client) = Friday. */
+  reviewDay?: number | null;
   clientUpdatedAt: IsoTime;
 }
 
@@ -169,6 +171,7 @@ export interface ServerSettings {
   qada?: QadaPlan | null;
   lightenCovered?: boolean;
   reciter?: string | null;
+  reviewDay?: number | null;
   clientUpdatedAt?: IsoTime;
   updatedAt?: IsoTime;
 }
@@ -250,6 +253,7 @@ const tombVersion = (t: Tombstone): Version => ({ time: isoMillis(t.deletedAt), 
  * The canonical settings content. `excusedDays` is added only when not empty, `homeSections` only when set and
  * `fardTracking` only when on, so settings without them keep the content older clients and acks know. Round 6 adds, in
  * this order and each only when set: `dayStates` (not empty), `qada`, `lightenCovered` (only when `false`), `reciter`.
+ * The beta notes (2026-12) add `reviewDay` last, only when it is not Friday.
  */
 export function settingsContent(s: {
   hijriOffset: number;
@@ -262,6 +266,7 @@ export function settingsContent(s: {
   qada?: QadaPlan | null;
   lightenCovered?: boolean;
   reciter?: string | null;
+  reviewDay?: number | null;
 }): string {
   const out: Record<string, unknown> = {
     hijriOffset: s.hijriOffset,
@@ -275,6 +280,7 @@ export function settingsContent(s: {
   if (s.qada) out.qada = cloneQadaPlan(s.qada);
   if (s.lightenCovered === false) out.lightenCovered = false;
   if (s.reciter) out.reciter = s.reciter;
+  if (isWeekday(s.reviewDay) && s.reviewDay !== DEFAULT_REVIEW_DAY) out.reviewDay = s.reviewDay;
   return JSON.stringify(out);
 }
 const settingsVersion = (s: Settings): Version => ({ time: isoMillis(s.updatedAt), deleted: false, content: settingsContent(s) });
@@ -364,6 +370,7 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
       qada: s.qada ? cloneQadaPlan(s.qada) : null,
       lightenCovered: s.lightenCovered !== false,
       reciter: s.reciter ?? null,
+      reviewDay: s.reviewDay ?? null,
       clientUpdatedAt: toIso(isoMillis(s.updatedAt)),
     };
     budget--;
@@ -583,7 +590,9 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const coveredValid = covered === undefined || covered === null || typeof covered === 'boolean';
     const reciter = w.reciter;
     const reciterValid = reciter === undefined || reciter === null || isReciterKey(reciter);
-    if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid) {
+    const reviewDay = w.reviewDay;
+    const reviewDayValid = reviewDay === undefined || reviewDay === null || isWeekday(reviewDay);
+    if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid && reviewDayValid) {
       const incoming: Settings = { hijriOffset: off, updatedAt: time };
       if ((w.reminderTimes as LocalTime[]).length > 0) incoming.reminderTimes = [...(w.reminderTimes as LocalTime[])];
       if (typeof free === 'number') incoming.freeMinutesPerDay = free;
@@ -596,6 +605,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (qada) incoming.qada = qada;
       if (covered === false) incoming.lightenCovered = false;
       if (typeof reciter === 'string') incoming.reciter = reciter;
+      if (isWeekday(reviewDay) && reviewDay !== DEFAULT_REVIEW_DAY) incoming.reviewDay = reviewDay;
       const vIn = settingsVersion(incoming);
       if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);

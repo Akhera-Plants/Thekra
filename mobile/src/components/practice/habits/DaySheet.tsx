@@ -27,6 +27,7 @@ import {
   isCustomPeriodic,
   FARD_PRAYERS,
   programDayDetails,
+  reviewDayOf,
   updatePlan,
   weeklyOf,
   type DayLogState,
@@ -128,7 +129,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
       return plan ? slipPath(store, plan, date, d, planDays) : null;
     })
     .filter((p): p is SlipPath => p !== null);
-  const weekOf = reviewWeekOf(date, heart.prefs.reviewDay);
+  const weekOf = reviewWeekOf(date, reviewDayOf(store));
   const weeklyReview = weeklyOf(heart, weekOf);
   const evening = eveningOf(heart, date);
   const marks = FARD_PRAYERS.filter((p) => details.fard[p] !== null);

@@ -57,6 +57,7 @@ import type { AgendaRowModel } from '@/lib/practice/wird';
 import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
 import { DayState } from '@/components/practice/hub/DayState';
 import { HeartSlotCard, planTitleOf } from '@/components/practice/hub/HeartCards';
+import { DayMessageCard } from '@/components/practice/hub/SelfMessageCards';
 import { Cheer, DayDoneCard, TallySection, WeekBranchCard } from '@/components/practice/hub/KnowledgeCards';
 import { OccasionRow, ProgramRow } from '@/components/practice/hub/AgendaRows';
 import { TodayList } from '@/components/practice/hub/TodayList';
@@ -131,6 +132,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
             {lightenKey ? `${t(lineKey)}\n${t(lightenKey)}` : t(lineKey)}
           </Notice>
         ) : null}
+        <DayMessageCard today={today} />
       </View>
       {wide ? (
         <View style={styles.columns}>
