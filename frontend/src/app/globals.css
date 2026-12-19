@@ -106,6 +106,19 @@
       transform: translateY(0);
     }
   }
+  /* «سجلّي › بستان»: the tapped flower lifts once and settles (ease-out, under 300 ms; reduced motion: none). */
+  --animate-garden-bloom: garden-bloom 280ms cubic-bezier(0.23, 1, 0.32, 1) 1;
+  @keyframes garden-bloom {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.22);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
   --animate-heart-beat: heart-beat 420ms ease-out 1;
   @keyframes heart-beat {
     0% {
