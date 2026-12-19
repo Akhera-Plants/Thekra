@@ -83,7 +83,7 @@ No person's name (lecturer, author) inside the product. «بستاني» is remo
     - `programs_full`: «تعمل على 3 برامج، وهذا الحد. أنهِ أحدها لتبدأ غيره.»
     - `periodic_full`: «لديك 8 أعمال دورية، وهذا الحد. احذف أحدها لتضيف غيره.»
   - «ثبّت … وابدأ الجديدة» is no longer offered (`limits().graduationReady` is always empty).
-- Graduation to راسخة: ≥ 66 days old and ≥ 80% adherence over the last 30 days; offered, never automatic. راسخة: lighter
+- Graduation to راسخة: ≥ 66 days old and ≥ 70% adherence over the last 30 days (80% until 2026-12-19); offered, never automatic. راسخة: lighter
   reminders, weekly glance; since 2026-11-01 a habit leaves the count of 3 only after 90 kept days, «راسخة» or not.
 - Streak with mercy: counts days a habit is asked for; a missed day can be made up (قضاء) until Dhuhr of the next day
   (default 12:00 local when prayer times are unknown); «عذر» marks sick/travel days that keep the streak; heavy-day minimum
