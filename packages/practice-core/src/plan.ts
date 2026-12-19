@@ -263,7 +263,7 @@ export const GRADUATION_MIN_DAYS = 66;
 /** The window, in full days before today, whose adherence decides graduation. */
 export const GRADUATION_WINDOW_DAYS = 30;
 /** Adherence over {@link GRADUATION_WINDOW_DAYS} needed to offer graduation. */
-export const GRADUATION_ADHERENCE = 0.8;
+export const GRADUATION_ADHERENCE = 0.7;
 
 /**
  * How a prayer habit counts its unit in rak'ahs: `pairs` (Duha, the night prayer: one unit is two rak'ahs, so the
