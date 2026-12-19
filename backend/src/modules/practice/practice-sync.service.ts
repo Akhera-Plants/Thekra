@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, UnprocessableEntityException } from '@ne
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
-import { isReciterKey, parseQadaPlan } from '@thekra/practice-core';
+import { isFardStatus, isReciterKey, parseQadaPlan } from '@thekra/practice-core';
 import {
   dayStatesOf,
   fardWins,
@@ -379,7 +379,7 @@ export class PracticeSyncService {
     const stored = new Map(rows.map((row) => [`${row.date.toISOString().slice(0, 10)}|${row.prayer}`, row]));
     return request.fard.filter((mark) => {
       const row = stored.get(`${mark.date}|${mark.prayer}`);
-      const status = row && (row.status === 'onTime' || row.status === 'qada') ? row.status : null;
+      const status = row && isFardStatus(row.status) ? row.status : null;
       return fardWins(row ? { status, clientUpdatedAt: row.clientUpdatedAt.toISOString() } : null, mark);
     });
   }

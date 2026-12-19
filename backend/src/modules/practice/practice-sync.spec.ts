@@ -444,6 +444,16 @@ describe('round 5: home sections, «الفرائض»', () => {
     expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: null, clientUpdatedAt: T0 })).toBe(true);
     expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: 'qada', clientUpdatedAt: T0 })).toBe(true);
     expect(fardWins({ status: 'qada', clientUpdatedAt: T0 }, { status: 'qada', clientUpdatedAt: T0 })).toBe(false);
+    expect(fardWins({ status: 'early', clientUpdatedAt: T0 }, { status: 'onTime', clientUpdatedAt: T0 })).toBe(true);
+    expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: 'early', clientUpdatedAt: T0 })).toBe(false);
+  });
+
+  it('fard: accepts «في أول وقتها» (`early`) next to the older statuses', () => {
+    const request = parseSyncRequest(
+      { changes: { fard: [{ date: '2026-10-28', prayer: 'maghrib', status: 'early', clientUpdatedAt: T0 }] } },
+      NOW,
+    );
+    expect(request.fard).toEqual([{ date: '2026-10-28', prayer: 'maghrib', status: 'early', clientUpdatedAt: T0 }]);
   });
 
   it('homeSectionsOf: canonical order from jsonb, null for bad data', () => {
