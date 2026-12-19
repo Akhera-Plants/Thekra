@@ -128,6 +128,18 @@ describe('practice strings', () => {
     expect(i18n.getFixedT('ar')('myReminders.count', { n: 2, max: 20 })).toBe('2 من 20');
   });
 
+  it('gives every Arabic counted string all six plural forms', () => {
+    // i18next picks zero/one/two/few/many/other for Arabic; a missing form falls back to the bare key.
+    const forms = ['zero', 'one', 'two', 'few', 'many', 'other'];
+    const families = new Map<string, Set<string>>();
+    for (const key of keys(ar)) {
+      const match = /^(.*)_(zero|one|two|few|many|other)$/.exec(key);
+      if (match) families.set(match[1], (families.get(match[1]) ?? new Set()).add(match[2]));
+    }
+    const incomplete = [...families].filter(([, found]) => forms.some((form) => !found.has(form))).map(([family]) => family);
+    expect(incomplete).toEqual([]);
+  });
+
   it('has every key in both languages', () => {
     const base = (k: string) => k.replace(/_(zero|one|two|few|many|other)$/, '');
     const arKeys = new Set(keys(ar).map(base));
