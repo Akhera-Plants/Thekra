@@ -91,7 +91,8 @@ interface TopicQuoteListProps {
   counts?: Partial<Record<QuoteType, number>>;
   filter: TopicFilter;
   onFilterChange: (filter: TopicFilter) => void;
-  eyebrow: string;
+  /** None where the website shows none («تذكّر الآخرة»). */
+  eyebrow?: string;
   /** Null while the topic itself is loading. */
   title: string | null;
   lead?: string | null;
