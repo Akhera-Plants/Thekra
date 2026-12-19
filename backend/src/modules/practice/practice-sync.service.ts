@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, UnprocessableEntityException } from '@ne
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
-import { isReciterKey, parseQadaPlan } from '@thekra/practice-core';
+import { isReciterKey, isWeekday, parseQadaPlan } from '@thekra/practice-core';
 import {
   dayStatesOf,
   fardWins,
@@ -243,6 +243,7 @@ export class PracticeSyncService {
           qada: row.qada === null ? null : parseQadaPlan(row.qada),
           lightenCovered: row.lightenCovered,
           reciter: isReciterKey(row.reciter) ? row.reciter : null,
+          reviewDay: isWeekday(row.reviewDay) ? row.reviewDay : null,
           clientUpdatedAt: row.clientUpdatedAt.toISOString(),
         })
       : null;
@@ -253,10 +254,10 @@ export class PracticeSyncService {
   private async upsertSettings(tx: Tx, userId: string, settings: NonNullable<SyncRequest['settings']>): Promise<void> {
     await tx.$executeRaw`
       INSERT INTO "PracticeSettings" ("userId", "hijriOffset", "reminderTimes", "freeMinutesPerDay", "excusedDays",
-        "homeSections", "fardTracking", "dayStates", "qada", "lightenCovered", "reciter", "clientUpdatedAt", "updatedAt")
+        "homeSections", "fardTracking", "dayStates", "qada", "lightenCovered", "reciter", "reviewDay", "clientUpdatedAt", "updatedAt")
       VALUES (${userId}, ${settings.hijriOffset}, ${settings.reminderTimes}::text[], ${settings.freeMinutesPerDay}::int,
               ${settings.excusedDays}::text[], ${json(settings.homeSections)}::jsonb, ${settings.fardTracking},
-              ${json(settings.dayStates)}::jsonb, ${json(settings.qada)}::jsonb, ${settings.lightenCovered}, ${settings.reciter}::text,
+              ${json(settings.dayStates)}::jsonb, ${json(settings.qada)}::jsonb, ${settings.lightenCovered}, ${settings.reciter}::text, ${settings.reviewDay}::int,
               ${settings.clientUpdatedAt}::timestamp(3), now() AT TIME ZONE 'UTC')
       ON CONFLICT ("userId") DO UPDATE SET
         "hijriOffset" = EXCLUDED."hijriOffset",
@@ -269,6 +270,7 @@ export class PracticeSyncService {
         "qada" = EXCLUDED."qada",
         "lightenCovered" = EXCLUDED."lightenCovered",
         "reciter" = EXCLUDED."reciter",
+        "reviewDay" = EXCLUDED."reviewDay",
         "clientUpdatedAt" = EXCLUDED."clientUpdatedAt",
         "updatedAt" = EXCLUDED."updatedAt"
       WHERE "PracticeSettings"."clientUpdatedAt" <= EXCLUDED."clientUpdatedAt"`;

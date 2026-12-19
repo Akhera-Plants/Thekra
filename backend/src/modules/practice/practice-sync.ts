@@ -10,6 +10,8 @@ import {
   isQadaKey,
   isQuoteId,
   isReciterKey,
+  isWeekday,
+  DEFAULT_REVIEW_DAY,
   parseDayStates,
   parseQadaPlan,
   QADA_DAY_MAX,
@@ -104,6 +106,8 @@ export interface SettingsWire {
   qada: QadaPlan | null;
   lightenCovered: boolean;
   reciter: string | null;
+  /** «محاسبتي» day 0…6 (beta notes 2026-12); null = Friday. An older client omits it. */
+  reviewDay: number | null;
   /** The device time of the edit (last-writer-wins key). */
   clientUpdatedAt: string;
   /** The server time of the last write. */
@@ -355,6 +359,8 @@ function parseSettings(raw: unknown): SettingsChange {
   if (typeof lightenCovered !== 'boolean') throw new ItemError('lightenCovered must be true or false');
   const reciter = raw['reciter'] ?? null;
   if (reciter !== null && !isReciterKey(reciter)) throw new ItemError('reciter must be null or a known reciter key');
+  const reviewDay = raw['reviewDay'] ?? null;
+  if (reviewDay !== null && !isWeekday(reviewDay)) throw new ItemError('reviewDay must be null or an integer 0…6');
   const dayStates = rawStates === null ? [] : parseDayStates(rawStates);
   return {
     hijriOffset,
@@ -368,6 +374,8 @@ function parseSettings(raw: unknown): SettingsChange {
     qada: rawQada === null ? null : parseQadaPlan(rawQada),
     lightenCovered,
     reciter: reciter as string | null,
+    // Friday is stored as null, as practice-core keeps it (absent).
+    reviewDay: reviewDay === DEFAULT_REVIEW_DAY ? null : reviewDay,
     clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt'),
   };
 }
@@ -724,8 +732,8 @@ export function relativeVersion(change: RelativeChange): Version {
  * when set, fardTracking only when on).
  */
 export function settingsVersion(
-  settings: Omit<SettingsChange, 'homeSections' | 'fardTracking' | 'dayStates' | 'qada' | 'lightenCovered' | 'reciter'> &
-    Partial<Pick<SettingsChange, 'homeSections' | 'fardTracking' | 'dayStates' | 'qada' | 'lightenCovered' | 'reciter'>>,
+  settings: Omit<SettingsChange, 'homeSections' | 'fardTracking' | 'dayStates' | 'qada' | 'lightenCovered' | 'reciter' | 'reviewDay'> &
+    Partial<Pick<SettingsChange, 'homeSections' | 'fardTracking' | 'dayStates' | 'qada' | 'lightenCovered' | 'reciter' | 'reviewDay'>>,
 ): Version {
   return { time: Date.parse(settings.clientUpdatedAt), deleted: false, content: settingsContent(settings) };
 }
@@ -981,6 +989,7 @@ export async function readPracticeChanges(
           qada: settings.qada === null ? null : parseQadaPlan(settings.qada),
           lightenCovered: settings.lightenCovered,
           reciter: isReciterKey(settings.reciter) ? settings.reciter : null,
+          reviewDay: isWeekday(settings.reviewDay) ? settings.reviewDay : null,
           clientUpdatedAt: settings.clientUpdatedAt.toISOString(),
           updatedAt: settings.updatedAt.toISOString(),
         }

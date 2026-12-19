@@ -13,7 +13,7 @@
  *
  * Pure; the store is never changed (the answer helpers return a new plan).
  */
-import { addDays, diffDays, isValidDate, nowIso, weekday, type IsoTime, type LocalDate } from './dates.js';
+import { addDays, DEFAULT_REVIEW_DAY, diffDays, isValidDate, nowIso, weekday, type IsoTime, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
 import { correctLog, isPausedOn, type Plan } from './plan.js';
 import { logForDay } from './streak.js';
@@ -24,7 +24,6 @@ import { fardOn, type FardPrayer, type FardStatus } from './fard.js';
 import { QADA_KEYS } from './qada.js';
 import { withCustomPeriodic } from './periodic.js';
 import { activePrograms, type CheckIn, type SinProgram } from './sin-program.js';
-import { DEFAULT_REVIEW_DAY } from './heart.js';
 
 /** Past days (yesterday = 1) a row without a log still asks «هل فعلتها؟». After that it is just «لم تتم». */
 export const UNLOGGED_ASK_DAYS = 3;

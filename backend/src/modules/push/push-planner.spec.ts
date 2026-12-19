@@ -134,6 +134,11 @@ describe('planPushes', () => {
       ['evening:2026-10-30', '2026-10-30T18:00:00.000Z', 'Little is left of your day; one minute keeps your streak'],
     ]);
     expect(JSON.stringify(nudges)).not.toMatch(/my own title/);
+    // The weekly review opens «محاسبتي» on its week; its day is the account's synced setting, not the browser's.
+    expect(nudges[1]?.url).toBe('/en/practice/review?tab=week');
+    const thursday = { ...store([plan()]), settings: { hijriOffset: 0, reviewDay: 4 } };
+    const moved = run(thursday, { prefs: { ...prefs, reviewDay: 5 }, locale: 'en' });
+    expect(moved.filter((p) => p.tag === 'friday').map((p) => p.key)).toEqual(['friday:2026-10-29']);
   });
 
   it('round 6 (C-19): the weekly strategy reminder is back on the chosen day and time; nothing without a chosen strategy', () => {
