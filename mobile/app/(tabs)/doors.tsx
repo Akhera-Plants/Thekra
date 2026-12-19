@@ -3,7 +3,7 @@
  * owner 2026-12-10). Two icon buttons sit on the title's row, opposite «الأبواب» (owner 2026-12-11): «المحفوظات», what
  * the member kept (its one place in the app, «حسابي» leaves it out, `ACCOUNT_MENU`; a guest is asked to sign in first),
  * and beside it «المقروء», every text marked read (`/reads`; the marks are in the practice store, so a guest has them
- * too).
+ * too). A long press on either shows its name (Samah's notes, 2026-12).
  */
 
 import React, { useMemo } from 'react';
@@ -50,8 +50,15 @@ export default function DoorsScreen() {
         title={t('tabs.doors')}
         action={
           <View style={styles.actions}>
-            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" bordered onPress={openSaved} />
-            <IconButton icon={BookCheck} label={t('reads.page.buttonLabel', { count: readCount })} tone="default" bordered onPress={openReads} />
+            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" bordered onPress={openSaved} labelOnLongPress />
+            <IconButton
+              icon={BookCheck}
+              label={t('reads.page.buttonLabel', { count: readCount })}
+              tone="default"
+              bordered
+              onPress={openReads}
+              labelOnLongPress
+            />
           </View>
         }
       />
