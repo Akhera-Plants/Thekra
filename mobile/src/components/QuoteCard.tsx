@@ -303,10 +303,10 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
 
         <View style={styles.actions}>
           {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-            <VerseAudioButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} />
+            <VerseAudioButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} labelOnLongPress />
           ) : null}
           {shareable && (isQuran || isHadith) ? (
-            <IconButton icon={Share2} label={t('share.action')} onPress={() => setSharing(true)} />
+            <IconButton icon={Share2} label={t('share.action')} onPress={() => setSharing(true)} labelOnLongPress />
           ) : null}
           {onToggleFavorite ? (
             <IconButton
@@ -314,6 +314,7 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
               label={isFavorite ? t('quoteCard.favoriteRemove') : t('quoteCard.favoriteAdd')}
               onPress={onToggleFavorite}
               active={isFavorite}
+              labelOnLongPress
             />
           ) : null}
         </View>

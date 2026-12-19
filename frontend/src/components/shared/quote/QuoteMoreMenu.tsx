@@ -32,6 +32,7 @@ export function QuoteMoreMenu({ quoteId, className }: { quoteId: string; classNa
             iconOnly
             icon={<MoreHorizontal aria-hidden />}
             aria-label={t('more')}
+            title={t('more')}
             className={cn('size-11 text-muted-foreground hover:text-foreground', className)}
           />
         </DropdownMenuTrigger>
