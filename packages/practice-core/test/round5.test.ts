@@ -408,6 +408,13 @@ describe('«نسبة الالتزام»: a heavy day counts as done (owner, 2026
     expect(planCommitment({ ...paused, resumedOn: '2026-11-03' }, today, 30, ['2026-10-30'])).toBeCloseTo(1 / 30);
   });
 
+  it('counts a heavy day only on a day the habit asks for', () => {
+    // A Friday habit: a heavy Sunday is not one of its days, a heavy Friday is.
+    const friday = plan('f', { activeDaysPerWeek: 1, rule: { kind: 'weekdays', days: [5] }, createdOn: '2026-10-08' });
+    expect(planCommitment(friday, today, 30, ['2026-11-01'])).toBe(0);
+    expect(planCommitment(friday, today, 30, ['2026-11-06'])).toBeGreaterThan(0);
+  });
+
   it('reads an old «يومي ثقيل» (an ebb without a stored state) as a heavy day', () => {
     const s = storeOf(startEbb(base, '2026-11-05', NOW));
     expect(heavyDaysIn(s, '2026-10-08', '2026-11-06')).toEqual(['2026-11-05']);

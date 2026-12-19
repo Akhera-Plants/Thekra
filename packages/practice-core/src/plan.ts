@@ -597,7 +597,8 @@ export function targetDaysIn(plan: Plan, from: LocalDate, to: LocalDate): number
 /**
  * Share of target days with anything logged, capped at 1. The window is clipped to start no earlier than
  * `createdOn`. An empty window (nothing was asked) counts as 1. `alsoDone`: days that count as done without a log
- * (the heavy days of «نسبة الالتزام», `commitment.ts`), each once, never a day the plan was paused.
+ * (the heavy days of «نسبة الالتزام», `commitment.ts`), each once, only on a day the plan asks for (`isPlanDueOn`)
+ * and never on a day it was paused.
  */
 export function adherence(plan: Plan, from: LocalDate, to: LocalDate, alsoDone: readonly LocalDate[] = []): number {
   const start = maxDate(from, plan.createdOn);
@@ -608,7 +609,9 @@ export function adherence(plan: Plan, from: LocalDate, to: LocalDate, alsoDone: 
   const inWindow = (d: string) => isValidDate(d) && toDayNumber(d) >= lo && toDayNumber(d) <= hi;
   let done = 0;
   for (const [d, v] of Object.entries(plan.log)) if (v > 0 && inWindow(d)) done++;
-  for (const d of new Set(alsoDone)) if (!((plan.log[d] ?? 0) > 0) && !isPausedOn(plan, d) && inWindow(d)) done++;
+  for (const d of new Set(alsoDone)) {
+    if (inWindow(d) && !((plan.log[d] ?? 0) > 0) && !isPausedOn(plan, d) && isPlanDueOn(plan, d)) done++;
+  }
   return Math.min(1, done / target);
 }
 
