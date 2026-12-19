@@ -47,6 +47,13 @@ export interface NavFeature {
 }
 
 /**
+ * «تذكّر الآخرة» (owner round 7): the good-deed topic of the texts on Paradise and the Hereafter. It is not one of
+ * «الطاعات»: the good-deeds lists leave it out and each platform links to its page on its own (the website's header, the
+ * app's good-deeds list). Not a nav-map feature: its page is the topic page.
+ */
+export const AKHIRA_TOPIC = 'dhikr-akhira';
+
+/**
  * Every page of the information architecture, both platforms. Round 6 (docs/plan/2026-11-09-owner-round-6.md §1):
  * «أهلي وناسي» and «تصفّح النصوص» are gone; «صلة الرحم والأحباب» is one act INSIDE «الأعمال الدورية» (no page, menu
  * entry or tab of its own); «عاداتي» has five tabs «اليوم · العادات · الأعمال الدورية · محاسبتي · سجلّي»; «خصّص الرئيسية»
