@@ -648,7 +648,7 @@
       "markPartial": "عملت بعضه",
       "occasionTag": "مناسبة مسنونة",
       "required": "المطلوب اليوم: {{amount}}",
-      "logged": "سجّلت {{amount}}",
+      "logged": "المسجَّل: {{amount}}",
       "relativeOverdue_zero": "موعده اليوم",
       "relativeOverdue_one": "فات موعده منذ يوم",
       "relativeOverdue_two": "فات موعده منذ يومين",
