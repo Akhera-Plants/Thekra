@@ -227,8 +227,6 @@ export function StoryLine({ moment }: { moment: StoryMoment }) {
   if (!quote) return null;
   const label = t(`practice.story.${moment}`);
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
-  const source = quoteSourceLine(quote, locale);
-  const grade = quote.type === QuoteType.HADITH && !quote.isAthar ? quote.hadith?.grade : null;
   const openStudy = () => {
     setOpen(false);
     router.push(`/quotes/study/${quote.id}`);
@@ -261,18 +259,7 @@ export function StoryLine({ moment }: { moment: StoryMoment }) {
           />
         }
       >
-        <Text variant={isQuran ? 'quran' : 'reading'}>{quote.textAr}</Text>
-        {locale === 'en' && quote.translation?.text ? <Text variant="body">{quote.translation.text}</Text> : null}
-        {source || (grade && grade !== HadithGrade.UNGRADED) ? (
-          <View style={styles.source}>
-            {grade && grade !== HadithGrade.UNGRADED ? <GradeBadge grade={grade} /> : null}
-            {source ? (
-              <Text variant="caption" tone="muted" style={styles.sourceText}>
-                {source}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
+        <QuoteTextBlock quote={quote} />
       </BottomSheet>
     </>
   );
@@ -292,22 +279,9 @@ export function StoryBody({ moment, onLeave }: { moment: StoryMoment; onLeave?: 
   const quote = id ? evidence.data?.get(id) : undefined;
   if (!quote) return null;
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
-  const source = quoteSourceLine(quote, locale);
-  const grade = quote.type === QuoteType.HADITH && !quote.isAthar ? quote.hadith?.grade : null;
   return (
     <>
-      <Text variant={isQuran ? 'quran' : 'reading'}>{quote.textAr}</Text>
-      {locale === 'en' && quote.translation?.text ? <Text variant="body">{quote.translation.text}</Text> : null}
-      {source || (grade && grade !== HadithGrade.UNGRADED) ? (
-        <View style={styles.source}>
-          {grade && grade !== HadithGrade.UNGRADED ? <GradeBadge grade={grade} /> : null}
-          {source ? (
-            <Text variant="caption" tone="muted" style={styles.sourceText}>
-              {source}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+      <QuoteTextBlock quote={quote} />
       <Button
         icon={BookMarked}
         label={isQuran ? t('study.openTafsir') : t('study.openSharh')}
@@ -322,8 +296,34 @@ export function StoryBody({ moment, onLeave }: { moment: StoryMoment; onLeave?: 
   );
 }
 
+/** A reviewed text read by id: the text (and its translation in English), its grade and its source. */
+export function QuoteTextBlock({ quote }: { quote: QuoteDto }) {
+  const locale = useUiLocale();
+  const styles = useStyles(makeStyles);
+  const isQuran = quote.type === QuoteType.QURAN_VERSE;
+  const source = quoteSourceLine(quote, locale);
+  const grade = quote.type === QuoteType.HADITH && !quote.isAthar ? quote.hadith?.grade : null;
+  const isGraded = Boolean(grade) && grade !== HadithGrade.UNGRADED;
+  return (
+    <>
+      <Text variant={isQuran ? 'quran' : 'reading'}>{quote.textAr}</Text>
+      {locale === 'en' && quote.translation?.text ? <Text variant="body">{quote.translation.text}</Text> : null}
+      {source || isGraded ? (
+        <View style={styles.source}>
+          {grade && isGraded ? <GradeBadge grade={grade} /> : null}
+          {source ? (
+            <Text variant="caption" tone="muted" style={styles.sourceText}>
+              {source}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 /** «صحيح البخاري 2996» / «البقرة 2:255»: the source and its reference on one line, in the UI language. */
-function quoteSourceLine(quote: QuoteDto, locale: 'ar' | 'en'): string {
+export function quoteSourceLine(quote: QuoteDto, locale: 'ar' | 'en'): string {
   if (quote.quran) {
     const surah = locale === 'en' ? quote.quran.surahName || quote.quran.surahNameAr : quote.quran.surahNameAr;
     return [surah, `${quote.quran.surahNumber}:${quote.quran.ayahNumber}`].filter(Boolean).join(' ');

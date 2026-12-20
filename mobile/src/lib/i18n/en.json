@@ -2921,5 +2921,51 @@
     "disabled": "The «Note» button is off.",
     "mode": "Notes mode",
     "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
+  },
+  "logMoment": {
+    "title": "Logging moment (trial)",
+    "intro": "Six ideas for what happens when you tick a deed. Try them here on examples; the ones you turn on also show in «Today».",
+    "previewTitle": "Try them here",
+    "sampleNote": "Examples only, not saved to your record.",
+    "sampleEmpty": "The examples show once the app is online.",
+    "reset": "Try again",
+    "ideasTitle": "What shows in «Today»",
+    "ideas": {
+      "ink": {
+        "label": "A pen stroke",
+        "hint": "The tick is drawn like a pen stroke, with no bounce."
+      },
+      "shamsa": {
+        "label": "The day's shamsa",
+        "hint": "One ray for each habit; the shamsa closes when your day is complete. Not with «Stillness»."
+      },
+      "still": {
+        "label": "Stillness",
+        "hint": "When your day is complete the page goes quiet for a moment, with one line. Not with «The day's shamsa»."
+      },
+      "fruit": {
+        "label": "The deed's fruit",
+        "hint": "After a tick, one line of what came about the deed, from its reviewed texts."
+      },
+      "wasl": {
+        "label": "Coming back",
+        "hint": "When you return to a habit after two or more days away from it."
+      },
+      "moon": {
+        "label": "The month's moon",
+        "hint": "A moon that grows brighter with each complete day of the Hijri month, and never wanes."
+      }
+    },
+    "shamsaLabel": "The day's shamsa: {{done}} of {{total}}",
+    "moonLabel": "{{month}} moon",
+    "moonA11y": "{{month}} moon, brighter with each complete day",
+    "fruitTitle": "From what came about this deed",
+    "fruitWhere": "A text about this deed is in {{source}}.",
+    "fruitRead": "Read it",
+    "waslLine": "You came back to it. Returning is praiseworthy.",
+    "waslLighten": "Make it lighter until it holds?",
+    "waslDays": "Your last days with this habit",
+    "stillHint": "Touch the screen to go on",
+    "sampleReturn": "Example: a habit you were away from for days"
   }
 }
