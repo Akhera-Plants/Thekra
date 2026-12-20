@@ -6,13 +6,15 @@ import { cn } from '@/lib/utils';
 
 /**
  * One status of one prayer in «الفرائض»: «أول وقتها», «في وقتها» or «قضاء» (a second tap on the chosen one clears it).
- * The moment a prayer is marked within its time is acknowledged on the button itself, never over the page:
- * - «أول وقتها»: the button fills, the label lifts, the check grows, five short rays rise from it (on the side away
- *   from the words) and a ring widens round the button (about 0.7 s, feedback.css «fard-mark»).
- * - «في وقتها»: the check grows with a small settle of the label (about 0.25 s).
+ * The moment a prayer is marked within its time is acknowledged on the button (feedback.css «fard-mark»):
+ * - «في وقتها»: the label lifts, the check grows, five short rays rise from it (on the side away from the words) and a
+ *   ring widens round the button (about 0.7 s).
+ * - «أول وقتها» (owner, 2026-12-19: more than what is asked, so a bigger moment): light fills the button from the check,
+ *   seven longer rays leave it and two rings widen one after the other (about 1.1 s). The row answers too (FardSection:
+ *   a light crossing the row, the prayer's icon, the verse under it).
  * - «قضاء»: no celebration, only the chosen state (no praise and no blame).
  * Under reduced motion nothing moves: the chosen state alone (filled for «أول وقتها») tells them apart. No sound.
- * `celebrateTap` counts the taps on this prayer's row; a new tap replays the moment by remounting the inner span (the
+ * `celebrateTap` counts the taps on this prayer's row; a new tap replays the moment by remounting the inner spans (the
  * button keeps its focus).
  */
 interface IFardMarkButtonProps {
@@ -23,8 +25,11 @@ interface IFardMarkButtonProps {
   onPress: (status: FardStatus) => void;
 }
 
-/** The five rays (their angles are set in feedback.css by position). */
-const RAYS = ['r1', 'r2', 'r3', 'r4', 'r5'] as const;
+/** The rays of each moment (their angles are set in feedback.css by position). */
+const RAYS: Record<'early' | 'onTime', readonly string[]> = {
+  onTime: ['r1', 'r2', 'r3', 'r4', 'r5'],
+  early: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'],
+};
 
 const SELECTED_TONE: Record<FardStatus, string> = {
   early: 'border-primary bg-primary font-medium text-primary-foreground',
@@ -33,7 +38,7 @@ const SELECTED_TONE: Record<FardStatus, string> = {
 };
 
 export function FardMarkButton({ status, label, selected, celebrateTap, onPress }: IFardMarkButtonProps) {
-  const celebrating = selected && celebrateTap !== null && status !== 'qada';
+  const celebrating = selected && celebrateTap !== null && status !== 'qada' ? status : null;
   return (
     <button
       type="button"
@@ -46,13 +51,14 @@ export function FardMarkButton({ status, label, selected, celebrateTap, onPress 
         selected ? SELECTED_TONE[status] : 'border-border hover:bg-muted',
       )}
     >
-      <span key={celebrating ? `label-${celebrateTap}` : 'label'} className="fard-mark__label inline-flex items-center gap-1.5" data-celebrate={celebrating ? status : undefined}>
+      {celebrating === 'early' ? <span key={`flash-${celebrateTap}`} aria-hidden className="fard-mark__flash" /> : null}
+      <span key={celebrating ? `label-${celebrateTap}` : 'label'} className="fard-mark__label relative inline-flex items-center gap-1.5" data-celebrate={celebrating ?? undefined}>
         {selected ? (
           <span className="fard-mark__check relative inline-flex">
             <Check aria-hidden className="size-4" strokeWidth={2.4} />
-            {celebrating && status === 'early' ? (
-              <span aria-hidden className="fard-mark__rays">
-                {RAYS.map((ray) => (
+            {celebrating ? (
+              <span aria-hidden className="fard-mark__rays" data-kind={celebrating}>
+                {RAYS[celebrating].map((ray) => (
                   <i key={ray} className="fard-mark__ray" />
                 ))}
               </span>
@@ -61,7 +67,8 @@ export function FardMarkButton({ status, label, selected, celebrateTap, onPress 
         ) : null}
         {label}
       </span>
-      {celebrating && status === 'early' ? <span key={`ring-${celebrateTap}`} aria-hidden className="fard-mark__ring" /> : null}
+      {celebrating ? <span key={`ring-${celebrateTap}`} aria-hidden className="fard-mark__ring" /> : null}
+      {celebrating === 'early' ? <span key={`ring2-${celebrateTap}`} aria-hidden className="fard-mark__ring fard-mark__ring--second" /> : null}
     </button>
   );
 }
