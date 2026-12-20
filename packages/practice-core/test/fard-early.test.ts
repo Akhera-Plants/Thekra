@@ -13,6 +13,16 @@ import {
   localChanges,
   parseFardMarks,
   setFard,
+  DEFAULT_NOTIFICATION_PREFS,
+  FARD_EARLY_VERSES,
+  FARD_EVIDENCE,
+  fardEarlyVerseOf,
+  isQuietTime,
+  missesEarly,
+  notificationPlan,
+  NOTIFY_TEXTS,
+  parseNotificationPrefs,
+  type Store,
 } from '../src/index.js';
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 19, 8, minute)).toISOString();
@@ -93,5 +103,56 @@ describe('الفرائض: «في أول وقتها»', () => {
     const b = { status: 'onTime' as const, updatedAt: at(1) };
     expect(compareFardMarks(a, b)).toBe(-compareFardMarks(b, a));
     expect(compareFardMarks(b, a)).toBeGreaterThan(0);
+  });
+});
+
+describe('«أول وقتها»: التذكير في وقت الصلاة والآية', () => {
+  const times = { fajr: '04:50', dhuhr: '12:05', asr: '15:10', maghrib: '17:40', isha: '19:05' } as const;
+  const lookup = () => ({ ...times });
+  const trackFard = (statuses: Record<string, 'early' | 'onTime' | 'qada'>) => {
+    let s: Store = { ...emptyStore(), settings: { ...emptyStore().settings, fardTracking: true } };
+    for (const [date, status] of Object.entries(statuses)) {
+      s = setFard(s, { date, prayer: 'fajr', status, today }, at(1));
+    }
+    return s;
+  };
+  const plan = (store: Store, now = '03:00', prayerTimesOn: () => typeof times | undefined = lookup) =>
+    notificationPlan({ store, prefs: DEFAULT_NOTIFICATION_PREFS, today, now, days: 1, prayerTimesOn }).filter((e) => e.kind === 'fardEarly');
+
+  it('reminds at the prayer time after three marks with none at its start', () => {
+    const s = trackFard({ '2026-12-16': 'onTime', '2026-12-17': 'qada', '2026-12-18': 'onTime' });
+    expect(missesEarly(s, 'fajr', today)).toBe(true);
+    expect(plan(s)).toEqual([{ kind: 'fardEarly', key: `fardEarly:${today}:fajr`, date: today, time: '04:50', prayer: 'fajr' }]);
+  });
+
+  it('stops after one mark «أول وقتها», and knows nothing from fewer than three marks', () => {
+    expect(plan(trackFard({ '2026-12-16': 'onTime', '2026-12-17': 'early', '2026-12-18': 'onTime' }))).toEqual([]);
+    expect(plan(trackFard({ '2026-12-17': 'onTime', '2026-12-18': 'onTime' }))).toEqual([]);
+  });
+
+  it('rings only with «الفرائض» on, the city times known, the switch on, before the time and before today is marked', () => {
+    const misses = { '2026-12-16': 'onTime', '2026-12-17': 'onTime', '2026-12-18': 'onTime' } as const;
+    const s = trackFard(misses);
+    expect(plan({ ...s, settings: { hijriOffset: 0 } })).toEqual([]);
+    expect(plan(s, '03:00', () => undefined)).toEqual([]);
+    expect(notificationPlan({ store: s, prefs: { ...DEFAULT_NOTIFICATION_PREFS, fardEarly: false }, today, now: '03:00', days: 1, prayerTimesOn: lookup }).filter((e) => e.kind === 'fardEarly')).toEqual([]);
+    expect(plan(s, '05:00')).toEqual([]);
+    expect(plan(setFard(s, { date: today, prayer: 'fajr', status: 'onTime', today }, at(2)))).toEqual([]);
+  });
+
+  it('keeps the prayer reminders outside the daily cap and the quiet hours (Fajr at 04:50)', () => {
+    const s = trackFard({ '2026-12-16': 'qada', '2026-12-17': 'qada', '2026-12-18': 'qada' });
+    expect(isQuietTime('04:50')).toBe(true);
+    expect(plan(s).map((e) => e.time)).toEqual(['04:50']);
+    expect(parseNotificationPrefs({}).fardEarly).toBe(true);
+    expect(parseNotificationPrefs({ fardEarly: false }).fardEarly).toBe(false);
+  });
+
+  it('has words without blame, and the two verses take turns', () => {
+    expect(NOTIFY_TEXTS.ar.fardEarlyBody('dhuhr')).toBe('دخل وقت الظهر. بادِر إليها في أول وقتها.');
+    expect(NOTIFY_TEXTS.ar.fardEarlyTitle('fajr')).toBe('الفجر: أول وقتها');
+    const verses = new Set(FIVE.map((p) => fardEarlyVerseOf(p, today)));
+    expect([...verses].sort()).toEqual([...FARD_EARLY_VERSES].sort());
+    expect(FARD_EVIDENCE).toContain(FARD_EARLY_VERSES[0]);
   });
 });
