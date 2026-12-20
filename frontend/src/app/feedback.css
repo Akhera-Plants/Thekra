@@ -368,25 +368,29 @@ a[data-nav-pending] {
   }
 }
 
-/* ── «الفرائض»: the moment a prayer is marked (FardMarkButton) ───────────────
- * «أول وقتها»: the label lifts, the check grows, five short rays rise from it on the side away from the words, and a
+/* ── «الفرائض»: the moment a prayer is marked (FardMarkButton, FardSection) ─────
+ * «في وقتها»: the label lifts, the check grows, five short rays rise from it on the side away from the words, and a
  * ring widens round the button (≈0.7 s).
- * «في وقتها»: the check grows and the label settles (≈0.25 s). «قضاء»: nothing moves.
- * Everything here is opt-in under no-preference: reduced motion keeps only the chosen state. One shot each
- * (the component remounts the span to replay), transform and opacity only.
+ * «أول وقتها» (more than what is asked, 2026-12-19): light fills the button from the check, seven longer rays leave
+ * the button, two rings widen one after the other, a light crosses the row in reading direction and the prayer's icon
+ * rises (≈1.1 s); the verse under the row fades in. «قضاء»: nothing moves.
+ * Everything here is opt-in under no-preference: reduced motion keeps only the chosen state and the verse. One shot
+ * each (the components remount the spans to replay), transform and opacity only.
  */
 .fard-mark__rays,
-.fard-mark__ring {
+.fard-mark__ring,
+.fard-mark__flash,
+.fard-row__sweep {
   display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .fard-mark__label[data-celebrate='onTime'] {
-    animation: fard-settle 0.24s cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation: fard-lift 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 
   .fard-mark__label[data-celebrate='early'] {
-    animation: fard-lift 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: fard-lift-high 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 
   .fard-mark__label[data-celebrate] .fard-mark__check {
@@ -407,6 +411,8 @@ a[data-nav-pending] {
 
   .fard-mark__ray {
     --a: 0deg;
+    --from: -0.55rem;
+    --to: -0.95rem;
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: 50%;
@@ -420,10 +426,27 @@ a[data-nav-pending] {
     animation: fard-ray 0.7s cubic-bezier(0.23, 1, 0.32, 1) 0.06s both;
   }
 
-  .fard-mark__ray:nth-child(2) { --a: -45deg; }
-  .fard-mark__ray:nth-child(3) { --a: -90deg; }
-  .fard-mark__ray:nth-child(4) { --a: -135deg; }
-  .fard-mark__ray:nth-child(5) { --a: 180deg; }
+  .fard-mark__rays[data-kind='onTime'] .fard-mark__ray:nth-child(2) { --a: -45deg; }
+  .fard-mark__rays[data-kind='onTime'] .fard-mark__ray:nth-child(3) { --a: -90deg; }
+  .fard-mark__rays[data-kind='onTime'] .fard-mark__ray:nth-child(4) { --a: -135deg; }
+  .fard-mark__rays[data-kind='onTime'] .fard-mark__ray:nth-child(5) { --a: 180deg; }
+
+  /* «أول وقتها»: seven longer rays that leave the button, in the primary colour (the button is filled with it). */
+  .fard-mark__rays[data-kind='early'] .fard-mark__ray {
+    --from: -0.7rem;
+    --to: -1.7rem;
+    block-size: 0.7rem;
+    margin-block-start: -0.35rem;
+    background: var(--primary);
+    animation-duration: 1s;
+  }
+
+  .fard-mark__rays[data-kind='early'] .fard-mark__ray:nth-child(2) { --a: -30deg; }
+  .fard-mark__rays[data-kind='early'] .fard-mark__ray:nth-child(3) { --a: -60deg; }
+  .fard-mark__rays[data-kind='early'] .fard-mark__ray:nth-child(4) { --a: -90deg; }
+  .fard-mark__rays[data-kind='early'] .fard-mark__ray:nth-child(5) { --a: -120deg; }
+  .fard-mark__rays[data-kind='early'] .fard-mark__ray:nth-child(6) { --a: -150deg; }
+  .fard-mark__rays[data-kind='early'] .fard-mark__ray:nth-child(7) { --a: 180deg; }
 
   .fard-mark__ring {
     position: absolute;
@@ -433,6 +456,77 @@ a[data-nav-pending] {
     border-radius: inherit;
     pointer-events: none;
     animation: fard-ring 0.65s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .fard-mark[data-status='early'] .fard-mark__ring {
+    border-color: var(--primary);
+    animation-duration: 0.8s;
+  }
+
+  .fard-mark__ring--second {
+    animation: fard-ring-wide 0.9s cubic-bezier(0.23, 1, 0.32, 1) 0.18s both;
+  }
+
+  /* The light that fills the button from the check (the check sits at the start edge). */
+  .fard-mark__flash {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .fard-mark__flash::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 1.5rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-block-start: -0.75rem;
+    margin-inline-start: -0.75rem;
+    border-radius: 50%;
+    background: var(--primary-foreground);
+    opacity: 0;
+    animation: fard-flash 0.6s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  /* A light crossing the row in reading direction (mirrored for right-to-left). */
+  .fard-row__sweep {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  [dir='rtl'] .fard-row__sweep {
+    transform: scaleX(-1);
+  }
+
+  .fard-row__sweep::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 40%;
+    background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--primary) 14%, transparent), transparent);
+    transform: translateX(-100%);
+    animation: fard-sweep 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+  }
+
+  [dir='rtl'] .fard-row__sweep::before {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+
+  .fard-row__icon[data-celebrate='early'] {
+    animation: fard-icon 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
+  }
+
+  .fard-row__verse {
+    animation: fard-verse 0.4s cubic-bezier(0.23, 1, 0.32, 1) 0.35s both;
   }
 }
 
@@ -454,11 +548,14 @@ a[data-nav-pending] {
   }
 }
 
-@keyframes fard-settle {
-  from {
-    transform: scale(0.96);
+@keyframes fard-lift-high {
+  0% {
+    transform: scale(0.85);
   }
-  to {
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
     transform: scale(1);
   }
 }
@@ -466,14 +563,14 @@ a[data-nav-pending] {
 @keyframes fard-ray {
   0% {
     opacity: 0;
-    transform: rotate(var(--a)) translateY(-0.55rem) scaleY(0.4);
+    transform: rotate(var(--a)) translateY(var(--from)) scaleY(0.4);
   }
   30% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotate(var(--a)) translateY(-0.95rem) scaleY(1);
+    transform: rotate(var(--a)) translateY(var(--to)) scaleY(1);
   }
 }
 
@@ -485,5 +582,59 @@ a[data-nav-pending] {
   to {
     opacity: 0;
     transform: scale(1.18, 1.45);
+  }
+}
+
+@keyframes fard-ring-wide {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.32, 1.9);
+  }
+}
+
+@keyframes fard-flash {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(9);
+  }
+}
+
+@keyframes fard-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes fard-icon {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25) translateY(-2px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes fard-verse {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

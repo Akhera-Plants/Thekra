@@ -1914,6 +1914,8 @@
       "weeklyReview": "Weekly review",
       "groupBrowser": "This browser",
       "habitsHint": "The second reminder skips once it is done",
+      "fardEarly": "Start-of-time prayer reminder",
+      "fardEarlyHint": "Arrives at the time of a prayer you have not prayed at its start the last three times. Needs your city in Prayer times.",
       "occasion": "Remind me of a coming occasion",
       "occasionHint": "The evening before, such as the Day of Arafah or the white days",
       "extension": "Reminders on your computer",
