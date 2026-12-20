@@ -42,7 +42,7 @@ export const REMINDER_SOURCE = 'thekra-practice';
 export const REMINDER_DAYS = 14;
 export const MAX_PENDING = 60;
 
-export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'digest';
+export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest';
 
 /** Where a tapped «مناسبة قريبة» opens: the «سجلّي» calendar with its occasion marks (F-17). */
 export const OCCASION_ROUTE = '/habits?tab=record';
@@ -103,6 +103,8 @@ export interface ReminderInput {
 export const STRATEGY_ROUTE = '/practice/strategies';
 /** Where a tapped «نية اليوم» opens: «عاداتي › محاسبتي». */
 export const INTENTION_ROUTE = '/habits?tab=review';
+/** Where a tapped «أول وقتها» opens: «ورد اليوم», where «الفرائض» are marked. */
+export const FARD_EARLY_ROUTE = '/habits?tab=today';
 
 /** The catalog habit of a plan (`habitKey`; plans from tests or old data may carry the key as their id). */
 export function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly CatalogHabit[]): CatalogHabit | undefined {
@@ -164,6 +166,7 @@ export function notificationPrefsOf(prefs: PracticePrefs, reviewDay: number = DE
     strategyDay: prefs.strategyDay ?? DEFAULT_NOTIFICATION_PREFS.strategyDay,
     intentionReminder: prefs.intentionReminder ?? DEFAULT_NOTIFICATION_PREFS.intentionReminder,
     intentionTime: prefs.intentionTime ?? DEFAULT_NOTIFICATION_PREFS.intentionTime,
+    fardEarly: prefs.fardEarly ?? DEFAULT_NOTIFICATION_PREFS.fardEarly,
     mutedPlans: prefs.mutedPlans ?? [],
     mutedActs: prefs.mutedActs ?? [],
   };
@@ -240,6 +243,9 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     } else if (e.kind === 'intention') {
       const words = NOTIFY_TEXTS[locale];
       out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'intention', title: words.intentionTitle, body: words.intentionBody, route: INTENTION_ROUTE });
+    } else if (e.kind === 'fardEarly' && e.prayer) {
+      const words = NOTIFY_TEXTS[locale];
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'fardEarly', title: words.fardEarlyTitle(e.prayer), body: words.fardEarlyBody(e.prayer), route: FARD_EARLY_ROUTE });
     } else if (e.kind === 'digest') {
       out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'digest', title: texts.wirdTitle, body: texts.digestBody(e.count ?? 1), route: '/habits' });
     }

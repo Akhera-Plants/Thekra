@@ -9,8 +9,11 @@ import {
   checkIn,
   createPlan,
   createRelative,
+  emptyOffsets,
   emptyStore,
   logDone,
+  prayerCacheKey,
+  setFard,
   startEbb,
   startProgram,
   type Plan,
@@ -21,6 +24,7 @@ import { DEFAULT_PREFS, type PracticePrefs } from '../lib/practice/prefs';
 import {
   MAX_PENDING,
   REMINDER_DAYS,
+  FARD_EARLY_ROUTE,
   SIN_REMINDER_TITLE,
   planDueOn,
   planReminders,
@@ -274,6 +278,28 @@ describe('planReminders — privacy', () => {
     const named = planReminders(input(store, { kinshipReminders: true, kinshipShowNames: true, kinshipTime: '18:00' }));
     expect(named[0]?.title).toBe('صلة الرحم');
     expect(named[0]?.body).toBe('حان وقت التواصل مع: خالتي');
+  });
+});
+
+describe('«أول وقتها» at the prayer time', () => {
+  const prayer = { city: 'Amman', offsets: emptyOffsets() };
+  const times = { fajr: '05:10', dhuhr: '11:40', asr: '14:30', maghrib: '16:55', isha: '18:20' };
+  const prayerCache = { key: prayerCacheKey(prayer), days: { [TODAY]: times } };
+  let tracked: Store = { ...emptyStore(), settings: { hijriOffset: 0, fardTracking: true } };
+  for (const date of [addDays(TODAY, -3), addDays(TODAY, -2), addDays(TODAY, -1)]) {
+    tracked = setFard(tracked, { date, prayer: 'asr', status: 'onTime', today: TODAY }, '2026-10-28T05:00:00.000Z');
+  }
+
+  it('rings at the city time of a prayer whose last three marks were not at its start', () => {
+    const list = planReminders(input(tracked, { habitReminders: false, prayer, prayerCache })).filter((r) => r.kind === 'fardEarly');
+    expect(list).toEqual([
+      { date: TODAY, time: '14:30', id: `thekra-practice:fardEarly:${TODAY}:asr`, kind: 'fardEarly', title: 'العصر: أول وقتها', body: 'دخل وقت العصر. بادِر إليها في أول وقتها.', route: FARD_EARLY_ROUTE },
+    ]);
+  });
+
+  it('stays silent without a city or with its switch off', () => {
+    expect(planReminders(input(tracked, { habitReminders: false })).some((r) => r.kind === 'fardEarly')).toBe(false);
+    expect(planReminders(input(tracked, { habitReminders: false, prayer, prayerCache, fardEarly: false })).some((r) => r.kind === 'fardEarly')).toBe(false);
   });
 });
 
