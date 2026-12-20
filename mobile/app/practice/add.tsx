@@ -140,7 +140,24 @@ export default function AddHabitScreen() {
   const offered = catalog.data.habits.filter((h) => !h.people && (h.kind !== 'periodic' || h.key === params.habit));
   const next = () => setStep(steps[index + 1] ?? 'review');
 
+  // «احفظ العادة» never takes the app down: any failure while saving leaves the screen open with a message.
   function create() {
+    try {
+      saveHabit();
+    } catch {
+      // Saved before a later step failed (the message, the switches): leave as after a normal save, so a second
+      // tap cannot add the habit twice.
+      const saved = habit !== undefined && !planByHabit.has(habit.key) && usePracticeStore.getState().store.plans.some((p) => p.habitKey === habit.key);
+      if (saved) {
+        setLeaveTo(periodic ? '/habits?tab=periodic' : '/habits?tab=today');
+        return;
+      }
+      leaving.current = false;
+      setError(t('practice.add.saveFailed'));
+    }
+  }
+
+  function saveHabit() {
     if (!habit) return;
     setError(null);
     const amount = startAmount(habit, distance, startSuggestion);
@@ -177,6 +194,8 @@ export default function AddHabitScreen() {
     const askPermission = shouldAskOnFirstHabit(store.plans.length, prefs);
     leaving.current = true;
     setStore((s) => upsertPlan(s, plan));
+    // setStore drops an edit the store rejects without throwing: no «أُضيفت» toast for a habit that was not saved.
+    if (!usePracticeStore.getState().store.plans.some((p) => p.id === id)) throw new Error('The plan was not saved');
     if (pendingFree !== null) setStore((s) => updateSettings(s, { freeMinutesPerDay: pendingFree }));
     if (!periodic && message.trim() && !selfMessageError(heart, message)) {
       setHeart((h) => addSelfMessage(h, { id: newPracticeId(), text: message, planId: id }));

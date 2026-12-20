@@ -529,6 +529,7 @@
       "loadSetup": "Set your free time first",
       "stepOf": "Step {{step}} of {{total}}",
       "invalidPlan": "This habit could not be saved. Check the times and days, then try again.",
+      "saveFailed": "The habit could not be saved. Try again in a moment.",
       "customTime": "A time I choose",
       "addedToast": "“{{habit}}” added to your habits"
     },
