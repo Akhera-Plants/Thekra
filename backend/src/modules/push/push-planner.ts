@@ -53,7 +53,8 @@ export type PushLocale = 'ar' | 'en';
 export interface PlannedPush {
   /**
    * `habit:<planId>:<date>:<time>`, `kinship:<date>`, `evening:<date>`, `friday:<date>`, `occasion:<date>`,
-   * `strategy:<date>`, `intention:<date>` or `digest:<date>`: what the reminder is for, stable across re-plans.
+   * `strategy:<date>`, `intention:<date>`, `fardEarly:<date>:<prayer>` or `digest:<date>`: what the reminder is for,
+   * stable across re-plans.
    */
   key: string;
   fireAt: Date;
@@ -165,7 +166,7 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
     defaultSlotsOf: (plan) => habitFor(plan, habits)?.defaultSlots,
     prayerTimesOn: (date) => anchorPrayerTimes(input.anchorTimes?.[date]),
     occasions: (input.occasions ?? []).map((o) => ({ key: o.key, titleAr: o.titleAr, titleEn: o.titleEn, deed: o.deed, rule: o.rule })),
-    kinds: ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'digest'],
+    kinds: ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest'],
   });
   const occasionsByKey = new Map((input.occasions ?? []).map((o) => [o.key, o]));
 
@@ -214,6 +215,9 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       out.push({ key: entry.key, fireAt, title: policy.strategyTitle, body, url: sitePath(locale, '/practice/strategies'), tag: 'strategy' });
     } else if (entry.kind === 'intention') {
       out.push({ key: entry.key, fireAt, title: policy.intentionTitle, body: policy.intentionBody, url: sitePath(locale, '/practice/review'), tag: 'intention' });
+    } else if (entry.kind === 'fardEarly' && entry.prayer) {
+      const prayer = entry.prayer;
+      out.push({ key: entry.key, fireAt, title: policy.fardEarlyTitle(prayer), body: policy.fardEarlyBody(prayer), url: practice, tag: `fard-early-${prayer}` });
     } else if (entry.kind === 'digest') {
       out.push({ key: entry.key, fireAt, title: policy.wirdTitle, body: policy.digestBody(entry.count ?? 1), url: practice, tag: 'digest' });
     }

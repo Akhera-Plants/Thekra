@@ -59,6 +59,8 @@ function storedPrefs(raw: object): Prisma.InputJsonObject {
     strategyDay: all.strategyDay,
     intentionReminder: all.intentionReminder,
     intentionTime: all.intentionTime,
+    // «أول وقتها» at a prayer's time (2026-12-19): on by default, rings only when the marks call for it.
+    fardEarly: all.fardEarly,
     mutedPlans: all.mutedPlans,
     mutedActs: all.mutedActs,
   };
