@@ -60,6 +60,7 @@ import { HeartSlotCard, planTitleOf } from '@/components/practice/hub/HeartCards
 import { Cheer, DayDoneCard, TallySection, WeekBranchCard } from '@/components/practice/hub/KnowledgeCards';
 import { OccasionRow, ProgramRow } from '@/components/practice/hub/AgendaRows';
 import { TodayList } from '@/components/practice/hub/TodayList';
+import { AfterLog, LogMomentHead, LogMomentStillness } from '@/components/practice/log-moment/TodayLogMoment';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, ButtonPair, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SegmentTabs, Text, toast } from '@/ui';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
@@ -374,12 +375,14 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         onUndo={actions.undo}
         onMinimum={row.canMinimum ? actions.logMinimum : undefined}
         onFix={mendFor.get(row.item.planId) ? (item) => setFixing(item.planId) : undefined}
+        afterLog={<AfterLog planId={row.item.planId} today={today} returned={actions.returned} />}
       />
     );
   };
 
   return (
     <View style={styles.tight}>
+      <LogMomentHead today={today} total={habitRows.length} done={habitRows.filter((r) => r.item.complete).length} />
       <PendingAsks today={today} />
       {occasions.map((o) => (
         <OccasionRow key={o.key} title={o.title} deed={o.deed} />
@@ -425,6 +428,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         <>
           <Cheer at={actions.cheerAt} />
           <DayDoneCard today={today} />
+          <LogMomentStillness at={actions.finishedAt} today={today} />
         </>
       ) : null}
       <HabitFixSheet
