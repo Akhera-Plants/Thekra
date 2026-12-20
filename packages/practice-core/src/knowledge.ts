@@ -55,18 +55,6 @@ export function branchesInPractice(plans: readonly Plan[], deedBranches: Readonl
   return [...out].sort((a, b) => a - b);
 }
 
-/** The two lines under «حصيلتي» (gratitude, sincerity): Quran 16:53 and 49:17, read by ayah from the API. */
-export const GRATITUDE_AYAHS: readonly { surah: number; ayah: number }[] = [
-  { surah: 16, ayah: 53 },
-  { surah: 49, ayah: 17 },
-];
-
-/** One of {@link GRATITUDE_AYAHS} per day, rotating. */
-export function gratitudeAyah(date: LocalDate): { surah: number; ayah: number } {
-  const n = isValidDate(date) ? toDayNumber(date) : 0;
-  return GRATITUDE_AYAHS[((n % GRATITUDE_AYAHS.length) + GRATITUDE_AYAHS.length) % GRATITUDE_AYAHS.length]!;
-}
-
 // ── «تمّ وردك اليوم» ────────────────────────────────────────────────────────────────────────────────────────
 
 /** The habits asked on `date`, and whether every one of them has its amount (the day is complete). */

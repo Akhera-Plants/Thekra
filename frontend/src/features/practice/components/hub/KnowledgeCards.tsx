@@ -7,7 +7,6 @@ import {
   branchesInPractice,
   branchOfWeek,
   dayCompletion,
-  gratitudeAyah,
   storyQuoteId,
   tallies,
   type HabitTally,
@@ -23,9 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { QuoteDto } from '@/lib/types/api';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { QuoteCard } from '@/components/shared/quote';
-import { TextSourceLine } from '@/components/shared/quote/TextSourceLine';
 import { getBranch } from '@/lib/api/branches';
-import { getAyah } from '@/lib/api/quran';
 import { formatDigits } from '@/lib/format/digits';
 import { dayDoneLine } from '@/lib/practice/commitment';
 import { habitOf } from '@/lib/practice/plans';
@@ -44,8 +41,8 @@ export const CHEER_MS = 2500;
 /**
  * «حصيلتي» in «سجلّي» (redesign §4.5): each habit's total this month and since the start in its own unit
  * (practice-core `formatPlanAmount` through `usePlanWords`), «أنت تعمل على N شعب» when the habits' deeds map to
- * branches, one rotating line (Quran 16:53 / 49:17, read by ayah), and «والقبول من الله». The «تخفَّف» days stay
- * inside its locked page only.
+ * branches, and «والقبول من الله». No verse under it (owner 2026-12-19). The «تخفَّف» days stay inside its locked page
+ * only.
  */
 export function TallySection({ store, today, habits }: { store: Store; today: string; habits: ReadonlyMap<string, PracticeHabit> }) {
   const t = useTranslations('practice.tally');
@@ -76,7 +73,6 @@ export function TallySection({ store, today, habits }: { store: Store; today: st
       {branches.length > 0 ? (
         <p className="text-base leading-8">{t('branches', { count: branches.length, n: formatDigits(branches.length) })}</p>
       ) : null}
-      <GratitudeLine today={today} />
       <p className="text-base leading-8 text-primary-text">{t('acceptance')}</p>
     </section>
   );
@@ -94,31 +90,6 @@ function TallyRow({ plan, tally, habit }: { plan: Plan; tally: HabitTally; habit
         {t('month', { amount: words.amount(tally.month) })} · {t('total', { amount: words.amount(tally.total) })}
       </span>
     </li>
-  );
-}
-
-/** Quran 16:53 or 49:17 by day (gratitude, sincerity), the stored text only; hidden while it cannot be read. */
-function GratitudeLine({ today }: { today: string }) {
-  const locale = useLocale() === 'en' ? 'en' : 'ar';
-  const { surah, ayah } = gratitudeAyah(today);
-  const verse = useQuery({
-    queryKey: queryKeys.surahs.ayah(surah, ayah, locale),
-    queryFn: async () => (await getAyah(surah, ayah, { lang: locale })).data,
-    staleTime: TEXT_STALE_MS,
-  });
-  if (!verse.data) return null;
-  // Its source under it, as every text shown anywhere (W-06): «النحل · 16:53».
-  return (
-    <figure className="flex max-w-3xl flex-col gap-1">
-      <p className="text-base leading-8 text-muted-foreground">
-        <Link href={`/quotes/${verse.data.id}`} lang="ar" dir="rtl" className="font-quran hover:text-foreground">
-          {verse.data.textAr}
-        </Link>
-      </p>
-      <figcaption>
-        <TextSourceLine quote={verse.data} />
-      </figcaption>
-    </figure>
   );
 }
 
