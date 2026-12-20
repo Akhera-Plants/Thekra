@@ -27,11 +27,6 @@ import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { Button, Icon, IconButton, Text, TextLink } from '@/ui';
 import { dateLine, type DateNames } from '@/lib/practice/calendar-grid';
 
-export interface GardenPeriod {
-  kind: 'week' | 'month';
-  current: boolean;
-}
-
 interface Picked {
   key: string;
   date: LocalDate;
@@ -57,7 +52,8 @@ const makeStyles = (t: Theme) => ({
   covered: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: t.colors.muted },
 });
 
-export function RecordGarden({ from, to, today, period, days, empty }: { from: LocalDate; to: LocalDate; today: LocalDate; period: GardenPeriod; days?: readonly LocalDate[]; empty: string }) {
+/** The month's beds; `current` says «هذا الشهر» or «ذلك الشهر» in the tapped flower's note. */
+export function RecordGarden({ from, to, today, current, empty }: { from: LocalDate; to: LocalDate; today: LocalDate; current: boolean; empty: string }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
@@ -77,12 +73,12 @@ export function RecordGarden({ from, to, today, period, days, empty }: { from: L
   const [named, setNamed] = useState<string | null>(null);
   // The program flowers count only while their beds are open: a total with hidden flowers in it would give them away.
   const planted = flowerCount(habitBeds) + (revealed ? flowerCount(programBeds) : 0);
-  const plantedLine = t(`habitsHub.record.garden.planted.${period.kind}${period.current ? '' : 'Past'}`, { count: planted });
+  const plantedLine = t(current ? 'habitsHub.record.garden.planted.month' : 'habitsHub.record.garden.planted.monthPast', { count: planted });
   const pick = (key: string, date: LocalDate | null) => {
     setNamed(null);
     setPicked((p) => (date === null ? null : { key, date, tap: (p?.tap ?? 0) + 1 }));
   };
-  const shared = { days, picked, onPick: pick };
+  const shared = { picked, onPick: pick };
 
   if (habitBeds.length === 0 && (!hasPrograms || (revealed && programBeds.length === 0))) {
     return (
@@ -146,19 +142,18 @@ interface BedProps {
   title: string;
   flowers: readonly LocalDate[];
   kind: number;
-  days?: readonly LocalDate[];
   picked: Picked | null;
   onPick: (key: string, date: LocalDate | null) => void;
   children: React.ReactNode;
 }
 
 /** One bed: its name and count, then its flowers on a ground line, drawn as one SVG and pressed as one button. */
-function Bed({ bedKey, title, flowers, kind, days, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { colors, rtl } = useTheme();
   const [width, setWidth] = useState(0);
-  const plot = useMemo(() => plotFlowers(flowers, width, rtl, days), [flowers, width, rtl, days]);
+  const plot = useMemo(() => plotFlowers(flowers, width, rtl), [flowers, width, rtl]);
   const chosen = picked?.key === bedKey ? picked : null;
   const count = flowers.length;
   const countWords = count > 0 ? t('habitsHub.record.garden.flowers', { count }) : '';
@@ -249,7 +244,7 @@ function Bloom({ kind, plot, start, y }: { kind: number; plot: FlowerPlot; start
   );
 }
 
-/** The tapped flower's note: its day, then what was planted in the period; read out when it opens. */
+/** The tapped flower's note: its day, then what was planted in the month; read out when it opens. */
 function GardenNote({ line, planted, showName, onClose }: { line: string; planted: string; showName?: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
