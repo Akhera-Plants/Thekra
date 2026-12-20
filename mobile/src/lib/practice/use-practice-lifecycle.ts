@@ -42,6 +42,7 @@ export function reminderTexts(t: T, locale: UiLocale): ReminderTexts {
     kinshipBodyGeneric: (count) => t('practice.notify.kinshipBodyGeneric', { count }),
     kinshipBodyNames: (names) => t('practice.notify.kinshipBodyNames', { names }),
     sinBody: t('practice.notify.sinBody'),
+    sinHeartBody: t('practice.notify.sinHeartBody'),
     unitFallback,
     listSeparator: locale === 'ar' ? '، ' : ', ',
     wirdTitle: t('practice.notify.wirdTitle'),

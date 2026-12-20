@@ -66,6 +66,8 @@ export interface ReminderTexts {
   kinshipBodyNames: (names: string) => string;
   /** Generic text; it is never given the sin or the user's notes. */
   sinBody: string;
+  /** Owner 2026-12-20, «سلامة القلب»: the private reminder's body on even days of the month. Names no sin either. */
+  sinHeartBody: string;
   /** Unit words used when the catalog is not available. */
   unitFallback: Record<PlanUnit, string>;
   /** Separator between names («، » / «, »). */
@@ -220,7 +222,8 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
         route: '/practice/kinship',
       });
     } else if (e.kind === 'private') {
-      out.push({ ...base, id: `${REMINDER_SOURCE}:private:${e.date}`, kind: 'sin', title: SIN_REMINDER_TITLE, body: texts.sinBody, route: '/practice/sin-program' });
+      const body = Number(e.date.slice(8, 10)) % 2 === 0 ? texts.sinHeartBody : texts.sinBody;
+      out.push({ ...base, id: `${REMINDER_SOURCE}:private:${e.date}`, kind: 'sin', title: SIN_REMINDER_TITLE, body, route: '/practice/sin-program' });
     } else if (e.kind === 'evening') {
       out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'evening', title: texts.wirdTitle, body: texts.eveningBody, route: '/habits' });
     } else if (e.kind === 'friday') {

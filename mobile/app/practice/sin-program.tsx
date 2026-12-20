@@ -37,7 +37,7 @@ import { LimitSheet } from '@/components/practice/LimitSheet';
 import { useLimits, useShortDate } from '@/lib/practice/use-habits-hub';
 import { Stack, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, ChevronUp, LockKeyhole, Plus, ShieldCheck, Trash2, Waves } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, Lightbulb, LockKeyhole, Plus, ShieldCheck, Trash2, Waves } from 'lucide-react-native';
 import {
   activePrograms,
   addSinLoop,
@@ -592,6 +592,8 @@ function ChooseProgram({ sins, entries, following, preselected, ownName, onOwnNa
 
   return (
     <Section title={ownName !== null ? t('sinProgram.own.chooseTitle') : t('sinProgram.choose')}>
+      {/* Owner 2026-12-20: a second or third program may start, with this word that focus is better. */}
+      {following.size > 0 ? <Notice icon={Lightbulb}>{t('sinProgram.focusNote')}</Notice> : null}
       {ownName !== null ? (
         <View style={styles.tight}>
           <Text variant="title">{ownName}</Text>

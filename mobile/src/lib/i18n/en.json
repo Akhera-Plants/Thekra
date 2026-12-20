@@ -481,6 +481,7 @@
       "kinshipBodyGeneric_other": "Time to get in touch with {{count}} of the people you keep ties with",
       "kinshipBodyNames": "Time to get in touch with: {{names}}",
       "sinBody": "A moment for yourself. Open Thekra.",
+      "sinHeartBody": "A sound heart needs two things: close the doors to the sin, and fill your time with good deeds so it holds firm against temptation.",
       "channelName": "Reminders",
       "wirdTitle": "Today's practice",
       "eveningBody": "Little is left of your day; one minute keeps your streak",
@@ -743,8 +744,6 @@
       "why": {
         "habits_young": "You can add a new habit from {{date}}.",
         "habits_youngNoDate": "Keep up what you have until it holds.",
-        "programs_young": "You can start a new program from {{date}}.",
-        "programs_youngNoDate": "Start another once yours has lasted two months.",
         "programs_fullNoDate": "{{count}} programs is the limit, so end one first.",
         "periodic_fullNoDate": "Delete an act to add another."
       }
@@ -1188,6 +1187,7 @@
     "title": "Lighten",
     "privacy": "Saved encrypted in your account, and never shown in a notification.",
     "choose": "Choose what you want to leave",
+    "focusNote": "Focusing on what you have started is better than starting something new, but you may start if you wish.",
     "categoryAllah": "Against the right of Allah",
     "categoryIbad": "Against people's rights",
     "yesHard": "Yes, very hard",
