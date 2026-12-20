@@ -34,15 +34,32 @@ export function isWithinTime(status: FardStatus | null): boolean {
 export const FARD_STATS_DAYS = 30;
 
 /**
+ * Hastening to the start of the time (owner, 2026-12-19): Taha 20:84 «وَعَجِلْتُ إِلَيْكَ رَبِّ لِتَرْضَىٰ», which the
+ * salaf took as proof that the prayer at the start of its time is better (Ibn al-Qayyim, مدارج السالكين, منزلة القلق, from
+ * Ibn Taymiyya), and al-Mu'minun 23:61 «أُولَٰئِكَ يُسَارِعُونَ فِي الْخَيْرَاتِ وَهُمْ لَهَا سَابِقُونَ». Public Quote ids
+ * read through the API; the celebration of «أول وقتها» shows one of them in turn.
+ */
+const TAHA_20_84 = 'd3f5db60-59e3-4bd9-abc0-6dd385e9abaf';
+export const FARD_EARLY_VERSES: readonly string[] = [TAHA_20_84, 'ba6f99f9-4830-4644-ba9b-cba006d3cd1a'];
+
+/** The verse shown when this prayer of this day is marked «أول وقتها»: the two verses take turns by prayer and day. */
+export function fardEarlyVerseOf(prayer: FardPrayer, date: LocalDate): string {
+  const day = Number(date.slice(8, 10));
+  const index = (FARD_PRAYERS.indexOf(prayer) + day) % FARD_EARLY_VERSES.length;
+  return FARD_EARLY_VERSES[index] as string;
+}
+
+/**
  * Evidence for «الفرائض» (round 5, F-05 a): public Quote ids checked on production 2026-11-07, read through the API.
  * On time: Bukhari 527 «الصلاة على وقتها», an-Nisa 4:103. Making up: Anas «من نسي صلاة فليصلها إذا ذكرها»
- * (HadeethEnc), Muslim 684. For the sheikh's review.
+ * (HadeethEnc), Muslim 684. Then Taha 20:84 for the start of the time (2026-12-19). For the sheikh's review.
  */
 export const FARD_EVIDENCE: readonly string[] = [
   '5671bf91-6335-49b4-9011-61c74dd1c460',
   'a48122ef-ad7a-430e-86ab-d1691ec94ead',
   'c26d3591-d64b-4c90-88be-f35fe1597904',
   '017fb373-6442-4411-b0f7-48da23684841',
+  TAHA_20_84,
 ];
 
 /** One prayer of one day. `status: null` is a cleared mark (kept so the clearing syncs). */
@@ -128,6 +145,24 @@ export function fardOn(store: Pick<Store, 'fard'>, date: LocalDate): Record<Fard
   const out = { fajr: null, dhuhr: null, asr: null, maghrib: null, isha: null } as Record<FardPrayer, FardStatus | null>;
   for (const m of store.fard ?? []) if (m.date === date) out[m.prayer] = m.status;
   return out;
+}
+
+/** Marks of one prayer looked at by {@link missesEarly}, and the days back they are looked for. */
+export const EARLY_MISS_MARKS = 3;
+export const EARLY_MISS_LOOKBACK_DAYS = 14;
+
+/**
+ * True when the member has kept marking this prayer but not at the start of its time lately: its last
+ * {@link EARLY_MISS_MARKS} marks before `date` (within {@link EARLY_MISS_LOOKBACK_DAYS} days) are all «في وقتها» or
+ * «قضاء». Fewer marks than that (a prayer not tracked) is false: nothing is known, so nothing is reminded.
+ */
+export function missesEarly(store: Pick<Store, 'fard'>, prayer: FardPrayer, date: LocalDate): boolean {
+  const from = addDays(date, -EARLY_MISS_LOOKBACK_DAYS);
+  const recent = (store.fard ?? [])
+    .filter((m) => m.prayer === prayer && m.status !== null && m.date < date && m.date >= from)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .slice(0, EARLY_MISS_MARKS);
+  return recent.length === EARLY_MISS_MARKS && recent.every((m) => m.status !== 'early');
 }
 
 /** A mark may be set for today or any earlier day (never a future day). */
