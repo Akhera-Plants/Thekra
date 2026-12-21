@@ -57,7 +57,7 @@ export function useOnboardingDone(): boolean | null {
 type Goal = 'deed' | 'sin' | 'read';
 type Step = 'goal' | 'habit' | 'time';
 
-const DEFAULT_TIME = '08:00';
+const DEFAULT_TIME = '10:00';
 
 /**
  * The start after «إنشاء حساب» (round 5, F-26 a): three short steps, each skippable, the same on the app.

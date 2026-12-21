@@ -73,7 +73,7 @@ import { StepFrame, type StepAction } from './steps/StepFrame';
  */
 const STEPS = ['what', 'time', 'amount', 'hardDay', 'review'] as const;
 type AddStep = (typeof STEPS)[number];
-const DEFAULT_SLOT = '08:00';
+const DEFAULT_SLOT = '10:00';
 const DISTANCES = ['far', 'near'] as const;
 
 interface PlanSetupProps {

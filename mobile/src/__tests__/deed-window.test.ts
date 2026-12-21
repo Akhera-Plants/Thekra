@@ -43,7 +43,7 @@ describe('deed windows in the slot editors', () => {
   });
 
   it('never starts a new habit with no time (the add screen builds a plan from it on its first render)', () => {
-    expect(startingSlots([], undefined, TIMES)).toEqual(['09:00']);
+    expect(startingSlots([], undefined, TIMES)).toEqual(['10:00']);
     expect(startingSlots(['13:00'], DUHA, TIMES)).toEqual(['06:35']);
     expect(startingSlots(['09:30'], undefined, TIMES)).toEqual(['09:30']);
   });

@@ -491,7 +491,7 @@ function readMoment(value: YamlValue | undefined, where: string): MomentTools {
   return { generic: readMomentTools(raw['generic'], `${where}.generic`), sins, aliases };
 }
 
-/** The habit of a good deed's topic ({@link Habit.generic}): once a day, one time, at the web's default time. */
+/** The habit of a good deed's topic ({@link Habit.generic}): once a day, one time, at 10:00 (owner round 8, W9). */
 function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined): Habit {
   return {
     key: `deed-${topic.slug}`,
@@ -504,7 +504,7 @@ function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds
     start: { far: 1, near: 1 },
     ...(unitSeconds !== undefined ? { unitSeconds } : {}),
     defaultRule: { kind: 'daily' },
-    defaultSlots: ['08:00'],
+    defaultSlots: ['10:00'],
     basis: 'organizational',
     evidence: [],
     generic: true,

@@ -113,7 +113,7 @@ describe('practice catalog — the real reviewer files', () => {
       unitLabelEn: 'time',
       start: { far: 1, near: 1 },
       defaultRule: { kind: 'daily' },
-      defaultSlots: ['08:00'],
+      defaultSlots: ['10:00'],
       basis: 'organizational',
       evidence: [],
       generic: true,

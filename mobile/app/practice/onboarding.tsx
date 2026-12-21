@@ -41,7 +41,7 @@ import { TimeField } from '@/components/practice/editors';
 import { GUTTER, radius, space, useStyles, type Theme } from '@/theme';
 import { ButtonPair, CheckRow, PageHeader, Screen, Skeleton, SwitchRow, Text, toast } from '@/ui';
 
-const DEFAULT_TIME: LocalTime = '08:00';
+const DEFAULT_TIME: LocalTime = '10:00';
 
 const makeStyles = (t: Theme) => ({
   frame: { paddingHorizontal: 0, paddingTop: 0 },

@@ -71,6 +71,6 @@ describe('opening the add screen on a habit (?habit=…, «تخطَّ», «اج�
     const slots = startingSlots(habit.defaultSlots, habit.window) as LocalTime[];
     expect(slots.length).toBeGreaterThan(0);
     const plan = planFromHabit({ id: 'preview', habit, amount: 5, slots, activeDaysPerWeek: 7, rule: habit.defaultRule, today: '2026-11-07', locale: 'ar' });
-    expect(plan.slots).toEqual(['09:00']);
+    expect(plan.slots).toEqual(['10:00']);
   });
 });
