@@ -20,7 +20,7 @@ import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Sprout, X } from 'lucide-react-native';
-import { GUTTER, radius, space, useStyles, useTheme, type Theme } from '@/theme';
+import { GUTTER, space, useStyles, useTheme, type Theme } from '@/theme';
 import { IconButton } from './Button';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -38,15 +38,6 @@ const makeStyles = (t: Theme) => ({
   sectionTitle: { flex: 1, minWidth: 0 },
   sectionAction: { flexShrink: 0, maxWidth: '50%' as const },
   rule: { height: 1, backgroundColor: t.colors.border },
-  sheetHandle: {
-    alignSelf: 'center' as const,
-    width: 32,
-    height: 4,
-    marginTop: space.md,
-    borderRadius: radius.full,
-    backgroundColor: t.colors.mutedForeground,
-    opacity: 0.4,
-  },
   sheetBar: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -133,18 +124,20 @@ function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onR
 }
 
 /**
- * A route presented as a native form sheet (`presentation: 'formSheet'`, app/_layout.tsx). The sheet has no native
- * header (Android's sheet draws none), so the top row holds the title and «إغلاق»; Android also gets the drag handle
- * that iOS draws itself (`sheetGrabberVisible`). The content scrolls with `nestedScrollEnabled`, which lets Android's
- * bottom sheet hand the drag over to it. No pull to refresh: pulling down moves the sheet.
+ * A route presented as a sheet (app/_layout.tsx): iOS's native form sheet, or on Android a full screen that rises from
+ * the bottom (Android's bottom sheet held the drag, so the content did not scroll). There is no native header, so the
+ * top row holds the title and «إغلاق»; on Android it sits under the status bar. No pull to refresh: on iOS pulling down
+ * moves the sheet.
  */
+/** iOS's sheet starts below the status bar; Android's full screen runs under it. */
+const SHEET_EDGES: Edge[] = Platform.OS === 'android' ? ['top', 'bottom'] : ['bottom'];
+
 export function SheetScreen({ title, children }: { title?: string; children: React.ReactNode }) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const handleClose = useCallback(() => router.back(), []);
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
-      {Platform.OS === 'android' ? <View style={styles.sheetHandle} /> : null}
+    <SafeAreaView style={styles.safe} edges={SHEET_EDGES}>
       <View style={styles.sheetBar}>
         {title ? (
           <Text variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.sheetTitle}>
@@ -155,7 +148,7 @@ export function SheetScreen({ title, children }: { title?: string; children: Rea
         )}
         <IconButton icon={X} label={t('common.close')} onPress={handleClose} />
       </View>
-      <ScrollView nestedScrollEnabled contentContainerStyle={styles.sheetScroll}>
+      <ScrollView contentContainerStyle={styles.sheetScroll}>
         {children}
       </ScrollView>
     </SafeAreaView>
