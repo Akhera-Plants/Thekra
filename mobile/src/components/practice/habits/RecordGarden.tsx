@@ -70,6 +70,7 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
   );
   const habitBeds = beds.filter((b): b is HabitBed => b.kind === 'habit');
   const programBeds = beds.filter((b): b is ProgramBed => b.kind === 'program');
+  const programCount = new Set(programBeds.map((b) => b.index)).size;
   const [picked, setPicked] = useState<Picked | null>(null);
   const [named, setNamed] = useState<string | null>(null);
   // The program flowers count only while their beds are open: a total with hidden flowers in it would give them away.
@@ -131,21 +132,29 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
       ) : null}
       {revealed
         ? programBeds.map((bed) => {
-            const key = `program-${bed.index}`;
-            const title = programBeds.length > 1 ? t('habitsHub.record.garden.programTitleNumbered', { n: bed.index + 1 }) : t('habitsHub.lighten.title');
+            const key = bed.run ? `program-${bed.index}:${bed.run.from}` : `program-${bed.index}`;
+            const title = programCount > 1 ? t('habitsHub.record.garden.programTitleNumbered', { n: bed.index + 1 }) : t('habitsHub.lighten.title');
+            const runLine = bed.run?.archived
+              ? t('habitsHub.record.garden.run.past', { count: bed.run.performed })
+              : programBeds.some((b) => b.index === bed.index && b.run?.archived)
+                ? t('habitsHub.record.garden.run.current')
+                : undefined;
             const mine = picked?.key === key ? picked : null;
+            const slip = mine !== null && (bed.slipDays?.includes(mine.date) ?? false);
             const showsName = mine !== null && named === `${key}:${mine.date}`;
             const date = mine ? noteDate(mine.date, names) : '';
-            const line = showsName
-              ? t('habitsHub.record.garden.note.programNamed', { name: isolate(sinName(bed.sinSlug)), date })
-              : t('habitsHub.record.garden.note.program', { date });
+            const line = slip
+              ? t('habitsHub.record.garden.note.programSlip', { date })
+              : showsName
+                ? t('habitsHub.record.garden.note.programNamed', { name: isolate(sinName(bed.sinSlug)), date })
+                : t('habitsHub.record.garden.note.program', { date });
             return (
-              <Bed key={key} bedKey={key} title={title} flowers={bed.flowers} kind={flowerKind(key)} {...shared}>
+              <Bed key={key} bedKey={key} title={title} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(`program-${bed.index}`)} {...shared}>
                 {mine ? (
                   <GardenNote
                     line={line}
                     planted={plantedLine}
-                    showName={showsName ? undefined : () => setNamed(`${key}:${mine.date}`)}
+                    showName={showsName || slip ? undefined : () => setNamed(`${key}:${mine.date}`)}
                     onClose={() => pick(key, null)}
                   />
                 ) : null}
