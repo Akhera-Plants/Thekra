@@ -45,6 +45,10 @@ export interface PlanEditSheetProps {
   amountLabel: (n: number) => string;
   /** The amount and «القدر الأدنى» (a habit; not a periodic act). */
   withAmounts?: boolean;
+  /** «بلا وقت» (catalog `isTimeless`): no times to edit; the stored one is kept for older builds. */
+  timeless?: boolean;
+  /** Reminded before its prayer (catalog `beforePrayer`). */
+  beforePrayer?: boolean;
   onClose: () => void;
   onSave: (next: Plan) => void;
 }
@@ -60,7 +64,7 @@ export function minimumChoices(plan: Plan, amount: number): number[] {
   return [...new Set([...LADDER.filter((v) => v <= amount), Math.min(minimumOf(plan), amount)])].sort((a, b) => a - b);
 }
 
-export function PlanEditSheet({ visible, plan, title, window, ruleWeekdays, today, amountLabel, withAmounts: editAmounts = false, onClose, onSave }: PlanEditSheetProps) {
+export function PlanEditSheet({ visible, plan, title, window, ruleWeekdays, today, amountLabel, withAmounts: editAmounts = false, timeless = false, beforePrayer = false, onClose, onSave }: PlanEditSheetProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const [slots, setSlots] = useState<SlotChoice[]>(slotChoices(plan));
@@ -120,13 +124,15 @@ export function PlanEditSheet({ visible, plan, title, window, ruleWeekdays, toda
       onClose={onClose}
       footer={<Button size="lg" label={t('practice.plan.save')} onPress={save} />}
     >
-      <View style={styles.group}>
-        <Text variant="heading" accessibilityRole="header">
-          {t('practice.add.slots')}
-        </Text>
-        {/* Without amounts this is a periodic act: its window is when we remind of it. */}
-        <SlotsEditor slots={slots} onChange={setSlots} window={window} reminder={!editAmounts} />
-      </View>
+      {timeless ? null : (
+        <View style={styles.group}>
+          <Text variant="heading" accessibilityRole="header">
+            {t('practice.add.slots')}
+          </Text>
+          {/* Without amounts this is a periodic act: its window is when we remind of it. */}
+          <SlotsEditor slots={slots} onChange={setSlots} window={window} reminder={!editAmounts} beforePrayer={beforePrayer} />
+        </View>
+      )}
       {weekdays ? (
         <>
           <SectionDivider />

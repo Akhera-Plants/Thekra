@@ -256,7 +256,7 @@ function ApplyFlow({ strategy, onClose }: { strategy: Strategy | null; onClose: 
   const [text, setText] = useState('');
   // Habits only (a periodic act has no loop).
   const choices = useMemo(
-    () => plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule })),
+    () => plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { isPeriodicAct: (plan) => habitFor(plan, habits)?.kind === 'periodic' })),
     [plans, habits],
   );
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };

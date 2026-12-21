@@ -106,7 +106,7 @@ export function usePracticeLifecycle(): void {
   userIdRef.current = user?.id ?? null;
   // The account whose first sync of this run is in (a guest needs none): «منهجية الزلّات» waits for it.
   const [syncedFor, setSyncedFor] = useState<string | null>(null);
-  useHabitMethod(catalog.data?.habits, hydrated && (!user?.id || syncedFor === user.id));
+  useHabitMethod(catalog.data?.habits, catalog.data?.sinPrograms.tracks, hydrated && (!user?.id || syncedFor === user.id));
 
   useEffect(() => {
     configureNotificationHandler();

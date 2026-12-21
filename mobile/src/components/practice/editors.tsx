@@ -12,11 +12,11 @@ import { useCalendars } from 'expo-localization';
 import { useTranslation } from 'react-i18next';
 import { Clock, Plus, TriangleAlert, X } from 'lucide-react-native';
 import {
-  ANCHOR_LABELS,
+  anchorLabel,
   isPrayerAnchor,
   isTimeInWindow,
   orderedSlots,
-  resolveAnchor,
+  anchorRingTime,
   type DeedWindow,
   type LocalTime,
   type PrayerAnchor,
@@ -93,13 +93,15 @@ export interface SlotsEditorProps {
   window?: DeedWindow;
   /** A periodic act: the window line says when we remind («نذكّرك من … إلى …»), not the deed's own time. */
   reminder?: boolean;
+  /** The habit is reminded before its prayer (catalog `beforePrayer`): «قبل الفجر» and its time. */
+  beforePrayer?: boolean;
 }
 
 /**
  * Reminder slots: the prayer anchors that suit the deed first («بعد الفجر»…, resolved from «أوقات الصلاة», default
  * times otherwise), then «وقت أختاره» to add a fixed time inside the deed's window. Tapping a chosen time removes it.
  */
-export function SlotsEditor({ slots, onChange, window, reminder = false }: SlotsEditorProps) {
+export function SlotsEditor({ slots, onChange, window, reminder = false, beforePrayer = false }: SlotsEditorProps) {
   const { t, i18n } = useTranslation();
   const styles = useStyles(makeStyles);
   const show = useDisplayTime();
@@ -142,7 +144,7 @@ export function SlotsEditor({ slots, onChange, window, reminder = false }: Slots
           {anchors.map((anchor) => (
             <Chip
               key={anchor}
-              label={`${ANCHOR_LABELS[lang][anchor]}${prayer ? ` · ${show(resolveAnchor(anchor, prayer))}` : ''}`}
+              label={`${anchorLabel(anchor, lang, beforePrayer)}${prayer ? ` · ${show(anchorRingTime(anchor, prayer, beforePrayer))}` : ''}`}
               selected={slots.includes(anchor)}
               onPress={() => toggle(anchor)}
             />
@@ -158,7 +160,7 @@ export function SlotsEditor({ slots, onChange, window, reminder = false }: Slots
         ) : null}
         <Wrap>
           {strayAnchors.map((anchor) => (
-            <SlotChip key={anchor} label={ANCHOR_LABELS[lang][anchor]} off onRemove={() => onChange(slots.filter((x) => x !== anchor))} />
+            <SlotChip key={anchor} label={anchorLabel(anchor, lang, beforePrayer)} off onRemove={() => onChange(slots.filter((x) => x !== anchor))} />
           ))}
           {times.map((slot) => (
             <SlotChip

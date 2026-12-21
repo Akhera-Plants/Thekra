@@ -1961,6 +1961,9 @@
     "unlock": "Unlock",
     "addToPlan": "Add to your plan",
     "inPlan": "In your plan",
+    "chapterSee": "Its habits:",
+    "chapterEvening": "You will find it in:",
+    "eveningReview": "Evening review",
     "themeAll": "All",
     "themesLabel": "Themes on this page"
   },
@@ -3065,6 +3068,8 @@
       "timeTitle": "When do you do {{habit}}?",
       "reminderTitle": "Reminder time for “{{habit}}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",
+      "beforePrayerTitle": "Which prayers do you pray in congregation?",
+      "beforePrayerLead": "We remind you a quarter of an hour before each prayer you choose.",
       "reviewEditHint": "Opens its step to change it",
       "hardDay": {
         "title": "A hard day (optional)",

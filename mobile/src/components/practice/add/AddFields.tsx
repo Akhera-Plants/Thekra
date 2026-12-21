@@ -249,14 +249,16 @@ interface IScheduleFieldsProps {
   onWeekdays: (days: number[]) => void;
   /** A periodic act: the window is when we remind of it. */
   reminder?: boolean;
+  /** Reminded before its prayer (catalog `beforePrayer`). */
+  beforePrayer?: boolean;
 }
 
-export function ScheduleFields({ window, slots, onSlots, weekdays, onWeekdays, reminder }: IScheduleFieldsProps) {
+export function ScheduleFields({ window, slots, onSlots, weekdays, onWeekdays, reminder, beforePrayer }: IScheduleFieldsProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   return (
     <>
-      <SlotsEditor slots={slots} onChange={onSlots} window={window} reminder={reminder} />
+      <SlotsEditor slots={slots} onChange={onSlots} window={window} reminder={reminder} beforePrayer={beforePrayer} />
       {weekdays ? (
         <View style={styles.group}>
           <Text variant="heading" accessibilityRole="header">

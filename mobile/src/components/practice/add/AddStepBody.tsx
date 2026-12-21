@@ -8,7 +8,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react-native';
-import { ANCHOR_LABELS, estimatedMinutes, LADDER, isPrayerAnchor, startEbb, timeQuestionFor, weekPeakLoad, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
+import { anchorLabel, estimatedMinutes, LADDER, isPrayerAnchor, startEbb, timeQuestionFor, weekPeakLoad, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
 import { useDisplayTime } from '@/components/practice/editors';
 import { StepFrame } from '@/components/practice/steps/StepFrame';
 import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
@@ -139,7 +139,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
     />
   );
   const scheduleFields = (
-    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={reminder} />
+    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={reminder} beforePrayer={habit.beforePrayer} />
   );
   const estimateField = ownTime ? (
     <EstimateField
@@ -160,16 +160,18 @@ export function AddStepBody(props: IAddStepBodyProps) {
   );
 
   if (step === 'time') {
+    // صلاة الجماعة (catalog `beforePrayer`): the prayers themselves are chosen, and it is reminded before them.
+    const beforePrayer = habit.beforePrayer === true;
     return (
       <StepFrame
         {...frame}
-        title={t(TIME_TITLES[timeQuestion], { habit: title })}
-        lead={reminder ? t('habitsHub.add.reminderLead') : undefined}
+        title={beforePrayer ? t('habitsHub.add.beforePrayerTitle') : t(TIME_TITLES[timeQuestion], { habit: title })}
+        lead={beforePrayer ? t('habitsHub.add.beforePrayerLead') : reminder ? t('habitsHub.add.reminderLead') : undefined}
         example={reminder ? undefined : whenExample}
         nextDisabled={scheduleIncomplete}
         secondary={{ label: t('habitsHub.add.saveSuggested'), onPress: () => props.onStep('review'), disabled: scheduleIncomplete }}
       >
-        {timeQuestion === 'afterPrayer' ? <StrategyLine strategy="anchor-prayer" /> : null}
+        {timeQuestion === 'afterPrayer' && !beforePrayer ? <StrategyLine strategy="anchor-prayer" /> : null}
         {scheduleFields}
         {errorNotice}
       </StepFrame>
@@ -238,7 +240,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
   }
   // step === 'review'
   const lang = locale === 'en' ? 'en' : 'ar';
-  const slotsText = draft.slots.map((s) => (isPrayerAnchor(s) ? ANCHOR_LABELS[lang][s] : show(s))).join(lang === 'ar' ? '، ' : ', ');
+  const slotsText = draft.slots.map((s) => (isPrayerAnchor(s) ? anchorLabel(s, lang, habit.beforePrayer) : show(s))).join(lang === 'ar' ? '، ' : ', ');
   const days = draft.weekdays ? t('habitsTab.plan.daysPerWeek', { days: t('practice.add.daysCount', { count: draft.weekdays.length }) }) : t('habitsHub.add.reviewDefaultDays');
   const message = draft.message.trim();
   /** «عددك الآن» and, for a sin, «هدفك القريب». */
@@ -256,7 +258,8 @@ export function AddStepBody(props: IAddStepBodyProps) {
   }
   const rows: (IReviewRow<AddStep> | null)[] = [
     { label: t('habitsHub.add.reviewHabit'), value: title, step: 'what' },
-    { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: timeStep },
+    // «بلا وقت» (owner 2026-12-22): no row for a time it does not have.
+    timeStep === undefined && !reminder ? null : { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: timeStep },
     ...methodRows(),
     habit.slips ? null : { label: t(props.method.worship ? 'habitsHub.add.method.targetWorship' : 'habitsHub.add.reviewStart'), value: amountLabel(amount), step: amountStep },
     draft.minimum !== null ? { label: t('habitsHub.minimum.title'), value: amountLabel(draft.minimum), step: amountStep } : null,

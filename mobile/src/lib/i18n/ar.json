@@ -2076,6 +2076,9 @@
     "unlock": "افتح القفل",
     "addToPlan": "أضف إلى خطتك",
     "inPlan": "مُضاف إلى خطتك",
+    "chapterSee": "من عاداته:",
+    "chapterEvening": "تجدها في:",
+    "eveningReview": "محاسبة المساء",
     "themeAll": "الكل",
     "themesLabel": "موضوعات الباب"
   },
@@ -3260,6 +3263,8 @@
       "timeTitle": "متى تعمل {{habit}}؟",
       "reminderTitle": "وقت التذكير بـ«{{habit}}»",
       "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه.",
+      "beforePrayerTitle": "أيّ الصلوات تصلّيها جماعة؟",
+      "beforePrayerLead": "نذكّرك قبل كل صلاة تختارها بربع ساعة.",
       "reviewEditHint": "يفتح خطوته لتعدّله",
       "hardDay": {
         "title": "يوم صعب (اختياري)",

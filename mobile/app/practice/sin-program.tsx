@@ -57,6 +57,8 @@ import {
   shortestTextId,
   STAGE_TASKS,
   stageTrack,
+  isOfferedSin,
+  sinTrackOf,
   startProgram,
   stagesFor,
   suggestedLimit,
@@ -248,7 +250,8 @@ function SinProgramContent() {
   const sinName = sins.name;
   const entries = catalog.data.sinPrograms.programs;
   const following = new Set(programs.map((p) => p.sinSlug));
-  const allSins = sins.list;
+  // A matter of belief or an addiction is not offered as a program (catalog review, owner 2026-12-22).
+  const allSins = sins.list.filter((x) => isOfferedSin(sinTrackOf(catalog.data.sinPrograms.tracks, x.slug)));
   const preselected = pendingSin && !following.has(pendingSin) ? pendingSin : null;
   const canStart = programs.length === 0 || planLimits.canAdd('program');
   const showChooser = programs.length === 0 || (canStart && (ownDraft !== null || (choosing ?? preselected !== null)));

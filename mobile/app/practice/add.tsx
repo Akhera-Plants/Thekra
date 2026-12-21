@@ -24,6 +24,7 @@ import {
   customHabitTemplate,
   defaultHabitKey,
   hasOwnTime,
+  isOfferedHabit,
   isTimeless,
   LADDER,
   nowIso,
@@ -194,7 +195,7 @@ export default function AddHabitScreen() {
   const planByHabit = new Map(plans.map((p) => [p.habitKey ?? p.id, p.id]));
   // A habit of leaving a sin is offered only while the sins limit has room (practice-core `limits`.sin).
   const offered = catalog.data.habits.filter(
-    (h) => !h.people && (h.kind !== 'periodic' || h.key === params.habit) && (!h.slips || h.key === params.habit || planLimits.canAdd('sin')),
+    (h) => !h.people && isOfferedHabit(h) && (h.kind !== 'periodic' || h.key === params.habit) && (!h.slips || h.key === params.habit || planLimits.canAdd('sin')),
   );
   const next = () => setStep(steps[index + 1] ?? 'review');
 

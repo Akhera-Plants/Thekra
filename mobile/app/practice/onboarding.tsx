@@ -19,6 +19,7 @@ import {
   CUSTOM_HABIT_KEY,
   customHabitTemplate,
   fardEnabled,
+  isOfferedHabit,
   isTimeless,
   setFardTracking,
   startSuggestion,
@@ -80,7 +81,7 @@ export default function OnboardingScreen() {
   const [time, setTime] = useState<LocalTime>(DEFAULT_TIME);
   // The list's search, kept here so «إضافة أخرى» beside the title opens on it.
   const [query, setQuery] = useState('');
-  const habits = useMemo(() => (catalog.data?.habits ?? []).filter((h) => !h.people && h.kind !== 'periodic'), [catalog.data]);
+  const habits = useMemo(() => (catalog.data?.habits ?? []).filter((h) => !h.people && h.kind !== 'periodic' && isOfferedHabit(h)), [catalog.data]);
   const habit = useMemo<CatalogHabit | undefined>(() => {
     if (habitKey !== CUSTOM_HABIT_KEY) return habits.find((h) => h.key === habitKey);
     return cleanCustomHabitTitle(ownTitle) === null ? undefined : customHabitTemplate(ownTitle, ownUnit);

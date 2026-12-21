@@ -26,6 +26,7 @@ import {
   FARD_LABELS,
   copyWords,
   kindEnabled,
+  isTimeless,
   requiredOn,
   type NotificationCopy,
   type LocalDate,
@@ -200,6 +201,7 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     days,
     dayOptions: { hijriOffset: store.settings.hijriOffset, defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule },
     defaultSlotsOf: (plan) => habitFor(plan, habits)?.defaultSlots,
+    habitOf: (plan) => habitFor(plan, habits),
     // Prayer anchors («بعد الفجر»…) from the 30-day AlAdhan cache; default times when unset or not cached.
     prayerTimesOn: prayerLookup(prefs.prayerCache, prefs.prayer),
     reviewDoneOn: input.reviewDoneOn,
@@ -225,7 +227,8 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
         id: `${REMINDER_SOURCE}:${e.key}`,
         kind: 'habit',
         title: habit ? pick(habit, 'title', locale) : plan.title,
-        body: plan.unit === 'slips' ? texts.slipsBody : (approved(e, { amount }).body ?? texts.habitBody(amount)),
+        // A slips habit and one with no time (reminded in the evening) ask for the day, not «المطلوب اليوم».
+        body: plan.unit === 'slips' || (habit?.track !== undefined && isTimeless(habit)) ? texts.slipsBody : (approved(e, { amount }).body ?? texts.habitBody(amount)),
         route: `/practice/plan/${plan.id}`,
       });
     } else if (e.kind === 'periodic') {
