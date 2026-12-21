@@ -105,8 +105,8 @@ export function LeaveSinView() {
 
   if (vault.data && !session) {
     return (
-      <div className="flex max-w-2xl flex-col gap-4">
-        <p className="text-base leading-8 text-muted-foreground">{t('vault.lockedNote')}</p>
+      <div className="flex flex-col gap-4">
+        <p className="max-w-reading text-base leading-8 text-muted-foreground">{t('vault.lockedNote')}</p>
         <VaultLockState className="self-start" />
       </div>
     );
@@ -159,7 +159,7 @@ export function LeaveSinView() {
 
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       {lockRow}
       {ended ? (
         <p className="next-step !mt-0 flex items-start gap-2" role="status">
