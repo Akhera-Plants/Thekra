@@ -26,6 +26,34 @@ import { diffDays, isIsoTime, isValidDate, isoMillis, nowIso, toDayNumber, fromD
 import { validateHabitMethod, type HabitMethod } from './plan.js';
 
 export type SinCategory = 'haqq_allah' | 'haqq_ibad';
+
+/**
+ * How a sin is managed in «تخفّف» (owner 2026-12-22, catalog review; the per-sin rulings await the sheikh):
+ * - `daily`: a repeated act whose slips are counted each evening («منهجية الزلّات»).
+ * - `heart`: a sin of the heart: the act it shows (a word, a deed) is counted, never the passing thought.
+ * - `repentance`: rare, once, or a great sin: a repentance program with no daily count.
+ * - `duty`: the leaving of a duty: the duty is built (فرائضي، القضاء، الأرحام) rather than its leaving counted.
+ * - `knowledge`: a matter of belief: learnt, not tracked; not offered as a program.
+ * - `addiction`: waits for the deep program; not offered as a program.
+ * A sin without a track keeps the common program with its count.
+ */
+export type SinTrack = 'daily' | 'heart' | 'repentance' | 'duty' | 'knowledge' | 'addiction';
+export const SIN_TRACKS: readonly SinTrack[] = ['daily', 'heart', 'repentance', 'duty', 'knowledge', 'addiction'];
+
+/** A sin's track in the catalog's `sinPrograms.tracks` (sin slugs by track); undefined when the sin has none. */
+export function sinTrackOf(tracks: Partial<Record<SinTrack, readonly string[]>> | undefined, sin: string): SinTrack | undefined {
+  return SIN_TRACKS.find((track) => tracks?.[track]?.includes(sin));
+}
+
+/** A sin «تخفّف» offers as a program: not a matter of belief, nor an addiction. */
+export function isOfferedSin(track: SinTrack | undefined): boolean {
+  return track !== 'knowledge' && track !== 'addiction';
+}
+
+/** A sin whose program counts slips each day; a repentance program and a duty to build keep no count. */
+export function sinCountsSlips(track: SinTrack | undefined): boolean {
+  return track === undefined || track === 'daily' || track === 'heart';
+}
 export type Path = 'cut' | 'gradual';
 export type Stage = 'harms' | 'alternatives' | 'environment' | 'limits' | 'leave';
 export type CheckInValue = 'held' | 'weak' | 'fell_repented';

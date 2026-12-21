@@ -41,14 +41,14 @@
 import { addDays, isValidTime, timeToMinutes, weekday, type LocalDate, type LocalTime } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
 import { circleOf, isRelativeOpen, nextDue, SICK_VISIT_EVERY_DAYS } from './kinship.js';
-import { isDayAnswered, isPaused, reminderSlots, type Plan } from './plan.js';
+import { isDayAnswered, isPaused, isTimeless, reminderSlots, type CatalogTrackInfo, type Plan, type PlanUnit } from './plan.js';
 import { activePrograms } from './sin-program.js';
 import { isExcused, type Store } from './storage.js';
 import { isPeriodicPlan } from './wird.js';
 import { cleanStrategyKeys, strategyByKey, strategyOfWeek, STRATEGY_WEEKDAY } from './strategies.js';
 import { periodicActKeyOf } from './periodic.js';
 import { FARD_LABELS, FARD_PRAYERS, fardEnabled, fardOn, missesEarly, type FardPrayer } from './fard.js';
-import type { PrayerTimesLookup } from './prayer.js';
+import { anchorRingTime, type PrayerTimes, type PrayerTimesLookup } from './prayer.js';
 import { occurrences, type Rule } from './rules.js';
 import type { AgendaOccasion } from './agenda.js';
 
@@ -221,6 +221,13 @@ export interface NotificationPlanInput {
   prayerTimesOn?: PrayerTimesLookup;
   /** The catalog's suggested slots of a plan: a slot among them was not set by the user (quiet hours apply). */
   defaultSlotsOf?: (plan: Plan) => readonly LocalTime[] | undefined;
+  /**
+   * The catalog fields of a plan's habit (owner 2026-12-22, catalog review): a habit with no time (`isTimeless`) is
+   * reminded once, at the evening time, whatever hour an older build stored for it; one reminded before its prayer
+   * (`beforePrayer`, صلاة الجماعة) rings `BEFORE_PRAYER_MINUTES` before the prayer of each anchored slot; and a
+   * `periodic` one is «الدوري» ({@link isPeriodicPlan}). Absent: the plan's own slots, and «الدوري» by its rule.
+   */
+  habitOf?: (plan: Plan) => ({ unit: PlanUnit; unitSeconds?: number } & CatalogTrackInfo) | undefined;
   /** The kinds this client delivers (default all). The server never plans `private`. */
   kinds?: readonly NotificationKind[];
   /** True when that Friday's review is already saved (no reminder). */
@@ -250,6 +257,17 @@ function quietExempt(plan: Plan, time: LocalTime, defaultSlotsOf: NotificationPl
   return suggested === undefined || !suggested.includes(time);
 }
 
+/** A plan's reminder times on a day: see {@link NotificationPlanInput.habitOf}. */
+function habitSlots(plan: Plan, habit: Parameters<typeof isTimeless>[0] | undefined, eveningTime: LocalTime, prayer?: PrayerTimes): LocalTime[] {
+  const slots = reminderSlots(plan, prayer);
+  if (slots.length === 0 || habit === undefined) return slots;
+  // Only a catalog that says the track moves a reminder (an older one keeps the plan's own hours).
+  if (habit.track !== undefined && isTimeless(habit)) return [eveningTime];
+  if (!habit.beforePrayer || !plan.slotAnchors?.some((a) => a !== null)) return slots;
+  const shifted = plan.slotAnchors.map((anchor, i) => (anchor ? anchorRingTime(anchor, prayer, true) : (plan.slots[i] as LocalTime)));
+  return [...new Set(shifted)].sort().slice(0, slots.length);
+}
+
 function habitEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
   const { store, today, now, dayOptions = {} } = input;
   const out: PlannedNotification[] = [];
@@ -259,10 +277,11 @@ function habitEntries(input: NotificationPlanInput, dates: readonly LocalDate[])
     if (reminderSlots(plan).length === 0 || mutedPlans.has(plan.id)) continue;
     const act = periodicActKeyOf(plan);
     if (act !== null && mutedActs.has(act)) continue;
-    const periodic = isPeriodicPlan(plan, dayOptions);
+    const habit = input.habitOf?.(plan);
+    const periodic = isPeriodicPlan(plan, input.habitOf ? { ...dayOptions, isPeriodicAct: (p) => input.habitOf?.(p)?.track === 'periodic' } : dayOptions);
     for (const date of dates) {
       if (isExcused(store, date) || !planAsksOn(plan, date, dayOptions)) continue;
-      let slots = reminderSlots(plan, input.prayerTimesOn?.(date));
+      let slots = habitSlots(plan, habit, input.prefs.eveningTime, input.prayerTimesOn?.(date));
       if (periodic) slots = slots.slice(0, 1);
       if (date === today && isDayAnswered(plan, today)) continue;
       for (const time of slots) {

@@ -929,11 +929,39 @@ export function hasOwnTime(habit: { unit: PlanUnit; unitSeconds?: number }): boo
 }
 
 /**
- * A habit with no time at all (الصدق، الابتسامة): not counted in minutes and with no time of its own. «أضف» creates a
- * catalog one without asking «الوقت» (owner notes on #56, item 5).
+ * How a catalog item is managed (owner 2026-12-22, catalog review): the one field the screens and the reminders read
+ * instead of guessing from the unit.
+ * - `timed`: a daily act with a time of its own (after a prayer, or an hour inside its window).
+ * - `counted`: a daily act counted with no time (الابتسامة، الصلاة على النبي ﷺ): no hour and no prayer, counted in the evening.
+ * - `heart`: a deed of the heart or the tongue (كظم الغيظ، الصدق): the acts it shows are counted in the evening, not its
+ *   thoughts; no hour and no prayer.
+ * - `periodic`: not daily (`kind: periodic`): its own rhythm and its date's reminder.
+ * - `chapter`: a whole chapter of good (محبة الله ورسوله، اتباع السنة), not a habit: its page keeps its texts and points to
+ *   habits under it ({@link CatalogTrackInfo.see}); never offered to add.
  */
-export function isTimeless(habit: { unit: PlanUnit; unitSeconds?: number }): boolean {
+export type HabitTrack = 'timed' | 'counted' | 'heart' | 'periodic' | 'chapter';
+export const HABIT_TRACKS: readonly HabitTrack[] = ['timed', 'counted', 'heart', 'periodic', 'chapter'];
+
+/** The catalog fields the track rules read. `see`: the habits a chapter points to. `beforePrayer`: reminded before it. */
+export interface CatalogTrackInfo {
+  track?: HabitTrack;
+  see?: readonly string[];
+  beforePrayer?: true;
+}
+
+/**
+ * A habit with no time at all: «بلا وقت», its own state, never «every prayer time suits it». «أضف» and the edit screens
+ * ask no time for it, and it is reminded in the evening only ({@link notificationPlan}). A catalog without `track`
+ * (served before 2026-12-22) falls back to the old reading: not counted in minutes and with no time of its own.
+ */
+export function isTimeless(habit: { unit: PlanUnit; unitSeconds?: number } & CatalogTrackInfo): boolean {
+  if (habit.track !== undefined) return habit.track === 'counted' || habit.track === 'heart';
   return habit.unit !== 'minutes' && !hasOwnTime(habit);
+}
+
+/** A habit «أضف عادة» and «أضف إلى خطتك» may offer: anything but a chapter of good. */
+export function isOfferedHabit(habit: CatalogTrackInfo): boolean {
+  return habit.track !== 'chapter';
 }
 
 /** A catalog habit's estimate (whole seconds a unit, `unitSeconds`) as minutes a unit. */

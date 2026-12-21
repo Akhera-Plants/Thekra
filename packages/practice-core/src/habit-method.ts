@@ -88,7 +88,12 @@ export function adoptMethod(plan: Plan, today: LocalDate, fallback?: Rule, now: 
 export function adoptMethodAll(
   store: Store,
   today: LocalDate,
-  opts: { isPeriodicAct?: (plan: Plan) => boolean; defaultRuleOf?: (plan: Plan) => Rule | undefined } = {},
+  opts: {
+    isPeriodicAct?: (plan: Plan) => boolean;
+    defaultRuleOf?: (plan: Plan) => Rule | undefined;
+    /** A program whose sin is not counted by slips (`sinCountsSlips`) keeps no count. Absent: every program counts. */
+    countsSlips?: (program: SinProgram) => boolean;
+  } = {},
   now: IsoTime = nowIso(),
 ): Store {
   let next = store;
@@ -97,7 +102,7 @@ export function adoptMethodAll(
     const adopted = adoptMethod(plan, today, opts.defaultRuleOf?.(plan), now);
     if (adopted !== plan) next = updatePlan(next, plan.id, () => adopted, now);
   }
-  const programs = store.programs.map((program) => adoptProgramMethod(program, today));
+  const programs = store.programs.map((program) => (opts.countsSlips?.(program) === false ? program : adoptProgramMethod(program, today)));
   if (programs.some((program, i) => program !== store.programs[i])) next = { ...next, programs };
   return next;
 }
