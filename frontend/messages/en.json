@@ -477,6 +477,12 @@
     "reportPaused": "Thank you. Reports are paused for the rest of today; please send it tomorrow.",
     "reportTooLong": "The note is too long to send. Shorten it a little, then send it.",
     "sourcesToggle": ", show its sources",
+    "atharToggle": ", show who said it and its sources",
+    "atharNote": {
+      "title": "What is an athar?",
+      "said": "Said by <name>{speaker}</name>",
+      "narrated": "Narrated by <name>{speaker}</name>"
+    },
     "sourcesTitle": "Sources"
   },
   "share": {
@@ -1685,7 +1691,6 @@
         "programToday": "Log how your day went",
         "programDone": "You logged your day",
         "programOpen": "Open your program",
-        "complete": "Your day is done. May Allah accept it from you and bless the rest of it.",
         "completePast": "That day was done. May Allah accept it from you.",
         "logged": "Logged.",
         "unlogged": "Unmarked.",
@@ -2103,17 +2108,13 @@
       "acceptance": "And acceptance is from Allah",
       "empty": "Your tally appears here after your first log."
     },
-    "celebrate": {
-      "dayDone": "Your wird is complete today",
-      "accepted": "May Allah accept it from you",
-      "lines": {
-        "l1": "You completed another day of deeds Allah loves.",
-        "l2": "You drew closer to Allah today.",
-        "l3": "A steady step; a little kept up grows.",
-        "l4": "You kept your wird today; praise Allah for the help.",
-        "l5": "Another day written in your record, by Allah's will.",
-        "l6": "You kept at it today; the deeds Allah loves most are the lasting ones."
-      }
+    "afterLog": {
+      "title": "From what came about this deed",
+      "where": "A text about this deed is in {source}.",
+      "read": "Read the text",
+      "welcome": "You came back to it. Returning is praiseworthy.",
+      "lighten": "Make it lighter until it holds?",
+      "days": "Your last days with this habit"
     },
     "story": {
       "afterFall": "Do not despair: the door of repentance is open",
@@ -3604,6 +3605,7 @@
   },
   "reads": {
     "filterLabel": "By reading",
+    "resume": "Continue where you left off",
     "all": "All",
     "unread": "Unread",
     "read": "Read",

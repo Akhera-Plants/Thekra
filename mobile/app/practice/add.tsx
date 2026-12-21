@@ -13,6 +13,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
+import { usePreventRemoveContext, useRoute } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { BellOff } from 'lucide-react-native';
 import {
@@ -115,12 +116,19 @@ export default function AddHabitScreen() {
   const index = steps.indexOf(step);
   const canStepBack = index > steps.indexOf(entryStep);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
-  // Set once the habit is saved: the back-step guard is lifted first, then the screen leaves (a navigation dispatched
-  // while the guard is on would be held by it).
+  // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only after the stacks have
+  // seen it lifted. Lifting it changes the native header of this screen and, an effect later, of the practice stack in
+  // the root stack; in the same frame as the removal, Android react-native-screens threw («ScreenStackFragment added
+  // into a non-stack container») and the app ended on «احفظ العادة». Hence: wait for this stack, then one task more
+  // for the root one. A navigation dispatched while the guard is on would be held by it.
   const [leaveTo, setLeaveTo] = useState<'/habits?tab=today' | '/habits?tab=periodic' | null>(null);
+  const routeKey = useRoute().key;
+  const isBackGuardOn = usePreventRemoveContext().preventedRoutes[routeKey]?.preventRemove === true;
   useEffect(() => {
-    if (leaveTo) router.replace(leaveTo);
-  }, [leaveTo]);
+    if (!leaveTo || isBackGuardOn) return;
+    const timer = setTimeout(() => router.replace(leaveTo), 0);
+    return () => clearTimeout(timer);
+  }, [leaveTo, isBackGuardOn]);
   const leaving = useStepBack(canStepBack && leaveTo === null, () => setStep(steps[index - 1] ?? 'what'));
   const limitReached = Boolean(catalog.data) && plans.length > 0 && !leaving.current && !freed && !planLimits.canAdd(limitKind);
 
@@ -155,7 +163,24 @@ export default function AddHabitScreen() {
     setError(null);
   }
 
+  // «احفظ العادة» never takes the app down: any failure while saving leaves the screen open with a message.
   function create() {
+    try {
+      saveHabit();
+    } catch {
+      // Saved before a later step failed (the message, the switches): leave as after a normal save, so a second
+      // tap cannot add the habit twice.
+      const saved = habit !== undefined && !planByHabit.has(habit.key) && usePracticeStore.getState().store.plans.some((p) => p.habitKey === habit.key);
+      if (saved) {
+        setLeaveTo(periodic ? '/habits?tab=periodic' : '/habits?tab=today');
+        return;
+      }
+      leaving.current = false;
+      setError(t('practice.add.saveFailed'));
+    }
+  }
+
+  function saveHabit() {
     if (!habit) return;
     setError(null);
     const amount = startAmount(habit, distance, startSuggestion);
@@ -192,6 +217,8 @@ export default function AddHabitScreen() {
     const askPermission = shouldAskOnFirstHabit(store.plans.length, prefs);
     leaving.current = true;
     setStore((s) => upsertPlan(s, plan));
+    // setStore drops an edit the store rejects without throwing: no «أُضيفت» toast for a habit that was not saved.
+    if (!usePracticeStore.getState().store.plans.some((p) => p.id === id)) throw new Error('The plan was not saved');
     if (pendingFree !== null) setStore((s) => updateSettings(s, { freeMinutesPerDay: pendingFree }));
     if (!periodic && message.trim() && !selfMessageError(heart, message)) {
       setHeart((h) => addSelfMessage(h, { id: newPracticeId(), text: message, planId: id }));

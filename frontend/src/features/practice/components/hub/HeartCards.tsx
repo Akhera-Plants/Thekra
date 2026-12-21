@@ -123,7 +123,7 @@ export function MuraqabaLine({ today }: { today: string }) {
   const quote = evidence.data?.find((q) => q.id === id);
   if (!quote) return null;
   return (
-    <figure aria-label={t('muraqabaLabel')} className="flex max-w-3xl flex-col gap-1">
+    <figure aria-label={t('muraqabaLabel')} className="flex max-w-reading flex-col gap-1">
       <p className="line-clamp-2 text-base leading-8 text-muted-foreground">
         <Link href={`/quotes/${quote.id}`} lang="ar" dir="rtl" className="font-quran hover:text-foreground">
           {stripOuterQuotes(quote.textAr)}
@@ -177,7 +177,7 @@ export function IntentionCard({ ctx, bare = false, onSaved }: HeartCardProps) {
   if (state === 'made') {
     const made = intentionOf(heart, today);
     return (
-      <p className="flex max-w-3xl items-start gap-2 text-sm leading-7 text-muted-foreground">
+      <p className="flex max-w-reading items-start gap-2 text-sm leading-7 text-muted-foreground">
         <Check aria-hidden className="mt-1.5 size-4 shrink-0 text-primary-text" />
         <span>
           {t('made')}

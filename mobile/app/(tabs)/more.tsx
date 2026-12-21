@@ -4,15 +4,15 @@
  * «المحفوظات» is on «الأبواب» and «استراتيجيات العادات» inside «عاداتي»; «أوقات الصلاة» and «صحبة» are not shown for now
  * (their screens stay). On a phone the two groups stack under the flower divider; on a wide screen they sit side by side
  * (the reference's two columns, C-03a). A members-only row asks a guest to sign in first. Rows show their current value
- * where there is one (the account e-mail, the language). At the end, «حين تسجّل عملًا (تجربة)» opens the trial of what
- * answers a tick (owner 2026-12-19), and «وضع الملاحظات» shows or hides the testers' «ملاحظة» button on every screen.
+ * where there is one (the account e-mail, the language). «وضع الملاحظات» at the end shows or hides the testers' «ملاحظة»
+ * button on every screen.
  */
 
 import React from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Bell, Bookmark, Clock, Flower2, Info, Languages, Lightbulb, PenLine, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react-native';
+import { Bell, Bookmark, Clock, Flower2, Info, Languages, Lightbulb, ShieldCheck, UserRound, Users, type LucideIcon } from 'lucide-react-native';
 import { isSignedIn, openSignIn } from '@/lib/auth/require-sign-in';
 import { ACCOUNT_MENU, moreAction, type MoreItem, type MoreKey } from '@/lib/nav/more-menu';
 import { useAuthStore } from '@/lib/stores/auth-store';
@@ -34,8 +34,6 @@ const ICONS: Record<MoreKey, LucideIcon> = {
   appearance: Languages,
   about: Info,
 };
-
-const openLogMoment = () => router.push('/settings/log-moment');
 
 /** From this width the two groups share a row (tablets, foldables open). */
 const TWO_COLUMNS = 720;
@@ -107,7 +105,6 @@ export default function MoreScreen() {
         ))
       )}
       <SectionDivider />
-      <ListRow icon={PenLine} title={t('logMoment.title')} chevron last onPress={openLogMoment} />
       <SwitchRow
         label={t('betaNotes.mode')}
         hint={t('betaNotes.modeHint')}

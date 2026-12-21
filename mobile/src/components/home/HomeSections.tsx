@@ -1,8 +1,8 @@
 /**
  * The sections the app draws from the home page's set (practice-core `home.ts` keys), each a self-contained block that
  * hides itself when it has nothing to show:
- * - «ورد اليوم»: the day's progress, a circle for each habit not yet logged (it logs right here, with «تراجع» in the
- *   toast; O-03), and «افتح ورد اليوم» (the sheet of «سجّل يومك» on the home, LayoutHome.tsx);
+ * - «ورد اليوم»: the day's progress and today's habits, each ticked right here with the box and inline «تراجع» of
+ *   «عاداتي» (inside the opened «سجّل يومك» on the home, LayoutHome.tsx);
  * - «أبواب الخير» (round 6, C-06: the reference's drawings and the website's action colours, `HomeDoors`; on
  *   «الأبواب»);
  * - «في لحظات مثل هذه» (round 6, C-09: our list from `GET /v1/home-moments`, the same for every user; hidden when
@@ -16,29 +16,25 @@ import { useTranslation } from 'react-i18next';
 import { Check, Heart, MessageCircle, Pause, Sparkles, Sun, type LucideIcon } from 'lucide-react-native';
 import {
   activePrograms,
-  correctLog,
   dayCompletion,
   HOME_SECTIONS,
-  logForDay,
-  updatePlan,
-  type HabitItem,
   type HomeSectionKey,
   type LocalDate,
 } from '@thekra/practice-core';
 import { useHomeMoments, type HomeMomentDto } from '@/lib/api/home-moments';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { useReminderOfTheDay } from '@/lib/api/quotes';
-import { setMomentSource, today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
+import { setMomentSource, usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { habitFor } from '@/lib/practice/reminders';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
-import { useAgendaRows, useDayAgenda, usePlanDays } from '@/lib/practice/use-habits-hub';
+import { useAgendaActions, useAgendaRows, useDayAgenda, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { FeaturedReminder } from '@/components/home/FeaturedReminder';
 import { HomeDoors } from '@/components/home/HomeDoors';
 import { HabitRow } from '@/components/practice/hub/AgendaRows';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Button, Icon, ListRow, Section, SectionHeader, Text, toast } from '@/ui';
+import { Icon, ListRow, Section, SectionHeader, Text } from '@/ui';
 
 const makeStyles = (t: Theme) => ({
   section: { gap: space.md },
@@ -91,36 +87,31 @@ function WirdSection({ today, before }: { today: LocalDate } & Before) {
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const store = usePracticeStore((s) => s.store);
-  const setStore = usePracticeStore((s) => s.setStore);
   const habits = usePracticeCatalog(locale).data?.habits;
   const planDays = usePlanDays();
   const items = useDayAgenda(today);
   const rows = useAgendaRows(items, today, today);
+  const actions = useAgendaActions(today);
   const mutedActs = usePracticeStore((s) => s.prefs.mutedActs);
   const asked = useMemo(
     () => dayCompletion(store, today, planDays).asked.filter((p) => !isSilentAct(p, mutedActs)),
     [store, today, planDays, mutedActs],
   );
   const done = asked.filter((p) => (p.log[today] ?? 0) > 0).length;
-  // The habits not logged yet (periodic acts stay in «عاداتي»): each one logs right here. An act saved «بلا تذكير» is
-  // never due (reminder-interval.ts).
-  const open = rows.filter((r): r is Extract<typeof r, { kind: 'habit' }> => {
-    if (r.kind !== 'habit' || r.item.complete) return false;
+  // Today's habits (periodic acts stay in «عاداتي»), each ticked and unticked right here as in «عاداتي»: the row stays,
+  // checked, with its inline undo. An act saved «بلا تذكير» is never due (reminder-interval.ts).
+  const habitRows = rows.filter((r): r is Extract<typeof r, { kind: 'habit' }> => {
+    if (r.kind !== 'habit') return false;
     const plan = store.plans.find((p) => p.id === r.item.planId)!;
     return habitFor(plan, habits ?? [])?.kind !== 'periodic' && !isSilentAct(plan, mutedActs);
   });
   const title = useSectionTitle('wird');
-
-  function log(item: HabitItem) {
-    const before = item.done;
-    const amount = item.missedYesterday && item.done === 0 && item.minimum ? item.minimum : item.remaining;
-    setStore((s) => updatePlan(s, item.planId, (p) => logForDay(p, today, amount, todayFn())));
-    toast({
-      message: t('practice.plan.logged'),
-      actionLabel: t('practice.plan.undo'),
-      onAction: () => setStore((s) => updatePlan(s, item.planId, (p) => correctLog(p, today, before))),
-    });
-  }
+  const undoFor = (planId: string) =>
+    actions.lastLog?.kind === 'habit' && actions.lastLog.planId === planId && actions.lastLog.date === today
+      ? actions.lastLog.cleared
+        ? ('cleared' as const)
+        : ('logged' as const)
+      : null;
 
   if (store.plans.length === 0) return null;
   const share = asked.length > 0 ? done / asked.length : 0;
@@ -131,9 +122,6 @@ function WirdSection({ today, before }: { today: LocalDate } & Before) {
         <SectionHeader
           title={title}
           lead={asked.length > 0 ? t('homeSections.wird.progress', { done, total: asked.length }) : t('homeSections.wird.restDay')}
-          action={
-            <Button label={t('homeSections.wird.open')} variant="outline" size="sm" arrow onPress={() => router.navigate('/habits')} />
-          }
         />
         {asked.length > 0 ? (
           <View style={styles.progress} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: asked.length, now: done }}>
@@ -141,22 +129,24 @@ function WirdSection({ today, before }: { today: LocalDate } & Before) {
             <View style={{ flex: 1 - share }} />
           </View>
         ) : null}
-        {open.length > 0 ? (
+        {habitRows.length > 0 ? (
           <View>
-            {open.map((row) => (
+            {habitRows.map((row) => (
               <HabitRow
                 key={row.key}
                 item={row.item}
                 title={row.title}
                 meta={row.meta}
                 canLog
-                undo={null}
-                onToggle={log}
-                onUndo={() => undefined}
+                undo={undoFor(row.item.planId)}
+                onToggle={actions.toggleHabit}
+                onUndo={actions.undo}
+                onMinimum={row.canMinimum ? actions.logMinimum : undefined}
               />
             ))}
           </View>
-        ) : asked.length > 0 ? (
+        ) : null}
+        {asked.length > 0 && done === asked.length ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Icon icon={Check} size={18} tone="link" />
             <Text variant="body" tone="link">

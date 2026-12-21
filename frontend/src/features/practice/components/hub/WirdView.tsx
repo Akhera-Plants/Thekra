@@ -40,7 +40,7 @@ import { FardSection } from '../wird/FardSection';
 import { HeartSlotCard } from '../wird/HeartSlotCard';
 import { Onboarding, useOnboardingDone } from '../wird/Onboarding';
 import { AddMenu } from './AddMenu';
-import { DayDoneCard, TallySection, WeekCard } from './KnowledgeCards';
+import { TallySection, WeekCard } from './KnowledgeCards';
 import { TodayList } from './TodayList';
 
 /**
@@ -140,7 +140,6 @@ function TodayBody({ context }: { context: WirdContext }) {
         heart={heart}
         planDays={planDays}
         dayParts
-        completeCard={<DayDoneCard store={store} today={today} planDays={planDays} />}
       />
       {/* Today's rows first; the recent days still waiting for «هل فعلتها؟» right under them. */}
       <AsksCard context={context} />
@@ -355,7 +354,7 @@ const SKELETON_ROWS = ['r1', 'r2', 'r3'];
 function WirdSkeleton() {
   const t = useTranslations('feedback');
   return (
-    <div className="flex max-w-3xl flex-col gap-4" aria-busy="true">
+    <div className="flex flex-col gap-4" aria-busy="true">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>

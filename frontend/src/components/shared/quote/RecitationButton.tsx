@@ -148,6 +148,7 @@ export function RecitationButton({
         iconOnly
         icon={<Icon aria-hidden className={cn(state === 'loading' && 'animate-spin motion-reduce:animate-none')} />}
         aria-label={active ? t('pause') : (label ?? t('play'))}
+        title={active ? t('pause') : (label ?? t('play'))}
         aria-pressed={active}
         className={cn('size-11 text-muted-foreground hover:text-foreground aria-pressed:text-primary-text', className)}
         onClick={toggle}

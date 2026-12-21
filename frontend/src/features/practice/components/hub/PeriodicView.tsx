@@ -90,8 +90,9 @@ function PeriodicBody({ context }: { context: WirdContext }) {
   const silatInfo = PERIODIC_ACTS[0];
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="section-columns">
       <TitleRow
+        className="section-columns-full"
         action={
           <Button icon={<Plus aria-hidden />} onClick={() => setAdding('list')}>
             {t('addAct')}

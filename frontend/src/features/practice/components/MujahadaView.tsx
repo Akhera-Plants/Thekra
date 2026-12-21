@@ -518,7 +518,7 @@ function Passage({ quotes }: { quotes: QuoteDto[] }) {
       <blockquote lang="ar" dir="rtl" className="font-quran text-2xl leading-[2.1] text-foreground sm:text-3xl">
         ﴿{quotes.map((q) => q.textAr).join(' ')}﴾
       </blockquote>
-      {translation ? <p className="max-w-2xl text-base leading-8 text-muted-foreground">{translation}</p> : null}
+      {translation ? <p className="max-w-reading text-base leading-8 text-muted-foreground">{translation}</p> : null}
       {surah && from != null ? (
         <figcaption className="text-sm text-muted-foreground">
           <Link href={`/quotes/${first.id}`} className="hover:text-foreground hover:underline">

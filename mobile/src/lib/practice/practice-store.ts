@@ -36,6 +36,7 @@ import {
   type SinProgram,
   type Store,
 } from '@thekra/practice-core';
+import { useReadingSpotsStore } from '../stores/reading-spots-store';
 import { forgetDeviceKey, getDeviceKey } from './device-key';
 import { DEFAULT_PREFS, PREFS_KEY, legacyPrefs, parsePrefs, type PracticePrefs } from './prefs';
 
@@ -107,8 +108,8 @@ interface PracticeState {
   /** Removes every sin program, check-in and note from this device now (local part of the wipe). */
   wipePrograms: () => Promise<void>;
   /**
-   * Sign-out and account deletion: removes everything personal (habits, relatives, programs, reviews, messages, the sealed
-   * copy and its key) and the link to the account. Device preferences stay, except the sin-related ones.
+   * Sign-out, account deletion and a switch to another account: removes everything personal (habits, relatives, programs,
+   * reviews, messages, where the reader stopped in each list, the sealed copy and its key) and the link to the account. Device preferences stay, except the sin-related ones.
    */
   wipeAll: () => Promise<void>;
   /**
@@ -348,6 +349,8 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     await writeChain.catch(() => undefined);
     await Promise.all([STORE_KEY, HEART_KEY, SIN_KEY].map((k) => AsyncStorage.removeItem(k).catch(() => undefined)));
     await persist(PREFS_KEY, JSON.stringify(prefs));
+    // Where the reader stopped in each list (sign-out, account deletion and a switch to another account all come here).
+    await useReadingSpotsStore.getState().wipe();
     await forgetDeviceKey();
   },
 }));

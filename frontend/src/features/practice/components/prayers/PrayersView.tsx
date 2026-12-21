@@ -40,7 +40,7 @@ function PrayersBody({ context }: { context: WirdContext }) {
   const { snapshot, today } = context;
   const { store } = snapshot;
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="section-columns">
       {fardEnabled(store) ? <FardSection store={store} today={today} showQada={false} /> : <FardOff />}
       <SectionDivider />
       <QadaSection store={store} today={today} />
