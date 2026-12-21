@@ -908,7 +908,7 @@
         "kept": "I kept it",
         "sadaqah": "I give {{text}} in charity",
         "sadaqahPlain": "I give in charity",
-        "keptToast": "Kept, may Allah bless you"
+        "keptToast": "Kept"
       },
       "minimum": "Minimum",
       "minimumMet": "Minimum logged",
