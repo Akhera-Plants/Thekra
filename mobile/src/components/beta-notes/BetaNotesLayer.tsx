@@ -138,11 +138,16 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
   });
   const remove = useMutation({ mutationFn: (id: string) => deleteBetaNote(id, deviceKey), onSuccess });
 
+  const { reset: resetSave } = save;
+  const { reset: resetRemove } = remove;
+  // A failure said in the sheet belongs to that sheet: the next note opens clean.
   const handleClose = useCallback(() => {
     setSheet(null);
     setPoints([]);
     setScreenshot(null);
-  }, []);
+    resetSave();
+    resetRemove();
+  }, [resetSave, resetRemove]);
   const handleStart = useCallback(() => setMode('marking'), []);
   const handleMark = useCallback((point: BetaNotePoint) => setPoints((current) => [...current, point]), []);
   const handleCancel = useCallback(() => {
@@ -163,7 +168,6 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
           toast(t('betaNotes.saved'));
           handleClose();
         },
-        onError: () => toast(t('betaNotes.saveError')),
       });
     },
     [save, t, handleClose],
@@ -175,7 +179,6 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
         toast(t('betaNotes.deleted'));
         handleClose();
       },
-      onError: () => toast(t('betaNotes.saveError')),
     });
   }, [sheet, remove, t, handleClose]);
 
@@ -234,6 +237,7 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
         visible={sheet?.kind === 'new' || sheet?.kind === 'edit'}
         initialDraft={editDraft}
         isSaving={save.isPending || remove.isPending}
+        errorMessage={save.isError || remove.isError ? t('betaNotes.saveError') : null}
         onSave={handleSave}
         onDelete={sheet?.kind === 'edit' ? handleDelete : undefined}
         onClose={handleClose}
