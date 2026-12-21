@@ -518,7 +518,7 @@ function TriggerLine({ triggers }: { triggers: Triggers }) {
 interface CheckInFormProps {
   program: SinProgram;
   today: string;
-  /** After «غلبتني نفسي، فرجعتُ تائبًا» (fell_repented) is saved: the page opens «صلّحها». */
+  /** After «زللتُ ثم تبتُ» (fell_repented) is saved: the page opens «صلّحها». */
   onFell: () => void;
 }
 

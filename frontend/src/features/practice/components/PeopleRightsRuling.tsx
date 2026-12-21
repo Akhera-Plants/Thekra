@@ -11,8 +11,8 @@ interface PeopleRightsRulingProps {
 }
 
 /**
- * How repentance from a sin in people's rights is made (owner, round 8: S2): our short intro, an-Nawawi's words quoted as
- * they are in «رياض الصالحين» (باب التوبة) with the source under them, and our closing line (sin-programs.yaml).
+ * How repentance from a sin in people's rights is made (owner, round 8: S2): our one intro line, then an-Nawawi's words
+ * quoted as they are in «رياض الصالحين» (باب التوبة) with the source under them (sin-programs.yaml).
  */
 export function PeopleRightsRuling({ ruling, className }: PeopleRightsRulingProps) {
   const english = useLocale() === 'en';
@@ -20,12 +20,11 @@ export function PeopleRightsRuling({ ruling, className }: PeopleRightsRulingProp
   return (
     <section aria-labelledby={titleId} className={cn('flex flex-col gap-3', className)}>
       <h3 id={titleId} className="text-lg font-medium">{english ? ruling.titleEn : ruling.titleAr}</h3>
-      <p className="leading-8 text-muted-foreground">{english ? ruling.introEn : ruling.introAr}</p>
+      <p className="leading-8">{english ? ruling.introEn : ruling.introAr}</p>
       <figure className="flex flex-col gap-2 border-s-2 border-primary ps-4">
         <blockquote className="text-lg leading-9 whitespace-pre-line">{english ? ruling.textEn : ruling.textAr}</blockquote>
         <figcaption className="text-sm text-muted-foreground">{english ? ruling.sourceEn : ruling.sourceAr}</figcaption>
       </figure>
-      <p className="leading-8">{english ? ruling.closingEn : ruling.closingAr}</p>
     </section>
   );
 }

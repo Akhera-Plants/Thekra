@@ -11,8 +11,8 @@ const makeStyles = (t: Theme) => ({
 });
 
 /**
- * How repentance from a sin in people's rights is made (owner, round 8: S2, as on the website): our short intro,
- * an-Nawawi's words quoted as they are in «رياض الصالحين» (باب التوبة) with the source under them, and our closing line.
+ * How repentance from a sin in people's rights is made (owner, round 8: S2, as on the website): our one intro line, then
+ * an-Nawawi's words quoted as they are in «رياض الصالحين» (باب التوبة) with the source under them.
  */
 export function PeopleRightsRuling({ ruling }: { ruling: QuotedRuling }) {
   const styles = useStyles(makeStyles);
@@ -22,7 +22,7 @@ export function PeopleRightsRuling({ ruling }: { ruling: QuotedRuling }) {
       <Text variant="heading" accessibilityRole="header">
         {pick(ruling, 'title', locale)}
       </Text>
-      <Text variant="body" tone="muted">
+      <Text variant="body">
         {pick(ruling, 'intro', locale)}
       </Text>
       <View style={styles.quote}>
@@ -31,7 +31,6 @@ export function PeopleRightsRuling({ ruling }: { ruling: QuotedRuling }) {
           {pick(ruling, 'source', locale)}
         </Text>
       </View>
-      <Text variant="body">{pick(ruling, 'closing', locale)}</Text>
     </View>
   );
 }

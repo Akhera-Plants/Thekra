@@ -53,7 +53,7 @@ export interface SinStageContent {
   evidence?: string[];
 }
 
-/** A scholar's statement quoted word for word (`textAr`), with its source, between our own intro and closing. */
+/** A scholar's statement quoted word for word (`textAr`), with its source, after our own intro line. */
 export interface QuotedRuling {
   titleAr: string;
   titleEn: string;
@@ -63,8 +63,6 @@ export interface QuotedRuling {
   textEn: string;
   sourceAr: string;
   sourceEn: string;
-  closingAr: string;
-  closingEn: string;
 }
 
 export interface SinProgramCommon {

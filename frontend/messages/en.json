@@ -2854,8 +2854,8 @@
       "noCheckIn": "No check-in that day.",
       "checkIn": {
         "held": "Held firm",
-        "weak": "My soul pulled at me, and I held it back",
-        "fell_repented": "My soul won, and I came back repenting"
+        "weak": "I was tempted, then held back",
+        "fell_repented": "I slipped, then repented"
       },
       "dialogNote": "The day's details: habits, what you wrote, and the obligatory prayers.",
       "nothingWritten": "You wrote nothing about this day."
@@ -3253,8 +3253,8 @@
       "textsTitle": "Verses and hadith to help you leave this sin",
       "values": {
         "held": "I held firm",
-        "weak": "My soul pulled at me, and I held it back",
-        "fell_repented": "My soul won, and I came back repenting"
+        "weak": "I was tempted, then held back",
+        "fell_repented": "I slipped, then repented"
       },
       "end": {
         "button": "End this program",
@@ -3361,7 +3361,7 @@
       "textLabel": "A reminder",
       "question": "How did your striving go?",
       "yes": "I held firm, by Allah's grace",
-      "no": "My soul won",
+      "no": "I slipped",
       "answerEarly": "Answer now",
       "back": "Back to «Lighten»",
       "verseCitation": "{surah} {chapter}:{ayah}",
@@ -3475,7 +3475,7 @@
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
-      "repented": "Today is marked «My soul won, and I came back repenting».",
+      "repented": "Today is marked «I slipped, then repented».",
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{habit}»",
       "habitLogged": "Logged in «{habit}».",

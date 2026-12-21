@@ -96,12 +96,12 @@ common:
   # Owner, round 8 (S2): a sin in people's rights shows how repentance from it is made. `textAr` is quoted word for word
   # from an-Nawawi, «رياض الصالحين», the opening of «باب التوبة» (tahqiq al-Arna'ut, 3rd ed.; Aljam3 file 4971, pages
   # 33–34: https://aljam3.com/ar/1889/4971/33). It is a scholar's statement, not a hadith, so it carries no grade.
-  # `textEn` is a translation of its meaning. The intro and the closing are our own wording and rule nothing.
+  # `textEn` is a translation of its meaning. The intro is the owner's wording (round 8) and only restates what the quoted text says.
   peopleRightsRuling:
     titleAr: التوبة من حقوق الناس
     titleEn: Repenting from a wrong done to people
-    introAr: للتوبة من حقوق الناس شأنٌ زائد؛ فالقلب فيها يندم، واليد تردّ.
-    introEn: Repenting from a wrong done to people asks for more; the heart regrets, and the hand gives back.
+    introAr: للتوبة من حقوق الناس شأنٌ آخر؛ فالقلب فيها يندم، واليد يجب أن تردّ الحقوق والمظالم إلى أصحابها، فإن لم تعرف كيف تردّها فاسأل أهل العلم.
+    introEn: Repenting from a wrong done to people is another matter; the heart regrets, and the hand must return the rights and wrongs to their owners, and if you do not know how to return them, ask people of knowledge.
     textAr: |-
       قال العلماء: التوبة واجبة من كل ذنب، فإن كانت المعصية بين العبد وبين الله تعالى لا تتعلق بحق آدمي؛ فلها ثلاثة شروط:
       أحدها: أن يقلع عن المعصية.
@@ -116,8 +116,6 @@ common:
       If the sin touches a human being, its conditions are four: these three, and that he clears himself of the right of its owner. If it is property or the like, he returns it to him; if it is the punishment for slander or the like, he submits to it or asks his pardon; and if it is backbiting, he asks him to forgive it.
     sourceAr: النووي، «رياض الصالحين»، باب التوبة
     sourceEn: An-Nawawi, Riyad as-Salihin, the chapter on repentance (translation of the meaning)
-    closingAr: واسعَ في أداء الحق إلى صاحبه من طريقه الصحيح، فإن لم تعرف طريقه فاسأل أهل العلم.
-    closingEn: Work to return the right to its owner in the proper way, and if you do not know how, ask people of knowledge.
 
 programs:
   - sin: waqt-tawasul

@@ -1205,8 +1205,8 @@
     "help": "If you need help",
     "checkInTitle": "How was your day?",
     "held": "I held firm",
-    "weak": "My soul pulled at me, and I held it back",
-    "fell": "My soul won, and I came back repenting",
+    "weak": "I was tempted, then held back",
+    "fell": "I slipped, then repented",
     "note": "Private note (optional)",
     "noteHint": "It is added to your record for you to look back on, and no one but you reads it.",
     "saveCheckIn": "Log",
@@ -1239,7 +1239,7 @@
       "actionsTitle": "Do one now",
       "question": "How did your striving go?",
       "yes": "I held firm, by Allah's grace",
-      "no": "My soul won",
+      "no": "I slipped",
       "answerEarly": "Answer now",
       "heldTitle": "You strove against yourself, and Allah sees your effort.",
       "heldSaved": "Today is marked «held».",
@@ -1314,7 +1314,7 @@
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
-      "repented": "Today is marked «My soul won, and I came back repenting».",
+      "repented": "Today is marked «I slipped, then repented».",
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{{habit}}»",
       "habitLogged": "Logged in «{{habit}}».",
@@ -2624,8 +2624,8 @@
       "noCheckIn": "You did not log that day",
       "value": {
         "held": "I held firm",
-        "weak": "My soul pulled at me, and I held it back",
-        "fell_repented": "My soul won, and I came back repenting"
+        "weak": "I was tempted, then held back",
+        "fell_repented": "I slipped, then repented"
       },
       "learnLine": "Look at what came before the slip (the time, the place, the feeling) and close that door before it opens."
     },

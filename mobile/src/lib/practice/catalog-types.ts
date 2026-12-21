@@ -56,7 +56,7 @@ export interface StageContent {
   evidence?: string[];
 }
 
-/** A scholar's words quoted as they are, with our intro and closing around them (round 8: S2). */
+/** A scholar's words quoted as they are, after our intro line (round 8: S2). */
 export interface QuotedRuling {
   titleAr: string;
   titleEn: string;
@@ -66,8 +66,6 @@ export interface QuotedRuling {
   textEn: string;
   sourceAr: string;
   sourceEn: string;
-  closingAr: string;
-  closingEn: string;
 }
 
 export interface SinProgramsCommon {

@@ -88,7 +88,7 @@ export interface ProgramText {
   evidence?: string[];
 }
 
-/** A scholar's statement quoted word for word (`textAr`), with its source, between our own intro and closing. */
+/** A scholar's statement quoted word for word (`textAr`), with its source, after our own intro line. */
 export interface QuotedRuling {
   titleAr: string;
   titleEn: string;
@@ -98,8 +98,6 @@ export interface QuotedRuling {
   textEn: string;
   sourceAr: string;
   sourceEn: string;
-  closingAr: string;
-  closingEn: string;
 }
 
 export interface SinProgramsCommon {
@@ -398,7 +396,7 @@ function readProgramText(value: YamlValue | undefined, where: string): ProgramTe
 
 function readQuotedRuling(value: YamlValue | undefined, where: string): QuotedRuling {
   const f = new Fields(asMap(value, where), where, [
-    'titleAr', 'titleEn', 'introAr', 'introEn', 'textAr', 'textEn', 'sourceAr', 'sourceEn', 'closingAr', 'closingEn',
+    'titleAr', 'titleEn', 'introAr', 'introEn', 'textAr', 'textEn', 'sourceAr', 'sourceEn',
   ]);
   return {
     titleAr: f.string('titleAr'),
@@ -409,8 +407,6 @@ function readQuotedRuling(value: YamlValue | undefined, where: string): QuotedRu
     textEn: f.string('textEn'),
     sourceAr: f.string('sourceAr'),
     sourceEn: f.string('sourceEn'),
-    closingAr: f.string('closingAr'),
-    closingEn: f.string('closingEn'),
   };
 }
 

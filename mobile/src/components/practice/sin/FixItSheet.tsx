@@ -1,6 +1,6 @@
 /**
  * «خربانة؟ صلّحها» in one sheet, four short steps (redesign phase 3): (1) تب الآن with a short text from the after-fall
- * evidence and one tap that marks the day «غلبتني نفسي، فرجعتُ تائبًا»; (2) «أتبع السيئة الحسنة»: the minimum of an alternative habit
+ * evidence and one tap that marks the day «زللتُ ثم تبتُ»; (2) «أتبع السيئة الحسنة»: the minimum of an alternative habit
  * the user already keeps, otherwise a generic «حسنة الآن» mark on the day; (3) the trigger chips; (4) one small limit
  * for tomorrow (shown on tomorrow's «تخفَّف» screen). Steps 2–4 write onto today's check-in, so they wait for step 1.
  * LOCAL ONLY: everything stays in the program on this device (and its encrypted vault).
