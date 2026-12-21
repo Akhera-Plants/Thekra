@@ -239,7 +239,7 @@ export function RecitationReciter({ surah, ayah, className }: { surah: number; a
             {t('change')}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))] p-2">
+        <PopoverContent align="start" collisionPadding={16} className="w-[min(22rem,calc(100vw-2rem))] p-2">
           <ReciterChoices onChosen={handleChosen} />
         </PopoverContent>
       </Popover>
