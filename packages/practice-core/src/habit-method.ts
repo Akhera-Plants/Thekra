@@ -285,7 +285,11 @@ export function clearSlips(plan: Plan, date: LocalDate, now: IsoTime = nowIso())
 export function reductionChoices(value: number, floor: number, config: MethodConfig = methodConfig()): number[] {
   const lo = Math.max(floor, Math.ceil(value * (1 - config.reduceMax)));
   const hi = Math.floor(value * (1 - config.reduceMin));
-  if (hi < lo || hi >= value) return [];
+  return hi < lo || hi >= value ? [] : spread(lo, hi);
+}
+
+/** At most four whole numbers from `lo` to `hi`, spread evenly, highest first. */
+function spread(lo: number, hi: number): number[] {
   const span = hi - lo;
   const picks = span <= 3 ? Array.from({ length: span + 1 }, (_, i) => lo + i) : [0, 1, 2, 3].map((i) => lo + Math.round((span * i) / 3));
   return [...new Set(picks)].sort((a, b) => b - a);
@@ -301,7 +305,9 @@ export function relapseChoices(plan: Plan, config: MethodConfig = methodConfig()
   if (isSlipsPlan(plan)) {
     const target = plan.method?.target ?? 0;
     const current = plan.method?.current ?? target;
-    return reductionChoices(current, target + 1, config).filter((n) => n > target);
+    const cut = reductionChoices(current, target + 1, config).filter((n) => n > target);
+    // A near target already inside the 50–80% cut: what lies between it and the count he started from is easier still.
+    return cut.length > 0 || current - 1 <= target ? cut : spread(target + 1, current - 1);
   }
   return reductionChoices(baseAmount(plan), 1, config);
 }
