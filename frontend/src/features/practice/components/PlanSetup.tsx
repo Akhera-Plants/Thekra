@@ -207,7 +207,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           if (habit.slips) {
             const current = v.current === null || v.current === '' ? null : Number(v.current);
             if (current === null || current > MAX_DAY_SLIPS) ctx.addIssue({ code: 'custom', path: ['current'], message: tAdd('method.currentRequired') });
-            else if (current > 0 && (v.target === null || v.target === '' || Number(v.target) >= current)) {
+            else if (current > 0 && (v.target === '' || (v.target === null ? suggestedTarget(current) : Number(v.target)) >= current)) {
               ctx.addIssue({ code: 'custom', path: ['target'], message: tAdd('method.targetBelow') });
             }
           }
@@ -551,13 +551,16 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   return (
     <StepFrame {...frame} eyebrow={title} title={tAdd('review.title')} lead={tAdd('review.hint')} nextLabel={tAdd('save')} last onNext={create}>
       <ReviewRows rows={rows.filter((r): r is ReviewRow<AddStep> => r !== null)} onJump={stepHistory.go} />
-      <LoadCheck
-        free={free ?? null}
-        asked={freeMinutes !== undefined}
-        onFree={(m) => set('free', m)}
-        load={load}
-        onLower={amountAsks && ownMinutes > 0 ? () => stepHistory.go('amount') : undefined}
-      />
+      {/* A habit of leaving a sin takes no time: the free minutes mean nothing for it. */}
+      {habit.slips ? null : (
+        <LoadCheck
+          free={free ?? null}
+          asked={freeMinutes !== undefined}
+          onFree={(m) => set('free', m)}
+          load={load}
+          onLower={amountAsks && ownMinutes > 0 ? () => stepHistory.go('amount') : undefined}
+        />
+      )}
     </StepFrame>
   );
 }

@@ -1449,8 +1449,8 @@
   "practice": {
     "method": {
       "relapse": {
-        "consecutive": "{n} days in a row went by without this habit; let's start a new count at an amount that suits you.",
-        "window": "Slip days were many in these thirty days; let's start a new count at an amount that suits you.",
+        "consecutive": "{n} slip days in a row; let's start a new count that suits you.",
+        "window": "Slip days were many in these thirty days; let's start a new count that suits you.",
         "open": "Start a new count",
         "title": "A new count in {title}",
         "lead": "No penalty in this. Your past days stay in your garden, and a new count starts today.",
