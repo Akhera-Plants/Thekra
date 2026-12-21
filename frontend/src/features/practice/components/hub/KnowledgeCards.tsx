@@ -146,7 +146,10 @@ export function shortSource(quote: QuoteDto, english: boolean): string {
     return `${surah ?? ''} ${formatDigits(quote.quran.ayahNumber)}`.trim();
   }
   const book = english ? quote.source.name || quote.source.nameAr : quote.source.nameAr;
-  return [book, quote.hadith?.reference ? formatDigits(quote.hadith.reference) : null].filter(Boolean).join(' ');
+  const reference = quote.hadith?.reference?.trim();
+  // A full reference already names its book («صحيح البخاري، رقم 1981»): never «صحيح البخاري صحيح البخاري، رقم 1981».
+  if (reference && book && reference.includes(book)) return formatDigits(reference);
+  return [book, reference ? formatDigits(reference) : null].filter(Boolean).join(' ');
 }
 
 /**
