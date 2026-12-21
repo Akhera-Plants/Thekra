@@ -41,6 +41,12 @@ import {
   PEOPLE_CIRCLES,
   settingsContent,
   cloneHabitLoop,
+  cloneHabitMethod,
+  logEntry,
+  MAX_DAY_SLIPS,
+  validateHabitMethod,
+  type HabitMethod,
+  type PlanUnit,
   isPrayerAnchor,
   isValidDate,
   isValidTime,
@@ -135,7 +141,7 @@ export interface PlanWire {
   habitKey: string | null;
   deedSlug: string;
   title: string;
-  unit: 'minutes' | 'count' | 'times';
+  unit: PlanUnit;
   amount: number;
   ceiling: number | null;
   activeDaysPerWeek: number;
@@ -159,6 +165,11 @@ export interface PlanWire {
   restartedOn: string | null;
   /** 2026-12-21: the minutes one unit takes (practice-core `Plan.unitMinutes`); null when not set. An older client omits it. */
   unitMinutes: number | null;
+  /**
+   * 2026-12-21 «منهجية الزلّات» (practice-core `Plan.method`); null when not set. An older client omits it: the service
+   * keeps the stored one then (a method is never removed by a client).
+   */
+  method: HabitMethod | null;
   clientUpdatedAt: string;
   deletedAt: string | null;
 }
@@ -177,6 +188,8 @@ export interface LogWire {
   amount: number;
   /** Set when the day was corrected (undo, fixed amount). Absent from the wire when null. */
   correctedAt?: string | null;
+  /** `slips` plans: the day's slips (amount is then 1 or 0). Absent from the wire when null. */
+  slips?: number | null;
 }
 
 export interface RelativeWire {
@@ -431,6 +444,9 @@ function parsePlan(raw: unknown): PlanChange {
   const restartedOn = optionalDate(raw['restartedOn'], 'restartedOn');
   const unitMinutes = raw['unitMinutes'] ?? null;
   if (unitMinutes !== null && typeof unitMinutes !== 'number') throw new ItemError('unitMinutes must be null or a number');
+  const rawMethod = raw['method'] ?? null;
+  if (rawMethod !== null) check(validateHabitMethod(rawMethod));
+  const method = rawMethod === null ? null : cloneHabitMethod(rawMethod as HabitMethod);
   // The practice-core shape: `log` travels separately, `ebb`/`season`/`ceiling` are optional.
   check(
     validatePlan({
@@ -456,6 +472,7 @@ function parsePlan(raw: unknown): PlanChange {
       ...(startAmount !== null ? { startAmount } : {}),
       ...(restartedOn ? { restartedOn } : {}),
       ...(unitMinutes !== null ? { unitMinutes } : {}),
+      ...(method !== null ? { method } : {}),
     }),
   );
   const plan = raw as Record<string, unknown> & {
@@ -505,6 +522,7 @@ function parsePlan(raw: unknown): PlanChange {
       startAmount: startAmount as number | null,
       restartedOn,
       unitMinutes,
+      method,
       clientUpdatedAt,
       deletedAt: null,
     },
@@ -559,6 +577,12 @@ function parseLog(raw: unknown): LogWire {
   }
   const log: LogWire = { planId: uuid(raw['planId'], 'planId'), date: date(raw['date'], 'date'), amount: amount as number };
   if (correctedAt !== null) log.correctedAt = correctedAt;
+  const slips = raw['slips'] ?? null;
+  if (slips !== null) {
+    if (typeof slips !== 'number' || !Number.isInteger(slips) || slips < 0 || slips > MAX_DAY_SLIPS) throw new ItemError(`slips must be null or a whole number 0–${MAX_DAY_SLIPS}`);
+    if (correctedAt === null) throw new ItemError('slips come with correctedAt');
+    log.slips = slips;
+  }
   return log;
 }
 
@@ -674,7 +698,7 @@ function parseEach<T>(items: unknown[], kind: Kind, parse: (raw: unknown) => T):
 /** Last item wins for equal keys, except that `prefer` may keep the earlier one. */
 /** Of two copies of one day's log in a request, the one practice-core `mergeLogEntry` keeps. */
 function preferLog(kept: LogWire, next: LogWire): LogWire {
-  const entry = (log: LogWire): LogEntry => (log.correctedAt ? { amount: log.amount, correctedAt: log.correctedAt } : { amount: log.amount });
+  const entry = (log: LogWire): LogEntry => logEntry(log.amount, log.correctedAt ?? undefined, log.slips ?? undefined);
   const a = entry(kept);
   return mergeLogEntry(a, entry(next)) === a ? kept : next;
 }
@@ -718,6 +742,7 @@ function corePlan(plan: PlanWire): Plan {
     ...(plan.startAmount !== null ? { startAmount: plan.startAmount } : {}),
     ...(plan.restartedOn ? { restartedOn: plan.restartedOn } : {}),
     ...(plan.unitMinutes !== null ? { unitMinutes: plan.unitMinutes } : {}),
+    ...(plan.method !== null ? { method: plan.method } : {}),
   };
 }
 
@@ -881,6 +906,12 @@ function deletedToWire(id: string, clientUpdatedAt: Date, deletedAt: Date): Dele
   return { id, clientUpdatedAt: clientUpdatedAt.toISOString(), deletedAt: deletedAt.toISOString() };
 }
 
+/** A stored method in canonical order, or null when absent or not valid (never sent on half-read). */
+function methodOf(raw: Prisma.JsonValue): HabitMethod | null {
+  if (raw === null || validateHabitMethod(raw) !== null) return null;
+  return cloneHabitMethod(raw as unknown as HabitMethod);
+}
+
 /** The live content of a row (its `deletedAt` is reported but the fields are the last ones stored). */
 export function planToWire(row: PlanRow): PlanWire {
   return {
@@ -907,6 +938,7 @@ export function planToWire(row: PlanRow): PlanWire {
     startAmount: row.startAmount,
     restartedOn: optionalDay(row.restartedOn),
     unitMinutes: row.unitMinutes,
+    method: methodOf(row.method),
     clientUpdatedAt: row.clientUpdatedAt.toISOString(),
     deletedAt: iso(row.deletedAt),
   };
@@ -1023,6 +1055,7 @@ export async function readPracticeChanges(
       date: day(log.date),
       amount: log.amount,
       ...(log.correctedAt ? { correctedAt: log.correctedAt.toISOString() } : {}),
+      ...(log.slips !== null ? { slips: log.slips } : {}),
     })),
     relatives: relatives.map(relativeRowToWire),
     contacts: contacts.map((contact) => ({ relativeId: contact.relativeId, date: day(contact.date), deleted: contact.deletedAt !== null })),
