@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, UnprocessableEntityException } from '@ne
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
-import { isFardStatus, isReciterKey, parseFastingQada, parseQadaPlan } from '@thekra/practice-core';
+import { isFardStatus, isReciterKey, isWeekday, parseFastingQada, parseQadaPlan } from '@thekra/practice-core';
 import {
   dayStatesOf,
   fardWins,
@@ -243,6 +243,7 @@ export class PracticeSyncService {
           qada: row.qada === null ? null : parseQadaPlan(row.qada),
           lightenCovered: row.lightenCovered,
           reciter: isReciterKey(row.reciter) ? row.reciter : null,
+          reviewDay: isWeekday(row.reviewDay) ? row.reviewDay : null,
           fastingQada: parseFastingQada(row.fastingQada),
           clientUpdatedAt: row.clientUpdatedAt.toISOString(),
         })
@@ -258,10 +259,10 @@ export class PracticeSyncService {
     const sendsFasting = settings.fastingQada !== undefined;
     await tx.$executeRaw`
       INSERT INTO "PracticeSettings" ("userId", "hijriOffset", "reminderTimes", "freeMinutesPerDay", "excusedDays",
-        "homeSections", "fardTracking", "dayStates", "qada", "lightenCovered", "reciter", "fastingQada", "clientUpdatedAt", "updatedAt")
+        "homeSections", "fardTracking", "dayStates", "qada", "lightenCovered", "reciter", "reviewDay", "fastingQada", "clientUpdatedAt", "updatedAt")
       VALUES (${userId}, ${settings.hijriOffset}, ${settings.reminderTimes}::text[], ${settings.freeMinutesPerDay}::int,
               ${settings.excusedDays}::text[], ${json(settings.homeSections)}::jsonb, ${settings.fardTracking},
-              ${json(settings.dayStates)}::jsonb, ${json(settings.qada)}::jsonb, ${settings.lightenCovered}, ${settings.reciter}::text,
+              ${json(settings.dayStates)}::jsonb, ${json(settings.qada)}::jsonb, ${settings.lightenCovered}, ${settings.reciter}::text, ${settings.reviewDay}::int,
               ${json(settings.fastingQada ?? null)}::jsonb, ${settings.clientUpdatedAt}::timestamp(3), now() AT TIME ZONE 'UTC')
       ON CONFLICT ("userId") DO UPDATE SET
         "hijriOffset" = EXCLUDED."hijriOffset",
@@ -274,6 +275,7 @@ export class PracticeSyncService {
         "qada" = EXCLUDED."qada",
         "lightenCovered" = EXCLUDED."lightenCovered",
         "reciter" = EXCLUDED."reciter",
+        "reviewDay" = EXCLUDED."reviewDay",
         "fastingQada" = CASE WHEN ${sendsFasting} THEN EXCLUDED."fastingQada" ELSE "PracticeSettings"."fastingQada" END,
         "clientUpdatedAt" = EXCLUDED."clientUpdatedAt",
         "updatedAt" = EXCLUDED."updatedAt"

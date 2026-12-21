@@ -17,6 +17,8 @@
 export const HOME_SECTION_KEYS = [
   /** «ورد اليوم»: progress and inline circles for the unchecked habits (members only). */
   'wird',
+  /** «محاسبة الأسبوع» (beta notes 2026-12): a quiet card on the review day only (`homeReviewInvite`). */
+  'weekly-review',
   /** «أبواب الخير». */
   'doors',
   /** «شعبة الأسبوع» (F-18). */
@@ -53,6 +55,8 @@ export interface HomeSectionInfo {
 /** In the default order. Titles are shared so both clients name the sections the same way (nav-map rule). */
 export const HOME_SECTIONS: readonly HomeSectionInfo[] = [
   { key: 'wird', ar: 'ورد اليوم', en: "Today's practice", visibleByDefault: true, membersOnly: true },
+  // Device-local reviews: a visitor with habits on this device is invited too.
+  { key: 'weekly-review', ar: 'محاسبة الأسبوع', en: 'Weekly self-review', visibleByDefault: true, membersOnly: false },
   { key: 'doors', ar: 'أبواب الخير', en: 'Gateways of good', visibleByDefault: true, membersOnly: false },
   // Round 3 item 7: «شعبة الأسبوع» only for a member who chose to study the branches; showing the section is that choice.
   { key: 'week-branch', ar: 'شعبة الأسبوع', en: 'Branch of the week', visibleByDefault: false, membersOnly: false },

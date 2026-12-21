@@ -73,7 +73,7 @@ the clients ship the field together.
 
 | Change | Column / table | Rule |
 | --- | --- | --- |
-| «خصّص الرئيسية» | `PracticeSettings.homeSections Json?` | practice-core `HomeSectionPref[]` `[{ key, visible }]` in the member's order; keys from `HOME_SECTION_KEYS` (round 6: `wird, doors, week-branch, occasion, moments, featured, sources`), unique (`validateHomeSections`); the retired `daily-text` (`RETIRED_HOME_SECTION_KEYS`) is still accepted from an older app and dropped on write, 1–8 entries. `null` = the defaults; a client never stores the defaults (it sends `null`). jsonb reorders object keys, so the server returns it in the canonical `{ key, visible }` order (`homeSectionsOf`) |
+| «خصّص الرئيسية» | `PracticeSettings.homeSections Json?` | practice-core `HomeSectionPref[]` `[{ key, visible }]` in the member's order; keys from `HOME_SECTION_KEYS` (round 6: `wird, doors, week-branch, occasion, moments, featured, sources`; beta notes 2026-12 add `weekly-review` after `wird`), unique (`validateHomeSections`); the retired `daily-text` (`RETIRED_HOME_SECTION_KEYS`) is still accepted from an older app and dropped on write, 1–9 entries. `null` = the defaults; a client never stores the defaults (it sends `null`). jsonb reorders object keys, so the server returns it in the canonical `{ key, visible }` order (`homeSectionsOf`) |
 | «الفرائض» switch | `PracticeSettings.fardTracking Boolean @default(false)` | opt-in |
 | «الفرائض» marks | `FardMark { userId→User (cascade), date @db.Date, prayer, status String?, clientUpdatedAt, updatedAt @updatedAt }`, `@@id([userId, date, prayer])`, `@@index([userId, updatedAt])` | `prayer` ∈ `fajr dhuhr asr maghrib isha`; `status` ∈ `onTime qada` or `null` (a cleared mark, kept so the clearing syncs); the date is never later than tomorrow (UTC) |
 
@@ -98,12 +98,13 @@ that carries only marks does not re-plan pushes).
 | «قضاء الفوائت» make-ups | `QadaLog { userId→User (cascade), date @db.Date, prayer, count Int, clientUpdatedAt, updatedAt }`, `@@id([userId, date, prayer])` | `prayer` ∈ `fajr dhuhr asr maghrib isha any`; `count` 0…100 (0 = a cleared day, kept so it syncs); the date is never later than tomorrow (UTC) |
 | «تخفّف» covering | `PracticeSettings.lightenCovered Boolean @default(true)` | the «تخفّف» rows in «العادات» are covered by default; `false` = the member turned it off. The programs themselves stay in the vault |
 | Reciter | `PracticeSettings.reciter String?` | a practice-core `RECITERS` key; null = the default (`husary` since 2026-12-21; it was `alafasy`, now removed). The server stores a removed key (`RETIRED_RECITER_KEYS`) as null and rejects any other unknown key; a client reads a key it does not know (added after its build) as the default and still applies the rest of the record |
+| «محاسبة النفس» day (beta notes 2026-12) | `PracticeSettings.reviewDay Int?` | 0 = Sunday … 6 = Saturday; null = Friday (`DEFAULT_REVIEW_DAY`; a sent `5` is stored as null). It was the device-local `HeartPrefs.reviewDay` before: each client moves a non-Friday choice into the settings once (`adoptHeartReviewDay`). The weekly reviews themselves stay on the device |
 | Habit reflections | `HabitReflection { planId→HabitPlan (cascade), date @db.Date, helped?, hard?, note?, clientUpdatedAt, updatedAt }`, `@@id([planId, date])` | «ما الذي أعانك؟» / «ما الذي صعّب عليك؟» / day note, each ≤ 300 characters, stored as sent; all null = a cleared reflection (kept so it syncs); date ≤ tomorrow (UTC); the plan must be the user's or in the same request (else 404, like logs). Sin-program answers never come here: they are `CheckIn.helped` / `CheckIn.hard` inside the vault |
 | Read marks | `QuoteRead { userId→User (cascade), quoteId, read Boolean, clientUpdatedAt, updatedAt }`, `@@id([userId, quoteId])` | `quoteId` a UUID (stored lower-case; no foreign key, so a text leaving the public set never fails a sync); the server keeps the newest 3000 per user by `clientUpdatedAt` (`READS_MAX`), the clients the same |
 
 Merge rules: the plan fields and the settings fields are part of their record (last writer wins). In the canonical content
 `minimum`, `startAmount`, `restartedOn` come after `loops`, each only when set; `settingsContent` adds `dayStates` (not
-empty), `qada`, `lightenCovered` (only when `false`), `reciter` after `fardTracking`, each only when set — so every older
+empty), `qada`, `lightenCovered` (only when `false`), `reciter`, then `reviewDay` (only when not Friday) after `fardTracking`, each only when set — so every older
 record keeps its content and acked versions stay valid. An older client omits them: its newer edit resets them to the
 defaults (as before). The three lists are last writer wins per key by `clientUpdatedAt`; ties: reflection → the larger
 canonical content (`compareReflections`), `qadaLog` → the larger count (`compareQadaLogs`), read → unread
@@ -148,6 +149,8 @@ the existing `Relative` rows of every circle (no row moved or renamed: the round
 
 Round 5: `settings` also carries `"homeSections": [ { "key": "sources", "visible": true }, … ] | null` and
 `"fardTracking": false`.
+
+Beta notes (2026-12): `settings` also carries `"reviewDay": 4 | null` (null = Friday).
 
 Round 6: `settings` also carries `"dayStates": [ { "date": "2026-11-09", "state": "travel" } ] | null`,
 `"qada": { "owed": { "fajr": 3, "dhuhr": 0, "asr": 0, "maghrib": 0, "isha": 0, "any": 10 }, "perDay": 2, "startedOn": "2026-11-01" } | null`,

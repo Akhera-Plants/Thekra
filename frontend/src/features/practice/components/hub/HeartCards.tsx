@@ -21,11 +21,10 @@ import {
   intentionOf,
   intentionState,
   makeIntention,
-  markMessageSeen,
   muraqabaQuoteId,
+  reviewDayOf,
   saveEvening,
   saveWeeklyReview,
-  selfMessageDue,
   setHeartPrefs,
   stepChoices,
   updatePlan,
@@ -44,7 +43,6 @@ import { ActionPair } from '@/components/shared/kit/action-pair';
 import { Button } from '@/components/shared/kit/button';
 import { Input } from '@/components/ui/input';
 import { formatDigits } from '@/lib/format/digits';
-import { formatGregorian } from '@/lib/practice/format';
 import { updateHeart } from '@/lib/practice/heart-store';
 import { updateStore } from '@/lib/practice/local-store';
 import { newUuid } from '@/lib/practice/ids';
@@ -136,23 +134,6 @@ export function MuraqabaLine({ today }: { today: string }) {
         <TextSourceLine quote={quote} />
       </figcaption>
     </figure>
-  );
-}
-
-/** المعاتبة: last week's «رسالة إلى نفسي», first on «ورد اليوم» on the review day until read. */
-export function SelfMessageCard({ heart, today }: { heart: HeartData; today: string }) {
-  const t = useTranslations('practice.heart.selfMessage');
-  const locale = useLocale() === 'en' ? 'en' : 'ar';
-  const review = selfMessageDue(heart, today);
-  if (!review?.message) return null;
-  return (
-    <Card title={t('title')}>
-      <p className="text-lg leading-8">{review.message}</p>
-      <p className="text-sm text-muted-foreground">{t('from', { date: formatGregorian(review.weekOf, locale, false) })}</p>
-      <Button size="sm" variant="outline" className="self-start" onClick={() => updateHeart((h) => markMessageSeen(h, review.weekOf))}>
-        {t('read')}
-      </Button>
-    </Card>
   );
 }
 
@@ -362,7 +343,7 @@ export function WeeklyCard({ ctx, bare = false, onSaved, weekOf: forced }: Heart
   const english = useLocale() === 'en';
   const { store, heart, today, time, habits, planDays } = ctx;
   // «ابدأ محاسبة الأسبوع» in «محاسبة النفس» opens the review for the current week even on another day (`weekOf`).
-  const weekOf = forced ?? weeklyReviewDue(heart, today, time);
+  const weekOf = forced ?? weeklyReviewDue(heart, today, time, reviewDayOf(store));
   const summary = useMemo(() => (weekOf ? weekSummary(store, weekOf, today, planDays) : null), [store, weekOf, today, planDays]);
   const answers = useMemo(() => (weekOf ? periodAnswers(store, addDays(weekOf, -6), weekOf) : { helped: [], hard: [] }), [store, weekOf]);
   const { draft, patch, clear } = useReviewDraft(`weekly:${weekOf ?? ''}`, {

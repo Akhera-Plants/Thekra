@@ -18,7 +18,7 @@
  * `upsertRelative` / `updateRelative` / `deleteRelative` / `undoContact` and `updateSettings`: they keep
  * `updatedAt` and the tombstones right even when the entity-level helper did not.
  */
-import { addDays, isIsoTime, isValidDate, isValidTime, isoMillis, nowIso, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
+import { addDays, DEFAULT_REVIEW_DAY, isIsoTime, isValidDate, isValidTime, isWeekday, isoMillis, nowIso, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
 import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { latestDate, undoLastContact, validateRelative, type PeopleCircle, type Relative } from './kinship.js';
 import { cloneHabitLoop, mergeLogs, validatePlan, type HabitLoop, type Plan, type PlanLog } from './plan.js';
@@ -83,6 +83,12 @@ export interface Settings {
   lightenCovered?: false;
   /** The chosen Quran reciter (round 6, `reciters.ts` key). Absent: the default reciter. */
   reciter?: string;
+  /**
+   * «محاسبة النفس»: the weekly review's day, 0 = Sunday … 6 = Saturday (beta notes 2026-12). Absent: Friday
+   * ({@link DEFAULT_REVIEW_DAY}); never stored equal to it. Read it through {@link reviewDayOf}. Before it moved here it
+   * was the device-local `HeartPrefs.reviewDay` (`adoptHeartReviewDay` moves it once).
+   */
+  reviewDay?: number;
   /** ISO time of the last local edit. Absent while the settings were never edited (any synced version wins). */
   updatedAt?: IsoTime;
 }
@@ -341,6 +347,7 @@ function parseSettings(raw: unknown, upgradeTime: IsoTime | null): Settings {
   if (fastingQada) settings.fastingQada = fastingQada;
   if (s.lightenCovered === false) settings.lightenCovered = false;
   if (isReciterKey(s.reciter)) settings.reciter = s.reciter;
+  if (isWeekday(s.reviewDay) && s.reviewDay !== DEFAULT_REVIEW_DAY) settings.reviewDay = s.reviewDay;
   if (isIsoTime(s.updatedAt)) settings.updatedAt = s.updatedAt;
   else if (upgradeTime !== null && (settings.hijriOffset !== 0 || (settings.reminderTimes?.length ?? 0) > 0)) {
     // A v1 store whose settings were changed from the defaults: give them a version so they sync.
@@ -705,7 +712,20 @@ export function updateSettings(store: Store, patch: Partial<Omit<Settings, 'upda
   }
   if ('lightenCovered' in patch && patch.lightenCovered !== undefined && patch.lightenCovered !== false) throw new RangeError('Invalid lightenCovered');
   if ('reciter' in patch && patch.reciter !== undefined && !isReciterKey(patch.reciter)) throw new RangeError('Invalid reciter');
+  if ('reviewDay' in patch && patch.reviewDay !== undefined && !isWeekday(patch.reviewDay)) throw new RangeError('Invalid reviewDay');
   return { ...store, settings: { ...parsed, updatedAt: now } };
+}
+
+/** «محاسبة النفس»: the weekly review's day (0 = Sunday … 6 = Saturday), Friday unless the member chose another. */
+export function reviewDayOf(store: Pick<Store, 'settings'>): number {
+  return store.settings.reviewDay ?? DEFAULT_REVIEW_DAY;
+}
+
+/** Sets the weekly review's day (synced with the settings). No-op when it is already that day. Throws on an invalid day. */
+export function setReviewDay(store: Store, day: number, now: IsoTime = nowIso()): Store {
+  if (!isWeekday(day)) throw new RangeError('Invalid reviewDay');
+  if (reviewDayOf(store) === day) return store;
+  return updateSettings(store, { reviewDay: day }, now);
 }
 
 /** «خصّص الرئيسية»: stores the member's section order (the defaults are stored as absent). Throws on an invalid list. */
