@@ -10,7 +10,7 @@ import React, { memo, useCallback } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react-native';
+import { Minus, Plus } from 'lucide-react-native';
 import type { HabitItem, PlanUnit, RakahCount } from '@thekra/practice-core';
 import { hasCounter } from '@/lib/practice/hub-view';
 import { space, useStyles, type Theme } from '@/theme';
@@ -98,3 +98,82 @@ export const TodayHabitRow = memo(function TodayHabitRow({
     </View>
   );
 });
+
+interface ISlipCounterProps {
+  /** The day's count, or undefined while the day is not entered. */
+  slips: number | undefined;
+  title: string;
+  disabled?: boolean;
+  onCount: (slips: number) => void;
+}
+
+/** A day's count of slips («منهجية الزلّات»): «+» adds one as it happens, «−» takes one back (once there is one). */
+export function SlipCounter({ slips, title, disabled, onCount }: ISlipCounterProps) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={styles.counter}>
+      {slips ? (
+        <>
+          <IconButton icon={Minus} label={t('habitsHub.today.slips.remove')} onPress={() => onCount(slips - 1)} disabled={disabled} bordered />
+          <Text variant="small" weight="medium" style={styles.count}>
+            {String(slips)}
+          </Text>
+        </>
+      ) : null}
+      <IconButton icon={Plus} label={t('habitsHub.today.slips.add', { habit: title })} onPress={() => onCount((slips ?? 0) + 1)} disabled={disabled} bordered />
+    </View>
+  );
+}
+
+export interface ISlipsTodayRowProps {
+  planId: string;
+  title: string;
+  /** The row's day count (`Plan.slips[date]`), or undefined while not entered. */
+  slips: number | undefined;
+  /** The near target of the habit. */
+  target: number;
+  canLog: boolean;
+  last?: boolean;
+  /** Opens the habit's page on a tap (not on that page itself). */
+  linked?: boolean;
+  /** «لم أزلّ اليوم» (0), or the count taken back when the day is entered. */
+  onToggle: () => void;
+  onCount: (slips: number) => void;
+}
+
+/**
+ * «منهجية الزلّات»: a habit of leaving a sin, entered by its count. The circle says «لم أزلّ» (0); «+» adds a slip as it
+ * happens, so the evening only confirms. Over the near target the day is a slip day, said nowhere here: no blame on the row.
+ */
+export function SlipsTodayRow({ planId, title, slips, target, canLog, last, linked = true, onToggle, onCount }: ISlipsTodayRowProps) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const open = useCallback(() => router.push(`/practice/plan/${planId}`), [planId]);
+  const meta =
+    slips === undefined
+      ? target === 0
+        ? t('habitsHub.today.slips.targetZero')
+        : t('habitsHub.today.slips.target', { n: target })
+      : slips === 0
+        ? t('habitsHub.today.slips.none')
+        : t('habitsHub.today.slips.count', { n: slips, target });
+  const settled = slips === 0;
+  return (
+    <View style={[styles.row, last && styles.last]}>
+      <View style={[styles.line, settled && styles.settled]}>
+        <CheckControl label={t('habitsHub.today.slips.noSlip', { habit: title })} checked={slips !== undefined} disabled={!canLog} onPress={onToggle} />
+        <View style={styles.body}>
+          {linked ? (
+            <RowBody title={title} meta={meta} settled={settled} onPress={open} />
+          ) : (
+            <Text variant="small" tone="muted">
+              {meta}
+            </Text>
+          )}
+        </View>
+        <SlipCounter slips={slips} title={title} disabled={!canLog} onCount={onCount} />
+      </View>
+    </View>
+  );
+}

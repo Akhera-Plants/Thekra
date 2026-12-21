@@ -73,8 +73,10 @@ export interface ReminderTexts {
   sinBody: string;
   /** Owner 2026-12-20, «سلامة القلب»: the private reminder's body on even days of the month. Names no sin either. */
   sinHeartBody: string;
+  /** «منهجية الزلّات»: a habit of leaving a sin asks its count of the day, not an amount. */
+  slipsBody: string;
   /** Unit words used when the catalog is not available. */
-  unitFallback: Record<PlanUnit, string>;
+  unitFallback: Partial<Record<PlanUnit, string>>;
   /** Separator between names («، » / «, »). */
   listSeparator: string;
   /** The policy's own words (practice-core `NOTIFY_TEXTS`, mirrored in the app's i18n). */
@@ -147,9 +149,10 @@ export function formatAmount(
   unit: PlanUnit,
   habit: CatalogHabit | undefined,
   locale: UiLocale,
-  unitFallback: Record<PlanUnit, string>,
+  /** A habit of slips («منهجية الزلّات») has no unit word of its own: its count shows alone. */
+  unitFallback: Partial<Record<PlanUnit, string>>,
 ): string {
-  const label = habit ? pick(habit, 'unitLabel', locale) : unitFallback[unit];
+  const label = habit ? pick(habit, 'unitLabel', locale) : (unitFallback[unit] ?? '');
   return formatPlanAmount(amount, unit, label, locale, habit?.rakah);
 }
 
@@ -222,7 +225,7 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
         id: `${REMINDER_SOURCE}:${e.key}`,
         kind: 'habit',
         title: habit ? pick(habit, 'title', locale) : plan.title,
-        body: approved(e, { amount }).body ?? texts.habitBody(amount),
+        body: plan.unit === 'slips' ? texts.slipsBody : (approved(e, { amount }).body ?? texts.habitBody(amount)),
         route: `/practice/plan/${plan.id}`,
       });
     } else if (e.kind === 'periodic') {

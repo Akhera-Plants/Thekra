@@ -35,6 +35,7 @@ interface Picked {
 }
 
 const STROKE = 1.2;
+const NO_DAYS: readonly LocalDate[] = [];
 const BLOOM_MS = 280;
 /** Keeps a name in the other script whole inside the sentence (React Native has no `<bdi>`). */
 const isolate = (text: string) => `⁨${text}⁩`;
@@ -93,10 +94,29 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
         const plan = store.plans.find((p) => p.id === bed.planId);
         if (!plan) return null;
         const title = planTitleOf(plan, habits ?? [], locale);
-        const note = picked?.key === bed.planId ? t('habitsHub.record.garden.note.habit', { title: isolate(title), date: noteDate(picked.date, names) }) : null;
+        const key = habitBedKey(bed);
+        // An old run (before a relapse) keeps its row, with its performed days; the new one says it is a new count.
+        const runLine = bed.run?.archived
+          ? t('habitsHub.record.garden.run.past', { count: bed.run.performed })
+          : bed.run && (plan.method?.runs?.length ?? 0) > 0
+            ? t('habitsHub.record.garden.run.current')
+            : undefined;
+        const mine = picked?.key === key ? picked : null;
+        const noteKey = mine && bed.slipDays?.includes(mine.date) ? 'slip' : 'habit';
+        const note = mine ? t(`habitsHub.record.garden.note.${noteKey}`, { title: isolate(title), date: noteDate(mine.date, names) }) : null;
         return (
-          <Bed key={bed.planId} bedKey={bed.planId} title={title} flowers={bed.flowers} kind={flowerKind(bed.planId)} {...shared}>
-            {note ? <GardenNote line={note} planted={plantedLine} onClose={() => pick(bed.planId, null)} /> : null}
+          <Bed
+            key={key}
+            bedKey={key}
+            title={title}
+            subtitle={runLine}
+            flowers={bed.flowers}
+            bigFlowers={bed.bigFlowers}
+            slipDays={bed.slipDays}
+            kind={flowerKind(bed.planId)}
+            {...shared}
+          >
+            {note ? <GardenNote line={note} planted={plantedLine} onClose={() => pick(key, null)} /> : null}
           </Bed>
         );
       })}
@@ -137,10 +157,30 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
   );
 }
 
+/** A habit's bed key: its plan, and its run when a relapse split it into rows («منهجية الزلّات»). */
+function habitBedKey(bed: HabitBed): string {
+  return bed.run ? `${bed.planId}:${bed.run.from}` : bed.planId;
+}
+
+/** A season's extra («منهجية الزلّات») draws its flower this much bigger, grown from the same foot. */
+const BIG_FLOWER = 1.2;
+
+/** A slip day's mark: a short low dash where its flower would stand. */
+function slipMark(x: number, y: number, plot: FlowerPlot): string {
+  const foot = y + plot.height - 3;
+  return `M${x + plot.width * 0.3} ${foot}H${x + plot.width * 0.7}`;
+}
+
 interface BedProps {
   bedKey: string;
   title: string;
+  /** «عدّ سابق…» / «عدّ جديد» when a relapse split the habit into rows. */
+  subtitle?: string;
   flowers: readonly LocalDate[];
+  /** Flowers of a season's extra, drawn bigger (also in `flowers`). */
+  bigFlowers?: readonly LocalDate[];
+  /** «يوم زلّة»: a small mark in its place among the days, no flower. */
+  slipDays?: readonly LocalDate[];
   kind: number;
   picked: Picked | null;
   onPick: (key: string, date: LocalDate | null) => void;
@@ -148,19 +188,33 @@ interface BedProps {
 }
 
 /** One bed: its name and count, then its flowers on a ground line, drawn as one SVG and pressed as one button. */
-function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, subtitle, flowers, bigFlowers = NO_DAYS, slipDays = NO_DAYS, kind, picked, onPick, children }: BedProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { colors, rtl } = useTheme();
   const [width, setWidth] = useState(0);
-  const plot = useMemo(() => plotFlowers(flowers, width, rtl), [flowers, width, rtl]);
+  // Flowers and slip marks follow each other in date order.
+  const days = useMemo(() => [...flowers, ...slipDays].sort(), [flowers, slipDays]);
+  const plot = useMemo(() => plotFlowers(days, width, rtl), [days, width, rtl]);
   const chosen = picked?.key === bedKey ? picked : null;
-  const count = flowers.length;
-  const countWords = count > 0 ? t('habitsHub.record.garden.flowers', { count }) : '';
+  const count = days.length;
+  const flowerWords = flowers.length > 0 ? t('habitsHub.record.garden.flowers', { count: flowers.length }) : '';
+  const slipWords = slipDays.length > 0 ? t('habitsHub.record.garden.slipDays', { count: slipDays.length }) : '';
+  const countWords = [flowerWords, slipWords].filter(Boolean).join(' · ');
   const paths = useMemo(() => {
-    const drawn = plot.spots.filter((s) => s.date !== chosen?.date).map((s) => flowerPaths(kind, s.x, s.y, plot.scale));
-    return { outline: drawn.map((p) => p.outline).join(''), heart: drawn.map((p) => p.heart).join('') };
-  }, [plot, kind, chosen?.date]);
+    const slips = new Set(slipDays);
+    const big = new Set(bigFlowers);
+    const spots = plot.spots.filter((s) => s.date !== chosen?.date);
+    const drawn = spots
+      .filter((s) => !slips.has(s.date))
+      .map((s) =>
+        big.has(s.date)
+          ? flowerPaths(kind, s.x - (plot.width * (BIG_FLOWER - 1)) / 2, s.y - plot.height * (BIG_FLOWER - 1), plot.scale * BIG_FLOWER)
+          : flowerPaths(kind, s.x, s.y, plot.scale),
+      );
+    const marks = spots.filter((s) => slips.has(s.date)).map((s) => slipMark(s.x, s.y, plot));
+    return { outline: drawn.map((p) => p.outline).join(''), heart: drawn.map((p) => p.heart).join(''), slips: marks.join('') };
+  }, [plot, kind, chosen?.date, slipDays, bigFlowers]);
   const chosenSpot = chosen ? plot.spots.find((s) => s.date === chosen.date) : undefined;
   const handlePress = (event: GestureResponderEvent) => {
     const date = flowerAt(plot, event.nativeEvent.locationX, event.nativeEvent.locationY);
@@ -168,16 +222,17 @@ function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProp
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     onPick(bedKey, date);
   };
-  const latest = () => onPick(bedKey, flowers[flowers.length - 1] ?? null);
+  const latest = () => onPick(bedKey, days[days.length - 1] ?? null);
   const ground = (
     <View style={{ height: plot.bedHeight }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} pointerEvents="none">
       {width > 0 ? (
-        <Svg width={width} height={plot.bedHeight}>
+        <Svg width={width} height={plot.bedHeight} style={{ overflow: 'visible' }}>
+          {paths.slips ? <Path d={paths.slips} stroke={colors.mutedForeground} strokeWidth={2} strokeLinecap="round" /> : null}
           <Path d={paths.outline} fill={colors.link} fillOpacity={0.16} stroke={colors.link} strokeWidth={STROKE * plot.scale} strokeLinecap="round" strokeLinejoin="round" />
           {paths.heart ? <Path d={paths.heart} fill={colors.link} /> : null}
         </Svg>
       ) : null}
-      {chosen && chosenSpot ? (
+      {chosen && chosenSpot && !slipDays.includes(chosen.date) ? (
         // `start`, not `left`: React Native swaps left and right in Arabic, while the SVG's x counts from the left.
         <Bloom key={`${chosen.date}-${chosen.tap}`} kind={kind} plot={plot} start={rtl ? width - chosenSpot.x - plot.width : chosenSpot.x} y={chosenSpot.y} />
       ) : null}
@@ -186,9 +241,16 @@ function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProp
   return (
     <View style={styles.bed}>
       <View style={styles.bedHead}>
-        <Text variant="body" weight="medium" numberOfLines={1} style={styles.grow}>
-          {title}
-        </Text>
+        <View style={styles.grow}>
+          <Text variant="body" weight="medium" numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="small" tone="muted">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
         <Text variant="small" tone="muted">
           {countWords}
         </Text>

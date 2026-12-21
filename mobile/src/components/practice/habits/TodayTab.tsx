@@ -32,7 +32,10 @@ import {
   fardOn,
   FARD_PRAYERS,
   isPaused,
+  clearSlips,
+  isSlipsPlan,
   logForDay,
+  logSlips,
   makeUpOffer,
   missedDayBefore,
   nextPrayer,
@@ -75,7 +78,8 @@ import { WidgetIntroLine } from '@/widget/WidgetIntro';
 import { DaySheet } from './DaySheet';
 import { FardSection } from './FardSection';
 import { QadaRing } from './QadaRing';
-import { TodayHabitRow } from './TodayRows';
+import { MethodNotices } from './MethodNotices';
+import { SlipCounter, SlipsTodayRow, TodayHabitRow } from './TodayRows';
 import { useNow } from './use-now';
 import { WeekStrip } from './WeekStrip';
 
@@ -145,6 +149,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
           </Notice>
         ) : null}
         <DayMessageCard today={today} />
+        <MethodNotices today={today} />
       </View>
       {wide ? (
         <View style={styles.columns}>
@@ -287,6 +292,14 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
     },
     [setStore, t],
   );
+  /** «منهجية الزلّات»: a past day of a habit of slips is answered by its count (null takes it back). */
+  const enterSlips = useCallback(
+    (planId: string, date: LocalDate, slips: number | null) => {
+      setStore((s) => updatePlan(s, planId, (p) => (slips === null ? clearSlips(p, date) : logSlips(p, date, slips, todayFn()))));
+      setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
+    },
+    [setStore],
+  );
   const close = useCallback(() => {
     setIsOpen(false);
     setAnswered([]);
@@ -315,17 +328,27 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
               if (box === null) return null;
               return (
                 <View key={`${planId}|${date}`} style={styles.ask}>
-                  <CheckControl
-                    label={`${t('habitsHub.ask.did')}: ${title} · ${when}`}
-                    checked={box === true}
-                    partial={box === 'mixed'}
-                    disabled={false}
-                    onPress={() => toggle(planId, date, box !== true)}
-                  />
+                  {isSlipsPlan(plan) ? (
+                    <CheckControl
+                      label={`${t('habitsHub.ask.noSlip')}: ${title} · ${when}`}
+                      checked={plan.slips?.[date] !== undefined}
+                      disabled={false}
+                      onPress={() => enterSlips(planId, date, plan.slips?.[date] !== undefined ? null : 0)}
+                    />
+                  ) : (
+                    <CheckControl
+                      label={`${t('habitsHub.ask.did')}: ${title} · ${when}`}
+                      checked={box === true}
+                      partial={box === 'mixed'}
+                      disabled={false}
+                      onPress={() => toggle(planId, date, box !== true)}
+                    />
+                  )}
                   <Text variant="body" style={styles.askText}>
                     {title}
                     <Text variant="small" tone="muted">{` · ${when}`}</Text>
                   </Text>
+                  {isSlipsPlan(plan) ? <SlipCounter slips={plan.slips?.[date]} title={title} onCount={(n) => enterSlips(planId, date, n)} /> : null}
                 </View>
               );
             })}
@@ -394,6 +417,21 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const firstRowKey = bands[0]?.items[0]?.key;
   const renderHabit = (row: Extract<AgendaRowModel, { kind: 'habit' }>, last: boolean) => {
     const plan = planOf(row.item.planId);
+    if (plan && isSlipsPlan(plan)) {
+      return (
+        <SlipsTodayRow
+          key={row.key}
+          planId={plan.id}
+          title={row.title}
+          slips={plan.slips?.[today]}
+          target={plan.method?.target ?? 0}
+          canLog
+          last={last}
+          onToggle={() => setStore((s) => updatePlan(s, plan.id, (p) => (p.slips?.[today] !== undefined ? clearSlips(p, today) : logSlips(p, today, 0, todayFn()))))}
+          onCount={(n) => setStore((s) => updatePlan(s, plan.id, (p) => logSlips(p, today, n, todayFn())))}
+        />
+      );
+    }
     const habitRow = (
       <TodayHabitRow
         key={row.key}
