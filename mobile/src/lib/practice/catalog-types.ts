@@ -56,6 +56,20 @@ export interface StageContent {
   evidence?: string[];
 }
 
+/** A scholar's words quoted as they are, with our intro and closing around them (round 8: S2). */
+export interface QuotedRuling {
+  titleAr: string;
+  titleEn: string;
+  introAr: string;
+  introEn: string;
+  textAr: string;
+  textEn: string;
+  sourceAr: string;
+  sourceEn: string;
+  closingAr: string;
+  closingEn: string;
+}
+
 export interface SinProgramsCommon {
   willQuestionAr: string;
   willQuestionEn: string;
@@ -64,6 +78,8 @@ export interface SinProgramsCommon {
   afterFall: StageContent;
   helpAr: string;
   helpEn: string;
+  /** How repentance from a sin in people's rights is made. Optional until every API deploy sends it. */
+  peopleRightsRuling?: QuotedRuling;
 }
 
 export interface CatalogSinProgram {

@@ -14,7 +14,7 @@
 import React, { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Check, LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-react-native';
+import { Check, ListChecks, LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-react-native';
 import { OWN_SIN_NAME_MAX, cleanOwnSinName, isActiveProgram } from '@thekra/practice-core';
 import { isSignedIn, openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { setPendingOwnSin, setPendingProgram, usePracticeStore } from '@/lib/practice/practice-store';
@@ -89,6 +89,10 @@ interface IOwnSinStartProps {
   onName?: (name: string) => void;
   /** The field's text when the sheet opens. */
   initialName?: string;
+  /** The list's sin under the typed name (spelling folded), if any, and whether a program for it already runs (round 8: S1). */
+  findListed?: (name: string) => { slug: string; name: string; isFollowed: boolean } | null;
+  /** Picks that listed sin instead of starting a private program under the same name. */
+  onPick?: (slug: string) => void;
 }
 
 /**
@@ -99,13 +103,15 @@ interface IOwnSinStartProps {
  * only inside the program, sealed on the device and in the vault.
  *
  * Inside «تخفّف»'s own chooser (owner 2026-12-19) `onName` takes the name in place, and `initialName` (the search text)
- * fills the field.
+ * fills the field. With `findListed` and `onPick` (round 8: S1) a name the list already has is shown as that sin, and the
+ * main button picks it from the list instead; a sin already followed is named, and nothing starts.
  */
-export function OwnSinStart({ label, onName, initialName = '' }: IOwnSinStartProps) {
+export function OwnSinStart({ label, onName, initialName = '', findListed, onPick }: IOwnSinStartProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const cleaned = cleanOwnSinName(name);
+  const listed = onPick && findListed ? findListed(name) : null;
 
   const handleOpen = useCallback(() => {
     setName(cleanOwnSinName(initialName) ?? '');
@@ -116,16 +122,20 @@ export function OwnSinStart({ label, onName, initialName = '' }: IOwnSinStartPro
     setName('');
   }, []);
   const handleStart = useCallback(() => {
-    if (!cleaned) return;
+    if (!cleaned || listed?.isFollowed) return;
     setOpen(false);
     setName('');
+    if (listed && onPick) {
+      onPick(listed.slug);
+      return;
+    }
     if (onName) {
       onName(cleaned);
       return;
     }
     setPendingOwnSin(cleaned);
     openProgramPage();
-  }, [cleaned, onName]);
+  }, [cleaned, listed, onName, onPick]);
 
   return (
     <>
@@ -134,7 +144,14 @@ export function OwnSinStart({ label, onName, initialName = '' }: IOwnSinStartPro
         visible={open}
         title={t('sinPicker.own.title')}
         onClose={handleClose}
-        footer={<Button label={t('sinPicker.own.start')} size="lg" onPress={handleStart} disabled={!cleaned} />}
+        footer={
+          <Button
+            label={listed ? t('sinPicker.own.pickListed') : t('sinPicker.own.start')}
+            size="lg"
+            onPress={handleStart}
+            disabled={!cleaned || Boolean(listed?.isFollowed)}
+          />
+        }
       >
         <Field
           label={t('sinPicker.own.nameLabel')}
@@ -149,7 +166,13 @@ export function OwnSinStart({ label, onName, initialName = '' }: IOwnSinStartPro
           returnKeyType="done"
           onSubmitEditing={handleStart}
         />
-        <Notice icon={LockKeyhole}>{t('sinPicker.own.privacy')}</Notice>
+        {listed ? (
+          <Notice icon={ListChecks}>
+            {t(listed.isFollowed ? 'sinPicker.own.followed' : 'sinPicker.own.listed', { name: listed.name })}
+          </Notice>
+        ) : (
+          <Notice icon={LockKeyhole}>{t('sinPicker.own.privacy')}</Notice>
+        )}
       </BottomSheet>
     </>
   );
