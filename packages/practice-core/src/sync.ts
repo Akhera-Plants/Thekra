@@ -582,7 +582,8 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const covered = w.lightenCovered;
     const coveredValid = covered === undefined || covered === null || typeof covered === 'boolean';
     const reciter = w.reciter;
-    const reciterValid = reciter === undefined || reciter === null || isReciterKey(reciter);
+    // A reciter this build does not know (added by a newer client) reads as the default; the rest of the record applies.
+    const reciterValid = reciter === undefined || reciter === null || typeof reciter === 'string';
     if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid) {
       const incoming: Settings = { hijriOffset: off, updatedAt: time };
       if ((w.reminderTimes as LocalTime[]).length > 0) incoming.reminderTimes = [...(w.reminderTimes as LocalTime[])];
@@ -595,7 +596,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (states.length > 0) incoming.dayStates = states;
       if (qada) incoming.qada = qada;
       if (covered === false) incoming.lightenCovered = false;
-      if (typeof reciter === 'string') incoming.reciter = reciter;
+      if (isReciterKey(reciter)) incoming.reciter = reciter;
       const vIn = settingsVersion(incoming);
       if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);

@@ -26,6 +26,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { ForwardArrow, Icon } from './Icon';
 import { Text } from './Text';
+import { toast } from './Toast';
 
 /** `danger`: the solid destructive fill, only for the confirming action of a ConfirmDialog («احذفها»). */
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'destructive' | 'danger';
@@ -50,6 +51,8 @@ export interface ButtonProps {
   block?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** For a button that opens and closes a region in place (an accordion): its open state, read out. */
+  expanded?: boolean;
   style?: StyleProp<ViewStyle>;
   /** Internal (ButtonPair): reports how many lines the label took. */
   onLabelLines?: (lines: number) => void;
@@ -119,6 +122,7 @@ export function Button({
   block,
   accessibilityLabel,
   accessibilityHint,
+  expanded,
   style,
   onLabelLines,
 }: ButtonProps) {
@@ -140,7 +144,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading) }}
+      accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading), expanded }}
+      aria-expanded={expanded}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
@@ -285,6 +290,7 @@ export function IconButton({
   active,
   disabled,
   bordered,
+  labelOnLongPress,
 }: {
   icon: LucideIcon;
   label: string;
@@ -294,12 +300,16 @@ export function IconButton({
   disabled?: boolean;
   /** A hairline ring (steppers), instead of a bare glyph. */
   bordered?: boolean;
+  /** A long press shows the label (beta notes, 2026-12): for an icon whose meaning is not obvious at first. */
+  labelOnLongPress?: boolean;
 }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const handleLongPress = useCallback(() => toast({ message: label, tone: 'info' }), [label]);
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={labelOnLongPress ? handleLongPress : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active, disabled: Boolean(disabled) }}

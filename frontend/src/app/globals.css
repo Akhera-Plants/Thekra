@@ -198,6 +198,9 @@
   --streak: #2a7158;
   --overlay: rgb(24 40 34 / 0.42);
   --overlay-shadow: rgb(24 40 34 / 0.16);
+  /* «جولة عاداتي»: the same in both themes — a light ring on a 70% dim. */
+  --tour-ring: rgb(255 255 255 / 0.9);
+  --tour-dim: rgb(8 14 12 / 0.7);
   --grade-sahih: var(--intent-sin);
   --grade-sahih-foreground: var(--intent-sin-foreground);
   --grade-hasan: var(--intent-good-deed);

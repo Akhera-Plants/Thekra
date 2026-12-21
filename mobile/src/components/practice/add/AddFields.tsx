@@ -4,26 +4,179 @@
  * arranged in the steps of habits-view.ts `addSteps`.
  */
 
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Lightbulb } from 'lucide-react-native';
-import { FREE_MINUTE_CHOICES, SELF_MESSAGE_MAX_LENGTH, type DeedWindow } from '@thekra/practice-core';
+import { CircleCheck, Lightbulb, LockKeyhole, Plus } from 'lucide-react-native';
+import {
+  cleanCustomHabitTitle,
+  CUSTOM_HABIT_KEY,
+  CUSTOM_HABIT_TITLE_MAX,
+  CUSTOM_HABIT_UNITS,
+  FREE_MINUTE_CHOICES,
+  SELF_MESSAGE_MAX_LENGTH,
+  type CustomHabitUnit,
+  type DeedWindow,
+} from '@thekra/practice-core';
 import { SlotsEditor, WeekdayPicker, type SlotChoice } from '@/components/practice/editors';
+import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
 import { HARD_DAY_PLANS } from '@/lib/practice/habits-view';
 import type { Distance } from '@/lib/practice/plan-view';
+import { foldSearch } from '@/lib/practice/sin-program-view';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { Button, CheckRow, Chip, ErrorText, Field, ForwardChevron, NextStep, Notice, Text, Wrap } from '@/ui';
+import { BottomSheet, Button, CheckRow, Chip, ErrorText, Field, ForwardChevron, NextStep, Notice, Text, TextLink, Wrap } from '@/ui';
 
 const DISTANCES: Distance[] = ['far', 'near'];
 
 const makeStyles = (t: Theme) => ({
   group: { gap: space.md },
+  /** The same spacing as «تخفَّف»'s sin list, so both pickers line up. */
+  options: { gap: space.sm },
+  notListed: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, columnGap: space.sm, rowGap: space.xs },
   summary: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   summaryTap: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   summaryText: { flex: 1, minWidth: 0, gap: 2 },
   pressed: { backgroundColor: t.colors.accent, borderRadius: radius.control },
 });
+
+export interface IOwnHabitChoice {
+  /** The name given in the sheet ('' until then). */
+  title: string;
+  unit: CustomHabitUnit;
+  onConfirm: (title: string, unit: CustomHabitUnit) => void;
+}
+
+interface IHabitPickerProps {
+  habits: readonly CatalogHabit[];
+  locale: UiLocale;
+  selectedKey: string | null;
+  onSelect: (key: string) => void;
+  /** The muted line under a habit's name. */
+  hintOf: (habit: CatalogHabit) => string;
+  own: IOwnHabitChoice;
+}
+
+/**
+ * The habit list of «أضف» and of the first-run steps (owner 2026-12-21): one search field above it that filters as the
+ * member types (as «تخفَّف»'s sin list does), and under it «إضافة أخرى», which names a habit that is not in the list
+ * (starting from the search text). Once named, that habit is the first row, chosen.
+ */
+export function HabitPicker({ habits, locale, selectedKey, onSelect, hintOf, own }: IHabitPickerProps) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const [query, setQuery] = useState('');
+  const needle = foldSearch(query);
+  const shown = needle === '' ? habits : habits.filter((h) => foldSearch(pick(h, 'title', locale)).includes(needle));
+  const ownTitle = cleanCustomHabitTitle(own.title);
+  return (
+    <View style={styles.group}>
+      <Field
+        label={t('practice.add.own.search')}
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        autoCapitalize="none"
+        autoComplete="off"
+        importantForAutofill="no"
+        returnKeyType="search"
+      />
+      <View style={styles.options} accessibilityRole="radiogroup">
+        {ownTitle ? (
+          <CheckRow
+            radio
+            title={ownTitle}
+            hint={t('practice.add.own.chosenHint', { unit: t(`practice.add.own.${own.unit}`) })}
+            checked={selectedKey === CUSTOM_HABIT_KEY}
+            onPress={() => onSelect(CUSTOM_HABIT_KEY)}
+          />
+        ) : null}
+        {shown.map((h) => (
+          <CheckRow key={h.key} radio title={pick(h, 'title', locale)} hint={hintOf(h)} checked={selectedKey === h.key} onPress={() => onSelect(h.key)} />
+        ))}
+        {shown.length === 0 ? (
+          <Text variant="small" tone="muted">
+            {t('practice.add.own.noMatch')}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.notListed}>
+        <Text variant="small" tone="muted">
+          {t('practice.add.own.notListed')}
+        </Text>
+        <OwnHabitAdd initialName={query.trim() || own.title} choice={own} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * «إضافة أخرى»: a bottom sheet that asks only the habit's name and how it is tracked, then hands them to the flow, whose
+ * later steps are the catalog habit's (practice-core `customHabitTemplate`). The name syncs in clear like any plan, so a
+ * line sends a sin to «تخفَّف», where the name is encrypted.
+ */
+function OwnHabitAdd({ initialName, choice }: { initialName: string; choice: IOwnHabitChoice }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [unit, setUnit] = useState<CustomHabitUnit>(choice.unit);
+  const cleaned = cleanCustomHabitTitle(name);
+
+  const handleOpen = useCallback(() => {
+    setName(cleanCustomHabitTitle(initialName) ?? '');
+    setUnit(choice.unit);
+    setOpen(true);
+  }, [initialName, choice.unit]);
+  const handleClose = useCallback(() => setOpen(false), []);
+  const handleConfirm = useCallback(() => {
+    if (!cleaned) return;
+    setOpen(false);
+    choice.onConfirm(cleaned, unit);
+  }, [cleaned, unit, choice]);
+  const handleSinLink = useCallback(() => {
+    setOpen(false);
+    router.push('/practice/sin-program');
+  }, []);
+
+  return (
+    <>
+      <Button label={t('practice.add.own.addOther')} icon={Plus} variant="outline" size="sm" onPress={handleOpen} />
+      <BottomSheet
+        visible={open}
+        title={t('practice.add.own.option')}
+        onClose={handleClose}
+        footer={<Button label={t('practice.add.own.next')} size="lg" arrow onPress={handleConfirm} disabled={!cleaned} />}
+      >
+        <Text tone="muted">{t('practice.add.own.optionHint')}</Text>
+        <Field
+          label={t('practice.add.own.nameLabel')}
+          value={name}
+          onChangeText={setName}
+          placeholder={t('practice.add.own.namePlaceholder')}
+          maxLength={CUSTOM_HABIT_TITLE_MAX}
+          autoFocus
+          autoCorrect={false}
+          autoComplete="off"
+          returnKeyType="done"
+          onSubmitEditing={handleConfirm}
+        />
+        <View style={styles.group}>
+          <Text variant="heading" accessibilityRole="header">
+            {t('practice.add.own.unitLegend')}
+          </Text>
+          <Wrap>
+            {CUSTOM_HABIT_UNITS.map((u) => (
+              <Chip key={u} label={t(`practice.add.own.${u}`)} selected={unit === u} onPress={() => setUnit(u)} />
+            ))}
+          </Wrap>
+        </View>
+        <Notice icon={LockKeyhole}>{t('practice.add.own.sinNote')}</Notice>
+        <TextLink label={t('practice.add.own.sinLink')} onPress={handleSinLink} />
+      </BottomSheet>
+    </>
+  );
+}
 
 interface IScheduleFieldsProps {
   window?: DeedWindow;

@@ -13,12 +13,13 @@ import type { QuoteDto, QuoteLinkDto } from '@/lib/types/api';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import { englishProvenance } from '@/lib/format/provenance';
 import { hadithSourceLines } from '@/lib/format/grade-citation';
+import { AtharNote } from './AtharNote';
 import { GradeBadge } from './GradeBadge';
 import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
 import { FavoriteButton } from './FavoriteButton';
 import { QuoteMoreMenu } from './QuoteMoreMenu';
-import { RecitationButton } from './RecitationButton';
+import { RecitationButton, RecitationReciter } from './RecitationButton';
 import { Button } from '@/components/shared/kit/button';
 import { ShareButton } from '../share/ShareButton';
 import { useQuoteSharePayload } from '../share/useQuoteSharePayload';
@@ -109,6 +110,8 @@ export interface QuoteCardProps extends VariantProps<typeof quoteCardVariants> {
   onOpenStudy?: (quote: QuoteDto) => void;
   /** The topic↔text link, so the reader can show its «وجه التذكير» (`/quotes/<id>?linkId=`). */
   linkId?: string | null;
+  /** Called when the reader action (`detailHref`) is followed: a list remembers where the reader stopped. */
+  onOpenDetail?: () => void;
   /** «مقروء» / «غير مقروء» (round 6): shown when given (members). */
   read?: boolean;
   onToggleRead?: (read: boolean) => void;
@@ -130,6 +133,7 @@ export function QuoteCard({
   quote,
   link,
   linkId,
+  onOpenDetail,
   read,
   onToggleRead,
   detailHref,
@@ -260,6 +264,8 @@ export function QuoteCard({
     sourceName && !(arabic && /[A-Za-z]/.test(sourceName)) ? sourceName : null;
   // A hadith's books are listed under its type chip, closed until it is pressed (owner round 8).
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
+  // An athar's chip also says what an athar is and whose saying it is (beta notes, 2026-12).
+  const hasSourcesPanel = sources.length > 0 || isAthar;
   // Verses, hadith and athar (stored as hadith) are the shareable public texts.
   const shareable = isQuran || isHadith;
   const sharePayload = useQuoteSharePayload(quote);
@@ -279,7 +285,8 @@ export function QuoteCard({
                 muted={isAthar}
                 sourcesId={sourcesId}
                 sourcesOpen={sourcesOpen}
-                onToggleSources={sources.length > 0 ? handleToggleSources : undefined}
+                onToggleSources={hasSourcesPanel ? handleToggleSources : undefined}
+                toggleLabel={isAthar ? t('atharToggle') : undefined}
               />
               {isHadith && grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
                 <GradeBadge grade={grade} label={t(`grade.${grade.toLowerCase()}`)} />
@@ -407,8 +414,13 @@ export function QuoteCard({
               {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
             </div>
           ) : null}
-          {sources.length > 0 ? (
-            <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full" />
+          {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
+            <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
+          ) : null}
+          {hasSourcesPanel ? (
+            <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full">
+              {isAthar ? <AtharNote quote={quote} /> : null}
+            </QuoteSources>
           ) : null}
         </header>
 
@@ -451,7 +463,7 @@ export function QuoteCard({
           >
             {showViewLink && detailHref ? (
               <Button asChild variant="solid" tone="primary" size="md">
-                <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref}>
+                <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref} onClick={onOpenDetail}>
                   {opensCommentary ? <BookOpenText aria-hidden /> : null}
                   {isQuran ? t('openReaderTafsir') : opensCommentary ? t('openReaderSharh') : t('viewFull')}
                   {opensCommentary ? null : <DirectionalArrow className="size-3.5" />}

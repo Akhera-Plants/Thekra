@@ -20,6 +20,11 @@
  *   is planned without a chosen strategy.
  * - Round 6: «نية اليوم» reminder (opt-in, `intentionReminder` at `intentionTime`), unless that day's intention is made
  *   (`intentionDoneOn`).
+ * - «أول وقتها» (2026-12-19, owner): for a prayer the member keeps marking but not at the start of its time lately
+ *   (fard.ts `missesEarly`), one reminder at that prayer's time on each day, until a mark «أول وقتها» stops it. Only with
+ *   «الفرائض» on and the city's prayer times known (never the default times: «دخل الوقت» must be true); not on an
+ *   excused day, nor once today's mark of that prayer is made. On by default (`fardEarly`), outside the daily cap and the
+ *   quiet hours (Fajr may come before 05:00): it belongs to the prayer's own time.
  * - Round 6: per-item switches — `mutedPlans` (a habit or periodic plan by id) and `mutedActs` (a periodic act by its
  *   `periodic.ts` key, e.g. `silat` for every people list) — so «التنبيهات» can list one row per habit and per active act.
  * - The settings page groups the switches in four tabs ({@link NOTIFICATION_GROUPS}): العادات · الأعمال الدورية · النية
@@ -42,6 +47,7 @@ import { isExcused, type Store } from './storage.js';
 import { isPeriodicPlan } from './wird.js';
 import { cleanStrategyKeys, strategyByKey, strategyOfWeek, STRATEGY_WEEKDAY } from './strategies.js';
 import { periodicActKeyOf } from './periodic.js';
+import { FARD_LABELS, FARD_PRAYERS, fardEnabled, fardOn, missesEarly, type FardPrayer } from './fard.js';
 import type { PrayerTimesLookup } from './prayer.js';
 import { occurrences, type Rule } from './rules.js';
 import type { AgendaOccasion } from './agenda.js';
@@ -58,10 +64,10 @@ export const DAILY_CAP = 4;
 export const PERIODIC_REPEAT_DAYS = 7;
 
 /** `strategy` is planned again since round 6 (C-19); `intention` is new in round 6. */
-export type NotificationKind = 'habit' | 'periodic' | 'evening' | 'friday' | 'private' | 'occasion' | 'strategy' | 'intention' | 'digest';
+export type NotificationKind = 'habit' | 'periodic' | 'evening' | 'friday' | 'private' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest';
 
 /** The kinds {@link notificationPlan} plans (when `kinds` is not given). */
-export const NOTIFICATION_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'private', 'occasion', 'strategy', 'intention', 'digest'];
+export const NOTIFICATION_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'private', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest'];
 
 /** Every switch and time of «التنبيهات». Device-local on each client (the web sends it with its push subscription). */
 export interface NotificationPrefs {
@@ -92,6 +98,8 @@ export interface NotificationPrefs {
   /** «نية اليوم» reminder (round 6, opt-in). */
   intentionReminder: boolean;
   intentionTime: LocalTime;
+  /** «أول وقتها» reminders at a prayer's time (2026-12-19): on by default; they ring only when `missesEarly`. */
+  fardEarly: boolean;
   /** Plans whose reminders are off (habits and periodic plans), by id (round 6). */
   mutedPlans: string[];
   /** Periodic acts whose reminders are off, by `periodic.ts` key (`silat` = every people list) (round 6). */
@@ -119,6 +127,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   strategyDay: STRATEGY_WEEKDAY,
   intentionReminder: false,
   intentionTime: '07:30',
+  fardEarly: true,
   mutedPlans: [],
   mutedActs: [],
 };
@@ -136,13 +145,13 @@ export interface NotificationGroup {
  * draw it — and the weekly review) · «الاستراتيجيات».
  */
 export const NOTIFICATION_GROUPS: readonly NotificationGroup[] = [
-  { key: 'habits', prefs: ['habits', 'mutedPlans', 'privateMoment', 'privateTime'] },
+  { key: 'habits', prefs: ['habits', 'fardEarly', 'mutedPlans', 'privateMoment', 'privateTime'] },
   { key: 'periodic', prefs: ['periodic', 'periodicTime', 'mutedActs', 'occasions', 'occasionTime'] },
   { key: 'heart', prefs: ['intentionReminder', 'intentionTime', 'eveningNudge', 'eveningTime', 'fridayReview', 'fridayTime', 'reviewDay'] },
   { key: 'strategies', prefs: ['strategies', 'strategyDay', 'strategyTime'] },
 ];
 
-const PREF_BOOLS = ['habits', 'periodic', 'eveningNudge', 'fridayReview', 'privateMoment', 'occasions', 'intentionReminder'] as const;
+const PREF_BOOLS = ['habits', 'periodic', 'eveningNudge', 'fridayReview', 'privateMoment', 'occasions', 'intentionReminder', 'fardEarly'] as const;
 const PREF_TIMES = ['periodicTime', 'eveningTime', 'fridayTime', 'privateTime', 'occasionTime', 'strategyTime', 'intentionTime'] as const;
 
 const ids = (raw: unknown): string[] =>
@@ -191,6 +200,8 @@ export interface PlannedNotification {
   occasionDate?: LocalDate;
   /** `strategy`: the strategy of that week (round 6). */
   strategy?: string;
+  /** `fardEarly`: the prayer whose time it is. */
+  prayer?: FardPrayer;
 }
 
 export interface NotificationPlanInput {
@@ -350,6 +361,25 @@ function intentionEntries(input: NotificationPlanInput, dates: readonly LocalDat
     .map((date) => ({ kind: 'intention' as const, key: `intention:${date}`, date, time: prefs.intentionTime }));
 }
 
+/** «أول وقتها»: at each prayer's time, for the prayers `missesEarly` finds (see the header). */
+function fardEarlyEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
+  const { store, today, now } = input;
+  if (!fardEnabled(store)) return [];
+  const out: PlannedNotification[] = [];
+  for (const date of dates) {
+    const times = input.prayerTimesOn?.(date);
+    if (times === undefined || isExcused(store, date)) continue;
+    const marked = date === today ? fardOn(store, today) : null;
+    for (const prayer of FARD_PRAYERS) {
+      const time = times[prayer];
+      if (date === today && (time <= now || marked?.[prayer] != null)) continue;
+      if (!missesEarly(store, prayer, date)) continue;
+      out.push({ kind: 'fardEarly', key: `fardEarly:${date}:${prayer}`, date, time, prayer });
+    }
+  }
+  return out;
+}
+
 /**
  * True for an occasion rule that «مناسبة قريبة» reminds of: a Hijri day, window or monthly days, or a Gregorian day of
  * the month. Weekly and every-n-days rules (Mondays and Thursdays, Friday) are too frequent to announce.
@@ -452,10 +482,12 @@ export function notificationPlan(input: NotificationPlanInput): PlannedNotificat
   ].sort(byTime);
   const capped = capPerDay(all, input.dailyCap ?? DAILY_CAP);
   // «مناسبة قريبة» is information, at most one a day, chosen by the user: outside the daily cap, never in a digest.
-  // The weekly strategy (round 6) is information too: outside the cap, like «مناسبة قريبة».
+  // The weekly strategy (round 6) is information too: outside the cap, like «مناسبة قريبة». So is «أول وقتها», bound to
+  // the prayer's own time.
   const occasions = [
     ...(kinds.has('occasion') && prefs.occasions ? occasionEntries(input, dates) : []),
     ...(kinds.has('strategy') ? strategyEntries(input, dates) : []),
+    ...(kinds.has('fardEarly') && prefs.fardEarly ? fardEarlyEntries(input, dates) : []),
   ].sort(byTime);
   const out = [...capped];
   // Merged in by time; the capped entries keep their order.
@@ -490,6 +522,8 @@ export const NOTIFY_TEXTS = {
     strategyBody: (key: string) => strategyByKey(key)?.titleAr ?? '',
     intentionTitle: 'نية اليوم',
     intentionBody: 'دقيقة تجدّد فيها نيتك لهذا اليوم',
+    fardEarlyTitle: (prayer: FardPrayer) => `${FARD_LABELS.ar.prayers[prayer]}: أول وقتها`,
+    fardEarlyBody: (prayer: FardPrayer) => `دخل وقت ${FARD_LABELS.ar.prayers[prayer]}. بادِر إليها في أول وقتها.`,
   },
   en: {
     wirdTitle: "Today's practice",
@@ -503,6 +537,8 @@ export const NOTIFY_TEXTS = {
     strategyBody: (key: string) => strategyByKey(key)?.titleEn ?? '',
     intentionTitle: "Today's intention",
     intentionBody: 'A minute to renew your intention for today',
+    fardEarlyTitle: (prayer: FardPrayer) => `${FARD_LABELS.en.prayers[prayer]}: start of its time`,
+    fardEarlyBody: (prayer: FardPrayer) => `The time for ${FARD_LABELS.en.prayers[prayer]} has begun. Hasten to it at its start.`,
   },
 } as const;
 

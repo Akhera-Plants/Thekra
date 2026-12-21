@@ -120,6 +120,7 @@ export function FeaturedReminder({ quote }: FeaturedReminderProps) {
               type="button"
               className="icon-button save-button"
               aria-label={saved ? tFav('remove') : tFav('add')}
+              title={saved ? tFav('remove') : tFav('add')}
               aria-pressed={saved}
               disabled={isPending}
               onClick={() => toggle(quote.id, saved)}

@@ -2,7 +2,7 @@
  * «عاداتي» (owner round 6, §2; owner 2026-12-11): the tabs «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل»,
  * «الكل» first and open by default (the day's overview, without «صحبتك»). The tab is the `?tab=` param, so a deep link,
  * a notification or another screen can open it: the round-6 keys still open the closest tab (hub-view
- * `parseLayoutHabitsTab`: `today` and the old `wird` open «الكل», `?tab=review` opens «محاسبتي» under «السجل»). Six labels
+ * `parseLayoutHabitsTab`: `today` and the old `wird` open «الكل», `?tab=review` opens «محاسبة النفس» under «السجل»). Six labels
  * take the dense row, which scrolls sideways on a phone. The app header (wordmark and «لحظة مجاهدة») is first, then the
  * page title «عاداتي» with the «رسائلي» button on every tab. The app is local-first: a guest uses «عاداتي» with the data
  * on this device (no sign-in gate; sync runs only for a member), and a calm card asks a guest with data to sign in, at
@@ -10,8 +10,8 @@
  * sign-in in its place.
  */
 
-import React, { useCallback } from 'react';
-import { View } from 'react-native';
+import React, { useCallback, useRef } from 'react';
+import { View, type ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { LogIn, Mail } from 'lucide-react-native';
@@ -27,6 +27,8 @@ import { GuestSignInReminder } from '@/components/practice/habits/GuestSignInRem
 import { RecordTab } from '@/components/practice/habits/RecordTab';
 import { ReviewTab } from '@/components/practice/habits/ReviewTab';
 import { TodayTab } from '@/components/practice/habits/TodayTab';
+import { HabitsTour } from '@/components/tour/HabitsTour';
+import { TourTarget } from '@/components/tour/TourTarget';
 import { space, useStyles, type Theme } from '@/theme';
 import { Button, EmptyState, PageHeader, Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
 
@@ -57,7 +59,7 @@ const makeStyles = (t: Theme) => ({
 const openSelfMessages = () => router.push('/practice/self-messages');
 const signInForHabits = () => openSignIn('/habits', 'habits');
 
-/** Six tabs; «محاسبتي» has no tab but still opens from its links, under «السجل». */
+/** Six tabs; «محاسبة النفس» has no tab but still opens from its links, under «السجل». */
 export default function HabitsScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -68,6 +70,7 @@ export default function HabitsScreen() {
   const { today } = useHubDays();
   const items: SegmentItem<LayoutHabitsTab>[] = LAYOUT_HABITS_TABS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) }));
   const handleTab = useCallback((next: LayoutHabitsTab) => router.setParams({ tab: next }), []);
+  const scrollRef = useRef<ScrollView>(null);
   // The device store first: the sign-in reminder decides once from the stored time when it last showed.
   if (access === 'signIn') {
     return (
@@ -92,14 +95,21 @@ export default function HabitsScreen() {
     );
   }
   return (
-    <Screen>
+    // فيها حقول (عدد أيام القضاء مثلًا)، فتُرفع فوق لوحة المفاتيح.
+    <Screen keyboard scrollRef={scrollRef}>
       <AppHeader />
       <PageHeader
         title={t('tabs.habits')}
-        action={<Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />}
+        action={
+          <TourTarget step="messages">
+            <Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />
+          </TourTarget>
+        }
       />
       <GuestSignInReminder />
-      <UnderlineTabs dense items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
+      <TourTarget step="tabs">
+        <UnderlineTabs dense items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
+      </TourTarget>
       {tab === 'all' ? (
         <TodayTab today={today} />
       ) : tab === 'habits' ? (
@@ -115,6 +125,8 @@ export default function HabitsScreen() {
       ) : (
         <RecordTab />
       )}
+      {/* «جولة عاداتي» runs over «الكل» only: the first time it shows, or from its quiet link at the end. */}
+      {tab === 'all' ? <HabitsTour scrollRef={scrollRef} /> : null}
     </Screen>
   );
 }

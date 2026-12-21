@@ -10,9 +10,11 @@ import {
   makeUpOffer,
   minimumMet,
   minimumToLog,
+  returnAfterGap,
   updatePlan,
   type HabitItem,
   type HeartData,
+  type Plan,
   type PlanDayOptions,
   type Store,
 } from '@thekra/practice-core';
@@ -27,7 +29,8 @@ import type { PracticeHabit, ScheduleBasis } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useAgendaActions } from '../../hooks/useAgendaActions';
 import { HabitRow, OccasionLine, ProgramRow, RelativeRow } from './AgendaRows';
-import { Cheer, StoryLine } from './KnowledgeCards';
+import { AfterLog, type HubReturn } from './AfterLog';
+import { StoryLine } from './KnowledgeCards';
 
 interface TodayListProps {
   /** «اليوم», or the title of a day picked in «سجلّي». */
@@ -42,12 +45,10 @@ interface TodayListProps {
   canAdd?: boolean;
   /** Under the list (the «يومي ثقيل» toggle). */
   footer?: ReactNode;
-  /** Replaces the «تمّ ما في يومك» line on «ورد اليوم» (the «تمّ وردك اليوم» card with its reward text). */
-  completeCard?: ReactNode;
   /** With the heart data and the plans' days, today's rows offer «صلّحها» after two missed days (F-08 a). */
   heart?: HeartData | null;
   planDays?: PlanDayOptions;
-  /** A second list of the same day (the periodic acts due): no «تمّ» line, cheer or story of its own. */
+  /** A second list of the same day (the periodic acts due): no «تمّ» line or story of its own. */
   secondary?: boolean;
   /** Round 6 (reference «اليوم»): the habits under «بداية اليوم · خلال اليوم · ختام اليوم» by their first reminder. */
   dayParts?: boolean;
@@ -71,7 +72,6 @@ export function TodayList({
   occasionBasis,
   canAdd = false,
   footer,
-  completeCard,
   heart = null,
   planDays,
   secondary = false,
@@ -85,7 +85,7 @@ export function TodayList({
   const noteId = useId();
   const offDayId = useId();
   const [offDayOpen, setOffDayOpen] = useState(false);
-  const [cheerAt, setCheerAt] = useState<number | null>(null);
+  const [returned, setReturned] = useState<HubReturn | null>(null);
   const { lastKey, lastCleared, toggleHabit, toggleRelative, undoLast } = useAgendaActions();
   const isLoggable = canLogOn(date, today);
   const isToday = date === today;
@@ -93,6 +93,12 @@ export function TodayList({
   const isComplete = tasks.length > 0 && day.open.length === 0;
 
   const undoOf = (key: string) => (lastKey === key ? (lastCleared ? 'cleared' : 'logged') : null);
+
+  /** Before a log on a day with nothing yet: whether it returns to the habit after a gap («ترحيب حين تعود»). */
+  function noteReturn(item: HabitItem, plan: Plan) {
+    const from = isToday && item.done === 0 ? returnAfterGap(store, plan, date, planDays) : null;
+    setReturned(from ? { planId: plan.id, date, from } : null);
+  }
 
   function habitRow(item: HabitItem) {
     const plan = store.plans.find((p) => p.id === item.planId);
@@ -107,20 +113,20 @@ export function TodayList({
         disabledNoteId={noteId}
         undo={undoOf(`habit:${item.planId}:${date}`)}
         onToggle={() => {
+          if (!item.complete) noteReturn(item, plan);
           toggleHabit(item, date, today);
-          // «تقبّل الله منك» after a tick (not an untick).
-          if (!item.complete) setCheerAt(Date.now());
         }}
         onUndo={undoLast}
         minimumMet={minimumMet(plan, date)}
         today={isToday ? today : undefined}
         makeUp={isToday && heart ? makeUpOffer(store, plan, today, { ...planDays, heart }) : null}
         onAddOne={() => updateStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, date, 1, today)))}
+        afterLog={isToday ? <AfterLog plan={plan} habit={habitOf(plan, habits)} today={today} returned={returned} /> : null}
         onMinimum={
           !item.complete && minimumToLog(plan, date) !== null
             ? () => {
+                noteReturn(item, plan);
                 updateStore((s) => updatePlan(s, plan.id, (p) => logMinimum(p, date, today)));
-                setCheerAt(Date.now());
               }
             : undefined
         }
@@ -213,14 +219,11 @@ export function TodayList({
         </div>
       ) : null}
 
-      {secondary ? null : isComplete && isToday && completeCard ? (
-        completeCard
-      ) : (
+      {secondary ? null : (
         <p role="status" className="text-base leading-8 text-primary-text empty:hidden">
-          {isComplete ? (isToday ? tDay('complete') : tDay('completePast')) : null}
+          {isComplete && !isToday ? tDay('completePast') : null}
         </p>
       )}
-      {isToday && !isComplete && !secondary ? <Cheer at={cheerAt} /> : null}
       {/* A small-deed nudge once «أقل ما يمكن» kept a habit today. */}
       {isToday && !secondary && store.plans.some((plan) => minimumMet(plan, date)) ? <StoryLine moment="smallDeed" compact /> : null}
       <p role="status" className="sr-only">

@@ -542,7 +542,10 @@ function CommitmentRow({ plan, percent, habit, today }: { plan: Plan; percent: n
   );
 }
 
-/** «الفرائض» in «سجلّي»: counts over the last 30 days only (no streak, no «missed» wording). */
+/**
+ * «الفرائض» in «سجلّي»: counts over the last 30 days only (no streak, no «missed» wording). «في وقتها» counts every prayer
+ * made within its time, «أول وقتها» included; under each prayer a short line shows how much of that was at its start.
+ */
 function FardStats({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.recordTab');
   const lang = useLocale() === 'en' ? 'en' : 'ar';
@@ -555,16 +558,29 @@ function FardStats({ context }: { context: WirdContext }) {
           {labels.title}
         </h2>
         <p className="text-sm leading-7 text-muted-foreground">
-          {t('fardLead', { days: formatDigits(FARD_STATS_DAYS), onTime: formatDigits(stats.onTime), qada: formatDigits(stats.qada) })}
+          {t('fardLead', {
+            days: formatDigits(FARD_STATS_DAYS),
+            within: formatDigits(stats.early + stats.onTime),
+            early: formatDigits(stats.early),
+            qada: formatDigits(stats.qada),
+          })}
         </p>
       </div>
       <ul className="grid grid-cols-5 gap-2 text-center">
-        {FARD_PRAYERS.map((prayer) => (
-          <li key={prayer} className="flex flex-col gap-0.5 rounded-xl bg-muted/60 px-1 py-2.5">
-            <span className="text-sm">{labels.prayers[prayer]}</span>
-            <span className="text-lg font-medium tabular-nums">{formatDigits(stats.perPrayer[prayer].onTime)}</span>
-          </li>
-        ))}
+        {FARD_PRAYERS.map((prayer) => {
+          const { early, onTime } = stats.perPrayer[prayer];
+          const within = early + onTime;
+          return (
+            <li key={prayer} className="flex flex-col items-center gap-1 rounded-xl bg-muted/60 px-2 py-2.5">
+              <span className="text-sm">{labels.prayers[prayer]}</span>
+              <span className="text-lg font-medium tabular-nums">{formatDigits(within)}</span>
+              <span aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-secondary">
+                <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${within > 0 ? (early / within) * 100 : 0}%` }} />
+              </span>
+              <span className="sr-only">{`${labels.early}: ${formatDigits(early)}`}</span>
+            </li>
+          );
+        })}
       </ul>
       <p className="text-xs text-muted-foreground">{t('fardCountNote')}</p>
     </section>

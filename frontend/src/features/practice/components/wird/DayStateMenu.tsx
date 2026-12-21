@@ -30,6 +30,7 @@ export function DayStateMenu({ store, today }: { store: Store; today: string }) 
           tone={view.state === 'normal' ? 'neutral' : 'primary'}
           size="sm"
           aria-label={view.state === 'normal' ? t('label') : t('labelWith', { state: name(view.state) })}
+          data-tour="dayState"
         >
           {view.state === 'normal' ? t('label') : name(view.state)}
           <ChevronDown aria-hidden />

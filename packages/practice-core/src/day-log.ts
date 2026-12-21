@@ -3,9 +3,9 @@
  * docs/plan/2026-11-09-owner-round-6.md §2, §4):
  *
  * - **No empty entries.** A past day a habit asked for is either done or not. Without a log it counts as «لم تتم» once
- *   the day is over; for a short window ({@link UNLOGGED_ASK_DAYS}) the row still asks «هل فعلتها؟» (فعلتها / لم أفعل).
- *   «لم أفعل» is an explicit mark: a corrected 0 (`correctLog`), which syncs like any correction. Marking «فعلتها» late
- *   logs the day (`logForDay`: inside the «قضاء» window it also counts for the streak).
+ *   the day is over; for a short window ({@link UNLOGGED_ASK_DAYS}) the row still asks «هل فعلتها؟» with one «فعلتها»
+ *   box ({@link didItBox}). Unticking it is an explicit «لم أفعل»: a corrected 0 (`correctLog`), which syncs like any
+ *   correction. Ticking it late logs the day (`logForDay`: inside the «قضاء» window it also counts for the streak).
  * - **The week starts on the member's review day** (`HeartPrefs.reviewDay`, Friday by default: the weekly review and the
  *   next week's plan). Past days without logs are «لم تتم» in a calm style (the client's), future days are view-only.
  * - {@link dayDetails}: what a day of «سجلّي» opens (each habit's state, amount and reflection, the day's state, the
@@ -83,15 +83,36 @@ export function answerDidNot(plan: Plan, date: LocalDate, today: LocalDate, now:
   return correctLog(plan, date, 0, now);
 }
 
-/** Every row that asks «هل فعلتها؟» now, newest day first: (plan, date). Periodic acts are left out. */
-export function pendingAsks(store: Store, today: LocalDate, opts: PlanDayOptions & { isPeriodicAct?: (plan: Plan) => boolean } = {}): { planId: string; date: LocalDate }[] {
+/**
+ * The «فعلتها» box of a past day (owner 2026-12-21: one box that toggles, in place of «فعلتها / لم أفعل»). It shows while
+ * the day can still be answered, a past day inside {@link UNLOGGED_ASK_DAYS} that asked for the habit: ticked when the
+ * day's amount is logged, half when some of it is, empty otherwise; `null` when the day shows no box. Ticking calls
+ * {@link answerDidIt}, unticking {@link answerDidNot}.
+ */
+export function didItBox(state: DayLogState, date: LocalDate, today: LocalDate): boolean | 'mixed' | null {
+  if (date >= today || diffDays(date, today) > UNLOGGED_ASK_DAYS) return null;
+  if (state === 'done') return true;
+  if (state === 'partial') return 'mixed';
+  return state === 'ask' || state === 'markedNotDone' ? false : null;
+}
+
+/**
+ * Every row that asks «هل فعلتها؟» now, newest day first: (plan, date). Periodic acts are left out. `keep` holds rows
+ * answered while the list is open: they stay in their place, so their «فعلتها» box can be unticked again.
+ */
+export function pendingAsks(
+  store: Store,
+  today: LocalDate,
+  opts: PlanDayOptions & { isPeriodicAct?: (plan: Plan) => boolean; keep?: readonly { planId: string; date: LocalDate }[] } = {},
+): { planId: string; date: LocalDate }[] {
   const periodic = withCustomPeriodic(opts.isPeriodicAct);
+  const kept = (planId: string, date: LocalDate) => opts.keep?.some((k) => k.planId === planId && k.date === date) ?? false;
   const out: { planId: string; date: LocalDate }[] = [];
   for (let i = 1; i <= UNLOGGED_ASK_DAYS; i++) {
     const date = addDays(today, -i);
     for (const plan of store.plans) {
       if (periodic(plan)) continue;
-      if (dayLogState(store, plan, date, today, opts) === 'ask') out.push({ planId: plan.id, date });
+      if (kept(plan.id, date) || dayLogState(store, plan, date, today, opts) === 'ask') out.push({ planId: plan.id, date });
     }
   }
   return out;

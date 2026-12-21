@@ -14,6 +14,11 @@ interface NarrationItem {
   quote: QuoteDto;
 }
 
+/** A request to show one text (its lower-case id). */
+export interface NarrationReveal {
+  quoteId: string;
+}
+
 const SAHIHAYN = /صحيح البخاري|صحيح مسلم/;
 
 /** The kind a text is compared within: verses with verses, hadith with hadith, athar with athar. */
@@ -36,11 +41,17 @@ export function NarrationList<T extends NarrationItem>({
   items,
   renderItem,
   className,
+  reveal = null,
   'aria-label': ariaLabel,
 }: {
   items: readonly T[];
   renderItem: (item: T) => ReactNode;
   className?: string;
+  /**
+   * A text to bring into view («تابع من حيث توقفت»): the other wordings that hold it open. Each request is a new object,
+   * so asking again for the same text reopens wordings the reader closed.
+   */
+  reveal?: NarrationReveal | null;
   'aria-label'?: string;
 }) {
   const groups = useMemo(
@@ -57,16 +68,30 @@ export function NarrationList<T extends NarrationItem>({
       {groups.map((group) => (
         <li key={group.lead.id} className="flex flex-col gap-3">
           {renderItem(group.lead)}
-          {group.others.length > 0 ? <OtherWordings items={group.others} renderItem={renderItem} /> : null}
+          {group.others.length > 0 ? <OtherWordings items={group.others} renderItem={renderItem} reveal={reveal} /> : null}
         </li>
       ))}
     </ul>
   );
 }
 
-function OtherWordings<T extends NarrationItem>({ items, renderItem }: { items: T[]; renderItem: (item: T) => ReactNode }) {
+function OtherWordings<T extends NarrationItem>({
+  items,
+  renderItem,
+  reveal,
+}: {
+  items: T[];
+  renderItem: (item: T) => ReactNode;
+  reveal: NarrationReveal | null;
+}) {
   const t = useTranslations('quote');
   const [open, setOpen] = useState(false);
+  // Opens once for a text asked to be revealed among these wordings; the reader can close it again.
+  const [revealed, setRevealed] = useState<NarrationReveal | null>(null);
+  if (reveal && reveal !== revealed && items.some((item) => item.id.toLowerCase() === reveal.quoteId)) {
+    setRevealed(reveal);
+    setOpen(true);
+  }
   const id = useId();
   return (
     <div className="flex flex-col gap-3 ps-3 md:ps-5">

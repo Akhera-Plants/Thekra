@@ -72,7 +72,7 @@ export function AddMenu({ store, today, habits }: AddMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="solid-button button-wrap !mt-0 !min-h-11" aria-label={t('label')}>
+        <button type="button" className="solid-button button-wrap !mt-0 !min-h-11" aria-label={t('label')} data-tour="add">
           <Plus aria-hidden className="!block" />
           {t('button')}
         </button>

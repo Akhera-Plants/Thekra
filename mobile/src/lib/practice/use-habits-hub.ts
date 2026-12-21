@@ -32,6 +32,7 @@ import {
   monthSummary,
   offDayItems,
   presence,
+  returnAfterGap,
   updatePlan,
   updateRelative,
   type AdherenceBand,
@@ -241,6 +242,13 @@ export function usePresenceMarks(from: LocalDate, to: LocalDate, todayDate: Loca
   );
 }
 
+/** «ترحيب حين تعود»: the habit just logged after a gap, and its last day with a log before it. */
+export interface HubReturn {
+  planId: string;
+  date: LocalDate;
+  from: LocalDate;
+}
+
 /** The last tick or untick of the day list; «تراجع» puts back exactly what was there before it. */
 export type HubLastLog =
   | { kind: 'habit'; planId: string; date: LocalDate; before: number; cleared: boolean }
@@ -251,20 +259,32 @@ export type HubLastLog =
  * complete habit it puts back the amount from before the hub's own log (`correctLog`), or clears the day when the
  * hub did not log it. A relative's check is «تواصلت معه» for that day; on a done one it removes that day's contact
  * (`updateRelative` records the tombstone). Every tick and untick can be undone inline, so a stray tap never loses
- * a logged amount. A light haptic on each tick, a success haptic when the tap finishes the day.
+ * a logged amount. A light haptic on each tick, a success haptic when the tap finishes the day. It also keeps the last
+ * return to a habit after a gap, for «ترحيب حين تعود».
  */
 export function useAgendaActions(date: LocalDate) {
   useCirclePresence(); // «حضرت اليوم» to the user's circles (صحبة), when sharing is on there
   const setStore = usePracticeStore((s) => s.setStore);
   const planDays = usePlanDays();
   const [lastLog, setLastLog] = useState<HubLastLog | null>(null);
-  // «تقبّل الله منك»: the time of the last tick (not an untick), so the screen shows it for a moment.
-  const [cheerAt, setCheerAt] = useState<number | null>(null);
+  // «ترحيب حين تعود»: the last return to a habit after a gap.
+  const [returned, setReturned] = useState<HubReturn | null>(null);
   const before = useRef(new Map<string, number>());
 
+  /** Before a log on a day with nothing yet: whether it returns to the habit after a gap. */
+  const noteReturn = useCallback(
+    (item: HabitItem) => {
+      const store = usePracticeStore.getState().store;
+      const plan = store.plans.find((p) => p.id === item.planId);
+      const from = plan && item.done === 0 ? returnAfterGap(store, plan, date, planDays) : null;
+      setReturned(from ? { planId: item.planId, date, from } : null);
+    },
+    [date, planDays],
+  );
+
   /**
-   * Applies an edit. A tick answers with a light haptic and «تقبّل الله منك»; the tick that closes the day's last open
-   * task with a success haptic instead.
+   * Applies an edit. A tick answers with a light haptic; the tick that closes the day's last open task with a success
+   * haptic instead.
    */
   const apply = useCallback(
     (edit: (s: Store) => Store, tick = false) => {
@@ -275,7 +295,6 @@ export function useAgendaActions(date: LocalDate) {
       } else if (tick) {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
-      if (tick) setCheerAt(Date.now());
     },
     [date, setStore, planDays],
   );
@@ -291,12 +310,13 @@ export function useAgendaActions(date: LocalDate) {
         return;
       }
       before.current.set(key, item.done);
+      noteReturn(item);
       // «قضاء»: today, and yesterday until noon, log plainly; an older day is saved but does not count for the streak.
       const amount = item.missedYesterday && item.done === 0 && item.minimum ? item.minimum : item.remaining;
       apply((s) => updatePlan(s, item.planId, (p) => logForDay(p, date, amount, today())), true);
       setLastLog({ kind: 'habit', planId: item.planId, date, before: item.done, cleared: false });
     },
-    [date, apply],
+    [date, apply, noteReturn],
   );
 
   const toggleRelative = useCallback(
@@ -329,13 +349,14 @@ export function useAgendaActions(date: LocalDate) {
   const logMinimumFor = useCallback(
     (item: HabitItem) => {
       before.current.set(`${item.planId}|${date}`, item.done);
+      noteReturn(item);
       apply((s) => updatePlan(s, item.planId, (p) => logMinimum(p, date, today())), true);
       setLastLog({ kind: 'habit', planId: item.planId, date, before: item.done, cleared: false });
     },
-    [date, apply],
+    [date, apply, noteReturn],
   );
 
-  return { lastLog, cheerAt, toggleHabit, toggleRelative, undo, logMinimum: logMinimumFor };
+  return { lastLog, returned, toggleHabit, toggleRelative, undo, logMinimum: logMinimumFor };
 }
 
 /**

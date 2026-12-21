@@ -6,15 +6,28 @@
  * 3. the reminder time (the habit's, or «تخفَّف»'s), and the «الفرائض» switch (F-05 a).
  * Then «عاداتي › ورد اليوم» with the habit, «تخفَّف» to choose the program in its locked screen, or the home page.
  * Each screen has «التالي» beside «تخطَّ» (A-06): skipping keeps the defaults (no habit, the habit's own time).
+ * Step 2 ends with «عادة ليست في القائمة» (owner 2026-12-19), as on the web: chosen once it has a name.
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { chosenUnitMinutes, fardEnabled, setFardTracking, startSuggestion, upsertPlan, validatePlan, type LocalTime } from '@thekra/practice-core';
+import {
+  chosenUnitMinutes,
+  cleanCustomHabitTitle,
+  CUSTOM_HABIT_KEY,
+  customHabitTemplate,
+  fardEnabled,
+  setFardTracking,
+  startSuggestion,
+  upsertPlan,
+  validatePlan,
+  type CustomHabitUnit,
+  type LocalTime,
+} from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { pick } from '@/lib/practice/catalog-types';
+import { pick, type CatalogHabit } from '@/lib/practice/catalog-types';
 import { ruleToWeekdays } from '@/lib/practice/format';
 import { activeDaysFrom } from '@/lib/practice/habits-view';
 import { markOnboardingSeen } from '@/lib/practice/onboarding-flag';
@@ -23,6 +36,7 @@ import { planFromHabit, startAmount } from '@/lib/practice/plan-view';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
+import { HabitPicker } from '@/components/practice/add/AddFields';
 import { TimeField } from '@/components/practice/editors';
 import { GUTTER, radius, space, useStyles, type Theme } from '@/theme';
 import { ButtonPair, CheckRow, PageHeader, Screen, Skeleton, SwitchRow, Text, toast } from '@/ui';
@@ -60,9 +74,14 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState<OnboardingStep>('goal');
   const [goal, setGoal] = useState<OnboardingGoal | null>(null);
   const [habitKey, setHabitKey] = useState<string | null>(null);
+  const [ownTitle, setOwnTitle] = useState('');
+  const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [time, setTime] = useState<LocalTime>(DEFAULT_TIME);
   const habits = useMemo(() => (catalog.data?.habits ?? []).filter((h) => !h.people && h.kind !== 'periodic'), [catalog.data]);
-  const habit = habits.find((h) => h.key === habitKey);
+  const habit = useMemo<CatalogHabit | undefined>(() => {
+    if (habitKey !== CUSTOM_HABIT_KEY) return habits.find((h) => h.key === habitKey);
+    return cleanCustomHabitTitle(ownTitle) === null ? undefined : customHabitTemplate(ownTitle, ownUnit);
+  }, [habits, habitKey, ownTitle, ownUnit]);
 
   // The time step opens on the habit's own first fixed time, or «تخفَّف»'s.
   useEffect(() => {
@@ -140,21 +159,23 @@ export default function OnboardingScreen() {
             {catalog.isLoading ? (
               <Skeleton height={220} />
             ) : (
-              <View style={styles.group} accessibilityRole="radiogroup">
-                {habits.map((h) => {
-                  const amount = startAmount(h, 'far', startSuggestion);
-                  return (
-                    <CheckRow
-                      key={h.key}
-                      radio
-                      title={pick(h, 'title', locale)}
-                      hint={t('onboarding.pick.start', { amount: formatAmount(amount, h.unit, h, locale, unitFallback) })}
-                      checked={habitKey === h.key}
-                      onPress={() => setHabitKey(h.key)}
-                    />
-                  );
-                })}
-              </View>
+              <HabitPicker
+                habits={habits}
+                locale={locale}
+                selectedKey={habitKey}
+                onSelect={setHabitKey}
+                hintOf={(h) => t('onboarding.pick.start', { amount: formatAmount(startAmount(h, 'far', startSuggestion), h.unit, h, locale, unitFallback) })}
+                own={{
+                  title: ownTitle,
+                  unit: ownUnit,
+                  onConfirm: (title, unit) => {
+                    setOwnTitle(title);
+                    setOwnUnit(unit);
+                    setHabitKey(CUSTOM_HABIT_KEY);
+                    setStep('time');
+                  },
+                }}
+              />
             )}
           </>
         ) : null}

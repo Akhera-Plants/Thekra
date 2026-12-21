@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
@@ -11,7 +11,12 @@ import {
   ANCHOR_LABELS,
   catalogUnitMinutes,
   chosenUnitMinutes,
+  cleanCustomHabitTitle,
   cleanSelfMessage,
+  CUSTOM_HABIT_KEY,
+  CUSTOM_HABIT_UNITS,
+  type CustomHabitUnit,
+  customHabitTemplate,
   defaultHabitKey,
   EBB_AMOUNT,
   estimatedMinutes,
@@ -85,7 +90,7 @@ interface PlanSetupProps {
 }
 
 /** A habit's suggested times and days: what «الوقت» opens on, and what «احفظ بالمقترح» keeps. */
-function suggestedSchedule(habit: PracticeHabit | undefined): { slots: string[]; days: number[] | null } {
+function suggestedSchedule(habit: Pick<PracticeHabit, 'defaultSlots' | 'defaultRule'> | undefined): { slots: string[]; days: number[] | null } {
   if (!habit) return { slots: [], days: null };
   const slots = habit.defaultSlots.filter(Boolean);
   return { slots: slots.length > 0 ? slots : [DEFAULT_SLOT], days: planWeekdays({}, habit.defaultRule) };
@@ -99,7 +104,8 @@ function suggestedSchedule(habit: PracticeHabit | undefined): { slots: string[];
  * «المراجعة» (each row opens its step; the free minutes are asked here and saved only with the habit). Every step
  * after the first already holds a valid value. «السابق» keeps what was entered. After the FIRST habit only: the two
  * switches «نية اليوم» and «المحاسبة المسائية» and, once, «حلقة العادة» and «الاستمرار». The limit of 3 is checked
- * before this opens (AddHabitFlow).
+ * before this opens (AddHabitFlow). «إضافة أخرى» under the list (owner 2026-12-21) asks a habit's name and unit in a dialog,
+ * then runs the same steps on practice-core `customHabitTemplate` (no evidence, no deed page).
  */
 export function PlanSetup({ habits, existing, preselected, freeMinutes, today, onDone, onCancel, onFirstPlan }: PlanSetupProps) {
   const t = useTranslations('practice.onboarding');
@@ -122,12 +128,20 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const messagesFull = (heart?.messages?.length ?? 0) >= SELF_MESSAGES_MAX;
+  // The chosen habit: a catalog one, or the member's own named one («عادة ليست في القائمة»).
+  const habitOfChoice = useCallback(
+    (v: { habitKey: string; ownTitle: string; ownUnit: CustomHabitUnit }): PracticeHabit | undefined =>
+      v.habitKey === CUSTOM_HABIT_KEY ? customHabitTemplate(v.ownTitle, v.ownUnit) : available.find((h) => h.key === v.habitKey),
+    [available],
+  );
 
   const schema = useMemo(
     () =>
       z
         .object({
           habitKey: z.string().min(1, tSetup('errors.chooseOne')),
+          ownTitle: z.string(),
+          ownUnit: z.enum(CUSTOM_HABIT_UNITS),
           slots: z.array(z.string()),
           days: z.array(z.number()).min(1).nullable(),
           distance: z.enum(DISTANCES),
@@ -139,7 +153,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           free: z.number().nullable(),
         })
         .superRefine((v, ctx) => {
-          const habit = available.find((h) => h.key === v.habitKey);
+          if (v.habitKey === CUSTOM_HABIT_KEY && cleanCustomHabitTitle(v.ownTitle) === null) {
+            ctx.addIssue({ code: 'custom', path: ['ownTitle'], message: tAdd('own.required') });
+          }
+          const habit = habitOfChoice(v);
           if (!habit) return;
           if (v.minutes !== null && (!/^\d+$/.test(v.minutes) || Number(v.minutes) > MAX_UNIT_MINUTES)) {
             ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.error', { max: MAX_UNIT_MINUTES }) });
@@ -149,13 +166,15 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
             ctx.addIssue({ code: 'custom', path: ['slots'], message: tSetup('errors.outside', { range: range(habit.window) }) });
           }
         }),
-    [available, prayer, range, tAdd, tSetup],
+    [habitOfChoice, prayer, range, tAdd, tSetup],
   );
   type Values = z.infer<typeof schema>;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       habitKey: preselectedOk ?? '',
+      ownTitle: '',
+      ownUnit: 'times',
       ...suggestedSchedule(available.find((h) => h.key === preselectedOk)),
       distance: 'far',
       minimum: null,
@@ -167,7 +186,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   });
   const values = useWatch({ control: form.control }) as Values;
   const [openingValues] = useState(() => JSON.stringify(form.getValues()));
-  const habit = available.find((h) => h.key === values.habitKey);
+  const habit = habitOfChoice(values);
   const periodic = isPeriodicTemplate(habit);
   // العمل الدوري وعادات أبواب الخير العامة يُذكَّر بها ولا تُعمل في ساعة (الصيام ليس «بعد صلاة»، ولا الإخلاص).
   const timeQuestion = habit ? timeQuestionFor(habit) : 'afterPrayer';
@@ -188,20 +207,28 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
 
   function choose(key: string) {
     if (key === values.habitKey) return;
-    const schedule = suggestedSchedule(available.find((h) => h.key === key));
+    const schedule = suggestedSchedule(habitOfChoice({ ...form.getValues(), habitKey: key }));
     form.reset({ ...form.getValues(), habitKey: key, ...schedule, minimum: null, minutes: null });
+  }
+
+  /** «إضافة أخرى»: the named habit is chosen and the flow moves on to its time. */
+  function confirmOwn(ownTitle: string, ownUnit: CustomHabitUnit) {
+    const schedule = suggestedSchedule(customHabitTemplate(ownTitle, ownUnit));
+    form.reset({ ...form.getValues(), habitKey: CUSTOM_HABIT_KEY, ownTitle, ownUnit, ...schedule, minimum: null, minutes: null });
+    stepHistory.go(stepAfter('what'));
   }
 
   const stepAfter = (s: AddStep): AddStep => steps[steps.indexOf(s) + 1] ?? 'review';
   const stepBefore = (s: AddStep): AddStep | null => steps[steps.indexOf(s) - 1] ?? null;
 
   async function goFrom(s: AddStep, to: AddStep = stepAfter(s)) {
-    const fields: (keyof Values)[] = s === 'what' ? ['habitKey'] : s === 'time' ? ['slots', 'days'] : s === 'amount' ? ['minutes'] : [];
+    const fields: (keyof Values)[] = s === 'what' ? ['habitKey', 'ownTitle'] : s === 'time' ? ['slots', 'days'] : s === 'amount' ? ['minutes'] : [];
     if (fields.length === 0 || (await form.trigger(fields))) stepHistory.go(to);
   }
 
   function pickForMe() {
-    const key = values.habitKey || defaultHabitKey(available.map((h) => h.key));
+    const chosen = values.habitKey === CUSTOM_HABIT_KEY ? '' : values.habitKey;
+    const key = chosen || defaultHabitKey(available.map((h) => h.key));
     if (!key) return;
     choose(key);
     stepHistory.go('time');
@@ -274,7 +301,13 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
       >
         {firstHabit ? <StoryLine moment="lateStart" /> : null}
         {available.length === 0 ? <p>{tSetup('allChosen')}</p> : null}
-        <HabitChoices habits={available} value={values.habitKey} onChange={choose} error={form.formState.errors.habitKey?.message} />
+        <HabitChoices
+          habits={available}
+          value={values.habitKey}
+          onChange={choose}
+          error={form.formState.errors.habitKey?.message}
+          own={{ title: values.ownTitle, unit: values.ownUnit, onConfirm: confirmOwn }}
+        />
         {leaveDialog}
       </StepFrame>
     );

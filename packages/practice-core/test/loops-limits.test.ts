@@ -134,24 +134,19 @@ describe('habit limit: 3 young habits; a habit kept 90 days frees its place', ()
   });
 });
 
-describe('«تخفَّف» limit: 3 programs, a new one when every running one has lasted 60 days', () => {
-  it('waits for the youngest program to reach 60 days', () => {
-    const s: Store = { ...emptyStore(), programs: [program('ghibah', '2026-09-01'), program('kadhib', '2026-10-15')] };
-    expect(limitBlock(s, '2026-11-01', 'program')).toEqual({
-      kind: 'program',
-      reason: 'programs_young',
-      count: 2,
-      max: 3,
-      unlocksOn: '2026-12-14',
-      waitingOn: [{ id: 'kadhib', settlesOn: '2026-12-14' }],
-    });
-    expect(limits(s, '2026-12-14').canAdd('program')).toBe(true);
+describe('«تخفَّف» limit: 3 programs at a time (owner 2026-12-20: no waiting for the running ones)', () => {
+  it('a second and a third program may start the day after the first', () => {
+    const one: Store = { ...emptyStore(), programs: [program('ghibah', '2026-10-31')] };
+    expect(limitBlock(one, '2026-11-01', 'program')).toBeNull();
+    const two: Store = { ...one, programs: [...one.programs, program('kadhib', '2026-11-01')] };
+    expect(limits(two, '2026-11-01').program).toEqual({ count: 2, max: 3, full: false });
+    expect(limits(two, '2026-11-01').canAdd('program')).toBe(true);
   });
 
   it('three running programs: only ending one helps; ended programs do not count', () => {
     const three = [program('a', '2026-01-01'), program('b', '2026-01-01'), program('c', '2026-01-01')];
     const s: Store = { ...emptyStore(), programs: three };
-    expect(limitBlock(s, '2026-11-01', 'program')).toMatchObject({ reason: 'programs_full', count: 3, unlocksOn: null });
+    expect(limitBlock(s, '2026-11-01', 'program')).toEqual({ kind: 'program', reason: 'programs_full', count: 3, max: 3, unlocksOn: null, waitingOn: [] });
     const ended: Store = { ...s, programs: [endProgram(three[0]!, T), three[1]!, three[2]!] };
     expect(limits(ended, '2026-11-01').program).toEqual({ count: 2, max: 3, full: false });
     expect(limitBlock(ended, '2026-11-01', 'program')).toBeNull();

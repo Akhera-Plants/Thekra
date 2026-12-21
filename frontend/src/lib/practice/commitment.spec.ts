@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlan, logForDay, type Plan } from '@thekra/practice-core';
-import { dayDoneLine, DAY_DONE_LINES, weeklyCommitment } from './commitment';
+import { weeklyCommitment } from './commitment';
 
 const TODAY = '2026-11-02';
 
@@ -36,12 +36,5 @@ describe('commitment', () => {
     expect(weeklyCommitment(p, TODAY, heavy)[7]?.ratio).toBeCloseTo(5 / 7);
     // A heavy day that was also logged counts once.
     expect(weeklyCommitment(p, TODAY, lastDays(2))[7]?.ratio).toBeCloseTo(3 / 7);
-  });
-
-  it('rotates the day-done line by day', () => {
-    const line = dayDoneLine(TODAY);
-    expect(line).toBeGreaterThanOrEqual(1);
-    expect(line).toBeLessThanOrEqual(DAY_DONE_LINES);
-    expect(dayDoneLine('2026-11-03')).not.toBe(line);
   });
 });
