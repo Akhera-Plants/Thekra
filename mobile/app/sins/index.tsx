@@ -16,6 +16,8 @@ import { useTheme } from '@/theme';
 import { TopicCatalog } from '@/components/TopicCatalog';
 import { OwnSinStart } from '@/components/practice/TopicPracticeLinks';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const OPTIONS: CatalogOptions = { kabira: true };
 const openSin = (slug: string) => router.push(`/sins/${slug}`);
 

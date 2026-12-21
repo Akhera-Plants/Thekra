@@ -17,6 +17,8 @@ import { space, useStyles, useTheme } from '@/theme';
 import { useIsOffline } from '@/lib/query-client';
 import { Chip, ErrorState, Notice, QuoteCardSkeleton, Screen, Text, Wrap, SectionDivider } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 /** Translation languages written right to left; every other translation reads left to right in either UI. */
 const RTL_LANGUAGES = new Set(['ar', 'fa', 'ur', 'he']);
 

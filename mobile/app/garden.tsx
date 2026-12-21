@@ -19,6 +19,8 @@ import { useHeavyDay } from '@/lib/practice/use-habits-hub';
 import { GUTTER, space, useStyles, type Theme } from '@/theme';
 import { Button, Notice, PageHeader, Screen, Skeleton, Text } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 /** Widest the garden is laid out (tablets, web): two plants a row stay a garden, not a strip. */
 const MAX_CONTENT_WIDTH = 560;
 const SEED_BED_MAX_WIDTH = 320;

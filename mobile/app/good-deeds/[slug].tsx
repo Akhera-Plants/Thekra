@@ -23,6 +23,8 @@ import { DeedHabitAction, TopicBranchLinks } from '@/components/TopicTemplate';
 import { useTheme } from '@/theme';
 import { ListRow, NextStep, Section, Text } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 export default function MotivationsScreen() {
   const { slug, theme: themeParam } = useLocalSearchParams<{ slug: string; theme?: string }>();
   const { t } = useTranslation();
