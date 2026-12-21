@@ -8,6 +8,8 @@
  * template past its 7 shows the periodic limit sheet. Saving toasts and returns to «الكل» (to «الأعمال الدورية» for a
  * periodic act). `?habit=` preselects a habit (a good deed's «اجعلها عادتي», a periodic act) and opens on step 2. The
  * system Back goes one step back inside the steps, so no input is lost.
+ * زر الرجوع (في الرأس وفي النظام) ينقل إلى الخطوة السابقة في كل خطوة، حتى «العادة» إن فُتحت الإضافة على الخطوة الثانية؛ ومن
+ * الخطوة الأولى يخرج، ويسأل قبل ذلك إن كان المستخدم قد أدخل شيئًا (صاحب المشروع، 2026-12-20).
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -64,9 +66,8 @@ export default function AddHabitScreen() {
   const setStore = usePracticeStore((s) => s.setStore);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
 
-  const [entryStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [habitKey, setHabitKey] = useState<string | null>(params.habit ?? null);
-  const [step, setStep] = useState<AddStep>(entryStep);
+  const [step, setStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [distance, setDistance] = useState<Distance>('far');
   // null = the habit's own default times (computed from the habit on every render, so the first render is already valid).
   const [pickedSlots, setSlots] = useState<LocalTime[] | null>(null);
@@ -80,6 +81,8 @@ export default function AddHabitScreen() {
   const [evening, setEvening] = useState(heart.prefs.eveningReview);
   // The review's «كم دقيقة حرة لديك في اليوم؟»: saved only with the habit.
   const [pendingFree, setPendingFree] = useState<number | null>(null);
+  // أدخل المستخدم شيئًا بنفسه: يُسأل قبل الخروج من الخطوة الأولى.
+  const [touched, setTouched] = useState(false);
 
   const habit = useMemo(() => catalog.data?.habits.find((h) => h.key === habitKey), [catalog.data, habitKey]);
   const planLimits = useLimits();
@@ -104,7 +107,6 @@ export default function AddHabitScreen() {
 
   const steps = addSteps(periodic);
   const index = steps.indexOf(step);
-  const canStepBack = index > steps.indexOf(entryStep);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
   // Set once the habit is saved: the back-step guard is lifted first, then the screen leaves (a navigation dispatched
   // while the guard is on would be held by it).
@@ -112,8 +114,24 @@ export default function AddHabitScreen() {
   useEffect(() => {
     if (leaveTo) router.replace(leaveTo);
   }, [leaveTo]);
-  const leaving = useStepBack(canStepBack && leaveTo === null, () => setStep(steps[index - 1] ?? 'what'));
-  const limitReached = Boolean(catalog.data) && plans.length > 0 && !leaving.current && !freed && !planLimits.canAdd(limitKind);
+  const limitHit = Boolean(catalog.data) && plans.length > 0 && !freed && !planLimits.canAdd(limitKind);
+  const handleBack = (leave: () => void) => {
+    const before = steps[index - 1];
+    if (before) {
+      setStep(before);
+      return;
+    }
+    if (!touched) {
+      leave();
+      return;
+    }
+    void confirm({ title: t('habitsHub.add.leave.title'), message: t('habitsHub.add.leave.body'), confirmLabel: t('habitsHub.add.leave.confirm'), cancelLabel: t('habitsHub.add.leave.stay') }).then((ok) => {
+      if (ok) leave();
+    });
+  };
+  // يعمل ما دامت الخطوات ظاهرة؛ أما لوح الحدّ وشاشتا التحميل والخطأ فيخرج منها الرجوع كعادته.
+  const leaving = useStepBack(Boolean(catalog.data) && !limitHit && leaveTo === null, handleBack);
+  const limitReached = limitHit && !leaving.current;
 
   if (limitReached) {
     return (
@@ -207,6 +225,7 @@ export default function AddHabitScreen() {
         error={error}
         pickForMeLabel={t('habitsHub.add.pickForMe')}
         onSelect={(key) => {
+          setTouched(true);
           setHabitKey(key);
           setSlots(null);
           setError(null);
@@ -215,6 +234,7 @@ export default function AddHabitScreen() {
         onPickForMe={() => {
           const key = habitKey ?? defaultHabitKey(offered.filter((h) => !planByHabit.has(h.key)).map((h) => h.key));
           if (!key) return;
+          setTouched(true);
           setHabitKey(key);
           setSlots(null);
           setStep(steps[1] ?? 'review');
@@ -224,6 +244,12 @@ export default function AddHabitScreen() {
   }
 
   const amount = startAmount(habit, distance, startSuggestion);
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setTouched(true);
+      set(value);
+    };
   return (
     <AddStepBody
       steps={steps}
@@ -239,15 +265,15 @@ export default function AddHabitScreen() {
       messagesFull={selfMessageError(heart, 'x') === 'full'}
       error={error}
       on={{
-        distance: setDistance,
-        slots: setSlots,
-        weekdays: setWeekdays,
-        answers: setAnswers,
-        minimum: setMinimumChoice,
-        message: setMessage,
-        intention: setIntention,
-        evening: setEvening,
-        free: setPendingFree,
+        distance: edit(setDistance),
+        slots: edit(setSlots),
+        weekdays: edit(setWeekdays),
+        answers: edit(setAnswers),
+        minimum: edit(setMinimumChoice),
+        message: edit(setMessage),
+        intention: edit(setIntention),
+        evening: edit(setEvening),
+        free: edit(setPendingFree),
       }}
       onStep={setStep}
       onNext={next}

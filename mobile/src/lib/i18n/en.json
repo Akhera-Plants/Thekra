@@ -2843,6 +2843,7 @@
       "steps": { "what": "Habit", "time": "Time", "amount": "Amount", "hardDay": "Hard day", "review": "Review" },
       "pickForMe": "Pick for me",
       "saveSuggested": "Save as suggested",
+      "leave": { "title": "Leave adding the habit?", "body": "What you chose in the steps won’t be saved.", "confirm": "Leave", "stay": "Keep adding" },
       "reviewTimes": "Its times",
       "reminderTitle": "When should we remind you of “{{habit}}”?",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",

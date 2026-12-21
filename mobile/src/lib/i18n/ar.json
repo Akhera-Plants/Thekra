@@ -3028,6 +3028,7 @@
       "steps": { "what": "العادة", "time": "الوقت", "amount": "القدر", "hardDay": "يوم صعب", "review": "المراجعة" },
       "pickForMe": "اختر لي",
       "saveSuggested": "احفظ بالمقترح",
+      "leave": { "title": "تترك إضافة العادة؟", "body": "ما اخترته في الخطوات لن يُحفظ.", "confirm": "اتركها", "stay": "أكمل الإضافة" },
       "reviewTimes": "أوقاتها",
       "reminderTitle": "متى نذكّرك بـ«{{habit}}»؟",
       "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه.",

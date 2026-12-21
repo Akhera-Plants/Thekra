@@ -35,8 +35,10 @@ import { newUuid } from '@/lib/practice/ids';
 import { slotProblem, suitableAnchors } from '@/lib/practice/windows';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { z } from '@/lib/zod';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { useHeart } from '../hooks/useHeart';
+import { useStepHistory } from '../hooks/useStepHistory';
 import { FirstHabitFinish } from './add/FirstHabitFinish';
 import { AmountFields, HabitChoices, HardDayFields, LoadCheck, ReviewRows, StrategyLine, useSlotsText, type ReviewRow } from './add/AddFields';
 import { amountLabel } from './amount-label';
@@ -51,7 +53,6 @@ import { StepFrame, type StepAction } from './steps/StepFrame';
  */
 const STEPS = ['what', 'time', 'amount', 'hardDay', 'review'] as const;
 type AddStep = (typeof STEPS)[number];
-type Step = AddStep | 'finish';
 const DEFAULT_SLOT = '08:00';
 const DISTANCES = ['far', 'near'] as const;
 
@@ -99,7 +100,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const firstHabit = existing.length === 0;
   const available = useMemo(() => habits.filter((habit) => !existing.some((plan) => (plan.habitKey ?? plan.id) === habit.key)), [habits, existing]);
   const preselectedOk = preselected && available.some((habit) => habit.key === preselected) ? preselected : null;
-  const [step, setStep] = useState<Step>(preselectedOk ? 'time' : 'what');
+  const stepHistory = useStepHistory<AddStep>(preselectedOk ? 'time' : 'what', STEPS);
+  const step = stepHistory.step;
+  const [finished, setFinished] = useState(false);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const messagesFull = (heart?.messages?.length ?? 0) >= SELF_MESSAGES_MAX;
 
@@ -140,6 +144,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     },
   });
   const values = useWatch({ control: form.control }) as Values;
+  const [openingValues] = useState(() => JSON.stringify(form.getValues()));
   const habit = available.find((h) => h.key === values.habitKey);
   const periodic = isPeriodicTemplate(habit);
   const steps: readonly AddStep[] = periodic ? STEPS.filter((s) => s !== 'hardDay') : STEPS;
@@ -160,14 +165,14 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
 
   async function goFrom(s: AddStep, to: AddStep = stepAfter(s)) {
     const fields: (keyof Values)[] = s === 'what' ? ['habitKey'] : s === 'time' ? ['slots', 'days'] : [];
-    if (fields.length === 0 || (await form.trigger(fields))) setStep(to);
+    if (fields.length === 0 || (await form.trigger(fields))) stepHistory.go(to);
   }
 
   function pickForMe() {
     const key = values.habitKey || defaultHabitKey(available.map((h) => h.key));
     if (!key) return;
     choose(key);
-    setStep('time');
+    stepHistory.go('time');
   }
 
   function create() {
@@ -191,22 +196,37 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     });
     // The optional line to oneself joins «رسائلي إلى نفسي», tied to this habit.
     if (!periodic && cleanSelfMessage(values.message) && !messagesFull) updateHeart((h) => addSelfMessage(h, { id: newUuid(), text: values.message, planId: plan.id }));
-    if (firstHabit) setStep('finish');
+    if (firstHabit) setFinished(true);
     else {
       toast.success(tSetup('added', { title }));
       onDone();
     }
   }
 
-  if (step === 'finish') return <FirstHabitFinish onDone={onDone} />;
+  if (finished) return <FirstHabitFinish onDone={onDone} />;
 
+  // «السابق» يرجع في سجل المتصفح كزرّ الرجوع فيه؛ و«إلغاء» على الخطوة الأولى يسأل قبل الخروج إن أُدخل شيء.
   const back = (s: AddStep): StepAction | null => {
     const before = stepBefore(s);
-    if (before) return { label: tSetup('back'), onClick: () => setStep(before) };
-    return onCancel ? { label: tSetup('cancel'), onClick: onCancel } : null;
+    if (before) return { label: tSetup('back'), onClick: () => stepHistory.back() || stepHistory.go(before) };
+    if (!onCancel) return null;
+    const hasInput = JSON.stringify(form.getValues()) !== openingValues;
+    return { label: tSetup('cancel'), onClick: hasInput ? () => setConfirmingLeave(true) : onCancel };
   };
-  const suggested: StepAction = { label: tAdd('saveSuggested'), onClick: () => void goFrom(step as AddStep, 'review') };
-  const frame = { steps, step: step as AddStep, labelOf: (s: AddStep) => tAdd(`steps.${s}`), label: tAdd('steps.label'), headingRef, nextLabel: tSetup('next'), back: back(step as AddStep) };
+  const leaveDialog = onCancel ? (
+    <ConfirmDialog
+      open={confirmingLeave}
+      onOpenChange={setConfirmingLeave}
+      title={tAdd('leave.title')}
+      description={tAdd('leave.body')}
+      confirmLabel={tAdd('leave.confirm')}
+      cancelLabel={tAdd('leave.stay')}
+      icon={null}
+      onConfirm={onCancel}
+    />
+  ) : null;
+  const suggested: StepAction = { label: tAdd('saveSuggested'), onClick: () => void goFrom(step, 'review') };
+  const frame = { steps, step, labelOf: (s: AddStep) => tAdd(`steps.${s}`), label: tAdd('steps.label'), headingRef, nextLabel: tSetup('next'), back: back(step) };
 
   if (step === 'what' || !habit) {
     return (
@@ -223,6 +243,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         {firstHabit ? <StoryLine moment="lateStart" /> : null}
         {available.length === 0 ? <p>{tSetup('allChosen')}</p> : null}
         <HabitChoices habits={available} value={values.habitKey} onChange={choose} error={form.formState.errors.habitKey?.message} />
+        {leaveDialog}
       </StepFrame>
     );
   }
@@ -281,10 +302,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     const skip = () => {
       set('ifThen', '');
       set('message', '');
-      setStep('review');
+      stepHistory.go('review');
     };
     return (
-      <StepFrame {...frame} eyebrow={title} title={tAdd('hardDay.title')} lead={tAdd('hardDay.lead')} onNext={() => setStep('review')} secondary={{ label: t('skip'), onClick: skip }}>
+      <StepFrame {...frame} eyebrow={title} title={tAdd('hardDay.title')} lead={tAdd('hardDay.lead')} onNext={() => stepHistory.go('review')} secondary={{ label: t('skip'), onClick: skip }}>
         <HardDayFields ifThen={values.ifThen} onIfThen={(v) => set('ifThen', v)} message={values.message} onMessage={(v) => set('message', v)} messagesFull={messagesFull} />
       </StepFrame>
     );
@@ -306,7 +327,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   ];
   return (
     <StepFrame {...frame} eyebrow={title} title={tAdd('review.title')} lead={tAdd('review.hint')} nextLabel={tAdd('save')} last onNext={create}>
-      <ReviewRows rows={rows.filter((r): r is ReviewRow<AddStep> => r !== null)} onJump={setStep} />
+      <ReviewRows rows={rows.filter((r): r is ReviewRow<AddStep> => r !== null)} onJump={stepHistory.go} />
       <LoadCheck
         free={free ?? null}
         asked={freeMinutes !== undefined}

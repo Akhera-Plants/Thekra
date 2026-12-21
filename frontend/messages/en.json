@@ -2958,7 +2958,13 @@
       },
       "timeTitle": "When do you do {habit}?",
       "reminderTitle": "When should we remind you of “{habit}”?",
-      "reminderLead": "This is when we remind you, not the time of the deed itself."
+      "reminderLead": "This is when we remind you, not the time of the deed itself.",
+      "leave": {
+        "title": "Leave adding the habit?",
+        "body": "What you chose in the steps won’t be saved.",
+        "confirm": "Leave",
+        "stay": "Keep adding"
+      }
     },
     "fastingQada": {
       "title": "Making up fasts",
