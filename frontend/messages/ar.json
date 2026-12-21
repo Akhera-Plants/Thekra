@@ -281,11 +281,11 @@
   },
   "home": {
     "sinEntryLabel": "تخفَّف من ذنب",
-    "sinEntryDescription": "اقرأ في المعاصي وعلاجها، ثم ابدأ «تخفَّف» من صفحتها.",
+    "sinEntryDescription": "اقرأ ما جاء في الذنب وعلاجه، ثم ابدأ برنامجًا يعينك على التخفّف منه.",
     "deedEntryLabel": "أعنّي على فعل طاعة",
-    "deedEntryDescription": "اقرأ في فضل الطاعات، ثم ابدأ عادة من صفحتها.",
+    "deedEntryDescription": "اقرأ ما جاء في فضل الطاعة، ثم اجعلها عادةً تداوم عليها.",
     "branchEntryLabel": "شُعَب الإيمان",
-    "branchEntryDescription": "معانٍ تبني القلب والعمل.",
+    "branchEntryDescription": "خصال الإيمان، وما ورد في كل خصلة من القرآن والسنّة.",
     "todayHeading": "تذكرة مختارة",
     "verseCitation": "سورة {surah}، الآية {ayah}",
     "eyebrow": "لكلّ خطوةٍ تذكرة",
@@ -297,7 +297,7 @@
     "branchOverline": "قراءةٌ على مهل",
     "branchCta": "ابدأ القراءة",
     "momentsHeading": "في لحظاتٍ مثل هذه",
-    "momentsLead": "من يومك، إلى ما يعينك.",
+    "momentsLead": "مواقف تمرّ بك في يومك، ولكل موقف نصوص تعينك فيه.",
     "readFull": "اقرأ النص كاملًا",
     "quranSource": "القرآن الكريم",
     "hadithSource": "السنّة النبوية",
@@ -305,7 +305,7 @@
     "hideWholeText": "اطوِ النص",
     "wholeTextLabel": "النص كله",
     "sourcesHeading": "تذكير تعرف مصدره",
-    "sourcesLead": "من كتاب الله، وصحيح السنّة، وكلام أهل العلم.",
+    "sourcesLead": "كل نص هنا منسوب إلى مصدره: كتاب الله، وكتب السنّة، وكلام أهل العلم.",
     "sourcesAria": "مصادر النصوص"
   },
   "sinRank": {
@@ -1310,8 +1310,8 @@
     }
   },
   "footer": {
-    "blurbLine1": "من القرآن والسنّة،",
-    "blurbLine2": "إلى خطوةٍ تُعين على الخير.",
+    "blurbLine1": "آيات وأحاديث تقرؤها بمصادرها،",
+    "blurbLine2": "ثم تبدأ العمل بها في يومك.",
     "pathsHeading": "أبواب الخير",
     "aboutHeading": "عن المشروع",
     "methodology": "منهجية المحتوى",
