@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { adoptMethodAll, setMethodConfig, todayFrom, type Plan } from '@thekra/practice-core';
+import { adoptMethodAll, setMethodConfig, sinCountsSlips, sinTrackOf, todayFrom, type Plan, type SinProgram } from '@thekra/practice-core';
 import { useSession } from '@/features/auth/hooks/useSession';
 import { getPracticeMethod } from '@/lib/api/practice';
 import { limitOptions } from '@/lib/practice/limits';
@@ -37,7 +37,12 @@ export function useHabitMethodHost(): void {
   const opts = useMemo(() => {
     if (!catalog) return null;
     const habits = new Map(catalog.habits.map((habit) => [habit.key, habit]));
-    return { ...limitOptions(habits), defaultRuleOf: (plan: Plan) => habitOf(plan, habits)?.defaultRule };
+    return {
+      ...limitOptions(habits),
+      defaultRuleOf: (plan: Plan) => habitOf(plan, habits)?.defaultRule,
+      // A repentance program or a duty to build keeps no count of slips (catalog review, owner 2026-12-22).
+      countsSlips: (program: SinProgram) => sinCountsSlips(sinTrackOf(catalog.sinPrograms.tracks, program.sinSlug)),
+    };
   }, [catalog]);
   useEffect(() => {
     if (!current || !opts || !store) return;

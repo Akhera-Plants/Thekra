@@ -3289,6 +3289,8 @@
       "timeTitle": "When do you do {habit}?",
       "reminderTitle": "Reminder time for “{habit}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",
+      "beforePrayerTitle": "Which prayers do you pray in congregation?",
+      "beforePrayerLead": "We remind you a quarter of an hour before each prayer you choose.",
       "leave": {
         "title": "Leave adding the habit?",
         "body": "What you chose in the steps won’t be saved.",
@@ -3747,7 +3749,10 @@
     "makeHabit": "Add to your plan",
     "habitAdded": "Added to your plan",
     "makePeriodic": "Make it a periodic act",
-    "periodicAdded": "In your periodic acts"
+    "periodicAdded": "In your periodic acts",
+    "chapterSee": "Its habits:",
+    "chapterEvening": "You will find it in:",
+    "eveningReview": "Evening review"
   },
   "infoTip": {
     "label": "More information"

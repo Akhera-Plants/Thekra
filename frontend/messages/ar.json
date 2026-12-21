@@ -3289,6 +3289,8 @@
       "timeTitle": "متى تعمل {habit}؟",
       "reminderTitle": "وقت التذكير بـ«{habit}»",
       "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه.",
+      "beforePrayerTitle": "أيّ الصلوات تصلّيها جماعة؟",
+      "beforePrayerLead": "نذكّرك قبل كل صلاة تختارها بربع ساعة.",
       "leave": {
         "title": "تترك إضافة العادة؟",
         "body": "ما اخترته في الخطوات لن يُحفظ.",
@@ -3747,7 +3749,10 @@
     "makeHabit": "أضف إلى خطتك",
     "habitAdded": "مُضاف إلى خطتك",
     "makePeriodic": "اجعلها عملًا دوريًا",
-    "periodicAdded": "مُضاف إلى أعمالك الدورية"
+    "periodicAdded": "مُضاف إلى أعمالك الدورية",
+    "chapterSee": "من عاداته:",
+    "chapterEvening": "تجدها في:",
+    "eveningReview": "محاسبة المساء"
   },
   "infoTip": {
     "label": "مزيد من التوضيح"

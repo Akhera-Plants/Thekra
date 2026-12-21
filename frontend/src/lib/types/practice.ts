@@ -2,7 +2,7 @@
  * Practice API shapes: `GET /v1/practice/catalog`, `GET /v1/calendar/occasions`.
  * The catalog objects mirror backend/prisma/taxonomy/deed-schedules.yaml and sin-programs.yaml field for field.
  */
-import type { DeedWindow, HijriDate, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, Stage } from '@thekra/practice-core';
+import type { DeedWindow, HabitTrack, SinTrack, HijriDate, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, Stage } from '@thekra/practice-core';
 
 export type ScheduleBasis = 'text' | 'organizational';
 
@@ -23,6 +23,15 @@ export interface PracticeHabit {
   kind?: 'periodic';
   /** A people list: people are added on the kinship page with this circle; `defaultRule` is each person's rhythm. */
   people?: PeopleCircle;
+  /**
+   * How the habit is managed (practice-core `HabitTrack`, owner 2026-12-22): «بلا وقت» for `counted` and `heart`, never
+   * offered when `chapter`. Absent in a catalog served before it.
+   */
+  track?: HabitTrack;
+  /** A chapter: the habits its page points to (keys), or `evening-review` for «محاسبة المساء». */
+  see?: string[];
+  /** Reminded before its prayer, not after it (صلاة الجماعة). */
+  beforePrayer?: true;
   titleAr: string;
   titleEn: string;
   deed: string;
@@ -119,6 +128,8 @@ export interface PracticeCatalog {
   sinPrograms: {
     review: string;
     common: SinProgramCommon;
+    /** How each sin is managed (practice-core `SinTrack`, sin slugs by track). Absent in a catalog served before it. */
+    tracks?: Partial<Record<SinTrack, string[]>>;
     programs: SinProgramEntry[];
     /** «لحظة مجاهدة» acts per sin (sin-programs.yaml `moment`). Optional until every API deploy sends it. */
     moment?: MomentTools;

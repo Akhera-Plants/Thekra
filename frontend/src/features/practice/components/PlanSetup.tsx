@@ -243,6 +243,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   // العمل الدوري وعادات أبواب الخير العامة يُذكَّر بها ولا تُعمل في ساعة (الصيام ليس «بعد صلاة»، ولا الإخلاص).
   const timeQuestion = habit ? timeQuestionFor(habit) : 'afterPrayer';
   const reminder = timeQuestion === 'reminder';
+  // «بلا وقت» (owner 2026-12-22): no step, no row and no prayer for its time; it is counted in the evening.
+  const timeless = habit !== undefined && !periodic && habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit);
   // أكثر العادات قدرها في البداية واحد بعُد صاحبها عنها أو قرُب، فلا معنى لسؤال القرب فيها.
   const sameStart = habit ? habit.start.far === habit.start.near : false;
   const offeredStart = habit ? (habit.ceiling !== undefined ? Math.min(habit.start[values.distance], habit.ceiling) : habit.start[values.distance]) : 1;
@@ -401,22 +403,26 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   }
 
   if (step === 'time') {
-    const timeTitle = reminder
-      ? tAdd('reminderTitle', { habit: title })
-      : timeQuestion === 'afterPrayer'
-        ? tStrategy('items.anchor-prayer.ask', { habit: title })
-        : tAdd('timeTitle', { habit: title });
+    // صلاة الجماعة (catalog `beforePrayer`): the prayers themselves are chosen, and it is reminded before them.
+    const beforePrayer = habit.beforePrayer === true;
+    const timeTitle = beforePrayer
+      ? tAdd('beforePrayerTitle')
+      : reminder
+        ? tAdd('reminderTitle', { habit: title })
+        : timeQuestion === 'afterPrayer'
+          ? tStrategy('items.anchor-prayer.ask', { habit: title })
+          : tAdd('timeTitle', { habit: title });
     return (
       <StepFrame
         {...frame}
         eyebrow={title}
         title={timeTitle}
-        lead={reminder ? tAdd('reminderLead') : undefined}
+        lead={beforePrayer ? tAdd('beforePrayerLead') : reminder ? tAdd('reminderLead') : undefined}
         example={reminder ? undefined : habit.window ? ((english ? habit.timeHintEn : habit.timeHintAr) ?? range(habit.window)) : t('when.example')}
         onNext={() => void goFrom('time')}
         secondary={suggested}
       >
-        {timeQuestion === 'afterPrayer' ? <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} /> : null}
+        {timeQuestion === 'afterPrayer' && !beforePrayer ? <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} /> : null}
         <WindowLine window={habit.window} prayer={prayer} reminder={reminder} />
         <SlotChips
           legend={t('slots')}
@@ -426,6 +432,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           prayer={prayer}
           defaultTime={habit.defaultSlots.find((s) => !isPrayerAnchor(s)) ?? DEFAULT_SLOT}
           error={form.formState.errors.slots?.message ?? null}
+          beforePrayer={habit.beforePrayer}
         />
         {values.days ? <DayChips value={values.days} onChange={(days) => set('days', days)} legend={tSetup('days')} /> : null}
       </StepFrame>
@@ -539,8 +546,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const amountStep = amountAsks ? ('amount' as const) : undefined;
   const rows: (ReviewRow<AddStep> | null)[] = [
     { label: tAdd('review.habit'), value: title, step: 'what' },
-    { label: reminder ? t('slots') : tAdd('review.times'), value: slotsText(values.slots), step: 'time' },
-    { label: tAdd('review.days'), value: days, step: 'time' },
+    timeless ? null : { label: reminder ? t('slots') : tAdd('review.times'), value: slotsText(values.slots, habit.beforePrayer), step: 'time' },
+    { label: tAdd('review.days'), value: days, step: timeless ? undefined : 'time' },
     ...methodRows(amountStep),
     habit.slips ? null : { label: tAdd(worshipMethod ? 'method.targetWorship' : 'review.amount'), value: words(startAmount), step: amountStep },
     startAmount > 1 ? { label: tAdd('minimum'), value: words(chosenMinimum), step: amountStep } : null,

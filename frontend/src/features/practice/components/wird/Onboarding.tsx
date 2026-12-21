@@ -4,7 +4,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { BookOpen, DoorOpen, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { chosenUnitMinutes, cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isTimeless, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
+import { chosenUnitMinutes, cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isOfferedHabit, isTimeless, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -84,7 +84,7 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   const [query, setQuery] = useState('');
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const timeId = useId();
-  const offered = habits.filter((h) => !isPeriodicTemplate(h));
+  const offered = habits.filter((h) => !isPeriodicTemplate(h) && isOfferedHabit(h));
   // The member's own habit («إضافة أخرى», owner 2026-12-21) is chosen once it has a name.
   const chosen =
     habitKey === CUSTOM_HABIT_KEY

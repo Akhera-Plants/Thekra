@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { limits, type LimitKind } from '@thekra/practice-core';
+import { isOfferedHabit, limits, type LimitKind } from '@thekra/practice-core';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { isPeriodicTemplate, limitOptions } from '@/lib/practice/limits';
 import type { WirdContext } from '../../hooks/useWirdContext';
@@ -68,7 +68,7 @@ export function AddHabitFlow({ context, habitKey, onClose }: AddHabitFlowProps) 
 
   return (
     <PlanSetup
-      habits={catalog.data.habits.filter((h) => (!isPeriodicTemplate(h) || h.key === habitKey) && (!h.slips || sinsOpen))}
+      habits={catalog.data.habits.filter((h) => isOfferedHabit(h) && (!isPeriodicTemplate(h) || h.key === habitKey) && (!h.slips || sinsOpen))}
       existing={plans}
       preselected={habitKey}
       freeMinutes={snapshot.store.settings.freeMinutesPerDay}

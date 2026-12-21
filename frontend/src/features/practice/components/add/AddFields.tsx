@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { ChevronRight, CircleAlert, CircleCheck, Lightbulb, Search, TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  ANCHOR_LABELS,
+  anchorLabel,
   cleanCustomHabitTitle,
   CUSTOM_HABIT_KEY,
   LADDER,
@@ -433,12 +433,12 @@ export function HardDayFields({ ifThen, onIfThen, message, onMessage, messagesFu
 }
 
 /** The reminder times in words: «بعد الفجر، 21:00». */
-export function useSlotsText(): (slots: readonly string[]) => string {
+export function useSlotsText(): (slots: readonly string[], beforePrayer?: boolean) => string {
   const locale = useLocale() === 'en' ? 'en' : 'ar';
-  // In the order they ring (as they are saved).
-  return (slots) =>
+  // In the order they ring (as they are saved); «قبل الفجر» for a habit reminded before its prayer.
+  return (slots, beforePrayer) =>
     slotChoices(orderedSlots(slots))
-      .map((s) => (isPrayerAnchor(s) ? ANCHOR_LABELS[locale][s] : formatDigits(s)))
+      .map((s) => (isPrayerAnchor(s) ? anchorLabel(s, locale, beforePrayer) : formatDigits(s)))
       .join(locale === 'ar' ? '، ' : ', ');
 }
 

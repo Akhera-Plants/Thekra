@@ -4,10 +4,10 @@ import { useCallback, useId } from 'react';
 import { Clock, Plus, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  ANCHOR_LABELS,
+  anchorLabel,
+  anchorRingTime,
   isPrayerAnchor,
   isValidTime,
-  resolveAnchor,
   windowBounds,
   type DeedWindow,
   type PrayerAnchor,
@@ -76,13 +76,15 @@ interface SlotPickerProps {
   onChange: (value: string) => void;
   /** An error under the slot (a time outside the window). */
   error?: string | null;
+  /** The habit is reminded before its prayer (catalog `beforePrayer`): «قبل الفجر» and its time. */
+  beforePrayer?: boolean;
 }
 
 /**
  * One reminder slot: the prayer anchors that suit the deed («بعد الفجر»…, resolved from the city chosen in «أوقات
  * الصلاة», default times otherwise), then «وقت أختاره» with a time field; an optional slot may be «بدون».
  */
-export function SlotPicker({ label, value, optional, anchors, prayer, onChange, error }: SlotPickerProps) {
+export function SlotPicker({ label, value, optional, anchors, prayer, onChange, error, beforePrayer = false }: SlotPickerProps) {
   const t = useTranslations('practice.onboarding');
   const english = useLocale() === 'en';
   const selectId = useId();
@@ -113,8 +115,8 @@ export function SlotPicker({ label, value, optional, anchors, prayer, onChange, 
             <SelectContent>
               {anchors.map((anchor) => (
                 <SelectItem key={anchor} value={anchor}>
-                  {ANCHOR_LABELS[english ? 'en' : 'ar'][anchor]}
-                  {prayer ? ` (${formatDigits(resolveAnchor(anchor, prayer))})` : ''}
+                  {anchorLabel(anchor, english ? 'en' : 'ar', beforePrayer)}
+                  {prayer ? ` (${formatDigits(anchorRingTime(anchor, prayer, beforePrayer))})` : ''}
                 </SelectItem>
               ))}
               <SelectItem value={CUSTOM}>{t('customTime')}</SelectItem>
@@ -151,6 +153,8 @@ interface SlotChipsProps {
   /** The time «أضف وقتًا» starts on. */
   defaultTime: string;
   error?: string | null;
+  /** The habit is reminded before its prayer (catalog `beforePrayer`): «قبل الفجر» and its time. */
+  beforePrayer?: boolean;
 }
 
 /** Times a new «وقت أختاره» field tries after `defaultTime`, so two fields never start equal. */
@@ -162,7 +166,7 @@ const MAX_OWN_TIMES = 3;
  * the clock time once the city is known), then the member's own times, each a time field with its remove button, and
  * «أضف وقتًا». Several may be on.
  */
-export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTime, error }: SlotChipsProps) {
+export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTime, error, beforePrayer = false }: SlotChipsProps) {
   const tSetup = useTranslations('practice.setup');
   const english = useLocale() === 'en';
   const errorId = useId();
@@ -185,8 +189,8 @@ export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTim
       <div className="flex flex-wrap gap-2">
         {anchors.map((anchor) => (
           <ToggleChip key={anchor} on={value.includes(anchor)} onToggle={() => toggle(anchor)}>
-            {ANCHOR_LABELS[english ? 'en' : 'ar'][anchor]}
-            {prayer ? <bdi className="ms-1.5 text-muted-foreground tabular-nums">{formatDigits(resolveAnchor(anchor, prayer))}</bdi> : null}
+            {anchorLabel(anchor, english ? 'en' : 'ar', beforePrayer)}
+            {prayer ? <bdi className="ms-1.5 text-muted-foreground tabular-nums">{formatDigits(anchorRingTime(anchor, prayer, beforePrayer))}</bdi> : null}
           </ToggleChip>
         ))}
       </div>
