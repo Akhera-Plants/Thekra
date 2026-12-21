@@ -1917,6 +1917,8 @@
     },
     "record": {
       "current": "Current streak",
+      "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and yesterday stays open to make up until noon.",
+      "currentHelpLabel": "What is the streak?",
       "longest": "{count, plural, =0 {Longest streak: none yet} one {Longest streak: 1 day} other {Longest streak: {n} days}}",
       "showHijri": "Show the Hijri date"
     },
@@ -2744,6 +2746,7 @@
       "summary": "Habit summary",
       "archivedSince": "Archived since {date}",
       "minimumLine": "Minimum: {amount}",
+      "minimumHelpLabel": "What is the minimum?",
       "restore": "Bring it back",
       "archive": "Archive it",
       "restoredKept": "The habit is back, with its progress.",
@@ -3510,6 +3513,40 @@
   },
   "infoTip": {
     "label": "More information"
+  },
+  "habitsTour": {
+    "stepOf": "{n} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "skip": "Skip",
+    "replay": "Tour this page",
+    "steps": {
+      "tabs": {
+        "title": "Sections of My habits",
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “Record” keeps what has passed."
+      },
+      "week": {
+        "title": "This week",
+        "body": "Each day carries a mark for what you completed. Tap a past day to see its details."
+      },
+      "dayState": {
+        "title": "My day",
+        "body": "On a day of illness, travel or sudden busyness, pick your state and each habit asks only its minimum."
+      },
+      "add": {
+        "title": "Add",
+        "body": "Add a new habit here. Start with a small amount you can keep up."
+      },
+      "today": {
+        "title": "Today’s habits",
+        "body": "What your day asks of you. Tap the circle beside a habit when you finish it."
+      },
+      "messages": {
+        "title": "My messages",
+        "body": "Words you write to yourself and come back to when you need them."
+      }
+    }
   },
   "reads": {
     "filterLabel": "By reading",

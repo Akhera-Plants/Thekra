@@ -1858,6 +1858,8 @@
   "record": {
     "title": "My habits",
     "current": "Current streak",
+    "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and yesterday stays open to make up until noon.",
+    "currentHelpLabel": "What is the streak?",
     "longest_one": "Longest streak: 1 day",
     "longest_other": "Longest streak: {{count}} days",
     "periodicCount_zero": "None yet",
@@ -2822,7 +2824,8 @@
       "savedToast": "Minimum: {{amount}}",
       "clear": "Back to the suggested minimum",
       "clearedToast": "Suggested minimum restored",
-      "headLine": "Minimum: {{amount}}"
+      "headLine": "Minimum: {{amount}}",
+      "helpLabel": "What is the minimum?"
     },
     "return": {
       "title": "Mend it",
@@ -2954,6 +2957,40 @@
     "disabled": "The «Note» button is off.",
     "mode": "Notes mode",
     "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
+  },
+  "habitsTour": {
+    "stepOf": "{{n}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "skip": "Skip",
+    "replay": "Tour this page",
+    "steps": {
+      "tabs": {
+        "title": "Sections of My habits",
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “Record” keeps what has passed."
+      },
+      "week": {
+        "title": "This week",
+        "body": "Each day carries a mark for what you completed. Tap a past day to see its details."
+      },
+      "dayState": {
+        "title": "My day",
+        "body": "On a day of illness, travel or sudden busyness, pick your state and each habit asks only its minimum."
+      },
+      "add": {
+        "title": "Add",
+        "body": "Add a new habit here. Start with a small amount you can keep up."
+      },
+      "today": {
+        "title": "Today’s habits",
+        "body": "What your day asks of you. Tap the circle beside a habit when you finish it."
+      },
+      "messages": {
+        "title": "My messages",
+        "body": "Words you write to yourself and come back to when you need them."
+      }
+    }
   },
   "logMoment": {
     "title": "When you log a deed (trial)",
