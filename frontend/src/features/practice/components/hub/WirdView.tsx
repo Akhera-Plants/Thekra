@@ -38,7 +38,7 @@ import { FardSection } from '../wird/FardSection';
 import { HeartSlotCard } from '../wird/HeartSlotCard';
 import { Onboarding, useOnboardingDone } from '../wird/Onboarding';
 import { AddMenu } from './AddMenu';
-import { DayDoneCard, TallySection, WeekCard } from './KnowledgeCards';
+import { TallySection, WeekCard } from './KnowledgeCards';
 import { TodayList } from './TodayList';
 
 /**
@@ -138,7 +138,6 @@ function TodayBody({ context }: { context: WirdContext }) {
         heart={heart}
         planDays={planDays}
         dayParts
-        completeCard={<DayDoneCard store={store} today={today} planDays={planDays} />}
       />
       {/* Today's rows first; the recent days still waiting for «هل فعلتها؟» right under them. */}
       <AsksCard context={context} />
