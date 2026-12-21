@@ -161,3 +161,5 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
 .site-public [data-slot=thekra-button]:focus-visible{--tw-ring-shadow:0 0 transparent}
 /* Round 8, F3: the header's auth place before the session answers (AuthNavItems, session-hint.ts). */
 .auth-pending{display:contents}.auth-pending-mark{display:none}html[data-member] .auth-pending>.auth-guest{display:none}html[data-member] .auth-pending-mark{display:inline-flex}
+/* Round 8, F6: a long name in the good-deeds, sins and branches lists is one line, cut with «…» (TopicCatalog). */
+.topic-item>span{min-width:0}.topic-item .topic-title{display:flex;align-items:center;gap:.3em;min-width:0}.topic-item .topic-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

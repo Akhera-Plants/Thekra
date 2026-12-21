@@ -95,6 +95,7 @@ const TopicRow = memo(function TopicRow({
     <ListRow
       icon={icon}
       title={english ? entry.name || entry.nameAr : entry.nameAr}
+      oneLine
       hint={topicMeta(entry, t, grouped)}
       onPress={handlePress}
     />

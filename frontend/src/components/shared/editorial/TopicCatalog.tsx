@@ -343,15 +343,19 @@ function TopicCatalogShell({
                         <Link key={entry.href} href={entry.href} className="topic-item" {...reach(entry.href)}>
                           <Icon className="size-[26px]" aria-hidden />
                           <span>
-                            <strong>
-                              {/* شعب الإيمان: the map is the numbered list of the 77 branches (no grouping data exists). */}
-                              {intent === 'branch' && entry.taxonomyOrder ? (
-                                <>
-                                  <FormattedNumber value={entry.taxonomyOrder} />
-                                  {' · '}
-                                </>
-                              ) : null}
-                              {label} <LinkPending />
+                            <strong className="topic-title">
+                              {/* One line, cut with «…» (round 8, F6); the whole name stays the link's name and its tooltip. */}
+                              <span title={label}>
+                                {/* شعب الإيمان: the map is the numbered list of the 77 branches (no grouping data exists). */}
+                                {intent === 'branch' && entry.taxonomyOrder ? (
+                                  <>
+                                    <FormattedNumber value={entry.taxonomyOrder} />
+                                    {' · '}
+                                  </>
+                                ) : null}
+                                {label}
+                              </span>
+                              <LinkPending />
                             </strong>
                             {meta ? <small>{meta}</small> : null}
                             {!meta && entry.quoteCount > 0 ? (
@@ -377,7 +381,10 @@ function TopicCatalogShell({
                     <Link key={`theme-${hit.key}`} href={hit.href} className="topic-item" {...reach(hit.href)}>
                       <Icon className="size-[26px]" aria-hidden />
                       <span>
-                        <strong>{hit.label} <LinkPending /></strong>
+                        <strong className="topic-title">
+                          <span title={hit.label}>{hit.label}</span>
+                          <LinkPending />
+                        </strong>
                         <small>{tCatalog('themeIn', { title: hit.pageTitle })}</small>
                       </span>
                       <DirectionalArrow className="topic-arrow size-[18px]" />
