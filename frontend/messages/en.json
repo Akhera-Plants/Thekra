@@ -618,7 +618,7 @@
         "go": "Good luck, God help you",
         "with_you": "With you in prayer",
         "next_time": "It is fine, the next round God willing",
-        "mashallah": "Mashallah, may God accept it from you",
+        "mashallah": "Mashallah",
         "barak": "May God bless your time",
         "zadak": "May God increase your success"
       },
@@ -1542,11 +1542,6 @@
     "progress": {
       "title": "Where you are",
       "lead": "Open it any day, even a day with nothing done, to stay close to your habit.",
-      "band": {
-        "excellent": "Excellent",
-        "good": "Good, you are doing fine",
-        "gentle": "Step by step; a little, kept up, is enough"
-      },
       "doneDays": "{count, plural, =0 {No days logged yet in the last {total} days} one {{n} day in the last {total} days} other {{n} days in the last {total} days}}",
       "amountNow": "Now: {amount}",
       "holdDone": "Settling period done",
@@ -1693,7 +1688,7 @@
         "programToday": "Log how your day went",
         "programDone": "You logged your day",
         "programOpen": "Open your program",
-        "completePast": "That day was done. May Allah accept it from you.",
+        "completePast": "That day was done.",
         "logged": "Logged.",
         "unlogged": "Unmarked.",
         "missedYesterday": "Never miss it twice: today, even a little",
@@ -1781,7 +1776,7 @@
       "log": "Log it",
       "logNamed": "Log “{title}” today",
       "loggedToday": "Logged today",
-      "loggedToast": "“{title}” logged. May Allah accept it from you",
+      "loggedToast": "Logged",
       "undo": "Undo",
       "deleteNamed": "Delete «{title}»",
       "customOpen": "An act of your own",
@@ -2534,7 +2529,7 @@
       "evening": {
         "title": "Evening review",
         "line": "Evening review: a minute with yourself before the day ends.",
-        "saved": "Evening review saved. May Allah accept from you."
+        "saved": "Evening review saved."
       },
       "weekly": {
         "title": "Weekly review",
@@ -2565,7 +2560,7 @@
     },
     "start": {
       "skipAll": "Skip the start",
-      "ready": "Your day is ready under «Today». May Allah bless it for you.",
+      "ready": "Your day is ready",
       "goal": {
         "title": "What would you like now?",
         "deed": "To keep a good deed",
@@ -2599,7 +2594,7 @@
       "intentionHint": "A small pledge each morning for today's practice. Turn it on if you wish.",
       "intentionWrite": "Write your intention",
       "eveningTitle": "Evening review",
-      "eveningDone": "You reviewed this evening. May Allah accept from you.",
+      "eveningDone": "You reviewed this evening.",
       "eveningHint": "What you completed today, and whether you kept your pledge.",
       "startNow": "Start now",
       "weeklyTitle": "Weekly review",
@@ -2614,7 +2609,7 @@
       "archiveTitle": "My reviews",
       "archiveEmpty": "Every weekly review you save shows here.",
       "dialogNote": "Saved on your device and in your account, for you only.",
-      "eveningSaved": "Evening review saved. May Allah accept from you.",
+      "eveningSaved": "Evening review saved.",
       "weeklySaved": "Weekly review saved.",
       "less": "Less",
       "more": "More ({n})",
@@ -2689,7 +2684,7 @@
       "completionLine": "{n}% of the way to a made habit",
       "qadaTitle": "Making up missed prayers",
       "qadaRing": "{done} of {total} made up",
-      "qadaLine": "{done} of {total} made up. May Allah accept it from you."
+      "qadaLine": "{done} of {total} made up."
     },
     "people": {
       "lead": "The people you keep in touch with, on one page. A name or nickname only, no phone numbers.",
@@ -2732,7 +2727,7 @@
       "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
       "amount": "Amount: {amount}",
       "increase": "One step more",
-      "increased": "Raised to {amount}. May Allah bless it for you.",
+      "increased": "Raised to {amount}.",
       "commitment": "Commitment, week by week",
       "loopsTitle": "Your habit loop",
       "loopCue": "After:",
@@ -2899,7 +2894,7 @@
       "title": "Did you do it?",
       "question": "Not logged on its day. Did you do it?",
       "did": "I did",
-      "savedDid": "Logged. May Allah accept it from you.",
+      "savedDid": "Logged",
       "savedDidNot": "Marked «Not done». Tomorrow is a new chance.",
       "yesterday": "Yesterday",
       "more": "More ({n})",
@@ -2972,7 +2967,7 @@
       "edit": "Edit",
       "ringLabel": "{done} of {total} made up",
       "doneOf": "{done} of {total} made up",
-      "finished": "All made up, by Allah's grace. May Allah accept it from you.",
+      "finished": "All made up, by Allah's grace.",
       "remaining": "{n} left",
       "pace": "{n} a day",
       "finishOn": "done, God willing, on {date}",
@@ -2981,7 +2976,7 @@
       "anyPrayer": "Prayer",
       "logOne": "Made up one: {prayer}",
       "undoOne": "Take one back: {prayer}",
-      "logged": "Logged. May Allah accept it from you.",
+      "logged": "Logged",
       "startTitle": "Making up prayers",
       "editTitle": "Edit your make-up plan",
       "formLead": "Enter what you owe for each prayer, or one total if you do not know the detail. Yours alone, saved to your account.",
@@ -3162,7 +3157,7 @@
       "undo": "Undo",
       "left": "{count, plural, one {{n} day left} other {{n} days left}}",
       "untilRamadan": "{count, plural, one {{n} day until Ramadan} other {{n} days until Ramadan}}",
-      "finished": "You have completed it, by the grace of Allah. May Allah accept it from you.",
+      "finished": "You have completed it, by the grace of Allah.",
       "deviceOnly": "Saved in this browser only"
     },
     "fardPeriodic": {

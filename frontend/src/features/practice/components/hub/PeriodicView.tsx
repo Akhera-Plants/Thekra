@@ -188,7 +188,7 @@ export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: st
   function log() {
     if (doneToday) return;
     updateStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, today, 1, today)));
-    toast.success(t('loggedToast', { title: words.title }), {
+    toast.success(t('loggedToast'), {
       action: { label: t('undo'), onClick: () => updateStore((s) => updatePlan(s, plan.id, (p) => correctLog(p, today, 0))) },
     });
   }

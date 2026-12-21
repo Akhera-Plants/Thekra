@@ -425,7 +425,6 @@
   },
   "practice": {
     "title": "My habits",
-    "subtitle": "Help me keep a good deed: a little that lasts, without increases that wear you out.",
     "today": "Today",
     "noPlans": "No habits yet",
     "noPlansHint": "Start with one very small habit.",
@@ -462,7 +461,7 @@
       "gentle": "Step by step",
       "excellentHint": "You kept most of your days.",
       "goodHint": "At the beginning this is normal and good.",
-      "gentleHint": "Come back today, even with a little: a little that lasts builds the habit."
+      "gentleHint": "Come back today, even with a little."
     },
     "increase": {
       "title": "You can go up one step",
@@ -1775,7 +1774,7 @@
       "yours": "Your round now",
       "done": "Done, praise be to Allah",
       "notDone": "Not done",
-      "endedDone": "May Allah accept it from you",
+      "endedDone": "Logged",
       "endedNotDone": "No harm. Next round, in sha Allah",
       "againTitle": "Another round?",
       "againSame": "Start the same",
@@ -1786,7 +1785,7 @@
         "go": "Good luck, may Allah help you",
         "with_you": "With you in my prayers",
         "next_time": "No harm. Next round, in sha Allah",
-        "mashallah": "Masha Allah, may Allah accept it from you",
+        "mashallah": "Masha Allah",
         "barak": "May Allah bless your time",
         "zadak": "May Allah give you more success"
       },
@@ -2038,7 +2037,7 @@
       },
       "lighter": {
         "title": "Lighten the amount",
-        "body": "If the amount is heavy, lighten it; a little that lasts is better.",
+        "body": "If the amount is heavy, lighten it.",
         "action": "Open the habit"
       }
     }
@@ -2358,8 +2357,7 @@
       "evidence": "What helps",
       "choose": "Choose it for today",
       "chosenToast": "Your deed for today is chosen",
-      "doneToast": "May Allah accept it from you",
-      "doneLine": "Done. May Allah accept it from you.",
+      "doneLine": "Done.",
       "sadaqahWhat": "What will you give? (optional)",
       "offerLine": "Missed twice: follow it with a good deed"
     },
@@ -2383,7 +2381,7 @@
       "days": "Its days",
       "daysPerWeek": "{{days}} a week",
       "answersTitle": "Your plan",
-      "increasedToast": "One step up. May Allah bless it.",
+      "increasedToast": "One step up.",
       "amount": "Amount a day",
       "amountHint": "You can lighten it at any time; the settling period starts again. Going up is one step, after a steady month."
     },
@@ -2590,7 +2588,7 @@
       "empty": "Your habits asked nothing that day.",
       "qada_one": "Made up one prayer",
       "qada_other": "Made up {{count}} prayers",
-      "didToast": "“{{habit}}” logged. May Allah accept it from you",
+      "didToast": "Logged",
       "didNotToast": "Logged: not done",
       "reviewTitle": "That day's review",
       "reviewOffer": "You have not reviewed this week yet. A short pause now lightens what comes after.",
@@ -2749,7 +2747,7 @@
       "customHint": "A name you choose, a repeating date and a reminder",
       "log": "Log it",
       "loggedToday": "Logged today",
-      "loggedToast": "“{{act}}” logged. May Allah accept it from you",
+      "loggedToast": "Logged",
       "edit": "Edit",
       "delete": "Delete “{{act}}”",
       "deleteTitle": "Delete “{{act}}”?",
@@ -2799,8 +2797,8 @@
       "daysLeft_one": "One day left at this pace",
       "daysLeft_other": "{{count}} days left at this pace",
       "finishOn": "done around {{date}}",
-      "finished": "You have made up all you owed. May Allah accept it from you.",
-      "onPace": "You are keeping your pace. May Allah bless it.",
+      "finished": "You have made up all you owed.",
+      "onPace": "You are keeping your pace.",
       "todayTitle": "Made up today",
       "todayLead": "Add one for each prayer you make up.",
       "anyPrayer": "Prayer",

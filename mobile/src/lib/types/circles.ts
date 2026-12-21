@@ -26,7 +26,8 @@ export const ROUND_MINUTE_PRESETS = [15, 25, 30, 45, 60] as const;
 export const ROUND_MINUTES_MAX = 240;
 export const ROUND_LABEL_MAX = 60;
 export const ROUND_CHEERS = ['go', 'with_you', 'next_time'] as const;
-export const ROUND_CONGRATS = ['mashallah', 'barak', 'zadak'] as const;
+/** «mashallah» is no longer offered (owner 2026-12-21); its words stay in the translations for the replies already sent. */
+export const ROUND_CONGRATS = ['barak', 'zadak'] as const;
 export type RoundReplyKey = (typeof ROUND_CHEERS)[number] | (typeof ROUND_CONGRATS)[number];
 
 /** Round 7 (D8). */
