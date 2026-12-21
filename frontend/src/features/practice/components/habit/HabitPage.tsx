@@ -57,6 +57,7 @@ import { PracticeLoading } from '../PracticeLoading';
 import { changePlan, usePlanWords } from '../plan-words';
 import { HabitsTabBar } from '../tabs/HabitsTabBar';
 import { ChosenMakeUp, FixButton } from '../wird/FixDialog';
+import { HabitReminderSwitch } from './HabitReminderSwitch';
 import { HabitSettingsForm } from './HabitSettingsForm';
 
 const TABS = ['follow', 'loop', 'reminders', 'return'] as const;
@@ -222,6 +223,7 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
           <SegmentTabsContent value="reminders" className="outline-none">
             <div className="flex flex-col gap-4">
               <h2 className="text-xl font-medium">{t('remindersTitle')}</h2>
+              <HabitReminderSwitch plan={plan} context={context} />
               <HabitSettingsForm plan={plan} habit={habit} today={today} amountLabel={words.amount} />
               <Link href="/settings/notifications" className="text-link self-start text-sm">
                 {t('allNotifications')}
