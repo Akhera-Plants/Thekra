@@ -617,7 +617,6 @@
       "over": "That is more than your free time. Lower this habit’s amount or put another off, so you can keep them up.",
       "overOthers": "Your habits take more than your free time. Lower some of them or put one off, so you can keep them up.",
       "lower": "Lower the amount",
-      "ok": "Your habits fit your time.",
       "notSet": "You have not set your free time yet.",
       "saved": "Saved",
       "other": "Other"
@@ -2923,7 +2922,7 @@
       "reviewTimes": "Its times",
       "reviewTime": "Expected time",
       "estimateLabel": "Expected time, in minutes",
-      "estimateRequired": "Write its time in minutes.",
+      "estimateRequired": "Enter a valid number.",
       "estimateTooMuch": "That is a lot of time for one habit; choose less.",
       "timeTitle": "When do you do {{habit}}?",
       "reminderTitle": "Reminder time for “{{habit}}”",

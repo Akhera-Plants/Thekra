@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { ChevronRight, Lightbulb, Search } from 'lucide-react';
+import { ChevronRight, CircleAlert, CircleCheck, Lightbulb, Search, TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ANCHOR_LABELS,
@@ -426,11 +426,18 @@ interface LoadCheckProps {
  * The load check of «المراجعة» (F-28 a; owner 2026-12-21): the free minutes asked once, with the first habit; then the
  * habits' time against them, a quiet line while it fits and a gentle note with «قلّل القدر» once it passes them.
  */
+/** Before the load line: within the free time, exactly at it, or over it (owner round 8 notes on #56). */
+function LoadIcon({ load, free }: { load: number; free: number }) {
+  const className = 'mt-1.5 size-4 shrink-0';
+  if (load > free) return <TriangleAlert aria-hidden className={`${className} text-destructive`} />;
+  if (load === free) return <CircleAlert aria-hidden className={`${className} text-foreground`} />;
+  return <CircleCheck aria-hidden className={`${className} text-primary-text`} />;
+}
+
 export function LoadCheck({ free, asked, onFree, load, onLower }: LoadCheckProps) {
   const t = useTranslations('practice.addFlow.load');
   const tSetup = useTranslations('practice.setup');
   const minutes = useMinutesText();
-  const over = free !== null && load > free;
   return (
     <div className="flex flex-col gap-3">
       {asked ? null : (
@@ -441,19 +448,20 @@ export function LoadCheck({ free, asked, onFree, load, onLower }: LoadCheckProps
       )}
       {free === null ? null : (
         <div className="flex flex-col gap-2" role="status">
-          <p className="text-sm leading-7">{t('line', { load: minutes(load), free: minutes(free) })}</p>
-          {over ? (
-            <div className="next-step !mt-0 flex flex-col items-start gap-2">
-              <p>{onLower ? t('over') : t('overOthers')}</p>
+          <p className="flex items-start gap-2 text-sm leading-7">
+            <LoadIcon load={load} free={free} />
+            {t('line', { load: minutes(load), free: minutes(free) })}
+          </p>
+          {load > free ? (
+            <div className="next-step !mt-0 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="min-w-0 flex-1 basis-64">{onLower ? t('over') : t('overOthers')}</p>
               {onLower ? (
                 <Button variant="outline" tone="primary" size="sm" onClick={onLower}>
                   {t('lower')}
                 </Button>
               ) : null}
             </div>
-          ) : (
-            <p className="text-sm leading-7 text-muted-foreground">{t('ok')}</p>
-          )}
+          ) : null}
         </div>
       )}
     </div>

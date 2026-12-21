@@ -3145,7 +3145,6 @@
       "load": {
         "minutes": "{count, plural, one {1 minute} other {{n} minutes}}",
         "line": "Your habits take about {load} on the busiest day of your week; your free time is {free}.",
-        "ok": "Your habits fit your time.",
         "over": "That is more than your free time. Lower this habit’s amount or put another off, so you can keep them up.",
         "lower": "Lower the amount",
         "overOthers": "Your habits take more than your free time. Lower some of them or put one off, so you can keep them up."
@@ -3167,7 +3166,7 @@
       "sameStartTitle": "The starting amount",
       "estimate": {
         "label": "Expected time, in minutes",
-        "required": "Write its time in minutes.",
+        "required": "Enter a valid number.",
         "tooMuch": "That is a lot of time for one habit; choose less."
       },
       "tips": {

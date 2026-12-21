@@ -8,7 +8,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CircleCheck, Lightbulb, LockKeyhole, Plus } from 'lucide-react-native';
+import { CircleAlert, CircleCheck, Lightbulb, LockKeyhole, Plus, TriangleAlert } from 'lucide-react-native';
 import {
   catalogMatchesFor,
   cleanCustomHabitTitle,
@@ -40,6 +40,7 @@ const makeStyles = (t: Theme) => ({
   tipList: { flex: 1, gap: space.xs },
   tipRow: { flexDirection: 'row' as const, gap: space.xs },
   tipText: { flex: 1 },
+  overRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md },
   summary: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   summaryTap: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   summaryText: { flex: 1, minWidth: 0, gap: 2 },
@@ -443,17 +444,30 @@ export function LoadCheck({ free, asked, onChooseFree, load, onLower }: ILoadChe
   return (
     <View style={styles.group}>
       {question}
-      <Text variant="body">{t('practice.duties.load', { load: minutes(load), free: minutes(free) })}</Text>
+      <View style={styles.tips}>
+        <View style={styles.tipIcon}>
+          {load > free ? (
+            <Icon icon={TriangleAlert} size={17} tone="destructive" />
+          ) : load === free ? (
+            <Icon icon={CircleAlert} size={17} />
+          ) : (
+            <Icon icon={CircleCheck} size={17} tone="link" />
+          )}
+        </View>
+        <Text variant="body" style={styles.tipText}>
+          {t('practice.duties.load', { load: minutes(load), free: minutes(free) })}
+        </Text>
+      </View>
       {load > free ? (
         <NextStep>
-          <View style={styles.group}>
-            <Text variant="small">{onLower ? t('practice.duties.over') : t('practice.duties.overOthers')}</Text>
+          <View style={styles.overRow}>
+            <Text variant="small" style={styles.tipText}>
+              {onLower ? t('practice.duties.over') : t('practice.duties.overOthers')}
+            </Text>
             {onLower ? <Button label={t('practice.duties.lower')} variant="outline" size="sm" onPress={onLower} /> : null}
           </View>
         </NextStep>
-      ) : (
-        <Notice icon={CircleCheck}>{t('practice.duties.ok')}</Notice>
-      )}
+      ) : null}
     </View>
   );
 }
