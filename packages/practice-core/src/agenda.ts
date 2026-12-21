@@ -14,6 +14,7 @@ import {
   adherenceBand,
   isPaused,
   isPausedOn,
+  isDayAnswered,
   isPlanDueOn,
   minimumOf,
   type AdherenceBand,
@@ -112,6 +113,7 @@ export function plansNotAskedOn(store: Store, date: LocalDate, opts: PlanDayOpti
 export function missedDayBefore(store: Store, plan: Plan, date: LocalDate, opts: PlanDayOptions = {}): boolean {
   const before = addDays(date, -1);
   if (!planAsksOn(plan, before, opts) || isExcused(store, before)) return false;
+  if (plan.unit === 'slips') return plan.slips?.[before] === undefined;
   return (plan.log[before] ?? 0) <= 0;
 }
 
@@ -119,8 +121,10 @@ function habitItem(store: Pick<Store, 'settings' | 'plans'>, plan: Plan, date: L
   // Round 6 «حال يومي»: a hard day asks the plan's «القدر الأدنى».
   const required = requiredOnDay(store, plan, date);
   const done = plan.log[date] ?? 0;
-  const remaining = Math.max(0, required - done);
-  return { kind: 'habit', planId: plan.id, required, done, remaining, complete: remaining === 0 };
+  // A sin habit («منهجية الزلّات») is complete once the day's slips are entered, whatever their number.
+  const complete = isDayAnswered(plan, date, required);
+  const remaining = complete ? 0 : Math.max(1, required - done);
+  return { kind: 'habit', planId: plan.id, required, done, remaining, complete };
 }
 
 /**

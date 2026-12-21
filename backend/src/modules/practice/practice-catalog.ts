@@ -67,6 +67,11 @@ export interface Habit {
    * Absent: the habit takes no time of its own, or its unit is minutes.
    */
   unitSeconds?: number;
+  /**
+   * «منهجية الزلّات» (owner 2026-12-21): a habit of leaving a sin, counted by slips at the end of the day (a plan of unit
+   * `slips`); what one slip is. Absent on every other habit.
+   */
+  slips?: { ar: string; en: string };
   defaultRule: Rule;
   timeHintAr?: string;
   timeHintEn?: string;
@@ -529,7 +534,7 @@ function readMoment(value: YamlValue | undefined, where: string): MomentTools {
 }
 
 /** The habit of a good deed's topic ({@link Habit.generic}): once a day, one time, at 10:00 (owner round 8, W9). */
-function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined): Habit {
+function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined, slips?: { ar: string; en: string }): Habit {
   return {
     key: `deed-${topic.slug}`,
     titleAr: topic.ar,
@@ -540,8 +545,10 @@ function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds
     unitLabelEn: 'time',
     start: { far: 1, near: 1 },
     ...(unitSeconds !== undefined ? { unitSeconds } : {}),
+    ...(slips ? { slips } : {}),
     defaultRule: { kind: 'daily' },
-    defaultSlots: ['10:00'],
+    // A habit of slips asks once, at the end of the day.
+    defaultSlots: [slips ? '21:00' : '10:00'],
     basis: 'organizational',
     evidence: [],
     generic: true,
@@ -581,10 +588,25 @@ function readTopicSeconds(value: YamlValue | undefined, generated: ReadonlySet<s
   return out;
 }
 
+/** `topicSlips`: the generated habits counted by slips ({@link Habit.slips}), by topic slug. */
+function readTopicSlips(value: YamlValue | undefined, generated: ReadonlySet<string>): Map<string, { ar: string; en: string }> {
+  const where = 'deed-schedules.yaml topicSlips';
+  const out = new Map<string, { ar: string; en: string }>();
+  if (value === undefined || value === null) return out;
+  for (const [slug, raw] of Object.entries(asMap(value, where))) {
+    if (!generated.has(slug)) throw new Error(`${where}: "${slug}" is not the topic of a generated habit`);
+    const names = asMap(raw, `${where}.${slug}`);
+    const { ar, en } = names;
+    if (typeof ar !== 'string' || ar.length === 0 || typeof en !== 'string' || en.length === 0) throw new Error(`${where}.${slug} needs ar and en`);
+    out.set(slug, { ar, en });
+  }
+  return out;
+}
+
 /** Parses and validates both files. Throws a message naming the file and entry on any problem. */
 export function buildPracticeCatalog(schedulesText: string, programsText: string): PracticeCatalog {
   const schedules = asMap(parseYaml(schedulesText, 'deed-schedules.yaml'), 'deed-schedules.yaml');
-  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits', 'topicSeconds']);
+  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits', 'topicSeconds', 'topicSlips']);
   const occasions = asList(schedules['occasions'], 'deed-schedules.yaml occasions').map((item, index) =>
     readOccasion(item, `deed-schedules.yaml occasions[${index}]`),
   );
@@ -595,7 +617,8 @@ export function buildPracticeCatalog(schedulesText: string, programsText: string
   const writtenDeeds = new Set(written.map((habit) => habit.deed));
   const generated = listedDeedTopics().filter((topic) => !writtenDeeds.has(topic.slug) && !notHabits.has(topic.slug));
   const topicSeconds = readTopicSeconds(schedules['topicSeconds'], new Set(generated.map((topic) => topic.slug)));
-  const habits = [...written, ...generated.map((topic) => topicHabit(topic, topicSeconds.get(topic.slug)))];
+  const topicSlips = readTopicSlips(schedules['topicSlips'], new Set(generated.map((topic) => topic.slug)));
+  const habits = [...written, ...generated.map((topic) => topicHabit(topic, topicSeconds.get(topic.slug), topicSlips.get(topic.slug)))];
   assertUniqueKeys(occasions, 'deed-schedules.yaml occasions');
   assertUniqueKeys(habits, 'deed-schedules.yaml habits');
   const circles = habits.flatMap((habit) => (habit.people ? [habit.people] : []));

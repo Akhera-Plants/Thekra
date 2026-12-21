@@ -8,7 +8,7 @@
  * - opens the right screen when a reminder is tapped.
  */
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +24,7 @@ import { planReminders, type ReminderTexts } from './reminders';
 import { pendingCount, syncPractice } from './sync-runner';
 import { pushVault, refreshVault } from './vault-runner';
 import { refreshPrayerTimes } from './prayer';
+import { useHabitMethod } from './use-habit-method';
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
 import { readNotificationCopy, usePracticeCatalog } from '../api/practice';
@@ -31,13 +32,14 @@ import { readNotificationCopy, usePracticeCatalog } from '../api/practice';
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
 export function reminderTexts(t: T, locale: UiLocale): ReminderTexts {
-  const unitFallback: Record<PlanUnit, string> = {
+  const unitFallback: Partial<Record<PlanUnit, string>> = {
     minutes: t('practice.units.minutes'),
     count: t('practice.units.count'),
     times: t('practice.units.times'),
   };
   return {
     habitBody: (amount) => t('practice.notify.habitBody', { amount }),
+    slipsBody: t('practice.notify.slipsBody'),
     kinshipTitle: t('practice.notify.kinshipTitle'),
     kinshipBodyGeneric: (count) => t('practice.notify.kinshipBodyGeneric', { count }),
     kinshipBodyNames: (names) => t('practice.notify.kinshipBodyNames', { names }),
@@ -102,6 +104,9 @@ export function usePracticeLifecycle(): void {
   rescheduleRef.current = reschedule;
   const userIdRef = useRef<string | null>(null);
   userIdRef.current = user?.id ?? null;
+  // The account whose first sync of this run is in (a guest needs none): «منهجية الزلّات» waits for it.
+  const [syncedFor, setSyncedFor] = useState<string | null>(null);
+  useHabitMethod(catalog.data?.habits, hydrated && (!user?.id || syncedFor === user.id));
 
   useEffect(() => {
     configureNotificationHandler();
@@ -155,7 +160,10 @@ export function usePracticeLifecycle(): void {
       const id = user.id;
       void syncPractice(id).then((result) => {
         // The account's settings are in: the device's old review day may move now (practice-store `adoptReviewDay`).
-        if (result === 'ok') usePracticeStore.getState().adoptReviewDay();
+        if (result === 'ok') {
+          usePracticeStore.getState().adoptReviewDay();
+          setSyncedFor(id);
+        }
         return refreshVault(id);
       });
     }

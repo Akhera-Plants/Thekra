@@ -21,7 +21,7 @@
 import { addDays, DEFAULT_REVIEW_DAY, isIsoTime, isValidDate, isValidTime, isWeekday, isoMillis, nowIso, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
 import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { latestDate, undoLastContact, validateRelative, type PeopleCircle, type Relative } from './kinship.js';
-import { cloneHabitLoop, mergeLogs, validatePlan, type HabitLoop, type Plan, type PlanLog } from './plan.js';
+import { cloneHabitLoop, cloneHabitMethod, mergeLogs, validatePlan, type HabitLoop, type HabitMethod, type Plan, type PlanLog } from './plan.js';
 import type { Rule } from './rules.js';
 import type { PrayerAnchor } from './prayer.js';
 import { parseFardMarks, type FardMark } from './fard.js';
@@ -107,6 +107,8 @@ export interface Tombstone {
   log?: Record<string, number>;
   /** Plan tombstones only: the corrected days of {@link log} (see `Plan.logCorrectedAt`). */
   logCorrectedAt?: Record<string, IsoTime>;
+  /** Plan tombstones only: the slips of {@link log} (`slips` plans). */
+  slips?: Record<string, number>;
 }
 
 export interface SyncState {
@@ -214,6 +216,8 @@ export function clonePlan(p: Plan): Plan {
   if (p.startAmount !== undefined) out.startAmount = p.startAmount;
   if (p.restartedOn !== undefined) out.restartedOn = p.restartedOn;
   if (p.unitMinutes !== undefined) out.unitMinutes = p.unitMinutes;
+  if (p.method !== undefined) out.method = cloneHabitMethod(p.method);
+  if (p.slips !== undefined) out.slips = { ...p.slips };
   return out;
 }
 
@@ -254,6 +258,7 @@ function cloneProgram(p: SinProgram): SinProgram {
   };
   if (p.endedAt === undefined && p.ownName !== undefined) out.ownName = p.ownName;
   if (p.endedAt === undefined && p.loops !== undefined && p.loops.length > 0) out.loops = p.loops.map(cloneSinLoop);
+  if (p.endedAt === undefined && p.method !== undefined) out.method = cloneHabitMethod(p.method);
   if (p.updatedAt !== undefined) out.updatedAt = p.updatedAt;
   if (p.endedAt !== undefined) out.endedAt = p.endedAt;
   return out;
@@ -274,6 +279,8 @@ export interface PlanStateFields {
   restartedOn?: LocalDate;
   /** Owner 2026-12-21: the minutes one unit takes, only when set. */
   unitMinutes?: number;
+  /** Owner 2026-12-21: «منهجية الزلّات», only when set. */
+  method?: HabitMethod;
 }
 
 /**
@@ -293,6 +300,7 @@ export function planFields(p: Plan) {
   if (p.startAmount !== undefined) state.startAmount = p.startAmount;
   if (p.restartedOn !== undefined) state.restartedOn = p.restartedOn;
   if (p.unitMinutes !== undefined) state.unitMinutes = p.unitMinutes;
+  if (p.method !== undefined) state.method = cloneHabitMethod(p.method);
   return {
     habitKey: p.habitKey ?? null,
     deedSlug: p.deedSlug,
@@ -462,7 +470,11 @@ function resolveTombstones(store: Store): Store {
   const relatives = new Map(store.relatives.map((r) => [r.id, r]));
   const dropPlans = new Set<string>();
   const dropRelatives = new Set<string>();
-  const tombLog = (t: Tombstone): PlanLog => ({ log: t.log ?? {}, ...(t.logCorrectedAt ? { logCorrectedAt: t.logCorrectedAt } : {}) });
+  const tombLog = (t: Tombstone): PlanLog => ({
+    log: t.log ?? {},
+    ...(t.logCorrectedAt ? { logCorrectedAt: t.logCorrectedAt } : {}),
+    ...(t.slips ? { slips: t.slips } : {}),
+  });
   const tombstones = store.tombstones.flatMap((t): Tombstone[] => {
     const plan = t.kind === 'plan' ? plans.get(t.id) : undefined;
     if (plan) {
@@ -572,13 +584,17 @@ export function setTombLog(tomb: Tombstone, log: PlanLog): void {
   else delete tomb.log;
   if (log.logCorrectedAt && Object.keys(log.logCorrectedAt).length > 0) tomb.logCorrectedAt = { ...log.logCorrectedAt };
   else delete tomb.logCorrectedAt;
+  if (log.slips && Object.keys(log.slips).length > 0) tomb.slips = { ...log.slips };
+  else delete tomb.slips;
 }
 
-/** The plan with `log` and `logCorrectedAt` replaced by `merged`. */
+/** The plan with `log`, `logCorrectedAt` and `slips` replaced by `merged`. */
 export function withLog(plan: Plan, merged: PlanLog): Plan {
   const out: Plan = { ...plan, log: merged.log };
   if (merged.logCorrectedAt) out.logCorrectedAt = merged.logCorrectedAt;
   else delete out.logCorrectedAt;
+  if (merged.slips) out.slips = merged.slips;
+  else delete out.slips;
   return out;
 }
 
@@ -597,7 +613,9 @@ export function upsertPlan(store: Store, plan: Plan, now: IsoTime = nowIso()): S
   }
   const tomb = store.tombstones.find((t) => t.kind === 'plan' && t.id === plan.id);
   let next: Plan = { ...clonePlan(plan), updatedAt };
-  if (tomb?.log) next = withLog(next, mergeLogs(next, { log: tomb.log, ...(tomb.logCorrectedAt ? { logCorrectedAt: tomb.logCorrectedAt } : {}) }));
+  if (tomb?.log) {
+    next = withLog(next, mergeLogs(next, { log: tomb.log, ...(tomb.logCorrectedAt ? { logCorrectedAt: tomb.logCorrectedAt } : {}), ...(tomb.slips ? { slips: tomb.slips } : {}) }));
+  }
   const plans = existing ? store.plans.map((p) => (p.id === plan.id ? next : p)) : [...store.plans, next];
   return { ...store, plans, tombstones: withoutTombstone(store.tombstones, 'plan', plan.id) };
 }

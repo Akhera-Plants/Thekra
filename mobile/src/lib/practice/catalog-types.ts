@@ -49,6 +49,8 @@ export interface CatalogHabit {
   evidence: string[];
   /** عادة من باب خير عام (الإخلاص، غضّ البصر…): مرة في اليوم، بلا أدلة خاصة بها. غائبة في العادات المكتوبة. */
   generic?: true;
+  /** «منهجية الزلّات»: a habit of leaving a sin, counted by slips at the end of the day; what one slip is. */
+  slips?: { ar: string; en: string };
 }
 
 export interface StageContent {

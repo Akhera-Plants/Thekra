@@ -112,12 +112,16 @@ describe('practice catalog — the real reviewer files', () => {
       unitLabelAr: 'مرة',
       unitLabelEn: 'time',
       start: { far: 1, near: 1 },
+      // «منهجية الزلّات» (topicSlips): counted by slips once, at the end of the day.
+      slips: { ar: 'كذبة', en: 'a lie' },
       defaultRule: { kind: 'daily' },
-      defaultSlots: ['10:00'],
+      defaultSlots: ['21:00'],
       basis: 'organizational',
       evidence: [],
       generic: true,
     });
+    expect(generic.filter((h) => h.slips)).toHaveLength(26);
+    expect(generic.find((h) => h.deed === 'shukr')?.slips).toBeUndefined();
     // Hidden or unlisted topics, the excluded deeds and the Hereafter page are never habits.
     for (const slug of ['jihad', 'kaffarat', 'tark-lillah', 'hajj', 'dhikr-akhira', 'salah']) {
       expect(habits.some((h) => h.deed === slug), slug).toBe(false);

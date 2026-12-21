@@ -31,7 +31,9 @@ export function AddHabitFlow({ context, habitKey, onClose }: AddHabitFlowProps) 
   const [freed, setFreed] = useState(false);
   const planLimits = useMemo(() => limits(snapshot.store, today, limitOptions(habits)), [snapshot.store, today, habits]);
   const preselected = habitKey ? habits.get(habitKey) : undefined;
-  const kind: LimitKind = isPeriodicTemplate(preselected) ? 'periodic' : 'sapling';
+  const kind: LimitKind = isPeriodicTemplate(preselected) ? 'periodic' : preselected?.slips ? 'sin' : 'sapling';
+  // «منهجية الزلّات»: a habit of leaving a sin has its own limit; past it, such habits are not offered.
+  const sinsOpen = planLimits.canAdd('sin');
 
   if (catalog.isPending) return <PracticeLoading />;
   if (catalog.isError) return <QueryErrorState error={catalog.error} onRetry={() => void catalog.refetch()} />;
@@ -66,7 +68,7 @@ export function AddHabitFlow({ context, habitKey, onClose }: AddHabitFlowProps) 
 
   return (
     <PlanSetup
-      habits={catalog.data.habits.filter((h) => !isPeriodicTemplate(h) || h.key === habitKey)}
+      habits={catalog.data.habits.filter((h) => (!isPeriodicTemplate(h) || h.key === habitKey) && (!h.slips || sinsOpen))}
       existing={plans}
       preselected={habitKey}
       freeMinutes={snapshot.store.settings.freeMinutesPerDay}

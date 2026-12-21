@@ -32,7 +32,10 @@ import {
   graduationReady,
   habitCompletion,
   habitMilestones,
+  clearSlips,
   increase,
+  isSlipsPlan,
+  logSlips,
   isArchived,
   isCustomPeriodic,
   isPrayerAnchor,
@@ -76,6 +79,7 @@ import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
 import { MonthPanel } from '@/components/practice/PlanHistoryAndSettings';
 import { PlanEditSheet } from '@/components/practice/PlanEditSheet';
 import { TodayPanel } from '@/components/practice/PlanTodayCard';
+import { SlipsTodayRow } from '@/components/practice/habits/TodayRows';
 import { ArchiveSheet } from '@/components/practice/habits/HabitActions';
 import { PendingAsks } from '@/components/practice/habits/TodayTab';
 import { ruleWords } from '@/components/practice/habits/PeriodicTab';
@@ -167,7 +171,7 @@ export default function PlanScreen() {
   // A periodic act is a reminder, not a commitment (C-10 / C-17): no minimum. Round 7 (C3): the minimum is shown here,
   // in the head, and edited from «تعديل العادة» only.
   const periodicAct = isCustomPeriodic(plan) || habit?.kind === 'periodic';
-  const headLine = periodicAct ? schedule : [schedule, t('habitsHub.minimum.headLine', { amount: amountLabel(minimumOf(plan)) })].filter(Boolean).join(' · ');
+  const headLine = periodicAct || isSlipsPlan(plan) ? schedule : [schedule, t('habitsHub.minimum.headLine', { amount: amountLabel(minimumOf(plan)) })].filter(Boolean).join(' · ');
 
   function update(fn: (p: Plan) => Plan) {
     setStore((s) => updatePlan(s, id as string, fn));
@@ -277,7 +281,7 @@ export default function PlanScreen() {
         title={title}
         today={d}
         amountLabel={amountLabel}
-        withAmounts={!periodicAct}
+        withAmounts={!periodicAct && !isSlipsPlan(plan)}
         window={habit?.window}
         ruleWeekdays={weekdays}
         onClose={() => setEditing(false)}
@@ -316,7 +320,19 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const unitLabel = habit ? pick(habit, 'unitLabel', locale) || t(`practice.units.${plan.unit}`) : t(`practice.units.${plan.unit}`);
   return (
     <>
-      {!archived ? (
+      {!archived && isSlipsPlan(plan) ? (
+        <SlipsTodayRow
+          planId={plan.id}
+          title={title}
+          slips={plan.slips?.[d]}
+          target={plan.method?.target ?? 0}
+          canLog
+          last
+          linked={false}
+          onToggle={() => update((p) => (p.slips?.[d] !== undefined ? clearSlips(p, d) : logSlips(p, d, 0, today())))}
+          onCount={(n) => update((p) => logSlips(p, d, n, today()))}
+        />
+      ) : !archived ? (
         <TodayPanel
           plan={plan}
           view={view}

@@ -8,6 +8,8 @@ export * from './hijri.js';
 export * from './rules.js';
 export * from './ics.js';
 export * from './plan.js';
+export * from './method-config.js';
+export * from './habit-method.js';
 export * from './sin-program.js';
 export * from './sin-support.js';
 export * from './kinship.js';

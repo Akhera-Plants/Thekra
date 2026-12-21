@@ -15,6 +15,7 @@ import {
   minimumOf,
   nowIso,
   orderedSlots,
+  restartRun,
   setAmountAndMinimum,
   slotChoices,
   validatePlan,
@@ -89,7 +90,9 @@ export function PlanEditSheet({ visible, plan, title, window, ruleWeekdays, toda
       return;
     }
     const ordered = orderedSlots(slots);
-    const sized = editAmounts ? setAmountAndMinimum(plan, amount, minimum, today) : plan;
+    // «منهجية الزلّات»: a lower amount outside a relapse starts the habit anew (its old run is kept in the garden).
+    const restarted = editAmounts && plan.method && amount < baseAmount(plan) ? restartRun(plan, today, { cause: 'change', amount }) : plan;
+    const sized = editAmounts ? setAmountAndMinimum(restarted, amount, minimum, today) : plan;
     const next: Plan = {
       ...sized,
       slots: ordered.slots,

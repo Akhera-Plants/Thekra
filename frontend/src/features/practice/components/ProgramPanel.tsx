@@ -41,6 +41,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { setMomentSource, updateStore } from '@/lib/practice/local-store';
+import { ProgramMethodNotice } from './lighten/ProgramMethodNotice';
 import { programTextIds, programView } from '@/lib/practice/programs';
 import type { QuoteDto } from '@/lib/types/api';
 import type { PracticeHabit, SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
@@ -226,6 +227,8 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             </span>
             <InfoTip>{tCounters('note')}</InfoTip>
           </p>
+
+          <ProgramMethodNotice program={program} title={shownName} today={today} />
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {fell ? <StoryLine moment="afterFall" /> : null}

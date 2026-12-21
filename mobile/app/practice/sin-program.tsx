@@ -103,6 +103,7 @@ import type { QuoteDto } from '@/lib/types/api';
 import { EvidenceList } from '@/components/practice/EvidenceList';
 import { SinProgramGuard, useLockProgram } from '@/components/practice/SinProgramGuard';
 import { FixItSheet, useLimitLabel } from '@/components/practice/sin/FixItSheet';
+import { ProgramMethodNotice } from '@/components/practice/sin/ProgramMethodNotice';
 import { TriggerChips } from '@/components/practice/sin/TriggerChips';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { PeopleRightsRuling } from '@/components/practice/sin/PeopleRightsRuling';
@@ -856,6 +857,8 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
               { count: counters.daysSinceRepentance },
             )}`}
           </Text>
+
+          <ProgramMethodNotice program={program} title={sinName} today={d} />
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {showAfterFall ? <StoryLine moment="afterFall" /> : null}
