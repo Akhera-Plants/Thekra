@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { CalendarCheck, CalendarX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -24,6 +24,7 @@ export function WeekBranchButton() {
   const snapshot = usePracticeStore();
   // The same as the server render until mounted (the session and the device store exist only in the browser).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const hintId = useId();
   if (!mounted || !isAuthenticated || !snapshot) return null;
   const on = weekBranchOn(snapshot.store, snapshot.prefs);
 
@@ -33,18 +34,23 @@ export function WeekBranchButton() {
     toast.success(on ? t('offToast') : t('onToast'));
   }
 
+  // On the title's line (round 8, F4), in the primary button's style; «أوقف» is the outlined secondary. The hint is
+  // the button's description, as in the app (`accessibilityHint`), and the toast says it again after the press.
   return (
-    <div className="flex flex-col items-start gap-1.5">
+    <>
       <Button
-        variant={on ? 'outline' : 'solid'}
-        tone="branch"
-        size="md"
+        variant={on ? 'outline' : undefined}
         icon={on ? <CalendarX aria-hidden /> : <CalendarCheck aria-hidden />}
         onClick={handleClick}
+        aria-describedby={on ? undefined : hintId}
       >
         {on ? t('stop') : t('start')}
       </Button>
-      {on ? null : <p className="text-sm leading-6 text-muted-foreground">{t('hint')}</p>}
-    </div>
+      {on ? null : (
+        <span id={hintId} className="sr-only">
+          {t('hint')}
+        </span>
+      )}
+    </>
   );
 }

@@ -56,7 +56,7 @@ export default async function BranchesPage({
       searchPlaceholder={t('searchPlaceholder')}
       searchLabel={t('searchPlaceholder')}
       noResults={t('empty')}
-      headerAction={<WeekBranchButton />}
+      titleAction={<WeekBranchButton />}
     />
   );
 }

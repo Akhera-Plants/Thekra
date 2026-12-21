@@ -58,9 +58,7 @@ interface TopicCatalogProps {
   themes?: TopicThemeIndexEntry[];
   /** «الكبائر» (sins) or «لها عادة» (good deeds): one switch beside the domain chips, shown when an entry has it. */
   flag?: { kind: 'kabira' | 'habit'; label: string };
-  /** One page action under the lead (e.g. «ادرس شعبة كل أسبوع» on «شعب الإيمان»). */
-  headerAction?: ReactNode;
-  /** An action on the title's line, opposite the title (e.g. «ذنب آخر» on «تخفَّف من ذنب»). */
+  /** An action on the title's line, opposite the title («ذنب آخر» on «تخفَّف من ذنب», «ادرس شعبة كل أسبوع» on «شعب الإيمان»). */
   titleAction?: ReactNode;
 }
 
@@ -169,7 +167,6 @@ function TopicCatalogShell({
   contemporaryLabel,
   themes,
   flag,
-  headerAction,
   titleAction,
   query,
   debounced = '',
@@ -255,7 +252,6 @@ function TopicCatalogShell({
         <p className="eyebrow">{eyebrow}</p>
         {titleAction ? <TitleRow action={titleAction}>{title}</TitleRow> : title}
         <p className="page-lead">{lead}</p>
-        {headerAction ? <div className="mt-4">{headerAction}</div> : null}
       </header>
 
       <section className="catalog-section" aria-label={pathLabel}>
