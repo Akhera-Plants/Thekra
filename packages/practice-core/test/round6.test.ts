@@ -131,7 +131,7 @@ describe('nav-map (round 6 §1)', () => {
   });
 
   it('«عاداتي» has the five tabs with their web routes and app `?tab=` values', () => {
-    expect(HABITS_TABS.map((k) => navFeature(k)?.ar)).toEqual(['اليوم', 'العادات', 'الأعمال الدورية', 'محاسبتي', 'سجلّي']);
+    expect(HABITS_TABS.map((k) => navFeature(k)?.ar)).toEqual(['اليوم', 'العادات', 'الأعمال الدورية', 'محاسبة النفس', 'سجلّي']);
     expect(HABITS_TABS.map((k) => navFeature(k)?.web)).toEqual(['/practice', '/practice/habits', '/practice/periodic', '/practice/review', '/practice/record']);
     expect(HABITS_TABS.map((k) => navFeature(k)?.app)).toEqual([
       '/habits?tab=today',

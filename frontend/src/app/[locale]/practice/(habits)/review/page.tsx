@@ -5,7 +5,7 @@ import { PracticeLoading } from '@/features/practice/components/PracticeLoading'
 import { ReviewView } from '@/features/practice/components/review/ReviewView';
 import { localeAlternates } from '@/lib/seo';
 
-// «عاداتي › محاسبتي» (round 6 §4: tabs «اليوم / الأسبوع»). A static shell: the reviews are read from this device.
+// «عاداتي › محاسبة النفس» (round 6 §4: tabs «اليوم / الأسبوع»). A static shell: the reviews are read from this device.
 // ReviewView reads `?tab=week`, so it renders under Suspense.
 export async function generateMetadata({ params }: PageProps<'/[locale]/practice/review'>): Promise<Metadata> {
   const { locale } = await params;

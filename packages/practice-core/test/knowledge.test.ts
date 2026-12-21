@@ -183,7 +183,7 @@ describe('استراتيجيات العادات', () => {
     expect(STRATEGIES).toHaveLength(14);
     expect(new Set(STRATEGIES.map((s) => s.key)).size).toBe(14);
     expect(STRATEGIES[0]?.titleAr).toBe('ابدأ صغيرًا جدًا');
-    expect(STRATEGIES[13]?.titleAr).toBe('حاسب نفسك');
+    expect(STRATEGIES[13]?.titleAr).toBe('محاسبة النفس');
   });
 
   it('keeps known keys once, in catalog order; toggles one', () => {

@@ -43,7 +43,7 @@
       "circles": "Companions",
       "wird": "Today's practice",
       "periodic": "Periodic acts",
-      "review": "My self-review",
+      "review": "Self-review",
       "record": "My record",
       "habit": "Habit page",
       "today": "Today",
@@ -67,7 +67,7 @@
     "pageTitle": "About Thekra",
     "lead": "Verses of the Quran and authentic hadith, each with its source and grade, then a step that helps you do good.",
     "doorsLead": "Choose a gateway, then a topic, and read the verses and hadith on it. A good deed's page starts a habit; a sin's page starts \"Lighten\".",
-    "habitsLead": "Start a small habit and keep at it. \"Today\" holds what your day asks of your habits and ties of kinship, \"Periodic acts\" what comes on its days, and \"My self-review\" and \"My record\" look back on what has passed.",
+    "habitsLead": "Start a small habit and keep at it. \"Today\" holds what your day asks of your habits and ties of kinship, \"Periodic acts\" what comes on its days, and \"Self-review\" and \"My record\" look back on what has passed.",
     "habitsCta": "Open My habits",
     "momentBody": "For the hour when your self pulls hard: open it to find one thing to do right now, and close it whenever you like.",
     "privacyTitle": "Your privacy",
@@ -2464,7 +2464,7 @@
       "moreWeak": "and {n} more",
       "heading": "A pause with yourself",
       "headingLead": "Review yourself today so tomorrow's reckoning is lighter. A short, honest pause, then one clear step.",
-      "tabsLabel": "My self-review sections",
+      "tabsLabel": "Self-review sections",
       "tabs": {
         "day": "Today",
         "week": "Week"

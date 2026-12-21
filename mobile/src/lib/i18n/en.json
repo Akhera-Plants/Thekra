@@ -2257,7 +2257,7 @@
       "today": "Today",
       "habits": "Habits",
       "periodic": "Periodic acts",
-      "review": "My self-review",
+      "review": "Self-review",
       "record": "My record"
     },
     "wird": {
@@ -2519,7 +2519,7 @@
       "didNotToast": "Logged: not done",
       "reviewTitle": "That day's review",
       "reviewOffer": "You have not reviewed this week yet. A short pause now lightens what comes after.",
-      "reviewStart": "Review that week",
+      "reviewStart": "Start that week’s self-review",
       "eveningDone": "You reviewed that evening",
       "weeklyDone": "You reviewed that week",
       "nothingWritten": "You wrote nothing about this day.",
