@@ -38,7 +38,7 @@ import { FeaturedReminder } from '@/components/home/FeaturedReminder';
 import { HomeDoors } from '@/components/home/HomeDoors';
 import { HabitRow } from '@/components/practice/hub/AgendaRows';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Button, Icon, ListRow, Section, SectionHeader, Text, toast } from '@/ui';
+import { Icon, ListRow, Section, SectionHeader, Text, toast } from '@/ui';
 
 const makeStyles = (t: Theme) => ({
   section: { gap: space.md },
@@ -131,9 +131,6 @@ function WirdSection({ today, before }: { today: LocalDate } & Before) {
         <SectionHeader
           title={title}
           lead={asked.length > 0 ? t('homeSections.wird.progress', { done, total: asked.length }) : t('homeSections.wird.restDay')}
-          action={
-            <Button label={t('homeSections.wird.open')} variant="outline" size="sm" arrow onPress={() => router.navigate('/habits')} />
-          }
         />
         {asked.length > 0 ? (
           <View style={styles.progress} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: asked.length, now: done }}>
