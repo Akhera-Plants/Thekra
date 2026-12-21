@@ -182,10 +182,7 @@ function MakeUpPart({ plan, on, today, onEvidence }: { plan: Plan; on: LocalDate
         ) : (
           <Button
             label={words.done}
-            onPress={() => {
-              setHeart((h) => markMakeUpDone(h, plan.id, on));
-              toast(t('habitsTab.mend.doneToast'));
-            }}
+            onPress={() => setHeart((h) => markMakeUpDone(h, plan.id, on))}
             block
           />
         )}
