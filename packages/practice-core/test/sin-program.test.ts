@@ -3,6 +3,9 @@ import {
   addDays,
   afterFall,
   checkIn,
+  checkInState,
+  CHECK_IN_STATES,
+  validateCheckIn,
   activePrograms,
   cleanOwnSinName,
   isOwnSin,
@@ -45,9 +48,9 @@ describe('paths (owner decision 2026-10-28)', () => {
     expect(validateProgram({ ...p, path: 'gradual' })).toMatch(/cannot be gradual/);
   });
 
-  it('adds restore_rights after limits for haqq_ibad only', () => {
+  it('walks the same stages for both categories, with no restore-rights stage (round 8)', () => {
     expect(stagesFor('haqq_allah')).toEqual(['harms', 'alternatives', 'environment', 'limits', 'leave']);
-    expect(stagesFor('haqq_ibad')).toEqual(['harms', 'alternatives', 'environment', 'limits', 'restore_rights', 'leave']);
+    expect(stagesFor('haqq_ibad')).toEqual(stagesFor('haqq_allah'));
   });
 
   it('rejects bad input', () => {
@@ -114,11 +117,53 @@ describe('currentStage', () => {
     expect(currentStage(daily, addDays(START, 59)).stage).toBe('leave');
   });
 
-  it('haqq_ibad goes through restore_rights before leave', () => {
+  it('haqq_ibad reaches leave after limits', () => {
     const ibad = startProgram({ sinSlug: 'ghiba', category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: START });
     const daily = withCheckIns(ibad, START, Array.from({ length: 60 }, (_, i) => i));
-    expect(currentStage(daily, addDays(START, 28)).stage).toBe('restore_rights');
-    expect(currentStage(daily, addDays(START, 35)).stage).toBe('leave');
+    expect(currentStage(daily, addDays(START, 28)).stage).toBe('leave');
+  });
+});
+
+describe('the five day states (round 8)', () => {
+  const base = () => startProgram({ sinSlug: 'ghiba', category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: START });
+
+  it('lists the states in the owner order', () => {
+    expect(CHECK_IN_STATES).toEqual(['held', 'weak', 'caught', 'fell_repented', 'fell_unrepented']);
+  });
+
+  it('stores the two new states as the nearest old value plus a detail', () => {
+    const caught = checkIn(base(), START, 'caught').checkIns[0]!;
+    expect(caught).toMatchObject({ value: 'weak', detail: 'caught' });
+    expect(checkInState(caught)).toBe('caught');
+    const open = checkIn(base(), START, 'fell_unrepented').checkIns[0]!;
+    expect(open).toMatchObject({ value: 'fell_repented', detail: 'unrepented' });
+    expect(checkInState(open)).toBe('fell_unrepented');
+  });
+
+  it('drops the detail when the day changes to an old state', () => {
+    const p = checkIn(checkIn(base(), START, 'fell_unrepented'), START, 'fell_repented');
+    expect(p.checkIns[0]).not.toHaveProperty('detail');
+    expect(checkInState(p.checkIns[0]!)).toBe('fell_repented');
+  });
+
+  it('counts «caught» with the weak days and «not repented yet» with the falls', () => {
+    let p = base();
+    p = checkIn(p, START, 'caught');
+    p = checkIn(p, addDays(START, 1), 'fell_unrepented');
+    p = checkIn(p, addDays(START, 2), 'held');
+    expect(summary(p, START, addDays(START, 2))).toMatchObject({ held: 1, weak: 1, fell_repented: 1, daysCheckedIn: 3 });
+  });
+
+  it('rejects a detail on the wrong value, and a reader drops it but keeps the day', () => {
+    expect(validateCheckIn({ date: START, value: 'held', detail: 'caught' })).toMatch(/detail/);
+    const [kept] = parsePrograms([{ ...base(), checkIns: [{ date: START, value: 'held', detail: 'unrepented' }] }]);
+    expect(kept!.checkIns).toEqual([{ date: START, value: 'held' }]);
+  });
+
+  it('keeps the detail through a save and a read', () => {
+    const p = checkIn(base(), START, 'caught');
+    const [read] = parsePrograms(JSON.parse(JSON.stringify([p])));
+    expect(checkInState(read!.checkIns[0]!)).toBe('caught');
   });
 });
 

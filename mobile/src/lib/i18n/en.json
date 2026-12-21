@@ -191,7 +191,10 @@
       "title": "A sin not in the list",
       "nameLabel": "Name it as you like; only you will see it",
       "privacy": "The name stays encrypted inside “Lighten”. It never shows in a tab, a title, a notification or a home-screen widget.",
-      "start": "Start"
+      "start": "Start",
+      "listed": "This is already in the list as “{{name}}”.",
+      "followed": "“{{name}}” is one of your “Lighten” programs now.",
+      "pickListed": "Choose it from the list"
     }
   },
   "reminders": {
@@ -1209,10 +1212,13 @@
     "added": "In your habits",
     "help": "If you need help",
     "checkInTitle": "How was your day?",
-    "held": "I held firm",
-    "weak": "I was weak",
+    "held": "I stayed away from it completely",
+    "weak": "I was tempted, then held back",
+    "caught": "I started, then caught myself",
     "fell": "I slipped, then repented",
-    "note": "A note for your private notebook (optional)",
+    "fellUnrepented": "I slipped and have not repented yet",
+    "note": "Private note (optional)",
+    "noteHint": "It is added to your record for you to look back on, and no one but you reads it.",
     "saveCheckIn": "Log",
     "todayValue": "Logged today: {{value}}",
     "reminders": "Daily reminder",
@@ -1221,7 +1227,7 @@
     "lead": "Stages, one step a week.",
     "unnamed": "Your program",
     "notebook": "My private notebook",
-    "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, together with restoring rights, and the program helps you with that.",
+    "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, and the program helps you not go back to it.",
     "cutOnly": "Here the program is for leaving it, helped by means and alternatives.",
     "another": "Start another program",
     "end": {
@@ -1246,7 +1252,7 @@
       "no": "I slipped",
       "answerEarly": "Answer now",
       "heldTitle": "You strove against yourself, and Allah sees your effort.",
-      "heldSaved": "Today is marked «held».",
+      "heldSaved": "Logged.",
       "heldKept": "Today's check-in stays as you wrote it.",
       "heldNoProgram": "Praise be to Allah for holding firm.",
       "slipTitle": "The door of repentance is open",
@@ -1318,7 +1324,7 @@
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
-      "repented": "Today is marked «slipped, then repented».",
+      "repented": "Logged.",
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{{habit}}»",
       "habitLogged": "Logged in «{{habit}}».",
@@ -1342,7 +1348,6 @@
         "add_alternative_habit": "Add an alternative habit",
         "change_one_place_or_time": "Change one place or one time",
         "choose_one_limit": "Choose one limit",
-        "restore_one_right": "Return one right or ask to be pardoned",
         "keep_alternative_habits": "Keep your alternative habits"
       }
     },
@@ -1372,13 +1377,12 @@
     },
     "notebookEmpty": "What you log each day shows here, with your notes.",
     "textsAll": "All the verses and hadith on its page",
-    "checkInSaved": "Your day is logged",
+    "checkInSaved": "Logged",
     "privacyShort": "Saved encrypted in your account",
     "switchTitle": "Your programs",
     "switchLabel": "{{name}}. Switch the program or start another",
     "own": {
       "chooseTitle": "A sin you named",
-      "notListed": "Not in the list?",
       "addOther": "Add another",
       "hint": "Only you see this name, here inside “Lighten”.",
       "tawbaLink": "Read about repentance and seeking forgiveness"
@@ -1450,7 +1454,7 @@
     "title": "«Lighten» encrypted in your account",
     "code": "Privacy code",
     "codeConfirm": "Type the privacy code again",
-    "warning": "Keep this code safe: it cannot be recovered if you forget it, and nobody can read your data without it, not even us.",
+    "warning": "If you forget the code, there is no way back to your data, for you or for the Thekra team; you can start again.",
     "unlockTitle": "Type your privacy code",
     "unlock": "Open",
     "working": "Encrypting… this can take a few seconds.",
@@ -2637,9 +2641,11 @@
       "noneThatDay": "No program that day.",
       "noCheckIn": "You did not log that day",
       "value": {
-        "held": "I held firm",
-        "weak": "I was weak",
-        "fell_repented": "I slipped, then repented"
+        "held": "I stayed away from it completely",
+        "weak": "I was tempted, then held back",
+        "caught": "I started, then caught myself",
+        "fell_repented": "I slipped, then repented",
+        "fell_unrepented": "I slipped and have not repented yet"
       },
       "learnLine": "Look at what came before the slip (the time, the place, the feeling) and close that door before it opens."
     },

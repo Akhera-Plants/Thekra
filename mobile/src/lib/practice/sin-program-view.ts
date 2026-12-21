@@ -16,6 +16,7 @@ import {
   type SinCategory,
   type SinProgram,
 } from '@thekra/practice-core';
+import { foldArabic } from '@/lib/topics';
 import type { CatalogSinProgram } from './catalog-types';
 
 /** The notebook shows the newest check-ins of the summary window. */
@@ -57,6 +58,24 @@ export function programEntry(entries: readonly CatalogSinProgram[], sin: string,
     evidence: e.evidence ?? [],
   }));
   return programEntryFor(full, sin, category);
+}
+
+/** A name with its spelling folded and «ال» dropped from each word, so «كذب» and «الكَذِب» are one name. */
+function bareName(value: string): string {
+  return foldArabic(value)
+    .split(' ')
+    .map((word) => word.replace(/^ال(?=..)/, ''))
+    .join(' ');
+}
+
+/**
+ * «إضافة أخرى» (owner, round 8: S1, as on the website): the sin of the list whose name is the typed one, spelling folded
+ * («غيبه» is «الغيبة»), or null. The chooser offers it instead of starting a private program under the same name.
+ */
+export function sinNamed<T extends { name: string }>(sins: readonly T[], typed: string): T | null {
+  const wanted = bareName(typed);
+  if (!wanted) return null;
+  return sins.find((sin) => bareName(sin.name) === wanted) ?? null;
 }
 
 /** The category from the one question: a right of other people → `haqq_ibad`, else `haqq_allah`. */

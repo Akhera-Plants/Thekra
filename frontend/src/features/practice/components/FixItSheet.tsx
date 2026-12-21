@@ -7,6 +7,7 @@ import {
   alternativePlan,
   annotateCheckIn,
   checkIn,
+  checkInState,
   limitChoices,
   logForDay,
   shortestTextId,
@@ -66,7 +67,7 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
   }
 
   function repent() {
-    if (day?.value === 'fell_repented') return;
+    if (day && checkInState(day) === 'fell_repented') return;
     edit((p) => checkIn(p, today, 'fell_repented'));
   }
 
@@ -85,7 +86,7 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
         <ol className="flex flex-col gap-6">
           <Step n={1} title={t('step1')}>
             {dua ? <QuoteCard quote={dua} density="compact" intent="good-deed" /> : null}
-            {day?.value === 'fell_repented' ? (
+            {day && checkInState(day) === 'fell_repented' ? (
               <Done>{t('repented')}</Done>
             ) : (
               <Button tone="primary" className="self-start" onClick={repent}>

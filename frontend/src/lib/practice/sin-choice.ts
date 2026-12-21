@@ -46,3 +46,21 @@ export function groupSinsForChooser(sins: readonly SinOption[], query: string, d
       ),
     }));
 }
+
+/** A name with its spelling folded and «ال» dropped from each word, so «كذب» and «الكَذِب» are one name. */
+function bareName(value: string): string {
+  return foldArabic(value)
+    .split(' ')
+    .map((word) => word.replace(/^ال(?=..)/, ''))
+    .join(' ');
+}
+
+/**
+ * «إضافة أخرى» (owner, round 8: S1): the sin of the list whose Arabic or English name is the typed one, spelling folded
+ * («غيبه» is «الغيبة»), or null. The chooser offers it instead of starting a private program under the same name.
+ */
+export function sinNamed(sins: readonly SinOption[], typed: string): SinOption | null {
+  const wanted = bareName(typed);
+  if (!wanted) return null;
+  return sins.find((sin) => [sin.nameAr, sin.name ?? ''].some((name) => name !== '' && bareName(name) === wanted)) ?? null;
+}

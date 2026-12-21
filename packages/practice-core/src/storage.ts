@@ -220,6 +220,7 @@ export function cloneRelative(r: Relative): Relative {
 
 function cloneCheckIn(c: CheckIn): CheckIn {
   const out: CheckIn = { date: c.date, value: c.value };
+  if (c.detail !== undefined) out.detail = c.detail;
   if (c.note !== undefined) out.note = c.note;
   if (c.updatedAt !== undefined) out.updatedAt = c.updatedAt;
   if (c.triggers !== undefined) out.triggers = { ...c.triggers };

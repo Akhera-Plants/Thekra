@@ -19,6 +19,7 @@ import { LockKeyhole } from 'lucide-react-native';
 import {
   answerDidIt,
   answerDidNot,
+  checkInState,
   countsAsNotDone,
   dayDetails,
   didItBox,
@@ -366,7 +367,7 @@ function ProgramsOfDay({ date }: { date: LocalDate }) {
                 {sinName(p.sinSlug)}
               </Text>
               <Text variant="small" tone="muted">
-                {p.checkIn ? t(`habitsHub.lighten.value.${p.checkIn.value}`) : t('habitsHub.lighten.noCheckIn')}
+                {p.checkIn ? t(`habitsHub.lighten.value.${checkInState(p.checkIn)}`) : t('habitsHub.lighten.noCheckIn')}
               </Text>
               {p.checkIn ? (
                 <Answers

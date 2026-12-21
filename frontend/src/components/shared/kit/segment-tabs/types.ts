@@ -26,5 +26,7 @@ export interface SegmentTabsProps {
   className?: string;
   listClassName?: string;
   'aria-label'?: string;
+  /** Shown on the strip's own line, opposite the tabs (an action that belongs to every tab). Absent: the strip alone. */
+  end?: React.ReactNode;
   children?: React.ReactNode;
 }
