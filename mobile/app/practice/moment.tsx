@@ -26,7 +26,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Check, HandHeart, ListChecks, Repeat, Sprout, Timer, Waves, type LucideIcon } from 'lucide-react-native';
 import {
-  activePrograms,
+  runningPrograms,
   addSinLoop,
   formatCountdown,
   isLightenCovered,
@@ -200,7 +200,7 @@ function MujahadaContent() {
 
   const d = today();
   const elapsed = (now - (startedAt ?? openedAt)) / 1000;
-  const running = useMemo(() => activePrograms(programs), [programs]);
+  const running = useMemo(() => runningPrograms(programs), [programs]);
   const fallback = useMemo(() => momentProgram(programs, source, d), [programs, source, d]);
   // No hand-off and several programs: the user says which one (the most recent working one is the default).
   const asksWhich = (source === undefined || source === null) && running.length > 1;

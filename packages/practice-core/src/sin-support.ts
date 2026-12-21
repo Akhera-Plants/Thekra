@@ -8,10 +8,10 @@
 import { addDays, diffDays, toDayNumber, type IsoTime, type LocalDate } from './dates.js';
 import { isPaused, minimumOf, type Plan } from './plan.js';
 import {
-  activePrograms,
   checkIn,
   currentStage,
   hasTriggers,
+  runningPrograms,
   stagesFor,
   TRIGGER_FEELINGS,
   TRIGGER_PLACES,
@@ -82,7 +82,7 @@ export function urgeTextIds(programEvidence: readonly string[] | undefined, comm
  * still before its last stage; otherwise the latest started. `null` when there is none.
  */
 export function focusProgram(programs: readonly SinProgram[], today: LocalDate): SinProgram | null {
-  const active = activePrograms(programs);
+  const active = runningPrograms(programs);
   if (active.length === 0) return null;
   const byStart = [...active].sort((a, b) => (a.startedOn < b.startedOn ? 1 : a.startedOn > b.startedOn ? -1 : 0));
   const working = byStart.find((p) => currentStage(p, today).index < stagesFor(p.category).length - 1);
@@ -281,7 +281,7 @@ export function alternativePlan(plans: readonly Plan[], alternatives: readonly s
  */
 export function momentProgram(programs: readonly SinProgram[], source: string | null | undefined, today: LocalDate): SinProgram | null {
   if (source === undefined || source === null) return focusProgram(programs, today);
-  return activePrograms(programs).find((p) => p.sinSlug === source) ?? null;
+  return runningPrograms(programs).find((p) => p.sinSlug === source) ?? null;
 }
 
 /** A limit as shown: the program's own step (`action:<n>`) or a generic key the client translates; `null` when unknown. */

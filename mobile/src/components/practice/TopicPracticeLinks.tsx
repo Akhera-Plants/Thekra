@@ -15,7 +15,7 @@ import React, { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Check, ListChecks, LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-react-native';
-import { OWN_SIN_NAME_MAX, cleanOwnSinName, isActiveProgram } from '@thekra/practice-core';
+import { OWN_SIN_NAME_MAX, cleanOwnSinName, isActiveProgram, isHelpOnlySin } from '@thekra/practice-core';
 import { isSignedIn, openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { setPendingOwnSin, setPendingProgram, usePracticeStore } from '@/lib/practice/practice-store';
 import { isVaultUnlocked, useVaultState } from '@/lib/practice/vault-runner';
@@ -52,6 +52,8 @@ export function SinProgramStart({ sin }: { sin: string }) {
     openProgramPage();
   }
 
+  // A help-only sin offers no program: its page shows the help pointer instead (SinHelpNote).
+  if (!isActive && isHelpOnlySin(sin)) return null;
   if (!isActive) return <Button label={t('topic.lightenThisSin')} size="sm" onPress={handleOpen} />;
   if (unlocked) return <Button label={t('topic.sinInPlan')} icon={Check} variant="outline" size="sm" onPress={handleOpen} />;
   return (
