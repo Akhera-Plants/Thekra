@@ -32,7 +32,7 @@ export function WeekStrip({ context, heart, onOpenDay }: { context: WirdContext;
   const range = `${formatGregorian(days[0].date, locale)} – ${formatGregorian(days[6].date, locale)}`;
 
   return (
-    <section aria-label={t('label')} className="flex flex-col gap-2">
+    <section aria-label={t('label')} className="flex flex-col gap-2" data-tour="week">
       <div className="flex items-center gap-1">
         <button
           type="button"

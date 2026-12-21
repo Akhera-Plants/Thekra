@@ -250,7 +250,6 @@
       "prayerTimes": "Prayer times",
       "appearance": "Language and appearance",
       "about": "About Thekra",
-      "tour": "Site tour",
       "signIn": "Sign in",
       "signInHint": "To keep your habits and texts in your account",
       "cityNotSet": "No city set",
@@ -1186,7 +1185,6 @@
     "pathsHeading": "Gateways of good",
     "aboutHeading": "About the project",
     "methodology": "Content methodology",
-    "tour": "Site tour",
     "copyright": "© 2026 Thekra"
   },
   "catalog": {
@@ -3363,34 +3361,38 @@
   "infoTip": {
     "label": "More information"
   },
-  "tour": {
-    "invite": {
-      "title": "A short tour of Thekra",
-      "body": "A few steps showing where to read, where to follow your habits, and where your account is.",
-      "later": "You can find it any time at the bottom of the page.",
-      "video": "Watch the walkthrough",
-      "start": "Start the tour",
-      "dismiss": "No, thanks"
-    },
-    "stepOf": "Step {n} of {total}",
+  "habitsTour": {
+    "stepOf": "{n} of {total}",
     "back": "Back",
     "next": "Next",
     "done": "Done",
-    "close": "Close the tour",
+    "skip": "Skip",
+    "replay": "Tour this page",
+    "label": "My habits tour",
     "steps": {
-      "doors": {
-        "title": "Gateways of good"
+      "tabs": {
+        "title": "Sections of My habits",
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “Record” keeps what has passed."
       },
-      "habits": {
-        "title": "My habits",
-        "guest": "Your day: your habits, your prayers and what you log. It works without an account and is kept in this browser.",
-        "member": "Your day: your habits, your prayers and what you log, kept in your account.",
-        "inMenu": "You'll find it in the menu."
+      "week": {
+        "title": "This week",
+        "body": "Each day carries a mark for what you completed. Tap a past day to see its details."
       },
-      "account": {
-        "title": "Your account",
-        "guest": "Sign in to keep your habits and saved texts in your account and to get reminders.",
-        "member": "Settings and notifications are here, and from the settings you can take this tour again."
+      "dayState": {
+        "title": "My day",
+        "body": "On a day of illness, travel or sudden busyness, pick your state and each habit asks only its minimum."
+      },
+      "add": {
+        "title": "Add",
+        "body": "Add a new habit here. Start with a small amount you can keep up."
+      },
+      "today": {
+        "title": "Today’s habits",
+        "body": "What your day asks of you. Tap the circle beside a habit when you finish it."
+      },
+      "messages": {
+        "title": "My messages",
+        "body": "Words you write to yourself and come back to when you need them."
       }
     }
   },

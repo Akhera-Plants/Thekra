@@ -1,23 +1,23 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { TOUR_STORAGE_KEY } from '@thekra/practice-core';
+import { HABITS_TOUR_STORAGE_KEY } from '@thekra/practice-core';
 
-/** «جولة في ذكرى» was offered on this browser: any answer to the invitation marks it (practice-core `tour.ts`). */
+/** «جولة عاداتي» ran on this browser: starting it marks it, so skipping or finishing never brings it back. */
 const listeners = new Set<() => void>();
 
 function readSeen(): boolean {
   try {
-    return window.localStorage.getItem(TOUR_STORAGE_KEY) === 'seen';
+    return window.localStorage.getItem(HABITS_TOUR_STORAGE_KEY) === 'seen';
   } catch {
-    // Storage blocked: never offer it again and again.
+    // Storage blocked: never start it on every visit.
     return true;
   }
 }
 
 export function markTourSeen(): void {
   try {
-    window.localStorage.setItem(TOUR_STORAGE_KEY, 'seen');
+    window.localStorage.setItem(HABITS_TOUR_STORAGE_KEY, 'seen');
   } catch {
     // Storage blocked: readSeen() already says «seen».
   }
@@ -29,7 +29,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** True once the invitation was answered here; true during the server render too, so nothing shows before hydration. */
+/** True once the tour ran here; true during the server render too, so nothing starts before hydration. */
 export function useTourSeen(): boolean {
   return useSyncExternalStore(subscribe, readSeen, () => true);
 }

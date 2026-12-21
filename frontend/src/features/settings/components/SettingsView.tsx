@@ -14,7 +14,6 @@ import {
   Mic,
   Palette,
   ShieldCheck,
-  Signpost,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -25,7 +24,6 @@ import {
   reciterOf,
   setLightenCovered,
   setReciter,
-  TOUR_WEB_REPLAY_HREF,
 } from '@thekra/practice-core';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { Link } from '@/i18n/navigation';
@@ -129,7 +127,6 @@ export function SettingsView() {
           ) : mounted ? (
             <LinkRow icon={UserRound} label={t('rows.account')} value={t('rows.signIn')} hint={t('rows.signInHint')} href={hrefs.login} />
           ) : null}
-          <LinkRow icon={Signpost} label={t('rows.tour')} href={TOUR_WEB_REPLAY_HREF} />
           <LinkRow icon={Info} label={t('rows.about')} href={webRoute('about')} />
         </Group>
 

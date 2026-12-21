@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { FeaturedReminder } from '@/components/home/FeaturedReminder';
@@ -11,7 +10,6 @@ import { getReminderOfTheDay } from '@/lib/api/quotes';
 import { getSourceStripNames } from '@/lib/api/source-strip';
 import { reportFailure } from '@/lib/errors';
 import { localeAlternates } from '@/lib/seo';
-import { SiteTour } from '@/features/tour/components/SiteTour';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
@@ -78,10 +76,6 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         </>
       ) : null}
       <SourceStrip locale={lang} names={sourceNames} />
-      {/* «جولة في ذكرى»: the first-visit invitation and the `?tour=1` replay (client only, so the page stays static). */}
-      <Suspense fallback={null}>
-        <SiteTour />
-      </Suspense>
     </div>
   );
 }

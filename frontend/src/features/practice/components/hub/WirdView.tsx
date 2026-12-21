@@ -22,6 +22,7 @@ import { currentPrayerTimes, refreshPrayerTimes, usePrayerTimesToday } from '@/l
 import { weekBranchOn } from '@/lib/practice/week-branch';
 import { resendPushPrefs } from '@/lib/push/web-push';
 import { cn } from '@/lib/utils';
+import { HabitsTour } from '@/features/tour/components/HabitsTour';
 import { useHeart } from '../../hooks/useHeart';
 import { useHijriLabel } from '../../hooks/useHijriLabel';
 import { useWideScreen } from '../../hooks/useWideScreen';
@@ -211,6 +212,7 @@ function TodayBody({ context }: { context: WirdContext }) {
         <Upcoming context={context} />
         <MoreForToday context={context} />
         <SyncStatus persistent={snapshot.persistent} quiet />
+        <HabitsTour />
       </aside>
       <DayDetailsDialog context={context} heart={heart} date={openDay} onClose={() => setOpenDay(null)} />
     </div>
