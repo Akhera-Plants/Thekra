@@ -8,7 +8,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { verseSourceLine } from '@/lib/quote-text';
-import { snippetRuns, topicHref, type SearchGroup } from '@/lib/search-results';
+import { searchTopicHref, snippetRuns, type SearchGroup } from '@thekra/practice-core';
 import { QuoteType } from '@/lib/types/enums';
 import type { SearchTextHit, SearchTopicHit, SearchType } from '@/lib/types/api';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
@@ -84,7 +84,7 @@ export const SearchTopicRow = memo(function SearchTopicRow({ hit }: { hit: Searc
   const title = english ? hit.titleEn || hit.titleAr : hit.titleAr;
   const context = english ? hit.contextEn || hit.contextAr : hit.contextAr;
   const meta = [t(`search.kinds.${hit.kind}`), context].filter(Boolean).join(' · ');
-  const handlePress = useCallback(() => router.push(topicHref(hit) as never), [hit]);
+  const handlePress = useCallback(() => router.push(searchTopicHref(hit.route) as never), [hit]);
   return (
     <Pressable
       onPress={handlePress}

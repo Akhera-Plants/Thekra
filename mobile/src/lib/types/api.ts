@@ -13,6 +13,7 @@ import type {
   SourceType,
   TagCategory,
 } from './enums';
+import type { SearchCounts, SearchRow, SearchTopicRoute, SearchType } from '@thekra/practice-core';
 
 export interface PageMeta {
   page: number;
@@ -509,8 +510,7 @@ export interface AuthTokensDto {
 
 // ── Global search (GET /v1/search, backend src/modules/search) ───────────────
 
-/** The search filter chips. */
-export type SearchType = 'all' | 'texts' | 'good-deeds' | 'sins' | 'topics';
+export type { SearchCounts, SearchGroup, SearchTopicRoute, SearchType } from '@thekra/practice-core';
 
 export interface SearchSnippet {
   text: string;
@@ -527,7 +527,7 @@ export interface SearchTextHit {
   grade: HadithGrade | null;
   sourceNameAr: string | null;
   sourceName: string;
-  quran: { surahNameAr: string | null; surahName: string | null; ayahNumber: number | null } | null;
+  quran: { surahNumber: number | null; surahNameAr: string | null; surahName: string | null; ayahNumber: number | null } | null;
   reference: string | null;
   atharSpeakerAr: string | null;
   snippet: SearchSnippet;
@@ -541,14 +541,7 @@ export interface SearchTopicHit {
   contextAr: string | null;
   contextEn: string | null;
   quoteCount: number | null;
-  route: { section: 'sins' | 'good-deeds' | 'branches'; slug: string; theme: string | null };
-}
-
-export interface SearchCounts {
-  texts: number;
-  goodDeeds: number;
-  sins: number;
-  topics: number;
+  route: SearchTopicRoute;
 }
 
 export interface SearchResponse {
@@ -567,3 +560,6 @@ export interface SearchMeta {
   textsSearched: boolean;
   nextCursor: string | null;
 }
+
+/** One row of the global search list (headings, hits, «عرض الكل»). */
+export type SearchListRow = SearchRow<SearchTextHit, SearchTopicHit>;

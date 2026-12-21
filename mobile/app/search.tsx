@@ -12,8 +12,8 @@ import { Search, SearchX, WifiOff, X } from 'lucide-react-native';
 import { SearchHeadingRow, SearchMoreRow, SearchRowsSkeleton, SearchTextRow, SearchTopicRow } from '@/components/search/SearchRows';
 import { useGlobalSearch } from '@/lib/api/search';
 import { useIsOffline } from '@/lib/query-client';
-import { buildSearchRows, type SearchRow } from '@/lib/search-results';
-import type { SearchCounts, SearchType } from '@/lib/types/api';
+import { buildSearchRows } from '@thekra/practice-core';
+import type { SearchCounts, SearchListRow, SearchType } from '@/lib/types/api';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { Chip, EmptyState, ErrorState, Field, IconButton, Notice, Screen } from '@/ui';
 
@@ -36,7 +36,7 @@ const makeStyles = (t: Theme) => ({
   notice: { paddingTop: space.md },
 });
 
-const keyExtractor = (row: SearchRow) => row.key;
+const keyExtractor = (row: SearchListRow) => row.key;
 const totalOf = (counts: SearchCounts) => counts.texts + counts.goodDeeds + counts.sins + counts.topics;
 
 export default function SearchScreen() {
@@ -74,7 +74,7 @@ export default function SearchScreen() {
   const handleRetry = useCallback(() => void refetch(), [refetch]);
   const handleClose = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/')), []);
 
-  const renderItem = useCallback<ListRenderItem<SearchRow>>(
+  const renderItem = useCallback<ListRenderItem<SearchListRow>>(
     ({ item }) => {
       if (item.kind === 'text') return <SearchTextRow hit={item.hit} />;
       if (item.kind === 'topic') return <SearchTopicRow hit={item.hit} />;
