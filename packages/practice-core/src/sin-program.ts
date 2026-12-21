@@ -9,7 +9,8 @@
  *
  * Owner decision (2026-10-28, roadmap §4.1): a gradual path is allowed only for a sin against the right of Allah
  * when leaving at once is very hard for the user. A sin against people's rights is always 'cut' (leave it, or
- * lighten it with strong effort) and adds a 'restore_rights' stage (رد الحقوق والاستحلال).
+ * lighten it with strong effort). Owner, round 8: the program helps with not going back to the sin only, never with
+ * returning rights, so both categories walk the same stages; the ruling on returning rights shows once, when it is added.
  *
  * Wording rule: no streaks, no counters of falls, no failure words. A fall leads to the «خربانة؟ صلّحها» content.
  *
@@ -22,7 +23,7 @@ import { diffDays, isIsoTime, isValidDate, isoMillis, nowIso, toDayNumber, fromD
 
 export type SinCategory = 'haqq_allah' | 'haqq_ibad';
 export type Path = 'cut' | 'gradual';
-export type Stage = 'harms' | 'alternatives' | 'environment' | 'limits' | 'restore_rights' | 'leave';
+export type Stage = 'harms' | 'alternatives' | 'environment' | 'limits' | 'leave';
 export type CheckInValue = 'held' | 'weak' | 'fell_repented';
 
 /** «متى؟»: the part of the day. */
@@ -279,17 +280,16 @@ function mergeSinLoops(mine: readonly SinLoop[], theirs: readonly SinLoop[]): Si
   return boundLoops(merged);
 }
 
-const STAGES_ALLAH: readonly Stage[] = ['harms', 'alternatives', 'environment', 'limits', 'leave'];
-const STAGES_IBAD: readonly Stage[] = ['harms', 'alternatives', 'environment', 'limits', 'restore_rights', 'leave'];
+const STAGES: readonly Stage[] = ['harms', 'alternatives', 'environment', 'limits', 'leave'];
 export const CHECK_IN_VALUES: readonly CheckInValue[] = ['held', 'weak', 'fell_repented'];
 /** Minimum days in a stage. */
 export const STAGE_MIN_DAYS = 7;
 /** Check-ins needed in the stage's last 7 days to move on. */
 export const STAGE_MIN_CHECKINS = 4;
 
-/** The ordered stages for a category. */
-export function stagesFor(category: SinCategory): readonly Stage[] {
-  return category === 'haqq_ibad' ? STAGES_IBAD : STAGES_ALLAH;
+/** The ordered stages, the same for both categories since round 8. */
+export function stagesFor(_category: SinCategory): readonly Stage[] {
+  return STAGES;
 }
 
 /** 'gradual' only for haqq_allah when leaving at once is very hard; otherwise 'cut'. */

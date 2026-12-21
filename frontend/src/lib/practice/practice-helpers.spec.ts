@@ -318,7 +318,6 @@ describe('sin program helpers', () => {
         alternatives: { titleAr: '', titleEn: '', bodyAr: '', bodyEn: '' },
         environment: { titleAr: '', titleEn: '', bodyAr: '', bodyEn: '' },
         limits: { titleAr: '', titleEn: '', bodyAr: '', bodyEn: '' },
-        restore_rights: { titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', evidence: ['r'] },
         leave: { titleAr: '', titleEn: '', bodyAr: '', bodyEn: '' },
       },
       afterFall: { titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', evidence: ['f', 'a'] },
@@ -350,7 +349,7 @@ describe('sin program helpers', () => {
   };
 
   it('asks for the same evidence set whatever program is open', () => {
-    expect(allProgramEvidenceIds(sinPrograms)).toEqual(['a', 'b', 'c', 'f', 'r']);
+    expect(allProgramEvidenceIds(sinPrograms)).toEqual(['a', 'b', 'c', 'f']);
   });
 
   it('allows gradual only when the catalog allows it and leaving at once is very hard', () => {
@@ -361,12 +360,12 @@ describe('sin program helpers', () => {
     expect(chosenPath({ ...allah, gradualAllowed: false }, true)).toBe('cut');
   });
 
-  it('counts check-ins without streaks and lists the restore-rights stage for people’s rights', () => {
+  it('counts check-ins without streaks and lists no restore-rights stage for people’s rights', () => {
     let program = startProgram({ sinSlug: 'y', category: 'haqq_ibad', hardToLeaveAtOnce: true, startedOn: '2026-10-20' });
     program = checkIn(program, '2026-10-27', 'weak');
     program = checkIn(program, '2026-10-28', 'fell_repented', 'ملاحظة');
     const view = programView(program, '2026-10-28');
-    expect(view.stages).toContain('restore_rights');
+    expect(view.stages).not.toContain('restore_rights');
     expect(view.summary).toMatchObject({ held: 0, weak: 1, fell_repented: 1, daysCheckedIn: 2 });
     expect(view.today).toMatchObject({ value: 'fell_repented', note: 'ملاحظة' });
     expect(view.recent.map((c) => c.date)).toEqual(['2026-10-28', '2026-10-27']);

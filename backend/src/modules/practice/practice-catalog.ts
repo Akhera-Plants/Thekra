@@ -104,7 +104,7 @@ export interface SinProgramsCommon {
   willQuestionAr: string;
   willQuestionEn: string;
   stageMinDays: number;
-  stages: Record<Stage, ProgramText>;
+  stages: Record<ServedStage, ProgramText>;
   afterFall: ProgramText;
   helpAr: string;
   helpEn: string;
@@ -170,7 +170,13 @@ const BASES: readonly Basis[] = ['text', 'organizational'];
 const UNITS: readonly PlanUnit[] = ['times', 'count', 'minutes'];
 const RAKAH_COUNTS: readonly RakahCount[] = ['pairs', 'odd'];
 const CATEGORIES: readonly SinCategory[] = ['haqq_allah', 'haqq_ibad'];
-const ALL_STAGES: readonly Stage[] = [...new Set([...stagesFor('haqq_allah'), ...stagesFor('haqq_ibad')])];
+/**
+ * «ردّ الحقوق» left the programs in round 8, but app builds from before it still draw it for a people's-rights program
+ * and read its text from here, so the catalog keeps serving it until those builds are gone.
+ */
+const LEGACY_STAGES = ['restore_rights'] as const;
+type ServedStage = Stage | (typeof LEGACY_STAGES)[number];
+const ALL_STAGES: readonly ServedStage[] = [...new Set([...stagesFor('haqq_allah'), ...stagesFor('haqq_ibad')]), ...LEGACY_STAGES];
 
 /** Unknown fields are an error: a typo must not pass silently. */
 function assertKnownFields(map: YamlMap, where: string, allowed: readonly string[]): void {
@@ -420,7 +426,7 @@ function readCommon(value: YamlValue | undefined, where: string): SinProgramsCom
   if (missing) f.fail(`stages.${missing} is missing`);
   const stages = Object.fromEntries(
     Object.keys(stagesMap).map((stage) => [stage, readProgramText(stagesMap[stage], `${where}.stages.${stage}`)]),
-  ) as Record<Stage, ProgramText>;
+  ) as Record<ServedStage, ProgramText>;
   const common: SinProgramsCommon = {
     willQuestionAr: f.string('willQuestionAr'),
     willQuestionEn: f.string('willQuestionEn'),

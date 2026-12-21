@@ -51,7 +51,6 @@ import { EvidenceQuotes } from './EvidenceQuotes';
 import { FixItSheet } from './FixItSheet';
 import { SinLoops } from './LoopBuilder';
 import { RowMenu } from './RowMenu';
-import { PeopleRightsRuling } from './PeopleRightsRuling';
 import { ProgramPrivacyDialog } from './lighten/ProgramPrivacy';
 import { StoryLine } from './hub/KnowledgeCards';
 import { TriggerChips } from './TriggerChips';
@@ -250,7 +249,6 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
         </SegmentTabsContent>
 
         <SegmentTabsContent value="journey" className="flex flex-col gap-6">
-          {program.category === 'haqq_ibad' && common.peopleRightsRuling ? <PeopleRightsRuling ruling={common.peopleRightsRuling} /> : null}
           {program.path === 'gradual' && steps && steps.length > 0 ? (
             <div className="next-step !mt-0 flex flex-col gap-1">
               <strong>{t('gradualTitle')}</strong>

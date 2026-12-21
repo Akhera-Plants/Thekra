@@ -1217,7 +1217,7 @@
     "lead": "Stages, one step a week.",
     "unnamed": "Your program",
     "notebook": "My private notebook",
-    "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, together with restoring rights, and the program helps you with that.",
+    "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, and the program helps you not go back to it.",
     "cutOnly": "Here the program is for leaving it, helped by means and alternatives.",
     "another": "Start another program",
     "end": {
@@ -1338,7 +1338,6 @@
         "add_alternative_habit": "Add an alternative habit",
         "change_one_place_or_time": "Change one place or one time",
         "choose_one_limit": "Choose one limit",
-        "restore_one_right": "Return one right or ask to be pardoned",
         "keep_alternative_habits": "Keep your alternative habits"
       }
     },

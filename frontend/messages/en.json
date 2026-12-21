@@ -3216,7 +3216,7 @@
       "unnamed": "Program",
       "veryHardYes": "Yes, very hard",
       "veryHardNo": "No, I can leave it now",
-      "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, together with restoring rights, and the program helps you with that.",
+      "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, and the program helps you not go back to it.",
       "cutOnly": "Here the program is for leaving it, helped by means and alternatives.",
       "start": "Start",
       "cancel": "Cancel",
@@ -3241,7 +3241,7 @@
       "unnamed": "Your program",
       "pathGradual": "A gradual path: going step by step does not lift the sin, but it lessens the harm step by step until you leave it.",
       "pathCut": "Leaving path: leave it now; the program helps with means and alternatives.",
-      "pathPeople": "People’s rights: leave it or lighten it with real effort, and return rights to their owners.",
+      "pathPeople": "People’s rights: leave it or lighten it with real effort.",
       "gradualTitle": "Gradual steps",
       "stageOf": "Stage {n} of {total}",
       "stageRule": "Each stage lasts at least {days} days; you move on when you check in on most days of the week.",
@@ -3506,7 +3506,6 @@
         "add_alternative_habit": "Add an alternative habit",
         "change_one_place_or_time": "Change one place or one time",
         "choose_one_limit": "Choose one limit",
-        "restore_one_right": "Return one right or ask to be pardoned",
         "keep_alternative_habits": "Keep your alternative habits"
       }
     },

@@ -45,9 +45,9 @@ describe('paths (owner decision 2026-10-28)', () => {
     expect(validateProgram({ ...p, path: 'gradual' })).toMatch(/cannot be gradual/);
   });
 
-  it('adds restore_rights after limits for haqq_ibad only', () => {
+  it('walks the same stages for both categories, with no restore-rights stage (round 8)', () => {
     expect(stagesFor('haqq_allah')).toEqual(['harms', 'alternatives', 'environment', 'limits', 'leave']);
-    expect(stagesFor('haqq_ibad')).toEqual(['harms', 'alternatives', 'environment', 'limits', 'restore_rights', 'leave']);
+    expect(stagesFor('haqq_ibad')).toEqual(stagesFor('haqq_allah'));
   });
 
   it('rejects bad input', () => {
@@ -114,11 +114,10 @@ describe('currentStage', () => {
     expect(currentStage(daily, addDays(START, 59)).stage).toBe('leave');
   });
 
-  it('haqq_ibad goes through restore_rights before leave', () => {
+  it('haqq_ibad reaches leave after limits', () => {
     const ibad = startProgram({ sinSlug: 'ghiba', category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: START });
     const daily = withCheckIns(ibad, START, Array.from({ length: 60 }, (_, i) => i));
-    expect(currentStage(daily, addDays(START, 28)).stage).toBe('restore_rights');
-    expect(currentStage(daily, addDays(START, 35)).stage).toBe('leave');
+    expect(currentStage(daily, addDays(START, 28)).stage).toBe('leave');
   });
 });
 

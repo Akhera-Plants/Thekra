@@ -869,8 +869,6 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
 
       {tab === 'journey' ? (
         <>
-          {program.category === 'haqq_ibad' && common?.peopleRightsRuling ? <PeopleRightsRuling ruling={common.peopleRightsRuling} /> : null}
-
           {gradual.length > 0 ? (
             <NextStep title={t('sinProgram.gradualSteps')}>
               {gradual.map((step, i) => (
