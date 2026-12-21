@@ -1,4 +1,4 @@
-/** «لحظة التسجيل» trial: the recommended set is on at first, and «شمسة اليوم» and «سكون» never show together. */
+/** «حين تسجّل عملًا» trial: the recommended set is on at first, and «دائرة تكتمل مع يومك» and «هدوء عند تمام اليوم» never show together. */
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -12,7 +12,7 @@ describe('log moment trial', () => {
     expect(useLogMomentStore.getState().ideas).toEqual({ ink: true, shamsa: true, still: false, fruit: true, wasl: true, moon: false });
   });
 
-  it('turns «شمسة اليوم» off when «سكون» goes on, and back', () => {
+  it('turns «دائرة تكتمل مع يومك» off when «هدوء عند تمام اليوم» goes on, and back', () => {
     const { setIdea } = useLogMomentStore.getState();
     setIdea('still', true);
     expect(useLogMomentStore.getState().ideas).toMatchObject({ still: true, shamsa: false });

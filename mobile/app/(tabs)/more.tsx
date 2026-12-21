@@ -4,7 +4,7 @@
  * «المحفوظات» is on «الأبواب» and «استراتيجيات العادات» inside «عاداتي»; «أوقات الصلاة» and «صحبة» are not shown for now
  * (their screens stay). On a phone the two groups stack under the flower divider; on a wide screen they sit side by side
  * (the reference's two columns, C-03a). A members-only row asks a guest to sign in first. Rows show their current value
- * where there is one (the account e-mail, the language). At the end, «لحظة التسجيل (تجربة)» opens the trial of what
+ * where there is one (the account e-mail, the language). At the end, «حين تسجّل عملًا (تجربة)» opens the trial of what
  * answers a tick (owner 2026-12-19), and «وضع الملاحظات» shows or hides the testers' «ملاحظة» button on every screen.
  */
 

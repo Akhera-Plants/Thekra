@@ -242,7 +242,7 @@ export function usePresenceMarks(from: LocalDate, to: LocalDate, todayDate: Loca
   );
 }
 
-/** «وصلٌ بعد انقطاع» trial: the habit just logged after a gap, and its last day with a log before it. */
+/** «ترحيب حين تعود» trial: the habit just logged after a gap, and its last day with a log before it. */
 export interface HubReturn {
   planId: string;
   date: LocalDate;
@@ -259,7 +259,7 @@ export type HubLastLog =
  * complete habit it puts back the amount from before the hub's own log (`correctLog`), or clears the day when the
  * hub did not log it. A relative's check is «تواصلت معه» for that day; on a done one it removes that day's contact
  * (`updateRelative` records the tombstone). Every tick and untick can be undone inline, so a stray tap never loses
- * a logged amount. A light haptic on each tick, a success haptic when the tap finishes the day. For the «لحظة التسجيل»
+ * a logged amount. A light haptic on each tick, a success haptic when the tap finishes the day. For the «حين تسجّل عملًا»
  * trial it also keeps when a tap finished the day and the last return to a habit after a gap.
  */
 export function useAgendaActions(date: LocalDate) {
@@ -269,7 +269,7 @@ export function useAgendaActions(date: LocalDate) {
   const [lastLog, setLastLog] = useState<HubLastLog | null>(null);
   // «تقبّل الله منك»: the time of the last tick (not an untick), so the screen shows it for a moment.
   const [cheerAt, setCheerAt] = useState<number | null>(null);
-  // «لحظة التسجيل» trial: when a tap finished the day («سكون»), and the last return after a gap («وصل»).
+  // «حين تسجّل عملًا» trial: when a tap finished the day («هدوء عند تمام اليوم»), and the last return after a gap («ترحيب حين تعود»).
   const [finishedAt, setFinishedAt] = useState<number | null>(null);
   const [returned, setReturned] = useState<HubReturn | null>(null);
   const before = useRef(new Map<string, number>());
