@@ -491,6 +491,11 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
     expect(settingsVersion(s).content).toContain('"reciter":"husary"');
   });
 
+  it('stores a removed reciter (Alafasy, owner 2026-12-21) as the default and keeps the rest of the settings', () => {
+    const request = parse({ settings: { ...SETTINGS, lightenCovered: false, reciter: 'alafasy' } });
+    expect(request.settings).toMatchObject({ lightenCovered: false, reciter: null });
+  });
+
   it('accepts the new plan fields and keeps them in the canonical content', () => {
     const request = parse({ plans: [{ ...PLAN, amount: 5, minimum: 2, startAmount: 1, restartedOn: '2026-10-28' }] });
     const change = request.plans[0] as Extract<PlanChange, { kind: 'live' }>;

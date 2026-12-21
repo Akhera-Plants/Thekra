@@ -61,6 +61,10 @@ import {
   periodicActKeyOf,
   qadaProgress,
   RECITERS,
+  RECITER_KEYS,
+  RETIRED_RECITER_KEYS,
+  DEFAULT_RECITER,
+  chosenReciter,
   reflectionOf,
   removeSelfMessage,
   requiredOn,
@@ -492,21 +496,70 @@ describe('read / unread texts and reciters (round 6 §8)', () => {
 
   it('reciters: one constant of EveryAyah folders; the choice syncs with the settings', () => {
     expect(RECITERS.map((r) => r.folder)).toEqual([
-      'Alafasy_128kbps',
       'Husary_128kbps',
       'Minshawy_Murattal_128kbps',
       'Abdul_Basit_Murattal_192kbps',
-      'Ghamadi_40kbps',
-      'Saood_ash-Shuraym_128kbps',
       'Abdurrahmaan_As-Sudais_192kbps',
+      'Saood_ash-Shuraym_128kbps',
+      'MaherAlMuaiqly128kbps',
+      'Yasser_Ad-Dussary_128kbps',
+      'Ghamadi_40kbps',
+      'Nasser_Alqatami_128kbps',
+      'ahmed_ibn_ali_al_ajamy_128kbps',
+      'Abu_Bakr_Ash-Shaatree_128kbps',
+      'Hudhaify_128kbps',
+      'Muhammad_Ayyoub_128kbps',
+      'Abdullah_Basfar_192kbps',
+      'Hani_Rifai_192kbps',
+      'Ali_Jaber_64kbps',
+      'Fares_Abbad_64kbps',
+      'Salah_Al_Budair_128kbps',
+      'Abdul_Basit_Mujawwad_128kbps',
+      'Minshawy_Mujawwad_192kbps',
+      'Husary_128kbps_Mujawwad',
+      'Husary_Muallim_128kbps',
     ]);
-    expect(ayahAudioUrl(2, 255)).toBe('https://everyayah.com/data/Alafasy_128kbps/002255.mp3');
+    expect(new Set(RECITER_KEYS).size).toBe(RECITERS.length);
+    expect(new Set(RECITERS.map((r) => r.folder)).size).toBe(RECITERS.length);
+    expect(DEFAULT_RECITER).toBe('husary');
+    expect(RECITER_KEYS).not.toContain('alafasy');
+    expect(ayahAudioUrl(2, 255)).toBe('https://everyayah.com/data/Husary_128kbps/002255.mp3');
     expect(ayahAudioUrl(1, 1, 'husary')).toBe('https://everyayah.com/data/Husary_128kbps/001001.mp3');
     expect(ayahAudioUrl(115, 1)).toBeNull();
     const s = setReciter(emptyStore(), 'sudais', at(1));
     expect(localChanges(s).settings?.reciter).toBe('sudais');
-    expect(setReciter(s, 'alafasy', at(2)).settings.reciter).toBeUndefined();
+    expect(setReciter(s, 'husary', at(2)).settings.reciter).toBeUndefined();
+    expect(() => setReciter(s, 'alafasy')).toThrow();
     expect(() => setReciter(s, 'nobody')).toThrow();
+  });
+
+  it('a reciter key from a newer client reads as the default and keeps the rest of the settings', () => {
+    const s = applyServerChanges(emptyStore(), {
+      serverTime: at(9),
+      settings: { hijriOffset: 1, reminderTimes: [], freeMinutesPerDay: null, reciter: 'someone-new', clientUpdatedAt: at(2) },
+      plans: [],
+      logs: [],
+      relatives: [],
+      contacts: [],
+    });
+    expect(s.settings.hijriOffset).toBe(1);
+    expect(s.settings.reciter).toBeUndefined();
+    expect(chosenReciter(s).key).toBe('husary');
+  });
+
+  it('Alafasy (removed, owner 2026-12-21) from an older build reads as the default, the rest of the settings applies', () => {
+    const s = applyServerChanges(emptyStore(), {
+      serverTime: at(9),
+      settings: { hijriOffset: -1, reminderTimes: [], freeMinutesPerDay: null, reciter: 'alafasy', clientUpdatedAt: at(2) },
+      plans: [],
+      logs: [],
+      relatives: [],
+      contacts: [],
+    });
+    expect(s.settings.hijriOffset).toBe(-1);
+    expect(s.settings.reciter).toBeUndefined();
+    expect(chosenReciter(s).key).toBe('husary');
+    expect(RETIRED_RECITER_KEYS).toContain('alafasy');
   });
 });
 
@@ -547,7 +600,7 @@ describe('round 6 sync and storage', () => {
     s = updatePlan(s, 'a', (p) => ({ ...p, restartedOn: '2026-11-01' }), at(1));
     s = setDayState(s, TODAY, 'travel', TODAY, at(2));
     s = setQadaPlan(s, { owed: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, any: 0 }, perDay: 2, startedOn: TODAY }, at(3));
-    s = setReciter(setLightenCovered(s, false, at(4)), 'husary', at(5));
+    s = setReciter(setLightenCovered(s, false, at(4)), 'sudais', at(5));
     s = setReflection(s, { planId: 'a', date: TODAY, today: TODAY, helped: 'نعم' }, at(6));
     s = logQada(s, { date: TODAY, prayer: 'isha', add: 1, today: TODAY }, at(7));
     s = markRead(s, '5671bf91-6335-49b4-9011-61c74dd1c460', at(8));
@@ -566,7 +619,7 @@ describe('round 6 sync and storage', () => {
     };
     const other = applyServerChanges(emptyStore(), response);
     expect(other.plans[0]).toMatchObject({ minimum: 3, startAmount: 10, restartedOn: '2026-11-01' });
-    expect(other.settings).toMatchObject({ dayStates: [{ date: TODAY, state: 'travel' }], excusedDays: [TODAY], lightenCovered: false, reciter: 'husary' });
+    expect(other.settings).toMatchObject({ dayStates: [{ date: TODAY, state: 'travel' }], excusedDays: [TODAY], lightenCovered: false, reciter: 'sudais' });
     expect(other.settings.qada?.perDay).toBe(2);
     expect(other.reflections).toEqual(s.reflections);
     expect(other.qadaLogs).toEqual(s.qadaLogs);
