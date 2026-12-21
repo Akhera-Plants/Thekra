@@ -4,7 +4,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { BookOpen, DoorOpen, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { chosenUnitMinutes, cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
+import { chosenUnitMinutes, cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isTimeless, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -101,10 +101,18 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
     if (message) toast.success(message);
   }
 
-  function chooseHabit() {
-    if (!chosen) return;
-    setTime(firstTime(chosen));
+  /** Opens the time step for `habit`, or saves a catalog habit with no time right away (owner notes on #56, item 5). */
+  function goOn(habit: PracticeHabit) {
+    if (habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit)) {
+      saveHabit('', habit);
+      return;
+    }
+    setTime(firstTime(habit));
     setStep('time');
+  }
+
+  function chooseHabit() {
+    if (chosen) goOn(chosen);
   }
 
   /** A habit of the list offered by «إضافة أخرى» for the name typed there: chosen, and the time step opens. */
@@ -112,8 +120,7 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
     const habit = offered.find((h) => h.key === key);
     if (!habit) return;
     setHabitKey(key);
-    setTime(firstTime(habit));
-    setStep('time');
+    goOn(habit);
   }
 
   /** «إضافة أخرى»: the named habit is chosen and the time step opens. */
@@ -126,11 +133,11 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   }
 
   /** The smallest start («بعيد عنها») at one time a day (the chosen one, else the catalog's first); every day. */
-  function saveHabit(at: string) {
-    if (!chosen) return;
-    const slot = isValidTime(at) ? at : firstTime(chosen);
-    const unitMinutes = chosenUnitMinutes(chosen.unit, chosen.unitSeconds, null, chosen.start.far);
-    updateStore((s) => upsertPlan(s, planFromHabit(chosen, { distance: 'far', slots: [slot], activeDaysPerWeek: 7, unitMinutes }, today)));
+  function saveHabit(at: string, habit = chosen) {
+    if (!habit) return;
+    const slot = isValidTime(at) ? at : firstTime(habit);
+    const unitMinutes = chosenUnitMinutes(habit.unit, habit.unitSeconds, null, habit.start.far);
+    updateStore((s) => upsertPlan(s, planFromHabit(habit, { distance: 'far', slots: [slot], activeDaysPerWeek: 7, unitMinutes }, today)));
     finish(t('ready'));
   }
 

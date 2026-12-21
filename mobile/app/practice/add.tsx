@@ -24,6 +24,7 @@ import {
   customHabitTemplate,
   defaultHabitKey,
   hasOwnTime,
+  isTimeless,
   LADDER,
   nowIso,
   selfMessageError,
@@ -75,7 +76,7 @@ export default function AddHabitScreen() {
   const [habitKey, setHabitKey] = useState<string | null>(params.habit ?? null);
   const [ownTitle, setOwnTitle] = useState('');
   const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
-  const [step, setStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
+  const [requestedStep, setStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [distance, setDistance] = useState<Distance>('far');
   // null = the habit's own default times (computed from the habit on every render, so the first render is already valid).
   const [pickedSlots, setSlots] = useState<LocalTime[] | null>(null);
@@ -122,7 +123,10 @@ export default function AddHabitScreen() {
   // «القدر» asks the distance, a lower amount or the time; with none of them it is skipped (owner round 8, W4).
   const habitAmount = habit ? startAmount(habit, distance, startSuggestion) : 1;
   const amountAsks = !habit || habit.start.far !== habit.start.near || LADDER.some((v) => v < habitAmount) || hasOwnTime(habit);
-  const steps = addSteps(periodic, amountAsks);
+  const timeless = habit !== undefined && !periodic && habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit);
+  const steps = addSteps(periodic, amountAsks, timeless);
+  // A step the chosen habit does not have (its «الوقت» once a timeless habit is chosen) gives way to the one after «العادة».
+  const step = steps.includes(requestedStep) ? requestedStep : (steps[1] ?? 'review');
   const index = steps.indexOf(step);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
   // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only after the stacks have
@@ -270,7 +274,7 @@ export default function AddHabitScreen() {
             setMinimumChoice(null);
             setMinutes(null);
             chooseHabit(CUSTOM_HABIT_KEY);
-            setStep(steps[1] ?? 'review');
+            setStep('time');
           },
           onChooseHabit: (key) => {
             chooseHabit(key);
@@ -289,7 +293,8 @@ export default function AddHabitScreen() {
           setTouched(true);
           setHabitKey(key);
           setSlots(null);
-          setStep(steps[1] ?? 'review');
+          // «الوقت», or the step after «العادة» for a timeless habit (see `step`).
+          setStep('time');
         }}
       />
     );

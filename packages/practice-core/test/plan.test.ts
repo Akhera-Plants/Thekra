@@ -16,6 +16,7 @@ import {
   decreaseTo,
   estimatedMinutes,
   hasOwnTime,
+  isTimeless,
   MAX_HABIT_MINUTES,
   endEbb,
   increase,
@@ -343,6 +344,13 @@ describe('daily load', () => {
     expect(hasOwnTime({ unit: 'times' })).toBe(false);
     expect(hasOwnTime({ unit: 'minutes' })).toBe(false);
     expect(MAX_HABIT_MINUTES).toBe(180);
+  });
+
+  it('calls a habit timeless only when it is neither in minutes nor estimated (الصدق، الابتسامة)', () => {
+    expect(isTimeless({ unit: 'times' })).toBe(true);
+    expect(isTimeless({ unit: 'count' })).toBe(true);
+    expect(isTimeless({ unit: 'times', unitSeconds: 300 })).toBe(false);
+    expect(isTimeless({ unit: 'minutes' })).toBe(false);
   });
 
   it('takes the catalog estimate as offered, or the minutes the member gives for the start amount', () => {

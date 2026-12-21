@@ -727,6 +727,14 @@ export function hasOwnTime(habit: { unit: PlanUnit; unitSeconds?: number }): boo
   return habit.unit !== 'minutes' && habit.unitSeconds !== undefined && habit.unitSeconds > 0;
 }
 
+/**
+ * A habit with no time at all (الصدق، الابتسامة): not counted in minutes and with no time of its own. «أضف» creates a
+ * catalog one without asking «الوقت» (owner notes on #56, item 5).
+ */
+export function isTimeless(habit: { unit: PlanUnit; unitSeconds?: number }): boolean {
+  return habit.unit !== 'minutes' && !hasOwnTime(habit);
+}
+
 /** A catalog habit's estimate (whole seconds a unit, `unitSeconds`) as minutes a unit. */
 export function catalogUnitMinutes(unitSeconds: number | undefined): number | undefined {
   return unitSeconds === undefined ? undefined : unitSeconds / 60;

@@ -19,6 +19,7 @@ import {
   CUSTOM_HABIT_KEY,
   customHabitTemplate,
   fardEnabled,
+  isTimeless,
   setFardTracking,
   startSuggestion,
   upsertPlan,
@@ -97,24 +98,27 @@ export default function OnboardingScreen() {
     router.replace(onboardingLanding(goal, created));
   }
 
-  function complete() {
-    if (goal === 'deed' && habit) {
-      const rule = habit.defaultRule;
-      const amount = startAmount(habit, 'far', startSuggestion);
+  /** A catalog habit with no time at all is created on choosing it, without the time step (owner notes on #56, item 5). */
+  const createsAtOnce = (h: CatalogHabit | undefined): h is CatalogHabit => h !== undefined && h.key !== CUSTOM_HABIT_KEY && isTimeless(h);
+
+  function complete(chosen = habit) {
+    if (goal === 'deed' && chosen) {
+      const rule = chosen.defaultRule;
+      const amount = startAmount(chosen, 'far', startSuggestion);
       const plan = planFromHabit({
         id: newPracticeId(),
-        habit,
+        habit: chosen,
         amount,
-        slots: [time],
+        slots: [createsAtOnce(chosen) ? (chosen.defaultSlots.find((s) => /^\d\d:\d\d$/.test(s)) ?? DEFAULT_TIME) : time],
         activeDaysPerWeek: activeDaysFrom(ruleToWeekdays(rule), 3),
         rule,
         today: today(),
         locale,
-        unitMinutes: chosenUnitMinutes(habit.unit, habit.unitSeconds, null, amount),
+        unitMinutes: chosenUnitMinutes(chosen.unit, chosen.unitSeconds, null, amount),
       });
       if (validatePlan(plan) === null) {
         setStore((s) => upsertPlan(s, plan));
-        toast(t('practice.add.addedToast', { habit: pick(habit, 'title', locale) }));
+        toast(t('practice.add.addedToast', { habit: pick(chosen, 'title', locale) }));
         finish(true);
         return;
       }
@@ -124,6 +128,10 @@ export default function OnboardingScreen() {
   }
 
   function next() {
+    if (step === 'pick' && goal === 'deed' && createsAtOnce(habit)) {
+      complete();
+      return;
+    }
     const after = onboardingNext(step, goal);
     if (after === 'done') complete();
     else setStep(after);
@@ -140,7 +148,9 @@ export default function OnboardingScreen() {
     },
     onChooseHabit: (key) => {
       setHabitKey(key);
-      setStep('time');
+      const listed = habits.find((h) => h.key === key);
+      if (createsAtOnce(listed)) complete(listed);
+      else setStep('time');
     },
   };
 

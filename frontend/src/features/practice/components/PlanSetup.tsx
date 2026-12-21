@@ -21,6 +21,7 @@ import {
   EBB_AMOUNT,
   estimatedMinutes,
   hasOwnTime,
+  isTimeless,
   isPrayerAnchor,
   MAX_HABIT_MINUTES,
   MAX_LOOP_TEXT,
@@ -38,7 +39,7 @@ import { formatDigits } from '@/lib/format/digits';
 import { updateHeart } from '@/lib/practice/heart-store';
 import { updateStore } from '@/lib/practice/local-store';
 import { usePrayerTimesToday } from '@/lib/practice/screen-stores';
-import { isEbbDay, planFromHabit } from '@/lib/practice/plans';
+import { isEbbDay, planFromHabit, type Distance } from '@/lib/practice/plans';
 import { isPeriodicTemplate } from '@/lib/practice/limits';
 import { planWeekdays, withWeekdays } from '@/lib/practice/days';
 import { newUuid } from '@/lib/practice/ids';
@@ -74,6 +75,8 @@ import { StepFrame, type StepAction } from './steps/StepFrame';
  * The five steps of «أضف عادة» (owner 2026-12-11; docs/research/ui-alternatives/reports/القضاء ونماذج الإضافة.md, the
  * app's stepper): one question a step. A periodic act has no «يوم صعب» (a reminder, not a commitment), and a habit with
  * nothing to ask in «القدر» (one start for everyone, no lower amount, no time of its own) skips it (owner round 8, W4).
+ * A catalog habit with no time at all (الصدق، الابتسامة) asks neither «الوقت» nor «يوم صعب»: from «العادة» it goes to
+ * «القدر» when that asks something, else straight to «المراجعة» to be created (owner notes on #56, item 5).
  */
 const STEPS = ['what', 'time', 'amount', 'hardDay', 'review'] as const;
 type AddStep = (typeof STEPS)[number];
@@ -91,6 +94,19 @@ interface PlanSetupProps {
   onCancel?: () => void;
   /** Called just before the first habit is saved, so the parent keeps this setup open for its last screen. */
   onFirstPlan?: () => void;
+}
+
+/** The steps for `habit` at `distance` (see {@link STEPS}); every step while no habit is chosen yet. */
+function stepsFor(habit: PracticeHabit | undefined, distance: Distance): readonly AddStep[] {
+  if (!habit) return STEPS;
+  const periodic = isPeriodicTemplate(habit);
+  const ownTime = hasOwnTime(habit);
+  const timeless = !periodic && habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit);
+  const start = habit.ceiling !== undefined ? Math.min(habit.start[distance], habit.ceiling) : habit.start[distance];
+  const amountAsks = habit.start.far !== habit.start.near || start > 1 || ownTime;
+  return STEPS.filter(
+    (s) => (s !== 'time' || !timeless) && (s !== 'hardDay' || (!periodic && !timeless)) && (s !== 'amount' || amountAsks),
+  );
 }
 
 /** A habit's suggested times and days: what «الوقت» opens on, and what «احفظ بالمقترح» keeps. */
@@ -126,7 +142,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const firstHabit = existing.length === 0;
   const available = useMemo(() => habits.filter((habit) => !existing.some((plan) => (plan.habitKey ?? plan.id) === habit.key)), [habits, existing]);
   const preselectedOk = preselected && available.some((habit) => habit.key === preselected) ? preselected : null;
-  const stepHistory = useStepHistory<AddStep>(preselectedOk ? 'time' : 'what', STEPS);
+  const stepHistory = useStepHistory<AddStep>(
+    preselectedOk ? (stepsFor(available.find((h) => h.key === preselectedOk), 'far')[1] ?? 'review') : 'what',
+    STEPS,
+  );
   const step = stepHistory.step;
   const [finished, setFinished] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
@@ -208,8 +227,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   // own asks it: a minutes habit is its own time, and one without an estimate shows no field at all (owner round 8, W4, W8).
   const ownTime = habit !== undefined && hasOwnTime(habit);
   // «القدر» asks the distance, the lower amount or the time; with none of them it is skipped.
-  const amountAsks = !sameStart || startAmount > 1 || ownTime;
-  const steps: readonly AddStep[] = STEPS.filter((s) => (s !== 'hardDay' || !periodic) && (s !== 'amount' || amountAsks));
+  const steps = stepsFor(habit, values.distance);
+  const amountAsks = steps.includes('amount');
   const estimate = habit && ownTime ? estimatedMinutes(habit.unit, catalogUnitMinutes(habit.unitSeconds), startAmount) : 0;
   const typedMinutes = values.minutes !== null && /^\d+$/.test(values.minutes) ? Number(values.minutes) : null;
   const unitMinutes = habit ? chosenUnitMinutes(habit.unit, habit.unitSeconds, typedMinutes, startAmount) : undefined;
@@ -227,7 +246,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   function confirmOwn(ownTitle: string, ownUnit: CustomHabitUnit) {
     const schedule = suggestedSchedule(customHabitTemplate(ownTitle, ownUnit));
     form.reset({ ...form.getValues(), habitKey: CUSTOM_HABIT_KEY, ownTitle, ownUnit, ...schedule, minimum: null, minutes: null });
-    stepHistory.go(stepAfter('what'));
+    stepHistory.go('time');
   }
 
   const stepAfter = (s: AddStep): AddStep => steps[steps.indexOf(s) + 1] ?? 'review';
@@ -238,18 +257,18 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     if (fields.length === 0 || (await form.trigger(fields))) stepHistory.go(to);
   }
 
-  /** A catalog habit offered by «إضافة أخرى» for the name typed there: chosen, and the flow moves on to its time. */
-  function chooseListed(key: string) {
+  /** Chooses `key` and opens the step after «العادة» for it. */
+  function chooseAndGo(key: string) {
     choose(key);
-    stepHistory.go('time');
+    const v = form.getValues();
+    stepHistory.go(stepsFor(habitOfChoice(v), v.distance)[1] ?? 'review');
   }
 
   function pickForMe() {
     const chosen = values.habitKey === CUSTOM_HABIT_KEY ? '' : values.habitKey;
     const key = chosen || defaultHabitKey(available.map((h) => h.key));
     if (!key) return;
-    choose(key);
-    stepHistory.go('time');
+    chooseAndGo(key);
   }
 
   function create() {
@@ -319,7 +338,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
             onConfirm={confirmOwn}
             habits={habits}
             isTaken={(key) => !available.some((h) => h.key === key)}
-            onChooseHabit={chooseListed}
+            onChooseHabit={chooseAndGo}
           />
         }
         lead={t('what.hint')}

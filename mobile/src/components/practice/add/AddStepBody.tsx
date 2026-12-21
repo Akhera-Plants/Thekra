@@ -108,6 +108,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const ownTime = estimate > 0;
   // «القدر» is skipped when it has nothing to ask (habits-view `addSteps`): its review rows then only read.
   const amountStep = steps.includes('amount') ? ('amount' as const) : undefined;
+  const timeStep = steps.includes('time') ? ('time' as const) : undefined;
   const ownMinutes = estimatedMinutes(habit.unit, unitMinutes, amount);
   const frame = { steps, step, labelOf, eyebrow: title, nextLabel: t('practice.add.next'), onNext: props.onNext };
   const scheduleIncomplete = draft.slots.length === 0 || (draft.weekdays !== null && draft.weekdays.length === 0);
@@ -202,11 +203,11 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const message = draft.message.trim();
   const rows: (IReviewRow<AddStep> | null)[] = [
     { label: t('habitsHub.add.reviewHabit'), value: title, step: 'what' },
-    { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: 'time' },
+    { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: timeStep },
     { label: t('habitsHub.add.reviewStart'), value: amountLabel(amount), step: amountStep },
     draft.minimum !== null ? { label: t('habitsHub.minimum.title'), value: amountLabel(draft.minimum), step: amountStep } : null,
     ownTime ? { label: t('habitsHub.add.reviewTime'), value: t('practice.duties.minutes', { count: ownMinutes }), step: amountStep } : null,
-    { label: t('habitsHub.add.reviewDays'), value: days, step: 'time' },
+    { label: t('habitsHub.add.reviewDays'), value: days, step: timeStep },
     draft.answers.ifBlocked ? { label: t('habitsTab.loop.ifBlocked'), value: draft.answers.ifBlocked, step: 'hardDay' } : null,
     message ? { label: t('habitsHub.add.messageLabel'), value: message, step: 'hardDay' } : null,
   ];
