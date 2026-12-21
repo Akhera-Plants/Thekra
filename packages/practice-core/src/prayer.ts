@@ -549,6 +549,16 @@ export function anchorsFor(window: DeedWindow | undefined): readonly PrayerAncho
   return window ? window.anchors : PRAYER_ANCHORS;
 }
 
+/**
+ * سؤال خطوة «الوقت» بحسب طبيعة العادة (مراجعة العادات، 2026-12-21): العمل الدوري وعادات أبواب الخير العامة
+ * (الإخلاص، غضّ البصر…) لا تُعمل في ساعة، فيُسأل عن وقت التذكير بها؛ وما له صلوات تناسبه يُربط بصلاة؛ وما ليس له
+ * صلاة تناسبه (الضحى، قيام الليل) يُسأل عن وقته.
+ */
+export function timeQuestionFor(habit: { kind?: 'periodic'; generic?: true; window?: DeedWindow }): 'reminder' | 'afterPrayer' | 'when' {
+  if (habit.kind === 'periodic' || habit.generic) return 'reminder';
+  return anchorsFor(habit.window).length > 0 ? 'afterPrayer' : 'when';
+}
+
 /** A slot is suitable: an anchor the deed allows, or a fixed time inside its window (any time without a window). */
 export function isSlotSuitable(
   slot: { time: LocalTime; anchor?: PrayerAnchor | null },

@@ -8,7 +8,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react-native';
-import { ANCHOR_LABELS, isPrayerAnchor, startEbb, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
+import { ANCHOR_LABELS, isPrayerAnchor, startEbb, timeQuestionFor, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
 import { useDisplayTime } from '@/components/practice/editors';
 import { StepFrame } from '@/components/practice/steps/StepFrame';
 import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
@@ -23,6 +23,13 @@ import { AmountFields, HardDayFields, LoadCheck, ReviewRows, ScheduleFields, Str
 const makeStyles = () => ({
   group: { gap: space.md },
 });
+
+/** عنوان خطوة «الوقت» لكل نوع من أسئلتها (`timeQuestionFor`). */
+const TIME_TITLES = {
+  reminder: 'habitsHub.add.reminderTitle',
+  afterPrayer: 'practice.strategies.items.anchor-prayer.ask',
+  when: 'habitsHub.add.timeTitle',
+} as const;
 
 interface IAddDraft {
   distance: Distance;
@@ -81,8 +88,11 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const show = useDisplayTime();
   const { steps, step, labelOf, habit, locale, amount, floors, draft, on, error } = props;
   const title = pick(habit, 'title', locale);
-  // A periodic act is a reminder (a fast is not «after a prayer»): its time step asks when to remind, not when to act.
-  const periodic = habit.kind === 'periodic';
+  // العمل الدوري وعادات أبواب الخير العامة يُذكَّر بها ولا تُعمل في ساعة (الصيام ليس «بعد صلاة»، ولا الإخلاص).
+  const timeQuestion = timeQuestionFor(habit);
+  const reminder = timeQuestion === 'reminder';
+  // أكثر العادات قدرها في البداية واحد بعُد صاحبها عنها أو قرُب، فلا معنى لسؤال القرب فيها.
+  const sameStart = habit.start.far === habit.start.near;
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amountLabel = (n: number) => formatAmount(n, habit.unit, habit, locale, unitFallback);
   const frame = { steps, step, labelOf, eyebrow: title, nextLabel: t('practice.add.next'), onNext: props.onNext };
@@ -95,10 +105,19 @@ export function AddStepBody(props: IAddStepBodyProps) {
     </Notice>
   ) : null;
   const amountFields = (
-    <AmountFields distance={draft.distance} onDistance={on.distance} amount={amount} floors={floors} minimum={draft.minimum} onMinimum={on.minimum} amountLabel={amountLabel} />
+    <AmountFields
+      distance={draft.distance}
+      onDistance={on.distance}
+      amount={amount}
+      floors={floors}
+      minimum={draft.minimum}
+      onMinimum={on.minimum}
+      amountLabel={amountLabel}
+      sameStart={sameStart}
+    />
   );
   const scheduleFields = (
-    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={periodic} />
+    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={reminder} />
   );
   const loadCheck = <LoadCheck plans={plansWithPreview(props, today())} free={draft.free} today={today()} onChooseFree={on.free} />;
 
@@ -106,15 +125,22 @@ export function AddStepBody(props: IAddStepBodyProps) {
     return (
       <StepFrame
         {...frame}
-        title={periodic ? t('habitsHub.add.reminderTitle', { habit: title }) : t('practice.strategies.items.anchor-prayer.ask', { habit: title })}
-        lead={periodic ? t('habitsHub.add.reminderLead') : undefined}
-        example={periodic ? undefined : whenExample}
+        title={t(TIME_TITLES[timeQuestion], { habit: title })}
+        lead={reminder ? t('habitsHub.add.reminderLead') : undefined}
+        example={reminder ? undefined : whenExample}
         nextDisabled={scheduleIncomplete}
         secondary={{ label: t('habitsHub.add.saveSuggested'), onPress: () => props.onStep('review'), disabled: scheduleIncomplete }}
       >
-        {periodic ? null : <StrategyLine strategy="anchor-prayer" />}
+        {timeQuestion === 'afterPrayer' ? <StrategyLine strategy="anchor-prayer" /> : null}
         {scheduleFields}
         {errorNotice}
+      </StepFrame>
+    );
+  }
+  if (step === 'amount' && sameStart) {
+    return (
+      <StepFrame {...frame} title={t('practice.add.sameStartTitle')}>
+        {amountFields}
       </StepFrame>
     );
   }
@@ -151,7 +177,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const message = draft.message.trim();
   const rows: (IReviewRow<AddStep> | null)[] = [
     { label: t('habitsHub.add.reviewHabit'), value: title, step: 'what' },
-    { label: periodic ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: 'time' },
+    { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: 'time' },
     { label: t('habitsHub.add.reviewStart'), value: amountLabel(amount), step: 'amount' },
     draft.minimum !== null ? { label: t('habitsHub.minimum.title'), value: amountLabel(draft.minimum), step: 'amount' } : null,
     { label: t('habitsHub.add.reviewDays'), value: days, step: 'time' },

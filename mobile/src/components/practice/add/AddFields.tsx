@@ -83,20 +83,25 @@ interface IAmountFieldsProps {
   minimum: number | null;
   onMinimum: (m: number | null) => void;
   amountLabel: (n: number) => string;
+  /** قدر البداية واحد لمن بعُد عنها ومن قرُب، فلا يُسأل عن القرب. */
+  sameStart?: boolean;
 }
 
 /** «ما مدى قربك من هذه العادة الآن؟» → the very small start, then the optional «القدر الأدنى». */
-export function AmountFields({ distance, onDistance, amount, floors, minimum, onMinimum, amountLabel }: IAmountFieldsProps) {
+export function AmountFields({ distance, onDistance, amount, floors, minimum, onMinimum, amountLabel, sameStart }: IAmountFieldsProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
+  const startKey = sameStart ? 'practice.add.startAmountSame' : distance === 'near' ? 'practice.add.startAmountNear' : 'practice.add.startAmount';
   return (
     <>
-      <View style={styles.group} accessibilityRole="radiogroup">
-        {DISTANCES.map((value) => (
-          <CheckRow key={value} radio title={t(`practice.add.${value}`)} hint={t(`practice.add.${value}Hint`)} checked={distance === value} onPress={() => onDistance(value)} />
-        ))}
-      </View>
-      <NextStep title={t(distance === 'near' ? 'practice.add.startAmountNear' : 'practice.add.startAmount', { amount: amountLabel(amount) })}>{t('practice.add.startHint')}</NextStep>
+      {sameStart ? null : (
+        <View style={styles.group} accessibilityRole="radiogroup">
+          {DISTANCES.map((value) => (
+            <CheckRow key={value} radio title={t(`practice.add.${value}`)} hint={t(`practice.add.${value}Hint`)} checked={distance === value} onPress={() => onDistance(value)} />
+          ))}
+        </View>
+      )}
+      <NextStep title={t(startKey, { amount: amountLabel(amount) })}>{t('practice.add.startHint')}</NextStep>
       {floors.length > 0 ? (
         <View style={styles.group}>
           <Text variant="heading" accessibilityRole="header">

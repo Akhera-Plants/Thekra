@@ -138,39 +138,46 @@ interface AmountFieldsProps {
   startAmount: number;
   minimum: number;
   onMinimum: (n: number) => void;
+  /** قدر البداية واحد لمن بعُد عنها ومن قرُب، فلا يُسأل عن القرب. */
+  sameStart?: boolean;
 }
 
 /** «ما مدى قربك من هذه العادة الآن؟» → the very small start, then «القدر الأدنى». */
-export function AmountFields({ distance, onDistance, startLabel, amountLabel, startAmount, minimum, onMinimum }: AmountFieldsProps) {
+export function AmountFields({ distance, onDistance, startLabel, amountLabel, startAmount, minimum, onMinimum, sameStart }: AmountFieldsProps) {
   const tSetup = useTranslations('practice.setup');
   const tAdd = useTranslations('practice.addFlow');
   const minimumId = useId();
   return (
     <>
-      <ChoiceChips legend={tSetup('distanceQuestion')} hideLegend options={DISTANCES.map((d) => ({ value: d, label: tSetup(d) }))} value={distance} onChange={onDistance} />
+      {sameStart ? null : (
+        <ChoiceChips legend={tSetup('distanceQuestion')} hideLegend options={DISTANCES.map((d) => ({ value: d, label: tSetup(d) }))} value={distance} onChange={onDistance} />
+      )}
       <p className="next-step !mt-0" role="status">
-        {tAdd(distance === 'near' ? 'startAmountNear' : 'startAmount', { amount: startLabel })}
+        {tAdd(sameStart ? 'startAmountSame' : distance === 'near' ? 'startAmountNear' : 'startAmount', { amount: startLabel })}
       </p>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={minimumId} className="text-base font-medium">
-          {tAdd('minimum')}
-        </label>
-        <Select value={String(minimum)} onValueChange={(v) => onMinimum(Number(v))}>
-          <SelectTrigger id={minimumId} className="h-11 w-52" aria-describedby={`${minimumId}-hint`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Array.from({ length: startAmount }, (_, i) => i + 1).map((n) => (
-              <SelectItem key={n} value={String(n)}>
-                {amountLabel(n)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p id={`${minimumId}-hint`} className="text-sm leading-7 text-muted-foreground">
-          {tAdd('minimumHint')}
-        </p>
-      </div>
+      {/* قدرٌ لا ينقص عن واحد لا يُسأل عن أدناه. */}
+      {startAmount > 1 ? (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={minimumId} className="text-base font-medium">
+            {tAdd('minimum')}
+          </label>
+          <Select value={String(minimum)} onValueChange={(v) => onMinimum(Number(v))}>
+            <SelectTrigger id={minimumId} className="h-11 w-52" aria-describedby={`${minimumId}-hint`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: startAmount }, (_, i) => i + 1).map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {amountLabel(n)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p id={`${minimumId}-hint`} className="text-sm leading-7 text-muted-foreground">
+            {tAdd('minimumHint')}
+          </p>
+        </div>
+      ) : null}
     </>
   );
 }

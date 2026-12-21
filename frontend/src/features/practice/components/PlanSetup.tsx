@@ -23,6 +23,7 @@ import {
   updateSettings,
   upsertPlan,
   type Plan,
+  timeQuestionFor,
 } from '@thekra/practice-core';
 import { formatDigits } from '@/lib/format/digits';
 import { updateHeart } from '@/lib/practice/heart-store';
@@ -147,6 +148,11 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const [openingValues] = useState(() => JSON.stringify(form.getValues()));
   const habit = available.find((h) => h.key === values.habitKey);
   const periodic = isPeriodicTemplate(habit);
+  // العمل الدوري وعادات أبواب الخير العامة يُذكَّر بها ولا تُعمل في ساعة (الصيام ليس «بعد صلاة»، ولا الإخلاص).
+  const timeQuestion = habit ? timeQuestionFor(habit) : 'afterPrayer';
+  const reminder = timeQuestion === 'reminder';
+  // أكثر العادات قدرها في البداية واحد بعُد صاحبها عنها أو قرُب، فلا معنى لسؤال القرب فيها.
+  const sameStart = habit ? habit.start.far === habit.start.near : false;
   const steps: readonly AddStep[] = periodic ? STEPS.filter((s) => s !== 'hardDay') : STEPS;
   const startAmount = habit ? (habit.ceiling !== undefined ? Math.min(habit.start[values.distance], habit.ceiling) : habit.start[values.distance]) : 1;
   const chosenMinimum = Math.min(values.minimum ?? Math.min(startAmount, EBB_AMOUNT), startAmount);
@@ -249,10 +255,9 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   }
 
   if (step === 'time') {
-    // A periodic act is a reminder (a fast is not «after a prayer»): its time step asks when to remind, not when to act.
-    const timeTitle = periodic
+    const timeTitle = reminder
       ? tAdd('reminderTitle', { habit: title })
-      : suitableAnchors(habit).length > 0
+      : timeQuestion === 'afterPrayer'
         ? tStrategy('items.anchor-prayer.ask', { habit: title })
         : tAdd('timeTitle', { habit: title });
     return (
@@ -260,13 +265,13 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         {...frame}
         eyebrow={title}
         title={timeTitle}
-        lead={periodic ? tAdd('reminderLead') : undefined}
-        example={periodic ? undefined : habit.window ? ((english ? habit.timeHintEn : habit.timeHintAr) ?? range(habit.window)) : t('when.example')}
+        lead={reminder ? tAdd('reminderLead') : undefined}
+        example={reminder ? undefined : habit.window ? ((english ? habit.timeHintEn : habit.timeHintAr) ?? range(habit.window)) : t('when.example')}
         onNext={() => void goFrom('time')}
         secondary={suggested}
       >
-        {periodic ? null : <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} />}
-        <WindowLine window={habit.window} prayer={prayer} reminder={periodic} />
+        {timeQuestion === 'afterPrayer' ? <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} /> : null}
+        <WindowLine window={habit.window} prayer={prayer} reminder={reminder} />
         <SlotChips
           legend={t('slots')}
           value={values.slots}
@@ -284,10 +289,18 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   if (step === 'amount') {
     const near = values.distance === 'near';
     return (
-      <StepFrame {...frame} eyebrow={title} title={tSetup('distanceQuestion')} lead={near ? tAdd('nearNote.lead') : tAdd('amountLead')} onNext={() => void goFrom('amount')} secondary={suggested}>
+      <StepFrame
+        {...frame}
+        eyebrow={title}
+        title={sameStart ? tAdd('sameStartTitle') : tSetup('distanceQuestion')}
+        lead={sameStart ? undefined : near ? tAdd('nearNote.lead') : tAdd('amountLead')}
+        onNext={() => void goFrom('amount')}
+        secondary={suggested}
+      >
         {/* «قريب منها» يبني على ما عنده، و«بعيد عنها» يبدأ صغيرًا جدًا (صاحب المشروع، 2026-12-20). */}
-        <StrategyLine idea={near ? tAdd('nearNote.idea') : tStrategy('items.start-tiny.idea')} />
+        {sameStart ? null : <StrategyLine idea={near ? tAdd('nearNote.idea') : tStrategy('items.start-tiny.idea')} />}
         <AmountFields
+          sameStart={sameStart}
           distance={values.distance}
           onDistance={(d) => form.reset({ ...form.getValues(), distance: d, minimum: null })}
           startLabel={words(startAmount)}
@@ -320,10 +333,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const message = periodic ? '' : values.message.trim();
   const rows: (ReviewRow<AddStep> | null)[] = [
     { label: tAdd('review.habit'), value: title, step: 'what' },
-    { label: periodic ? t('slots') : tAdd('review.times'), value: slotsText(values.slots), step: 'time' },
+    { label: reminder ? t('slots') : tAdd('review.times'), value: slotsText(values.slots), step: 'time' },
     { label: tAdd('review.days'), value: days, step: 'time' },
     { label: tAdd('review.amount'), value: words(startAmount), step: 'amount' },
-    { label: tAdd('minimum'), value: words(chosenMinimum), step: 'amount' },
+    startAmount > 1 ? { label: tAdd('minimum'), value: words(chosenMinimum), step: 'amount' } : null,
     !periodic && values.ifThen.trim() ? { label: t('loop.ifThen'), value: values.ifThen.trim(), step: 'hardDay' } : null,
     message ? { label: tAdd('message.title'), value: message, step: 'hardDay' } : null,
   ];

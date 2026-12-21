@@ -45,6 +45,8 @@ export interface CatalogHabit {
   window?: DeedWindow;
   basis: Basis;
   evidence: string[];
+  /** عادة من باب خير عام (الإخلاص، غضّ البصر…): مرة في اليوم، بلا أدلة خاصة بها. غائبة في العادات المكتوبة. */
+  generic?: true;
 }
 
 export interface StageContent {

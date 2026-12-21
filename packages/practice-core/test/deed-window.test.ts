@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorsFor, isSlotSuitable, isTimeInWindow, validateDeedWindow, windowBounds, type DeedWindow } from '../src/index.js';
+import { anchorsFor, isSlotSuitable, timeQuestionFor, isTimeInWindow, validateDeedWindow, windowBounds, type DeedWindow } from '../src/index.js';
 
 const DUHA: DeedWindow = { from: 'sunrise', to: 'dhuhr', fromMinutes: 15, toMinutes: -10, anchors: [] };
 const WITR: DeedWindow = { from: 'isha', to: 'fajr', fromMinutes: 20, toMinutes: -10, anchors: ['after-isha', 'before-sleep'] };
@@ -29,6 +29,14 @@ describe('deed time windows (owner 2026-11-01)', () => {
   it('no window: every anchor and time is fine', () => {
     expect(anchorsFor(undefined)).toHaveLength(6);
     expect(isSlotSuitable({ time: '03:00' }, undefined)).toBe(true);
+  });
+  it('asks the time step by the habit: a reminder, after a prayer, or when', () => {
+    expect(timeQuestionFor({ kind: 'periodic', window: WITR })).toBe('reminder');
+    expect(timeQuestionFor({ generic: true })).toBe('reminder');
+    expect(timeQuestionFor({ window: WITR })).toBe('afterPrayer');
+    expect(timeQuestionFor({})).toBe('afterPrayer');
+    expect(timeQuestionFor({ window: DUHA })).toBe('when');
+    expect(timeQuestionFor({ window: QIYAM })).toBe('when');
   });
   it('validates catalog windows', () => {
     expect(validateDeedWindow(DUHA)).toBeNull();

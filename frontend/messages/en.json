@@ -2970,7 +2970,9 @@
       "nearNote": {
         "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time.",
         "lead": "Choose an amount that fits your progress, keep at it, and add only once it holds."
-      }
+      },
+      "startAmountSame": "{amount}, whether you are far from it or close.",
+      "sameStartTitle": "The starting amount"
     },
     "fastingQada": {
       "title": "Making up fasts",
