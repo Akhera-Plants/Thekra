@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { Check, NotebookPen, Plus, Sparkles, Undo2 } from 'lucide-react';
+import { Check, Minus, NotebookPen, Plus, Sparkles, Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   showsInlineCounter,
@@ -238,6 +238,82 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
       }
       tourStep="today"
     />
+  );
+}
+
+interface SlipsRowProps {
+  item: HabitItem;
+  plan: Plan;
+  habit: PracticeHabit | undefined;
+  /** The row's day. */
+  date: string;
+  isEnabled: boolean;
+  disabledNoteId: string;
+  /** «لم أزلّ اليوم» (0), or the count taken back when the day is entered. */
+  onToggle: () => void;
+  /** The day's count, one more or one less. */
+  onCount: (slips: number) => void;
+}
+
+/**
+ * «منهجية الزلّات»: a habit of leaving a sin, entered by its count. The circle says «لم أزلّ» (0); «+» adds a slip as it
+ * happens, so the evening only confirms. Over the near target the day is a slip day, said nowhere here: no blame on the row.
+ */
+export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, onToggle, onCount }: SlipsRowProps) {
+  const t = useTranslations('practice.hub.day.slips');
+  const words = usePlanWords(plan, habit);
+  const detailId = useId();
+  const slips = plan.slips?.[date];
+  const target = plan.method?.target ?? 0;
+  const detail =
+    slips === undefined
+      ? target === 0
+        ? t('targetZero')
+        : t('target', { n: formatDigits(target) })
+      : slips === 0
+        ? t('none')
+        : t('count', { n: formatDigits(slips), target: formatDigits(target) });
+  return (
+    <RowShell
+      lead={
+        <CheckControl
+          label={t('noSlip', { title: words.title })}
+          state={slips !== undefined}
+          detailId={detailId}
+          isEnabled={isEnabled}
+          disabledNoteId={disabledNoteId}
+          onToggle={onToggle}
+        />
+      }
+      href={`/practice/habits/${plan.id}`}
+      title={
+        <span lang={words.titleLang} dir={words.titleLang ? 'rtl' : undefined}>
+          {words.title}
+        </span>
+      }
+      detail={detail}
+      detailId={detailId}
+      isMuted={item.complete && slips === 0}
+      trailing={isEnabled ? <SlipCounter slips={slips} title={words.title} onCount={onCount} /> : null}
+    />
+  );
+}
+
+/** A day's count of slips: «+» adds one, «−» takes one back (shown once there is one). */
+export function SlipCounter({ slips, title, onCount }: { slips: number | undefined; title: string; onCount: (slips: number) => void }) {
+  const t = useTranslations('practice.hub.day.slips');
+  return (
+    <span className="flex shrink-0 items-center gap-1.5">
+      {slips ? (
+        <>
+          <Button variant="outline" tone="neutral" size="sm" iconOnly icon={<Minus aria-hidden />} aria-label={t('remove')} onClick={() => onCount(slips - 1)} />
+          <span className="min-w-5 text-center text-base font-medium tabular-nums" aria-hidden>
+            {formatDigits(slips)}
+          </span>
+        </>
+      ) : null}
+      <Button variant="outline" size="sm" iconOnly icon={<Plus aria-hidden />} aria-label={t('add', { title })} onClick={() => onCount((slips ?? 0) + 1)} />
+    </span>
   );
 }
 

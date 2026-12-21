@@ -98,7 +98,7 @@ export function DayStateLine({ store, today }: { store: Store; today: string }) 
   const lighten = activePrograms(store.programs).length > 0;
   return (
     <div role="status" className="flex flex-col gap-1 rounded-2xl border border-primary/30 bg-secondary/60 px-4 py-3 text-sm leading-7">
-      <p>{t('gentle')}</p>
+      <p>{t(view.state === 'shari' ? 'gentleShari' : 'gentle')}</p>
       {lighten ? <p className="text-muted-foreground">{t('gentleLighten')}</p> : null}
     </div>
   );

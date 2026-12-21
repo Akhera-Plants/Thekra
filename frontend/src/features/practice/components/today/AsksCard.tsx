@@ -4,7 +4,7 @@ import { useCallback, useId, useMemo, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { addDays, answerDidIt, answerDidNot, dayLogState, didItBox, pendingAsks, UNLOGGED_ASK_DAYS, updatePlan, type LocalDate, type Plan } from '@thekra/practice-core';
+import { addDays, answerDidIt, clearSlips, isSlipsPlan, logSlips, answerDidNot, dayLogState, didItBox, pendingAsks, UNLOGGED_ASK_DAYS, updatePlan, type LocalDate, type Plan } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDigits } from '@/lib/format/digits';
@@ -13,7 +13,7 @@ import { limitOptions } from '@/lib/practice/limits';
 import { updateStore } from '@/lib/practice/local-store';
 import { habitOf } from '@/lib/practice/plans';
 import type { WirdContext } from '../../hooks/useWirdContext';
-import { CheckControl } from '../hub/AgendaRows';
+import { CheckControl, SlipCounter } from '../hub/AgendaRows';
 import { usePlanWords } from '../plan-words';
 
 /**
@@ -82,22 +82,40 @@ function AskRow({ plan, date, context, onAnswered }: IAskRowProps) {
   const words = usePlanWords(plan, habitOf(plan, habits));
   const when = date === addDays(today, -1) ? t('yesterday') : formatGregorian(date, locale, true);
   const box = didItBox(dayLogState(snapshot.store, plan, date, today, planDays), date, today);
+  const slipsPlan = isSlipsPlan(plan);
+  const handleSlips = useCallback(
+    (slips: number | null) => {
+      updateStore((s) => updatePlan(s, plan.id, (p) => (slips === null ? clearSlips(p, date) : logSlips(p, date, slips, today))));
+      onAnswered(plan.id, date);
+    },
+    [plan.id, date, today, onAnswered],
+  );
   const handleToggle = useCallback(() => {
+    if (slipsPlan) {
+      handleSlips(plan.slips?.[date] !== undefined ? null : 0);
+      return;
+    }
     const did = box !== true;
     updateStore((s) => updatePlan(s, plan.id, (p) => (did ? answerDidIt(s, p, date, today) : answerDidNot(p, date, today))));
     onAnswered(plan.id, date);
     toast.success(t(did ? 'savedDid' : 'savedDidNot'));
-  }, [box, plan.id, date, today, onAnswered, t]);
+  }, [box, plan.id, plan.slips, date, today, onAnswered, slipsPlan, handleSlips, t]);
   if (box === null) return null;
+  const slips = plan.slips?.[date];
   return (
     <li className="flex items-center gap-2 py-1">
-      <CheckControl label={t('did')} state={box} detailId={detailId} isEnabled onToggle={handleToggle} />
+      <CheckControl label={slipsPlan ? t('noSlip') : t('did')} state={slipsPlan ? slips !== undefined : box} detailId={detailId} isEnabled onToggle={handleToggle} />
       <p id={detailId} className="min-w-0 text-base leading-7">
         <span className="font-medium" lang={words.titleLang}>
           {words.title}
         </span>
         <span className="text-sm text-muted-foreground"> · {when}</span>
       </p>
+      {slipsPlan ? (
+        <span className="ms-auto">
+          <SlipCounter slips={slips} title={words.title} onCount={handleSlips} />
+        </span>
+      ) : null}
     </li>
   );
 }

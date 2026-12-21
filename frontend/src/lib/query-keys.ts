@@ -66,6 +66,8 @@ export const queryKeys = {
   },
   practice: {
     catalog: ['practice', 'catalog'] as const,
+    /** «منهجية الزلّات»: the numbers in force (owner-tunable on the server). */
+    method: ['practice', 'method'] as const,
     /** Ids joined in a stable order by the caller, so one set is one cache entry. */
     evidence: (ids: string) => ['practice', 'evidence', ids] as const,
     occasions: (p: OccasionsQuery) => ['calendar', 'occasions', p] as const,
@@ -117,6 +119,7 @@ export const queryKeys = {
     detail: (id: string) => ['admin', 'sync-logs', id] as const,
   },
   adminStats: ['admin', 'stats'] as const,
+  adminPracticeMethod: ['admin', 'practice-method'] as const,
   adminUsers: {
     list: (p: object) => ['admin', 'users', p] as const,
   },
