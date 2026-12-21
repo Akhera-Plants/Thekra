@@ -5,9 +5,9 @@
  * (practice-core `fard.ts`). The section title carries «المعينات» (FARD_EVIDENCE, public Quote ids read from the API) and
  * the «⋯» with the switch that hides the section (it is turned on again from «أضف» or the onboarding). No blame words:
  * an empty prayer is just empty. Each prayer carries its icon (row-icons.ts).
- * «أول وقتها» (2026-12-19) answers with the whole row: it lights up for a moment, the prayer's icon rises, a second
- * haptic follows the first, and a verse on hastening (Taha 20:84 or al-Mu'minun 23:61, by Quote id) stays under the
- * row until another prayer is marked. With Reduce Motion on only the verse shows.
+ * «أول وقتها» (2026-12-19) answers with the whole row: it lights up for a moment, the prayer's icon rises and a second
+ * haptic follows the first (no movement with Reduce Motion). No verse under the row (owner, 2026-12-21): the verses of
+ * hastening belong to the «أول وقتها» reminder, whose words are reviewed at /admin/notifications.
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -20,7 +20,6 @@ import {
   FARD_LABELS,
   FARD_PRAYERS,
   FARD_STATUSES,
-  fardEarlyVerseOf,
   fardOn,
   setFard,
   setFardTracking,
@@ -33,7 +32,6 @@ import { usePracticeStore } from '@/lib/practice/practice-store';
 import { PRAYER_ICONS } from '@/lib/practice/row-icons';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { EvidenceList } from '@/components/practice/EvidenceList';
-import { QuoteLine } from '@/components/QuoteLine';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { ActionMenu, BottomSheet, Icon, IconButton, SectionHeader, Text, toast } from '@/ui';
 import { FardMarkChip } from './FardMarkChip';
@@ -56,7 +54,6 @@ const makeStyles = (t: Theme) => ({
   name: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, flexGrow: 1 },
   chips: { flexDirection: 'row' as const, gap: space.xs },
   glow: { position: 'absolute' as const, top: 0, bottom: 0, left: 0, right: 0, borderRadius: radius.control, backgroundColor: t.colors.primarySoft },
-  verse: { flexBasis: '100%' as const, paddingBottom: space.xs },
 });
 
 const SECOND_PULSE_MS = 180;
@@ -75,9 +72,6 @@ export function FardSection({ today }: { today: LocalDate }) {
   // The prayer whose chip was just tapped, with a tap count: only that chip plays its moment, once per tap.
   const [lastTap, setLastTap] = useState<{ prayer: FardPrayer; tap: number } | null>(null);
   const earlyPrayer = lastTap && marks[lastTap.prayer] === 'early' ? lastTap.prayer : null;
-  const verseId = earlyPrayer ? fardEarlyVerseOf(earlyPrayer, today) : null;
-  const verses = useEvidence(verseId ? [verseId] : [], locale);
-  const verse = verseId ? verses.data?.get(verseId) : undefined;
 
   function mark(prayer: FardPrayer, status: FardStatus) {
     const next = marks[prayer] === status ? null : status;
@@ -129,11 +123,6 @@ export function FardSection({ today }: { today: LocalDate }) {
                 />
               ))}
             </View>
-            {earlyPrayer === prayer && verse ? (
-              <View style={styles.verse}>
-                <QuoteLine quote={verse} />
-              </View>
-            ) : null}
           </View>
         ))}
       </View>
