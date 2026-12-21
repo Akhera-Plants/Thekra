@@ -48,15 +48,17 @@ export function GuestSignInReminder() {
   if (!isVisible) {
     if (!isGuest || !isOnPrayers) return null;
     return (
-      <p className="mb-6 text-sm leading-7 text-muted-foreground">
-        {t.rich('prayersLine', {
-          link: (chunks) => (
-            <Link href={hrefs.login} className="font-medium text-primary-text underline-offset-4 hover:underline">
-              {chunks}
-            </Link>
-          ),
-        })}
-      </p>
+      <div className="mb-6">
+        <p className="text-sm leading-7 text-muted-foreground">
+          {t.rich('prayersLine', {
+            link: (chunks) => (
+              <Link href={hrefs.login} className="font-medium text-primary-text underline-offset-4 hover:underline">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      </div>
     );
   }
   return (
