@@ -30,6 +30,7 @@ import { CirclesModule } from './modules/circles/circles.module.js';
 import { HomeMomentsModule } from './modules/home-moments/home-moments.module.js';
 import { BetaNotesModule } from './modules/beta-notes/beta-notes.module.js';
 import { ContentSyncModule } from './modules/content-sync/content-sync.module.js';
+import { SearchModule } from './modules/search/search.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 /**
@@ -135,6 +136,8 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
     ClassificationModule,
     // Phase 5: content-sync pipeline
     ContentSyncModule,
+    // Global search: texts, good deeds, sins and topics (GET /v1/search)
+    SearchModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -115,6 +115,8 @@ checks(key, value) AS (
     (SELECT count(*) FROM pg_extension WHERE extname = 'pg_trgm')::text
   UNION ALL SELECT 'schema.fn_thekra_normalize_ar.sample',
     (SELECT public.thekra_normalize_ar('إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ — أُولَٰئِكَ هُدًى'))
+  UNION ALL SELECT 'schema.fn_thekra_search_quran_key.sample',
+    (SELECT public.thekra_search_quran_key('وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَ'))
   UNION ALL SELECT 'schema.count.tables',
     (SELECT count(*) FROM pg_tables WHERE schemaname = 'public')::text
   UNION ALL SELECT 'schema.count.indexes',
