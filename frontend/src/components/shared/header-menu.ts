@@ -6,7 +6,7 @@
  * Every item is a `NAV_FEATURES` key: its route comes from the shared map, and `header-menu.spec.ts` checks the labels
  * in the message files against it. On a phone the drawer holds the same links and «المزيد» items.
  */
-import { navFeature, WEB_ACCOUNT_MENU, WEB_HEADER } from '@thekra/practice-core';
+import { AKHIRA_TOPIC, navFeature, WEB_ACCOUNT_MENU, WEB_HEADER } from '@thekra/practice-core';
 
 export type HeaderLinkKey = 'home' | 'good-deeds' | 'akhira' | 'sins' | 'branches' | 'habits';
 export type HeaderMoreKey = 'strategies' | 'saved' | 'reads' | 'circles';
@@ -28,9 +28,9 @@ function item<K extends string>(key: K): HeaderMenuItem<K> {
 /**
  * «تذكّر الآخرة» (owner round 7): the texts on Paradise and the Hereafter are not one of «الطاعات»; their topic is a
  * header link of its own, right after «الطاعات», and the good-deeds list leaves it out. A web page the shared map does
- * not list (the topic page itself).
+ * not list (the topic page itself; practice-core `AKHIRA_TOPIC`, shared with the app).
  */
-export const AKHIRA_TOPIC = 'dhikr-akhira';
+export { AKHIRA_TOPIC };
 export const AKHIRA_ITEM: HeaderMenuItem<'akhira'> = { key: 'akhira', href: `/good-deeds/${AKHIRA_TOPIC}` };
 
 export const HEADER_LINKS: readonly HeaderMenuItem<HeaderLinkKey>[] = (WEB_HEADER.links as readonly HeaderLinkKey[]).flatMap(

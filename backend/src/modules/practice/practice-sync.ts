@@ -10,6 +10,7 @@ import {
   isQadaKey,
   isQuoteId,
   isReciterKey,
+  RETIRED_RECITER_KEYS,
   parseDayStates,
   parseQadaPlan,
   QADA_DAY_MAX,
@@ -353,7 +354,9 @@ function parseSettings(raw: unknown): SettingsChange {
   if (rawQada !== null) check(validateQadaPlan(rawQada));
   const lightenCovered = raw['lightenCovered'] ?? true;
   if (typeof lightenCovered !== 'boolean') throw new ItemError('lightenCovered must be true or false');
-  const reciter = raw['reciter'] ?? null;
+  const rawReciter = raw['reciter'] ?? null;
+  // A removed reciter (an older app build may still send it) is stored as the default, not refused.
+  const reciter = typeof rawReciter === 'string' && RETIRED_RECITER_KEYS.includes(rawReciter) ? null : rawReciter;
   if (reciter !== null && !isReciterKey(reciter)) throw new ItemError('reciter must be null or a known reciter key');
   const dayStates = rawStates === null ? [] : parseDayStates(rawStates);
   return {

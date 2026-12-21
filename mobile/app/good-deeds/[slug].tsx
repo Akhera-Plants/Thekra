@@ -14,6 +14,7 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Feather } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import { AKHIRA_TOPIC, readingListKey } from '@thekra/practice-core';
 import { useGoodDeed, useGoodDeedQuotesInfinite } from '@/lib/api/good-deeds';
 import { buildTopicSections } from '@/lib/topics';
 import type { GoodDeedQuotesMeta, TopicGroup } from '@/lib/types/api';
@@ -23,10 +24,10 @@ import { useTheme } from '@/theme';
 import { ListRow, NextStep, Section, Text } from '@/ui';
 
 export default function MotivationsScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, theme: themeParam } = useLocalSearchParams<{ slug: string; theme?: string }>();
   const { t } = useTranslation();
   const { english } = useTheme();
-  const { filter, setFilter, theme, setTheme, params } = useTopicQuoteParams();
+  const { filter, setFilter, theme, setTheme, params } = useTopicQuoteParams(themeParam);
   const query = useGoodDeedQuotesInfinite(slug ?? '', params);
   // The detail carries the pair and the contemporary flag, which the quotes page does not.
   const detail = useGoodDeed(slug ?? '');
@@ -42,17 +43,19 @@ export default function MotivationsScreen() {
     [themeCounts, english],
   );
   const pair = detail.data?.pair ?? null;
+  // «تذكّر الآخرة» (as on the website): not under «الطاعات» and about no deed, so no eyebrow and no deed sections.
+  const akhira = slug === AKHIRA_TOPIC;
   const groupTitle = useCallback((group: TopicGroup) => (english ? group.name || group.nameAr : group.nameAr), [english]);
   const sections = useMemo(
     () =>
       buildTopicSections(query.data?.pages.map((p) => p.data) ?? [], {
         // A theme is one merged list (as on the website), without the section headings.
-        sectioned: filter === 'ALL' && !theme,
+        sectioned: filter === 'ALL' && !theme && !akhira,
         ownTitle: pair ? t('motivations.pairVirtueHeading') : t('motivations.virtueHeading'),
         companionTitle: pair ? t('motivations.pairNeglectHeading') : t('motivations.neglectHeading'),
         groupTitle,
       }),
-    [query.data, filter, theme, pair, t, groupTitle],
+    [query.data, filter, theme, akhira, pair, t, groupTitle],
   );
   // As on the website: English shows the English description and reward or nothing, never Arabic prose; a paired
   // page is titled by the pair and carries no separate reward note.
@@ -71,7 +74,7 @@ export default function MotivationsScreen() {
       themes={themes}
       theme={theme}
       onThemeChange={setTheme}
-      eyebrow={t('motivations.eyebrow')}
+      eyebrow={akhira ? undefined : t('motivations.eyebrow')}
       title={deed ? title : null}
       lead={deed ? (english ? deed.description : deed.descriptionAr) : null}
       meta={
@@ -82,6 +85,7 @@ export default function MotivationsScreen() {
         ) : null
       }
       emptyMessage={t('motivations.empty')}
+      resumeList={slug ? readingListKey('deed', slug) : undefined}
       titleAction={deed ? <DeedHabitAction deed={deed.slug} /> : null}
       // Under the tabs: the reward → texts → شعب الإيمان → the opposite.
       intro={

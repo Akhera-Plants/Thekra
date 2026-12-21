@@ -56,6 +56,9 @@ The app uses the same words as the web lines above wherever both have the label 
 
 Keys live in `mobile/src/lib/i18n/{ar,en}.json` under `habitsHub` unless noted.
 
+Owner 2026-12-21: the feature is named «محاسبة النفس» (was «محاسبتي» / «حاسب نفسك») on both platforms; «وقفة مع النفس»
+is the alternative he named. Places below still say «محاسبتي» as the round-6 name of the tab.
+
 | Built as (ar · en) | Where | Alternative / question |
 | --- | --- | --- |
 | «سامح نفسك اليوم، وأدِّ القدر الأدنى.» · «Go easy on yourself today, and keep to the minimum.» | «اليوم», under the date on a hard «حال يومي» | «سامح نفسك اليوم، والتزم بالقدر الأدنى» |
@@ -79,7 +82,7 @@ Keys live in `mobile/src/lib/i18n/{ar,en}.json` under `habitsHub` unless noted.
 | «خطوتك القادمة» + «{choice}: {habit}» | «محاسبتي» top card | — |
 | «وقفات سابقة» · «Earlier reviews» | «محاسبتي › الأسبوع» | «محاسباتي السابقة» |
 | «تعلّم من الخطأ» + «انظر الطريق الذي أوصلك إلى الترك، لتسدّه في المرة القادمة.» | سجلّي day sheet, محاسبتي, habit page «العودة بعد انقطاع» | — |
-| «حاسب نفسك على ذلك الأسبوع» | day sheet of a slipped day without a review | «ابدأ محاسبة ذلك الأسبوع» |
+| «ابدأ محاسبة ذلك الأسبوع» (owner 2026-12-21; was «حاسب نفسك على ذلك الأسبوع») | day sheet of a slipped day without a review | — |
 | «انظر ما سبق الزلّة: الوقت والمكان والشعور، وسدّ ذلك الباب قبل أن يُفتح.» | day sheet, «تخفّف» part after a weak day or a slip (firm, no «سامح نفسك») | — |
 | «المتابعة · حلقة العادة · التذكيرات · العودة بعد انقطاع» · «Follow-up · Habit loop · Reminders · Coming back» | habit page tabs | «العودة» (shorter, fits one row with large text) |
 | «سؤالان اختياريان» + «ما الذي أعانك على الالتزام؟» / «ما الذي صعّب عليك؟» + «ملاحظة لهذا اليوم» | habit page › المتابعة | — |
@@ -106,7 +109,7 @@ label, the web uses the same words; only the web's own or different lines are li
 | «شارك تطورك مع الصحبة» (plain line, no link: «صحبة» is in the app) | «العادات» milestone lines, for a member in a circle (GET /circles/access `inCircle`) | a link to the app |
 | «القوائم: الأقارب، الوالدان، الجيران، الأصدقاء، المرضى (n)» (folded) | «الأعمال الدورية › صلة الرحم والأحباب» | the app's «افتح القوائم» |
 | «سجّل العمل» / «سُجّل اليوم» + «تعديل» link + trash icon (as in the app) | «الأعمال الدورية» rows (C-24) | — |
-| «وقفة مع نفسك» (heading) + «حاسب نفسك اليوم ليخفّ حسابك غدًا. وقفة قصيرة صادقة، ثم خطوة واضحة.» · week: «ثقيلٌ الآن، خفيفٌ بعد.» / «ما تراجعه اليوم بصدق لا يثقل عليك غدًا.» | «محاسبتي» | — |
+| «محاسبة النفس» (heading; owner 2026-12-21, was «وقفة مع نفسك») + «حاسب نفسك اليوم ليخفّ حسابك غدًا. وقفة قصيرة صادقة، ثم خطوة واضحة.» · week: «ثقيلٌ الآن، خفيفٌ بعد.» / «ما تراجعه اليوم بصدق لا يثقل عليك غدًا.» | «محاسبتي» | — |
 | «ابدأ محاسبة المساء» / «ابدأ محاسبة الأسبوع» (replace «حاسب نفسك الآن» / «ابدأ الآن») | «محاسبتي» | — |
 | «لم تتم في {n} أيام» (was «فاتك {n} أيام») | weekly review card, «وقفات سابقة» | — |
 | «تعلّم من الخطأ: {habit}» + 14-day bar + «آخر يوم أتممتها فيه…» + «طريق العودة: ارجع بقدر أصغر (…)، ثم ابنِ من جديد.» | سجلّي day, محاسبتي, habit page «العودة بعد انقطاع» | — |

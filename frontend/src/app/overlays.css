@@ -107,3 +107,23 @@
   border: 1px solid var(--control-border);
   color: var(--foreground);
 }
+
+/* ── «جولة عاداتي» (features/tour): the lit frame around a step's target ────────────────────────────────────
+   The frame's own shadow dims everything outside it to about 70% (the owner's coach marks, darker than a dialog's
+   overlay), so the target stays at full colour; a light ring marks the edge on the dark dim in both themes. It glides
+   to the next target, and jumps there where motion is reduced. */
+.tour-frame {
+  box-shadow:
+    0 0 0 2px var(--tour-ring),
+    0 0 0 100vmax var(--tour-dim);
+  transition:
+    top 220ms ease-out,
+    left 220ms ease-out,
+    width 220ms ease-out,
+    height 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-frame {
+    transition: none;
+  }
+}

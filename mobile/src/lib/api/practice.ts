@@ -8,9 +8,9 @@
  * user and reveals no choice (see `useSinProgramEvidence`).
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import type { AxiosRequestConfig } from 'axios';
-import type { SyncRequest, SyncResponse, VaultPayload } from '@thekra/practice-core';
+import { parseNotificationCopy, type NotificationCopy, type SyncRequest, type SyncResponse, type VaultPayload } from '@thekra/practice-core';
 import { apiClient, apiDelete, apiGet, apiPost, getApiBaseUrl } from '../api-client';
 import { queryKeys } from '../query-keys';
 import type { QuoteDto } from '../types/api';
@@ -28,6 +28,10 @@ import { allMomentEvidenceIds, evidenceBatches } from '../practice/moment-tools'
 
 export async function fetchPracticeCatalog() {
   return apiGet<PracticeCatalog>('/practice/catalog');
+}
+
+export async function fetchNotificationTexts() {
+  return apiGet<unknown>('/notification-texts');
 }
 
 export async function fetchEvidence(ids: readonly string[]) {
@@ -102,6 +106,32 @@ export function usePracticeCatalog(lang: string) {
     select: (r) => r.data,
     staleTime: DAY,
   });
+}
+
+/** A change at «مراجعة التنبيهات» reaches the app at its next re-plan after this long. */
+const NOTIFICATION_TEXTS_STALE = 15 * 60 * 1000;
+
+/** The approved notification words for the settings status line (the cached copy; nothing while never fetched). */
+export function useNotificationCopy() {
+  return useQuery({
+    queryKey: queryKeys.practice.notificationTexts,
+    queryFn: fetchNotificationTexts,
+    select: (r) => parseNotificationCopy(r.data),
+    staleTime: NOTIFICATION_TEXTS_STALE,
+  });
+}
+
+/**
+ * The approved notification words before a re-plan: fetched when stale, else (offline, error) the cached copy, else
+ * none (the app's own words, every kind on).
+ */
+export async function readNotificationCopy(qc: QueryClient): Promise<NotificationCopy> {
+  try {
+    const r = await qc.fetchQuery({ queryKey: queryKeys.practice.notificationTexts, queryFn: fetchNotificationTexts, staleTime: NOTIFICATION_TEXTS_STALE });
+    return parseNotificationCopy(r.data);
+  } catch {
+    return parseNotificationCopy(qc.getQueryData<{ data: unknown }>(queryKeys.practice.notificationTexts)?.data);
+  }
 }
 
 /** Evidence texts by id. Unknown or unpublished ids are simply absent. */

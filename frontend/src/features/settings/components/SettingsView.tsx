@@ -2,10 +2,8 @@
 
 import { useId, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 import {
   Bell,
-  Check,
   ChevronDown,
   Clock,
   EyeOff,
@@ -20,10 +18,8 @@ import {
 import {
   isLightenCovered,
   navFeature,
-  RECITERS,
   reciterOf,
   setLightenCovered,
-  setReciter,
 } from '@thekra/practice-core';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { Link } from '@/i18n/navigation';
@@ -31,7 +27,7 @@ import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { LocaleSwitcher } from '@/components/shared/LocaleSwitcher';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { Switch } from '@/components/shared/kit/switch';
-import { RecitationButton } from '@/components/shared/quote/RecitationButton';
+import { ReciterChoices } from '@/components/shared/quote/RecitationButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useSession } from '@/features/auth/hooks/useSession';
 import { useSignInHrefs } from '@/features/practice/hooks/useSignInHref';
@@ -197,9 +193,6 @@ function PrayerRow() {
   return <LinkRow icon={Clock} label={t('prayerTimes')} value={city ?? t('cityNotSet')} href={webRoute('prayer-times')} />;
 }
 
-/** The ayah each reciter plays as a preview (al-Fatiha 1:2). */
-const PREVIEW = { surah: 1, ayah: 2 } as const;
-
 /**
  * «القارئ» (owner round 6 §8 «Audio»): the reciter every verse card plays, synced with the settings (practice-core
  * `reciters.ts`). A tap opens the list; each reciter has a short preview beside its name.
@@ -210,54 +203,26 @@ function ReciterRow() {
   const snapshot = usePracticeStore();
   const [open, setOpen] = useState(false);
   const chosen = reciterOf(snapshot?.store.settings.reciter);
-  const name = (r: typeof chosen) => (locale === 'en' ? r.en : r.ar);
+  const name = locale === 'en' ? chosen.en : chosen.ar;
   return (
     <li>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label={`${t('label')}: ${name(chosen)}`}
+            aria-label={`${t('label')}: ${name}`}
             className="flex min-h-16 w-full items-center gap-3 py-2 text-start transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Mic aria-hidden className="size-5 shrink-0 text-primary-text" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-base">{t('label')}</span>
-              <span className="truncate text-sm text-muted-foreground">{name(chosen)}</span>
+              <span className="truncate text-sm text-muted-foreground">{name}</span>
             </span>
             <ChevronDown aria-hidden className={cn('size-4 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] p-2">
-          <p className="px-2 pt-1 pb-2 text-sm leading-6 text-muted-foreground">{t('hint')}</p>
-          <div role="radiogroup" aria-label={t('label')} className="flex flex-col">
-            {RECITERS.map((reciter) => {
-              const on = reciter.key === chosen.key;
-              return (
-                <div key={reciter.key} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => {
-                      updateStore((store) => setReciter(store, reciter.key));
-                      toast.success(t('saved', { name: name(reciter) }));
-                    }}
-                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start text-[15px] hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-checked:font-medium aria-checked:text-primary-text"
-                  >
-                    <Check aria-hidden className={cn('size-4 shrink-0', !on && 'invisible')} />
-                    <span className="truncate">{name(reciter)}</span>
-                  </button>
-                  <RecitationButton
-                    surah={PREVIEW.surah}
-                    ayah={PREVIEW.ayah}
-                    reciter={reciter.key}
-                    label={t('preview', { name: name(reciter) })}
-                  />
-                </div>
-              );
-            })}
-          </div>
+          <ReciterChoices />
         </PopoverContent>
       </Popover>
     </li>

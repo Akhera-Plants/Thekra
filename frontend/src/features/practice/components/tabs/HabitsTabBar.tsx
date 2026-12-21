@@ -15,7 +15,7 @@ export function HabitsTabBar() {
   const t = useTranslations('practice.tabs');
   const current = habitsTabOf(usePathname());
   return (
-    <nav aria-label={t('label')} className="w-full">
+    <nav aria-label={t('label')} className="w-full" data-tour="tabs">
       <ul className="-mb-px flex w-full gap-1 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden">
         {HABITS_TABS.map((tab) => {
           const active = current === tab.key;

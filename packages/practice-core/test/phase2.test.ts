@@ -154,12 +154,10 @@ describe('limits', () => {
     expect(eight.canAdd('periodic', { circle: 'kin' })).toBe(true);
   });
 
-  it('«تخفَّف»: a new program only when every running one has lasted 60 days', () => {
+  it('«تخفَّف»: a second program may start the next day (owner 2026-12-20: no 60-day wait)', () => {
     let s = emptyStore();
     s = { ...s, programs: [startProgram({ sinSlug: 'ghibah', category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: '2026-10-01' }, T)] };
-    expect(limits(s, '2026-10-02').canAdd('program')).toBe(false);
-    expect(limits(s, '2026-11-29').canAdd('program')).toBe(false); // 59 days
-    expect(limits(s, '2026-11-30').canAdd('program')).toBe(true); // 60 days
+    expect(limits(s, '2026-10-02').canAdd('program')).toBe(true);
   });
 });
 

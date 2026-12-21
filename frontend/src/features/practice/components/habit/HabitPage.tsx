@@ -31,6 +31,7 @@ import {
 } from '@thekra/practice-core';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
+import { InfoTip } from '@/components/shared/InfoTip';
 import { SegmentTabs, SegmentTabsContent } from '@/components/shared/kit/segment-tabs';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -131,6 +132,12 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
             {archived
               ? t('archivedSince', { date: formatGregorian(plan.pausedOn as string, locale) })
               : [daysLine, t('minimumLine', { amount: words.amount(minimumOf(plan)) })].filter(Boolean).join(' · ')}
+            {/* «القدر الأدنى» stands here without its meaning: «؟» opens it, inline after the line (owner 2026-12-19). */}
+            {archived ? null : (
+              <InfoTip label={t('minimumHelpLabel')} className="-my-1.5 ms-0.5 align-middle">
+                {t('minimumLead')}
+              </InfoTip>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2">

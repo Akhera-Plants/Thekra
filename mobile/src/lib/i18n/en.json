@@ -14,7 +14,8 @@
       "habits": "Habits {{done}} of {{total}}",
       "empty": "Log your prayers and habits from here"
     },
-    "sheetEmpty": "You have not added a habit or turned on prayer logging yet. Start from “My habits”.",
+    "logEmpty": "You have not added a habit yet. Add one, and log it here each day.",
+    "logError": "Habit details could not load right now. What you log is still saved on this device.",
     "habitsTabs": {
       "all": "All",
       "habits": "My habits",
@@ -210,7 +211,8 @@
     "searchPlaceholder": "Which deed are you looking for?",
     "empty": "No results",
     "eyebrow": "A step toward good",
-    "lead": "Know its virtue, and take the first step."
+    "lead": "Know its virtue, and take the first step.",
+    "akhira": "The Hereafter"
   },
   "motivations": {
     "title": "Motivations",
@@ -481,6 +483,7 @@
       "kinshipBodyGeneric_other": "Time to get in touch with {{count}} of the people you keep ties with",
       "kinshipBodyNames": "Time to get in touch with: {{names}}",
       "sinBody": "A moment for yourself. Open Thekra.",
+      "sinHeartBody": "A sound heart needs two things: close the doors to the sin, and fill your time with good deeds so it holds firm against temptation.",
       "channelName": "Reminders",
       "wirdTitle": "Today's practice",
       "eveningBody": "Little is left of your day; one minute keeps your streak",
@@ -501,6 +504,23 @@
     "add": {
       "title": "Help me keep a good deed",
       "chooseHabit": "Choose a habit to start with",
+      "own": {
+        "option": "A habit not in the list",
+        "optionHint": "Name it yourself, then choose its time and amount like any habit.",
+        "notListed": "Not in the list?",
+        "addOther": "Add another",
+        "search": "Search for a deed",
+        "noMatch": "No results.",
+        "nameLabel": "Habit name",
+        "namePlaceholder": "Example: a walk after Asr",
+        "unitLegend": "How do you track it?",
+        "times": "By times",
+        "minutes": "By minutes",
+        "next": "Next",
+        "chosenHint": "Your own · {{unit}}",
+        "sinNote": "The habit's name is saved as you write it. If what you want is to leave a sin, add it in “Lighten” instead, where its name stays encrypted.",
+        "sinLink": "Open “Lighten”"
+      },
       "alreadyAdded": "In your habits",
       "distanceQuestion": "How close are you to this habit right now?",
       "far": "Far from it",
@@ -727,8 +747,6 @@
       "why": {
         "habits_young": "You can add a new habit from {{date}}.",
         "habits_youngNoDate": "Keep up what you have until it holds.",
-        "programs_young": "You can start a new program from {{date}}.",
-        "programs_youngNoDate": "Start another once yours has lasted two months.",
         "programs_fullNoDate": "{{count}} programs is the limit, so end one first.",
         "periodic_fullNoDate": "Delete an act to add another."
       }
@@ -910,6 +928,8 @@
       "groupVault": "Lighten",
       "groupStrategies": "Strategies",
       "habitsHint": "The second reminder skips once it is done",
+      "fardEarly": "Start-of-time prayer reminder",
+      "fardEarlyHint": "Arrives at the time of a prayer you have not prayed at its start the last three times. Needs your city in Prayer times.",
       "reviewDay": "Day",
       "privateHint": "Arrives with a generic title that reveals nothing",
       "strategyWeekly": "Remind me of a strategy every week",
@@ -929,16 +949,7 @@
       "heldTotal_other": "You held firm {{count}} days since the start"
     },
     "celebrate": {
-      "accepted": "May Allah accept it from you",
-      "dayDone": "Your wird is complete today",
-      "lines": {
-        "0": "Another day of a deed Allah loves.",
-        "1": "You drew closer to Allah today.",
-        "2": "A day of constancy, and constant deeds are dearest to Allah.",
-        "3": "Your wird is complete today; praise Allah for it.",
-        "4": "One more step on the way; hold to it.",
-        "5": "You did what you intended today, praise be to Allah."
-      }
+      "dayDone": "Your wird is complete today"
     },
     "story": {
       "afterFall": "Do not despair: the door of repentance is open",
@@ -1172,6 +1183,7 @@
     "title": "Lighten",
     "privacy": "Saved encrypted in your account, and never shown in a notification.",
     "choose": "Choose what you want to leave",
+    "focusNote": "Focusing on what you have started is better than starting something new, but you may start if you wish.",
     "categoryAllah": "Against the right of Allah",
     "categoryIbad": "Against people's rights",
     "yesHard": "Yes, very hard",
@@ -1358,6 +1370,8 @@
     "switchLabel": "{{name}}. Switch the program or start another",
     "own": {
       "chooseTitle": "A sin you named",
+      "notListed": "Not in the list?",
+      "addOther": "Add another",
       "hint": "Only you see this name, here inside “Lighten”.",
       "tawbaLink": "Read about repentance and seeking forgiveness"
     },
@@ -1480,7 +1494,13 @@
     "showLess": "Show less",
     "whyVerse": "Why this verse?",
     "whyHadith": "Why this hadith?",
-    "whyText": "Why this text?"
+    "whyText": "Why this text?",
+    "atharNote": {
+      "toggle": ", show who said it",
+      "title": "What is an athar?",
+      "said": "Said by {{speaker}}",
+      "narrated": "Narrated by {{speaker}}"
+    }
   },
   "theme": {
     "title": "Appearance",
@@ -1857,6 +1877,8 @@
   "record": {
     "title": "My habits",
     "current": "Current streak",
+    "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and yesterday stays open to make up until noon.",
+    "currentHelpLabel": "What is the streak?",
     "longest_one": "Longest streak: 1 day",
     "longest_other": "Longest streak: {{count}} days",
     "periodicCount_zero": "None yet",
@@ -2013,6 +2035,36 @@
     "kabira": "Major sins",
     "habits": "Suggested habits",
     "filters": "Categories"
+  },
+  "search": {
+    "open": "Search Thekra",
+    "placeholder": "A verse, hadith, deed or sin…",
+    "filters": "Result type",
+    "chips": {
+      "all": "All",
+      "texts": "Texts",
+      "goodDeeds": "Good deeds",
+      "sins": "Sins",
+      "topics": "Topics"
+    },
+    "more": "Show all ({{count}})",
+    "idleTitle": "Search verses, hadith and sayings, good deeds and sins",
+    "idleHint": "Arabic words match with or without vowel marks, whatever hamza you type.",
+    "noResults": "No results for “{{query}}”",
+    "noResultsHint": "Try a shorter word, or another word with the same meaning.",
+    "noResultsInChip": "Nothing here for “{{query}}”; {{chip}} has {{count}}.",
+    "clear": "Clear search",
+    "oneLetter": "Type two letters or more to search the texts too.",
+    "loadingMore": "Loading more texts",
+    "status": "Results: {{count}}",
+    "kinds": {
+      "sin": "Sin",
+      "good-deed": "Good deed",
+      "branch": "Branch of faith",
+      "theme": "Topic"
+    },
+    "athar": "Athar",
+    "everywhere": "Search all of Thekra"
   },
   "loops": {
     "stepOf": "Step {{n}} of {{total}}",
@@ -2181,6 +2233,8 @@
   "audio": {
     "play": "Listen to the verse, recited by {{reciter}}",
     "reciting": "Recited by {{reciter}}",
+    "change": "Change",
+    "changeLabel": "Change the reciter",
     "pause": "Pause the recitation",
     "error": "The recitation could not play now. Try again"
   },
@@ -2258,7 +2312,7 @@
       "today": "Today",
       "habits": "Habits",
       "periodic": "Periodic acts",
-      "review": "My self-review",
+      "review": "Self-review",
       "record": "My record"
     },
     "wird": {
@@ -2388,7 +2442,6 @@
   },
   "homeSections": {
     "wird": {
-      "open": "Open today's wird",
       "progress": "{{done}} of {{total}} today",
       "restDay": "Nothing asked today"
     },
@@ -2429,6 +2482,7 @@
     "markRead": "Unread. Tap to mark as read",
     "markUnread": "Read. Tap to mark as unread",
     "markAction": "Mark as read",
+    "resume": "Continue where you left off",
     "filter": {
       "all": "All",
       "unread": "Unread",
@@ -2498,7 +2552,6 @@
     "ask": {
       "title": "Did you do it?",
       "did": "I did it",
-      "didNot": "I didn't",
       "yesterday": "Yesterday",
       "note": "Until you answer, the day counts as “not done”; you can answer within three days."
     },
@@ -2520,7 +2573,7 @@
       "didNotToast": "Logged: not done",
       "reviewTitle": "That day's review",
       "reviewOffer": "You have not reviewed this week yet. A short pause now lightens what comes after.",
-      "reviewStart": "Review that week",
+      "reviewStart": "Start that week’s self-review",
       "eveningDone": "You reviewed that evening",
       "weeklyDone": "You reviewed that week",
       "nothingWritten": "You wrote nothing about this day.",
@@ -2790,7 +2843,8 @@
       "savedToast": "Minimum: {{amount}}",
       "clear": "Back to the suggested minimum",
       "clearedToast": "Suggested minimum restored",
-      "headLine": "Minimum: {{amount}}"
+      "headLine": "Minimum: {{amount}}",
+      "helpLabel": "What is the minimum?"
     },
     "return": {
       "title": "Mend it",
@@ -2922,5 +2976,47 @@
     "disabled": "The «Note» button is off.",
     "mode": "Notes mode",
     "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
+  },
+  "habitsTour": {
+    "stepOf": "{{n}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "skip": "Skip",
+    "replay": "Tour this page",
+    "steps": {
+      "tabs": {
+        "title": "Sections of My habits",
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “Record” keeps what has passed."
+      },
+      "week": {
+        "title": "This week",
+        "body": "Each day carries a mark for what you completed. Tap a past day to see its details."
+      },
+      "dayState": {
+        "title": "My day",
+        "body": "On a day of illness, travel or sudden busyness, pick your state and each habit asks only its minimum."
+      },
+      "add": {
+        "title": "Add",
+        "body": "Add a new habit here. Start with a small amount you can keep up."
+      },
+      "today": {
+        "title": "Today’s habits",
+        "body": "What your day asks of you. Tap the circle beside a habit when you finish it."
+      },
+      "messages": {
+        "title": "My messages",
+        "body": "Words you write to yourself and come back to when you need them."
+      }
+    }
+  },
+  "logMoment": {
+    "fruitTitle": "From what came about this deed",
+    "fruitWhere": "A text about this deed is in {{source}}.",
+    "fruitRead": "Read the text",
+    "waslLine": "You came back to it. Returning is praiseworthy.",
+    "waslLighten": "Make it lighter until it holds?",
+    "waslDays": "Your last days with this habit"
   }
 }

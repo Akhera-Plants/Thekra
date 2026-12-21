@@ -22,6 +22,7 @@ import { currentPrayerTimes, refreshPrayerTimes, usePrayerTimesToday } from '@/l
 import { weekBranchOn } from '@/lib/practice/week-branch';
 import { resendPushPrefs } from '@/lib/push/web-push';
 import { cn } from '@/lib/utils';
+import { HabitsTour } from '@/features/tour/components/HabitsTour';
 import { useHeart } from '../../hooks/useHeart';
 import { useHijriLabel } from '../../hooks/useHijriLabel';
 import { useWideScreen } from '../../hooks/useWideScreen';
@@ -38,7 +39,7 @@ import { FardSection } from '../wird/FardSection';
 import { HeartSlotCard } from '../wird/HeartSlotCard';
 import { Onboarding, useOnboardingDone } from '../wird/Onboarding';
 import { AddMenu } from './AddMenu';
-import { DayDoneCard, TallySection, WeekCard } from './KnowledgeCards';
+import { TallySection, WeekCard } from './KnowledgeCards';
 import { TodayList } from './TodayList';
 
 /**
@@ -138,7 +139,6 @@ function TodayBody({ context }: { context: WirdContext }) {
         heart={heart}
         planDays={planDays}
         dayParts
-        completeCard={<DayDoneCard store={store} today={today} planDays={planDays} />}
       />
       {/* Today's rows first; the recent days still waiting for «هل فعلتها؟» right under them. */}
       <AsksCard context={context} />
@@ -211,6 +211,7 @@ function TodayBody({ context }: { context: WirdContext }) {
         <Upcoming context={context} />
         <MoreForToday context={context} />
         <SyncStatus persistent={snapshot.persistent} quiet />
+        <HabitsTour />
       </aside>
       <DayDetailsDialog context={context} heart={heart} date={openDay} onClose={() => setOpenDay(null)} />
     </div>
