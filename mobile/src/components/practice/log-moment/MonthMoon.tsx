@@ -1,5 +1,5 @@
 /**
- * «هلال الشهر»: a small moon for the Hijri month. It starts as a thin crescent on the month's first day and grows with
+ * «قمر يكبر مع الشهر»: a small moon for the Hijri month. It starts as a thin crescent on the month's first day and grows with
  * each complete day, full at {@link MOON_FULL_DAYS} (70% of a month); it never wanes within the month. A growth glides
  * over 800 ms; with «تقليل الحركة» the shape changes at once.
  */

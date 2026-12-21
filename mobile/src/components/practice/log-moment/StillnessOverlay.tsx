@@ -1,5 +1,5 @@
 /**
- * «سكون»: when the day's last task is ticked, the page goes quiet for at most 1.6 s with one line in the middle and a
+ * «هدوء عند تمام اليوم»: when the day's last task is ticked, the page goes quiet for at most 1.6 s with one line in the middle and a
  * second slow pulse after the success haptic; any touch ends it at once. A fade only, so «تقليل الحركة» keeps it as is.
  */
 

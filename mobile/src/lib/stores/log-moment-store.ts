@@ -1,6 +1,6 @@
 /**
- * «لحظة التسجيل» trial (owner 2026-12-19): which of the six ideas answer a tick on this device, so the owner can compare
- * them on real habits and on the preview of «حسابي › لحظة التسجيل». Stored on the device only; «شمسة اليوم» and «سكون»
+ * «حين تسجّل عملًا» trial (owner 2026-12-19): which of the six ideas answer a tick on this device, so the owner can compare
+ * them on real habits and on the preview of «حسابي › حين تسجّل عملًا». Stored on the device only; «دائرة تكتمل مع يومك» and «هدوء عند تمام اليوم»
  * never show together (both answer the day's last tick).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';

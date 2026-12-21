@@ -2923,45 +2923,45 @@
     "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
   },
   "logMoment": {
-    "title": "Logging moment (trial)",
-    "intro": "Six ideas for what happens when you tick a deed. Try them here on examples; the ones you turn on also show in «Today».",
-    "previewTitle": "Try them here",
+    "title": "When you log a deed (trial)",
+    "intro": "Six ways the page can respond when you log a deed. Try them on the examples first; the ones you turn on show in «Today».",
+    "previewTitle": "Try them on examples",
     "sampleNote": "Examples only, not saved to your record.",
     "sampleEmpty": "The examples show once the app is online.",
     "reset": "Try again",
-    "ideasTitle": "What shows in «Today»",
+    "ideasTitle": "Choose what shows in «Today»",
     "ideas": {
       "ink": {
-        "label": "A pen stroke",
-        "hint": "The tick is drawn like a pen stroke, with no bounce."
+        "label": "A gently drawn tick",
+        "hint": "The tick is drawn lightly, with no bounce."
       },
       "shamsa": {
-        "label": "The day's shamsa",
-        "hint": "One ray for each habit; the shamsa closes when your day is complete. Not with «Stillness»."
+        "label": "A circle that fills with your day",
+        "hint": "Each habit adds a line to the circle; it closes when your day's habits are done. Not with «A quiet moment when the day is done»."
       },
       "still": {
-        "label": "Stillness",
-        "hint": "When your day is complete the page goes quiet for a moment, with one line. Not with «The day's shamsa»."
+        "label": "A quiet moment when the day is done",
+        "hint": "When your day is done the page dims for a moment, leaves one sentence, then returns. Not with «A circle that fills with your day»."
       },
       "fruit": {
-        "label": "The deed's fruit",
-        "hint": "After a tick, one line of what came about the deed, from its reviewed texts."
+        "label": "A text on the deed's merit",
+        "hint": "After you log, a text about this deed shows, with its grade and source."
       },
       "wasl": {
-        "label": "Coming back",
-        "hint": "When you return to a habit after two or more days away from it."
+        "label": "A welcome when you return",
+        "hint": "When you return to a habit after two or more days, you see your days with it and a line welcoming you back, with no blame."
       },
       "moon": {
-        "label": "The month's moon",
-        "hint": "A moon that grows brighter with each complete day of the Hijri month, and never wanes."
+        "label": "A moon that grows through the month",
+        "hint": "The moon grows with each day you complete in the Hijri month, and never shrinks if you miss one."
       }
     },
-    "shamsaLabel": "The day's shamsa: {{done}} of {{total}}",
-    "moonLabel": "{{month}} moon",
-    "moonA11y": "{{month}} moon, brighter with each complete day",
+    "shamsaLabel": "{{done}} of {{total}} done today",
+    "moonLabel": "{{month}}",
+    "moonA11y": "The moon grows with your complete days in {{month}}",
     "fruitTitle": "From what came about this deed",
     "fruitWhere": "A text about this deed is in {{source}}.",
-    "fruitRead": "Read it",
+    "fruitRead": "Read the text",
     "waslLine": "You came back to it. Returning is praiseworthy.",
     "waslLighten": "Make it lighter until it holds?",
     "waslDays": "Your last days with this habit",

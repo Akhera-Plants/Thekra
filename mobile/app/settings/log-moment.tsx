@@ -1,5 +1,5 @@
 /**
- * «حسابي › لحظة التسجيل (تجربة)» (owner 2026-12-19): the six ideas for what answers a tick, tried on examples at the
+ * «حسابي › حين تسجّل عملًا (تجربة)» (owner 2026-12-19): the six ideas for what answers a tick, tried on examples at the
  * top, and one switch each for what shows on «اليوم» (log-moment-store; on this device only).
  */
 
