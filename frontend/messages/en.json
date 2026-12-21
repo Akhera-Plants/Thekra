@@ -2558,7 +2558,7 @@
     },
     "start": {
       "skipAll": "Skip the start",
-      "ready": "Your day is ready under «Today». May Allah bless it for you.",
+      "ready": "Your day is ready",
       "goal": {
         "title": "What would you like now?",
         "deed": "To keep a good deed",
@@ -2725,7 +2725,7 @@
       "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
       "amount": "Amount: {amount}",
       "increase": "One step more",
-      "increased": "Raised to {amount}. May Allah bless it for you.",
+      "increased": "Raised to {amount}.",
       "commitment": "Commitment, week by week",
       "loopsTitle": "Your habit loop",
       "loopCue": "After:",

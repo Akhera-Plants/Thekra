@@ -2372,7 +2372,7 @@
       "days": "Its days",
       "daysPerWeek": "{{days}} a week",
       "answersTitle": "Your plan",
-      "increasedToast": "One step up. May Allah bless it.",
+      "increasedToast": "One step up.",
       "amount": "Amount a day",
       "amountHint": "You can lighten it at any time; the settling period starts again. Going up is one step, after a steady month."
     },
@@ -2788,7 +2788,7 @@
       "daysLeft_other": "{{count}} days left at this pace",
       "finishOn": "done around {{date}}",
       "finished": "You have made up all you owed.",
-      "onPace": "You are keeping your pace. May Allah bless it.",
+      "onPace": "You are keeping your pace.",
       "todayTitle": "Made up today",
       "todayLead": "Add one for each prayer you make up.",
       "anyPrayer": "Prayer",
