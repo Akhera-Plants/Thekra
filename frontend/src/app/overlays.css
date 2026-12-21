@@ -114,8 +114,8 @@
    to the next target, and jumps there where motion is reduced. */
 .tour-frame {
   box-shadow:
-    0 0 0 2px rgb(255 255 255 / 0.9),
-    0 0 0 100vmax rgb(8 14 12 / 0.7);
+    0 0 0 2px var(--tour-ring),
+    0 0 0 100vmax var(--tour-dim);
   transition:
     top 220ms ease-out,
     left 220ms ease-out,
