@@ -93,6 +93,31 @@ common:
   helpEn: >-
     If it has become an addiction you cannot handle alone (drugs, pornography or gambling, for example), seeking help
     from a trusted doctor or therapist is part of taking the means.
+  # Owner, round 8 (S2): a sin in people's rights shows how repentance from it is made. `textAr` is quoted word for word
+  # from an-Nawawi, «رياض الصالحين», the opening of «باب التوبة» (tahqiq al-Arna'ut, 3rd ed.; Aljam3 file 4971, pages
+  # 33–34: https://aljam3.com/ar/1889/4971/33). It is a scholar's statement, not a hadith, so it carries no grade.
+  # `textEn` is a translation of its meaning. The intro and the closing are our own wording and rule nothing.
+  peopleRightsRuling:
+    titleAr: التوبة من حقوق الناس
+    titleEn: Repenting from a wrong done to people
+    introAr: للتوبة من حقوق الناس شأنٌ زائد؛ فالقلب فيها يندم، واليد تردّ.
+    introEn: Repenting from a wrong done to people asks for more; the heart regrets, and the hand gives back.
+    textAr: |-
+      قال العلماء: التوبة واجبة من كل ذنب، فإن كانت المعصية بين العبد وبين الله تعالى لا تتعلق بحق آدمي؛ فلها ثلاثة شروط:
+      أحدها: أن يقلع عن المعصية.
+      والثاني: أن يندم على فعلها.
+      والثالث: أن يعزم أن لا يعود إليها أبدًا. فإن فقد أحد الثلاثة لم تصح توبته.
+      وإن كانت المعصية تتعلق بآدمي فشروطها أربعة: هذه الثلاثة، وأن يبرأ من حق صاحبها؛ فإن كانت مالًا أو نحوه رده إليه، وإن كانت حد قذف ونحوه مكنه منه أو طلب عفوه، وإن كانت غيبة استحله منها.
+    textEn: |-
+      The scholars said: repentance is obligatory from every sin. If the sin is between the servant and Allah the Exalted and does not touch the right of a human being, it has three conditions:
+      first, that he gives up the sin;
+      second, that he regrets having done it;
+      third, that he resolves never to return to it. If one of the three is missing, his repentance is not valid.
+      If the sin touches a human being, its conditions are four: these three, and that he clears himself of the right of its owner. If it is property or the like, he returns it to him; if it is the punishment for slander or the like, he submits to it or asks his pardon; and if it is backbiting, he asks him to forgive it.
+    sourceAr: النووي، «رياض الصالحين»، باب التوبة
+    sourceEn: An-Nawawi, Riyad as-Salihin, the chapter on repentance (translation of the meaning)
+    closingAr: واسعَ في أداء الحق إلى صاحبه من طريقه الصحيح، فإن لم تعرف طريقه فاسأل أهل العلم.
+    closingEn: Work to return the right to its owner in the proper way, and if you do not know how, ask people of knowledge.
 
 programs:
   - sin: waqt-tawasul

@@ -88,6 +88,20 @@ export interface ProgramText {
   evidence?: string[];
 }
 
+/** A scholar's statement quoted word for word (`textAr`), with its source, between our own intro and closing. */
+export interface QuotedRuling {
+  titleAr: string;
+  titleEn: string;
+  introAr: string;
+  introEn: string;
+  textAr: string;
+  textEn: string;
+  sourceAr: string;
+  sourceEn: string;
+  closingAr: string;
+  closingEn: string;
+}
+
 export interface SinProgramsCommon {
   willQuestionAr: string;
   willQuestionEn: string;
@@ -96,6 +110,8 @@ export interface SinProgramsCommon {
   afterFall: ProgramText;
   helpAr: string;
   helpEn: string;
+  /** How repentance from a sin in people's rights is made (owner, round 8: S2). */
+  peopleRightsRuling: QuotedRuling;
 }
 
 export interface SinProgramEntry {
@@ -380,9 +396,27 @@ function readProgramText(value: YamlValue | undefined, where: string): ProgramTe
   return text;
 }
 
+function readQuotedRuling(value: YamlValue | undefined, where: string): QuotedRuling {
+  const f = new Fields(asMap(value, where), where, [
+    'titleAr', 'titleEn', 'introAr', 'introEn', 'textAr', 'textEn', 'sourceAr', 'sourceEn', 'closingAr', 'closingEn',
+  ]);
+  return {
+    titleAr: f.string('titleAr'),
+    titleEn: f.string('titleEn'),
+    introAr: f.string('introAr'),
+    introEn: f.string('introEn'),
+    textAr: f.string('textAr'),
+    textEn: f.string('textEn'),
+    sourceAr: f.string('sourceAr'),
+    sourceEn: f.string('sourceEn'),
+    closingAr: f.string('closingAr'),
+    closingEn: f.string('closingEn'),
+  };
+}
+
 function readCommon(value: YamlValue | undefined, where: string): SinProgramsCommon {
   const f = new Fields(asMap(value, where), where, [
-    'willQuestionAr', 'willQuestionEn', 'stageMinDays', 'stages', 'afterFall', 'helpAr', 'helpEn',
+    'willQuestionAr', 'willQuestionEn', 'stageMinDays', 'stages', 'afterFall', 'helpAr', 'helpEn', 'peopleRightsRuling',
   ]);
   const stagesMap = f.mapping('stages');
   assertKnownFields(stagesMap, `${where}.stages`, ALL_STAGES);
@@ -399,6 +433,7 @@ function readCommon(value: YamlValue | undefined, where: string): SinProgramsCom
     afterFall: readProgramText(f.mapping('afterFall'), `${where}.afterFall`),
     helpAr: f.string('helpAr'),
     helpEn: f.string('helpEn'),
+    peopleRightsRuling: readQuotedRuling(f.mapping('peopleRightsRuling'), `${where}.peopleRightsRuling`),
   };
   if (common.stageMinDays !== STAGE_MIN_DAYS) {
     f.fail(`stageMinDays ${common.stageMinDays} differs from practice-core STAGE_MIN_DAYS ${STAGE_MIN_DAYS}`);
