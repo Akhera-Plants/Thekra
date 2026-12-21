@@ -22,7 +22,18 @@ const PREVIEW_LIST = { gap: space.sm };
 const PREVIEW_PICK = { flex: 1, minWidth: 0 };
 const LINE_ROW = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, columnGap: space.sm };
 
-export function VerseAudioButton({ surah, ayah, previewReciter }: { surah: number; ayah: number; previewReciter?: string }) {
+export function VerseAudioButton({
+  surah,
+  ayah,
+  previewReciter,
+  labelOnLongPress,
+}: {
+  surah: number;
+  ayah: number;
+  previewReciter?: string;
+  /** A long press shows the label (IconButton `labelOnLongPress`; the text cards' row of icons). */
+  labelOnLongPress?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const key = recitationKey(surah, ayah, previewReciter);
@@ -38,6 +49,7 @@ export function VerseAudioButton({ surah, ayah, previewReciter }: { surah: numbe
   return (
     <Pressable
       onPress={() => toggleRecitation(surah, ayah, previewReciter)}
+      onLongPress={labelOnLongPress ? () => toast({ message: label, tone: 'info' }) : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ busy: state === 'loading', selected: active }}

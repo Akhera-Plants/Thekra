@@ -102,7 +102,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     setAccessToken(null);
     await clearRefreshToken();
     // The practice data of this account leaves the device (owner round 8): habits, programs (the sealed copy and its key),
-    // reviews, messages, the widget's snapshot, and the link to the account. The next account starts clean and can never
+    // reviews, messages, the widget's snapshot, where the reader stopped in each list, and the link to the account. The next account starts clean and can never
     // see or upload it. The account keeps its own copy (synced, and the sin vault encrypted); the vault key is forgotten.
     const { clearSyncMeta } = await import('../practice/sync-runner');
     const { lockVault } = await import('../practice/vault-runner');

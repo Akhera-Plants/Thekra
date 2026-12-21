@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { BookMarked, ChevronDown, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { FormattedNumber } from '@/components/shared/FormattedNumber';
@@ -15,13 +16,23 @@ interface QuoteTypeChipProps {
   sourcesId?: string;
   sourcesOpen?: boolean;
   onToggleSources?: () => void;
+  /** What pressing the chip shows, for screen readers (defaults to «، اعرض مصادره»). */
+  toggleLabel?: string;
 }
 
 /**
  * The type chip of a text (owner round 8): on a hadith or an athar it is the button that shows where the text is found;
  * the sources are not shown until it is pressed.
  */
-export function QuoteTypeChip({ label, Icon, muted = false, sourcesId, sourcesOpen = false, onToggleSources }: QuoteTypeChipProps) {
+export function QuoteTypeChip({
+  label,
+  Icon,
+  muted = false,
+  sourcesId,
+  sourcesOpen = false,
+  onToggleSources,
+  toggleLabel,
+}: QuoteTypeChipProps) {
   const t = useTranslations('quote');
   const arabic = useLocale() === 'ar';
   const chip = cn(
@@ -56,7 +67,7 @@ export function QuoteTypeChip({ label, Icon, muted = false, sourcesId, sourcesOp
     >
       <Icon className="me-0.5 size-3.5 shrink-0" aria-hidden />
       {label}
-      <span className="sr-only">{t('sourcesToggle')}</span>
+      <span className="sr-only">{toggleLabel ?? t('sourcesToggle')}</span>
       <ChevronDown
         aria-hidden
         className={cn(
@@ -73,6 +84,8 @@ interface QuoteSourcesProps {
   open: boolean;
   /** One line per book (`hadithSourceLines`). */
   lines: readonly string[];
+  /** Shown above the books (an athar's note, `AtharNote`). */
+  children?: ReactNode;
   className?: string;
 }
 
@@ -80,7 +93,7 @@ interface QuoteSourcesProps {
  * The sources a type chip opens: an ordered list, one book per line, the width of the card. It eases open (rows 0fr →
  * 1fr) and is instant under reduced motion; closed, it takes no room and is inert, so it is never focused or read.
  */
-export function QuoteSources({ id, open, lines, className }: QuoteSourcesProps) {
+export function QuoteSources({ id, open, lines, children, className }: QuoteSourcesProps) {
   const t = useTranslations('quote');
   const arabic = useLocale() === 'ar';
   return (
@@ -95,21 +108,24 @@ export function QuoteSources({ id, open, lines, className }: QuoteSourcesProps) 
       )}
     >
       <div className="min-h-0 overflow-hidden">
-        <ul
-          aria-label={t('sourcesTitle')}
-          className={cn(
-            'mt-3 divide-y divide-border/60 rounded-xl border border-border/70 bg-muted/40 px-3.5',
-            'text-[13px] leading-relaxed text-foreground md:text-[14px]',
-            arabic && 'font-arabic-ui',
-          )}
-        >
-          {lines.map((line) => (
-            <li key={line} className="flex items-start gap-2.5 py-2.5">
-              <BookMarked aria-hidden className="mt-[0.35em] size-3.5 shrink-0 text-muted-foreground" />
-              <FormattedNumber value={line} className="min-w-0" />
-            </li>
-          ))}
-        </ul>
+        {children}
+        {lines.length > 0 ? (
+          <ul
+            aria-label={t('sourcesTitle')}
+            className={cn(
+              'mt-3 divide-y divide-border/60 rounded-xl border border-border/70 bg-muted/40 px-3.5',
+              'text-[13px] leading-relaxed text-foreground md:text-[14px]',
+              arabic && 'font-arabic-ui',
+            )}
+          >
+            {lines.map((line) => (
+              <li key={line} className="flex items-start gap-2.5 py-2.5">
+                <BookMarked aria-hidden className="mt-[0.35em] size-3.5 shrink-0 text-muted-foreground" />
+                <FormattedNumber value={line} className="min-w-0" />
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </div>
   );
