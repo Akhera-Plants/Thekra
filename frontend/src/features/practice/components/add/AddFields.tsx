@@ -1,7 +1,7 @@
 'use client';
 
-import { useId, useState } from 'react';
-import { ChevronRight, Search } from 'lucide-react';
+import { useId } from 'react';
+import { ChevronRight, Lightbulb, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ANCHOR_LABELS,
@@ -24,9 +24,7 @@ import { formatDigits } from '@/lib/format/digits';
 import { normalizeArabicText } from '@/lib/texts/quote-text';
 import type { Distance } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
-import { cn } from '@/lib/utils';
 import { ChoiceChips, ToggleChip } from '../steps/Chips';
-import { OwnHabitDialog } from './OwnHabitDialog';
 
 /** A quiet line with the strategy of the moment (F-12 a). */
 export function StrategyLine({ idea }: { idea: string }) {
@@ -39,38 +37,53 @@ export function StrategyLine({ idea }: { idea: string }) {
   );
 }
 
-interface OwnHabitChoice {
-  /** The name given in the dialog ('' until then). */
-  title: string;
-  unit: CustomHabitUnit;
-  onConfirm: (title: string, unit: CustomHabitUnit) => void;
+/**
+ * The tips of «القدر» as one list under a bulb (owner round 8, W10): forming the habit over doing a lot, then the very
+ * small start, or for one already near the habit, building on what they have.
+ */
+export function AmountTips({ near }: { near: boolean }) {
+  const t = useTranslations('practice.addFlow');
+  const tStrategy = useTranslations('practice.strategies');
+  const tips = [t('tips.formation'), near ? t('nearNote.idea') : tStrategy('items.start-tiny.idea')];
+  return (
+    <div className="flex items-start gap-3 rounded-xl border-s-2 border-primary bg-secondary/60 px-4 py-3">
+      <Lightbulb aria-hidden className="mt-1.5 size-4 shrink-0 text-primary-text" />
+      <ul aria-label={t('tips.label')} className="flex list-disc flex-col gap-1 ps-4 text-sm leading-7 marker:text-primary-text">
+        {tips.map((tip) => (
+          <li key={tip}>{tip}</li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 interface HabitChoicesProps {
   habits: readonly PracticeHabit[];
   value: string;
   onChange: (key: string) => void;
+  /** The search text: kept by the parent, so «إضافة أخرى» beside the title opens on it. */
+  query: string;
+  onQuery: (query: string) => void;
   error?: string;
   /** The muted line under a habit's name; its time hint when absent. */
   detail?: (habit: PracticeHabit) => string | undefined;
-  /** «إضافة أخرى» under the list: a habit the member names ({@link OwnHabitDialog}). */
-  own?: OwnHabitChoice;
+  /** The habit the member named with «إضافة أخرى» ({@link OwnHabitDialog}), shown as the first card once named. */
+  own?: { title: string; unit: CustomHabitUnit };
 }
 
 /**
  * «العادة»: the habits not added yet, one card each (a radio group: the arrow keys move the choice). One search field
  * above the whole list (owner 2026-12-21) filters as the member types: the written habits first, then «سائر الطاعات»
- * (owner round 7, `PracticeHabit.generic`). Under the list, «إضافة أخرى» names a habit that is not in it, starting from
- * the search text; once named, it is the first card, chosen.
+ * (owner round 7, `PracticeHabit.generic`). «إضافة أخرى» sits beside the step's title (owner round 8, W6); a habit
+ * named there is the first card, chosen.
  */
-export function HabitChoices({ habits, value, onChange, error, detail, own }: HabitChoicesProps) {
+export function HabitChoices({ habits, value, onChange, query, onQuery, error, detail, own }: HabitChoicesProps) {
   const t = useTranslations('practice.onboarding');
   const tDeeds = useTranslations('goodDeeds');
   const tOwn = useTranslations('practice.addFlow.own');
   const english = useLocale() === 'en';
   const errorId = useId();
   const deedsId = useId();
-  const [query, setQuery] = useState('');
   const comparable = (text: string) => (english ? text.toLowerCase() : normalizeArabicText(text));
   const needle = comparable(query.trim());
   const matches = (h: PracticeHabit) => needle === '' || comparable(english ? h.titleEn : h.titleAr).includes(needle);
@@ -95,7 +108,7 @@ export function HabitChoices({ habits, value, onChange, error, detail, own }: Ha
         <input
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => onQuery(event.target.value)}
           onKeyDown={(event) => (event.key === 'Enter' ? event.preventDefault() : undefined)}
           placeholder={tDeeds('searchPlaceholder')}
           aria-label={tDeeds('searchPlaceholder')}
@@ -123,14 +136,8 @@ export function HabitChoices({ habits, value, onChange, error, detail, own }: Ha
       ) : null}
       {written.length === 0 && fromDeeds.length === 0 ? (
         <p className="text-sm text-muted-foreground" role="status">
-          {tDeeds('noResults')}
+          {own ? tOwn('noMatch') : tDeeds('noResults')}
         </p>
-      ) : null}
-      {own ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-muted-foreground">{tOwn('notListed')}</span>
-          <OwnHabitDialog initialName={query.trim() || own.title} initialUnit={own.unit} onConfirm={own.onConfirm} />
-        </div>
       ) : null}
       {error ? (
         <p id={errorId} className="text-sm text-destructive" role="alert">
@@ -288,32 +295,46 @@ export function useSlotsText(): (slots: readonly string[]) => string {
 export interface ReviewRow<S extends string> {
   label: string;
   value: string;
-  step: S;
+  /** The step the row opens; none when the flow skipped it (the row only reads). */
+  step?: S;
 }
 
-/** What will be saved; each row opens its step («عدّل»). */
+/** What will be saved; a row with a step opens it («عدّل»). */
 export function ReviewRows<S extends string>({ rows, onJump }: { rows: readonly ReviewRow<S>[]; onJump: (step: S) => void }) {
   const t = useTranslations('practice.addFlow.review');
   return (
     <ul className="flex flex-col divide-y divide-border border-y border-border">
-      {rows.map((row) => (
+      {rows.map((row) => {
+        const { step } = row;
+        const text = (
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm text-muted-foreground">{row.label}</span>
+            <span className="text-base break-words" dir="auto">
+              {row.value}
+            </span>
+          </span>
+        );
+        if (step === undefined) {
+          return (
+            <li key={row.label} className="flex min-h-14 items-center px-1 py-3">
+              {text}
+            </li>
+          );
+        }
+        return (
         <li key={row.label}>
           <button
             type="button"
-            onClick={() => onJump(row.step)}
+            onClick={() => onJump(step)}
             className="flex min-h-14 w-full items-center gap-3 rounded-lg px-1 py-3 text-start transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-sm text-muted-foreground">{row.label}</span>
-              <span className="text-base break-words" dir="auto">
-                {row.value}
-              </span>
-            </span>
+            {text}
             <span className="text-sm text-primary-text">{t('edit')}</span>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
           </button>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -327,37 +348,32 @@ export function useMinutesText(): (n: number) => string {
 interface EstimateFieldProps {
   /** What the member typed; null while the estimate is left as offered. */
   value: string | null;
-  /** The catalog's estimate for the start amount, in minutes (0: none of its own). */
+  /** The catalog's estimate for the start amount, in minutes (at least one: practice-core `hasOwnTime`). */
   estimate: number;
-  /** The start amount in words («ركعتان»). */
-  amount: string;
   onChange: (value: string) => void;
   error?: string;
 }
 
 /**
- * «وقتها المتوقع» in «القدر» (owner 2026-12-21): our estimate for the start amount, to keep or change. Digits only,
- * Arabic-Indic ones folded to Western.
+ * «وقتها المتوقع» in «القدر» (owner 2026-12-21), only for a habit with a time of its own: filled with our estimate for
+ * the start amount, to keep or change, with no line about the estimate (owner round 8, W1). Digits only, Arabic-Indic
+ * ones folded to Western.
  */
-export function EstimateField({ value, estimate, amount, onChange, error }: EstimateFieldProps) {
+export function EstimateField({ value, estimate, onChange, error }: EstimateFieldProps) {
   const t = useTranslations('practice.addFlow.estimate');
-  const minutes = useMinutesText();
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-base font-medium">
         {t('label')}
       </label>
-      <p id={`${id}-hint`} className="text-sm leading-7 text-muted-foreground">
-        {estimate > 0 ? t('hint', { amount, time: minutes(estimate) }) : t('none')}
-      </p>
       <Input
         id={id}
         inputMode="numeric"
         maxLength={3}
         value={value ?? String(estimate)}
         className="h-11 w-28"
-        aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
+        aria-describedby={error ? `${id}-error` : undefined}
         aria-invalid={error ? true : undefined}
         onChange={(e) => onChange(formatDigits(e.target.value).replace(/\D/g, ''))}
       />
@@ -376,13 +392,15 @@ interface FreeChoicesProps {
   onChange: (minutes: number) => void;
 }
 
-/** «كم دقيقة حرة لديك في اليوم؟»: practice-core `FREE_MINUTE_CHOICES`, in «أضف» and in the settings. */
+/**
+ * «كم دقيقة فراغ في يومك؟»: practice-core `FREE_MINUTE_CHOICES`, in «أضف» and in the settings. The question names the
+ * minutes, so each choice is the number alone (owner round 8, W3).
+ */
 export function FreeChoices({ legend, value, onChange }: FreeChoicesProps) {
-  const minutes = useMinutesText();
   return (
     <ChoiceChips
       legend={legend}
-      options={FREE_MINUTE_CHOICES.map((m) => ({ value: String(m), label: minutes(m) }))}
+      options={FREE_MINUTE_CHOICES.map((m) => ({ value: String(m), label: formatDigits(m) }))}
       value={value === null ? null : String(value)}
       onChange={(m) => onChange(Number(m))}
     />
@@ -397,8 +415,11 @@ interface LoadCheckProps {
   onFree: (minutes: number) => void;
   /** The habits' minutes on the busiest day of the week, with this one added (practice-core `weekPeakLoad`). */
   load: number;
-  /** Opens «القدر», to lower the amount when the habits pass the free time. */
-  onLower: () => void;
+  /**
+   * Opens «القدر», to lower the amount when the habits pass the free time. Left out when lowering this habit cannot help:
+   * it takes no time of its own, or it has no «القدر» step.
+   */
+  onLower?: () => void;
 }
 
 /**
@@ -423,10 +444,12 @@ export function LoadCheck({ free, asked, onFree, load, onLower }: LoadCheckProps
           <p className="text-sm leading-7">{t('line', { load: minutes(load), free: minutes(free) })}</p>
           {over ? (
             <div className="next-step !mt-0 flex flex-col items-start gap-2">
-              <p>{t('over')}</p>
-              <Button variant="outline" tone="primary" size="sm" onClick={onLower}>
-                {t('lower')}
-              </Button>
+              <p>{onLower ? t('over') : t('overOthers')}</p>
+              {onLower ? (
+                <Button variant="outline" tone="primary" size="sm" onClick={onLower}>
+                  {t('lower')}
+                </Button>
+              ) : null}
             </div>
           ) : (
             <p className="text-sm leading-7 text-muted-foreground">{t('ok')}</p>

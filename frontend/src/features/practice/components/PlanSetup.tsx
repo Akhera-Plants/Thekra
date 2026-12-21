@@ -20,9 +20,10 @@ import {
   defaultHabitKey,
   EBB_AMOUNT,
   estimatedMinutes,
+  hasOwnTime,
   isPrayerAnchor,
+  MAX_HABIT_MINUTES,
   MAX_LOOP_TEXT,
-  MAX_UNIT_MINUTES,
   SELF_MESSAGE_MAX_LENGTH,
   SELF_MESSAGES_MAX,
   setMinimum,
@@ -49,8 +50,10 @@ import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { useHeart } from '../hooks/useHeart';
 import { useStepHistory } from '../hooks/useStepHistory';
 import { FirstHabitFinish } from './add/FirstHabitFinish';
+import { OwnHabitDialog } from './add/OwnHabitDialog';
 import {
   AmountFields,
+  AmountTips,
   EstimateField,
   HabitChoices,
   HardDayFields,
@@ -69,7 +72,8 @@ import { StepFrame, type StepAction } from './steps/StepFrame';
 
 /**
  * The five steps of «أضف عادة» (owner 2026-12-11; docs/research/ui-alternatives/reports/القضاء ونماذج الإضافة.md, the
- * app's stepper): one question a step. A periodic act has no «يوم صعب» (a reminder, not a commitment).
+ * app's stepper): one question a step. A periodic act has no «يوم صعب» (a reminder, not a commitment), and a habit with
+ * nothing to ask in «القدر» (one start for everyone, no lower amount, no time of its own) skips it (owner round 8, W4).
  */
 const STEPS = ['what', 'time', 'amount', 'hardDay', 'review'] as const;
 type AddStep = (typeof STEPS)[number];
@@ -126,6 +130,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const step = stepHistory.step;
   const [finished, setFinished] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
+  // «العادة»'s search, kept here so «إضافة أخرى» beside the title opens on it.
+  const [query, setQuery] = useState('');
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const messagesFull = (heart?.messages?.length ?? 0) >= SELF_MESSAGES_MAX;
   // The chosen habit: a catalog one, or the member's own named one («عادة ليست في القائمة»).
@@ -158,8 +164,11 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           }
           const habit = habitOfChoice(v);
           if (!habit) return;
-          if (v.minutes !== null && (!/^\d+$/.test(v.minutes) || Number(v.minutes) > MAX_UNIT_MINUTES)) {
-            ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.error', { max: MAX_UNIT_MINUTES }) });
+          // «وقتها المتوقع» (owner round 8, W2): at least one minute, at most 180, and the limit is not named.
+          if (hasOwnTime(habit) && v.minutes !== null) {
+            const typed = /^\d+$/.test(v.minutes) ? Number(v.minutes) : 0;
+            if (typed === 0) ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.required') });
+            else if (typed > MAX_HABIT_MINUTES) ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.tooMuch') });
           }
           if (v.slots.length === 0) ctx.addIssue({ code: 'custom', path: ['slots'], message: tAdd('errors.noSlots') });
           else if (habit.window && v.slots.some((s) => slotProblem(s, habit.window, prayer))) {
@@ -193,12 +202,15 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const reminder = timeQuestion === 'reminder';
   // أكثر العادات قدرها في البداية واحد بعُد صاحبها عنها أو قرُب، فلا معنى لسؤال القرب فيها.
   const sameStart = habit ? habit.start.far === habit.start.near : false;
-  const steps: readonly AddStep[] = periodic ? STEPS.filter((s) => s !== 'hardDay') : STEPS;
   const startAmount = habit ? (habit.ceiling !== undefined ? Math.min(habit.start[values.distance], habit.ceiling) : habit.start[values.distance]) : 1;
   const chosenMinimum = Math.min(values.minimum ?? Math.min(startAmount, EBB_AMOUNT), startAmount);
-  // «وقتها المتوقع» (owner 2026-12-21): our estimate for the start amount, kept or changed; a minutes habit is its own time.
-  const takesOwnTime = habit !== undefined && habit.unit !== 'minutes';
-  const estimate = habit ? estimatedMinutes(habit.unit, catalogUnitMinutes(habit.unitSeconds), startAmount) : 0;
+  // «وقتها المتوقع» (owner 2026-12-21): our estimate for the start amount, kept or changed. Only a habit with a time of its
+  // own asks it: a minutes habit is its own time, and one without an estimate shows no field at all (owner round 8, W4, W8).
+  const ownTime = habit !== undefined && hasOwnTime(habit);
+  // «القدر» asks the distance, the lower amount or the time; with none of them it is skipped.
+  const amountAsks = !sameStart || startAmount > 1 || ownTime;
+  const steps: readonly AddStep[] = STEPS.filter((s) => (s !== 'hardDay' || !periodic) && (s !== 'amount' || amountAsks));
+  const estimate = habit && ownTime ? estimatedMinutes(habit.unit, catalogUnitMinutes(habit.unitSeconds), startAmount) : 0;
   const typedMinutes = values.minutes !== null && /^\d+$/.test(values.minutes) ? Number(values.minutes) : null;
   const unitMinutes = habit ? chosenUnitMinutes(habit.unit, habit.unitSeconds, typedMinutes, startAmount) : undefined;
   const words = (n: number) => (habit ? amountLabel(n, habit.unit, english ? habit.unitLabelEn : habit.unitLabelAr, english, habit.rakah) : String(n));
@@ -224,6 +236,12 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   async function goFrom(s: AddStep, to: AddStep = stepAfter(s)) {
     const fields: (keyof Values)[] = s === 'what' ? ['habitKey', 'ownTitle'] : s === 'time' ? ['slots', 'days'] : s === 'amount' ? ['minutes'] : [];
     if (fields.length === 0 || (await form.trigger(fields))) stepHistory.go(to);
+  }
+
+  /** A catalog habit offered by «إضافة أخرى» for the name typed there: chosen, and the flow moves on to its time. */
+  function chooseListed(key: string) {
+    choose(key);
+    stepHistory.go('time');
   }
 
   function pickForMe() {
@@ -294,6 +312,16 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         step="what"
         back={back('what')}
         title={t('what.title')}
+        titleAction={
+          <OwnHabitDialog
+            initialName={query.trim() || values.ownTitle}
+            initialUnit={values.ownUnit}
+            onConfirm={confirmOwn}
+            habits={habits}
+            isTaken={(key) => !available.some((h) => h.key === key)}
+            onChooseHabit={chooseListed}
+          />
+        }
         lead={t('what.hint')}
         example={t('what.example')}
         onNext={() => void goFrom('what')}
@@ -305,8 +333,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           habits={available}
           value={values.habitKey}
           onChange={choose}
+          query={query}
+          onQuery={setQuery}
           error={form.formState.errors.habitKey?.message}
-          own={{ title: values.ownTitle, unit: values.ownUnit, onConfirm: confirmOwn }}
+          own={{ title: values.ownTitle, unit: values.ownUnit }}
         />
         {leaveDialog}
       </StepFrame>
@@ -352,12 +382,11 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         {...frame}
         eyebrow={title}
         title={sameStart ? tAdd('sameStartTitle') : tSetup('distanceQuestion')}
-        lead={sameStart ? undefined : near ? tAdd('nearNote.lead') : tAdd('amountLead')}
         onNext={() => void goFrom('amount')}
         secondary={suggested}
       >
-        {/* «قريب منها» يبني على ما عنده، و«بعيد عنها» يبدأ صغيرًا جدًا (صاحب المشروع، 2026-12-20). */}
-        {sameStart ? null : <StrategyLine idea={near ? tAdd('nearNote.idea') : tStrategy('items.start-tiny.idea')} />}
+        {/* «قريب منها» يبني على ما عنده، و«بعيد عنها» يبدأ صغيرًا جدًا (صاحب المشروع، 2026-12-20)؛ والنصائح قائمة واحدة (W10). */}
+        <AmountTips near={!sameStart && near} />
         <AmountFields
           sameStart={sameStart}
           distance={values.distance}
@@ -368,11 +397,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           minimum={chosenMinimum}
           onMinimum={(n) => set('minimum', n)}
         />
-        {takesOwnTime ? (
+        {ownTime ? (
           <EstimateField
             value={values.minutes}
             estimate={estimate}
-            amount={words(startAmount)}
             onChange={(v) => set('minutes', v)}
             error={form.formState.errors.minutes?.message}
           />
@@ -403,13 +431,15 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const ownMinutes = estimatedMinutes(habit.unit, unitMinutes, startAmount);
   const days = values.days === null ? tAdd('review.suggestedDays') : values.days.length === 7 ? tAdd('review.everyDay') : tAdd('review.daysCount', { count: values.days.length, n: formatDigits(values.days.length) });
   const message = periodic ? '' : values.message.trim();
+  // With no «القدر» step the amount rows only read; there is nothing to change there.
+  const amountStep = amountAsks ? ('amount' as const) : undefined;
   const rows: (ReviewRow<AddStep> | null)[] = [
     { label: tAdd('review.habit'), value: title, step: 'what' },
     { label: reminder ? t('slots') : tAdd('review.times'), value: slotsText(values.slots), step: 'time' },
     { label: tAdd('review.days'), value: days, step: 'time' },
-    { label: tAdd('review.amount'), value: words(startAmount), step: 'amount' },
-    startAmount > 1 ? { label: tAdd('minimum'), value: words(chosenMinimum), step: 'amount' } : null,
-    takesOwnTime ? { label: tAdd('review.time'), value: ownMinutes > 0 ? minutesText(ownMinutes) : tAdd('review.noTime'), step: 'amount' } : null,
+    { label: tAdd('review.amount'), value: words(startAmount), step: amountStep },
+    startAmount > 1 ? { label: tAdd('minimum'), value: words(chosenMinimum), step: amountStep } : null,
+    ownTime ? { label: tAdd('review.time'), value: minutesText(ownMinutes), step: amountStep } : null,
     !periodic && values.ifThen.trim() ? { label: t('loop.ifThen'), value: values.ifThen.trim(), step: 'hardDay' } : null,
     message ? { label: tAdd('message.title'), value: message, step: 'hardDay' } : null,
   ];
@@ -421,7 +451,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         asked={freeMinutes !== undefined}
         onFree={(m) => set('free', m)}
         load={load}
-        onLower={() => stepHistory.go('amount')}
+        onLower={amountAsks && ownMinutes > 0 ? () => stepHistory.go('amount') : undefined}
       />
     </StepFrame>
   );

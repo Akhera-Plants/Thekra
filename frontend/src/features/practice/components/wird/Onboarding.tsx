@@ -17,6 +17,7 @@ import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useFocusOnChange } from '../../hooks/useFocusOnChange';
 import { HabitChoices } from '../add/AddFields';
+import { OwnHabitDialog } from '../add/OwnHabitDialog';
 import { amountLabel } from '../amount-label';
 import { StepBack } from '../steps/StepFrame';
 import { TimeField } from '../TimeField';
@@ -79,6 +80,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   const [ownTitle, setOwnTitle] = useState('');
   const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [time, setTime] = useState('');
+  // The list's search, kept here so «إضافة أخرى» beside the title opens on it.
+  const [query, setQuery] = useState('');
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const timeId = useId();
   const offered = habits.filter((h) => !isPeriodicTemplate(h));
@@ -101,6 +104,15 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   function chooseHabit() {
     if (!chosen) return;
     setTime(firstTime(chosen));
+    setStep('time');
+  }
+
+  /** A habit of the list offered by «إضافة أخرى» for the name typed there: chosen, and the time step opens. */
+  function chooseListed(key: string) {
+    const habit = offered.find((h) => h.key === key);
+    if (!habit) return;
+    setHabitKey(key);
+    setTime(firstTime(habit));
     setStep('time');
   }
 
@@ -187,9 +199,22 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
 
       {step === 'habit' ? (
         <>
-          <h2 id="start-title" ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none">
-            {goal === 'sin' ? t('sin.title') : t('habit.title')}
-          </h2>
+          {/* «إضافة أخرى» opposite the title, always in view (owner round 8, W6). */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 id="start-title" ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none">
+              {goal === 'sin' ? t('sin.title') : t('habit.title')}
+            </h2>
+            {goal === 'sin' ? null : (
+              <OwnHabitDialog
+                initialName={query.trim() || ownTitle}
+                initialUnit={ownUnit}
+                onConfirm={confirmOwn}
+                habits={offered}
+                isTaken={() => false}
+                onChooseHabit={chooseListed}
+              />
+            )}
+          </div>
           {goal === 'sin' ? (
             <>
               <p className="text-base leading-8 text-muted-foreground">{t('sin.lead')}</p>
@@ -211,7 +236,9 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
                 habits={offered}
                 value={habitKey ?? ''}
                 onChange={setHabitKey}
-                own={{ title: ownTitle, unit: ownUnit, onConfirm: confirmOwn }}
+                query={query}
+                onQuery={setQuery}
+                own={{ title: ownTitle, unit: ownUnit }}
                 detail={(h) =>
                   // A deed's own habit always starts at once a day: the line would repeat on every card.
                   h.generic ? undefined : t('habit.amount', { amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah) })

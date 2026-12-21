@@ -273,8 +273,9 @@
     "freeTime": {
       "label": "Your free time a day",
       "unset": "Not set yet",
-      "hint": "After your obligations and work. We weigh your habits’ time against it when you add a habit.",
-      "saved": "Free time saved: {time}."
+      "hint": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
+      "saved": "Free time saved: {time}.",
+      "question": "How many free minutes are in your day?"
     }
   },
   "home": {
@@ -1443,7 +1444,7 @@
       "startWith": "start with {amount}",
       "slot": "Time {n}",
       "freeMinutes": "Free minutes a day",
-      "freeMinutesHint": "After your obligations and work; usually between 120 and 300 minutes. We ask once; change it in Settings.",
+      "freeMinutesHint": "What remains of your day after the obligatory prayers and daily work, usually between 120 and 300 minutes. We ask once; you can change it later in Settings.",
       "loadOver": "Your plans take more than half of your free time. Lighten or postpone a habit so that extra deeds do not crowd out your duties.",
       "create": "Start my plan",
       "errors": {
@@ -1453,7 +1454,7 @@
         "outside": "This deed’s time: {range}. Choose a time inside it."
       },
       "added": "«{title}» is in your habits; you will find it under «Today».",
-      "freeMinutesQuestion": "How many free minutes do you have a day? (optional)",
+      "freeMinutesQuestion": "How many free minutes are in your day? (optional)",
       "strategy": "A strategy",
       "days": "The days",
       "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
@@ -2173,7 +2174,7 @@
       "cardsTitle": "Before you start",
       "items": {
         "start-tiny": {
-          "idea": "Start with an amount so small it needs no effort.",
+          "idea": "Start so small it takes the least resolve, and beware the trap of adding more.",
           "example": "Example: two minutes of Quran instead of a whole juz.",
           "ask": "What is the smallest amount of {habit} you will start with?",
           "suggest": "I start with just {amount}, and add nothing until it settles."
@@ -2586,9 +2587,9 @@
       },
       "habit": {
         "title": "One habit, at its smallest",
-        "lead": "Start very small; a little kept up grows.",
+        "lead": "Start with a little you can keep up; a little kept up grows.",
         "amount": "You start with {amount}",
-        "add": "Add it"
+        "add": "Add"
       },
       "time": {
         "title": "When shall we remind you?",
@@ -2825,7 +2826,14 @@
       "openRecord": "Open the full record",
       "keptDaysReady": "Done on {n} days. If you feel it has settled, move it to settled habits from «Habits».",
       "editHabit": "Edit habit",
-      "written": "You wrote on it"
+      "written": "You wrote on it",
+      "reminder": {
+        "label": "Reminder for this habit",
+        "onHint": "It reaches you at its times in this browser.",
+        "offHint": "No reminder for it; it stays in “Today” as it is.",
+        "allOff": "All habit reminders are off now.",
+        "openSettings": "Open Notifications"
+      }
     },
     "selfMessages": {
       "button": "My messages",
@@ -3096,13 +3104,11 @@
         "times": "Its times",
         "edit": "Edit",
         "suggestedDays": "Its suggested days",
-        "time": "Expected time",
-        "noTime": "No time of its own"
+        "time": "Expected time"
       },
       "own": {
         "option": "A habit not in the list",
         "optionHint": "Name it yourself, then choose its time and amount like any habit.",
-        "notListed": "Not in the list?",
         "addOther": "Add another",
         "nameLabel": "Habit name",
         "namePlaceholder": "Example: a walk after Asr",
@@ -3115,12 +3121,16 @@
         "cancel": "Cancel",
         "chosenHint": "Your own · {unit}",
         "sinNote": "The habit's name is saved as you write it. If what you want is to leave a sin, add it in “Lighten” instead, where its name stays encrypted.",
-        "sinLink": "Open “Lighten”"
+        "sinLink": "Open “Lighten”",
+        "noMatch": "Not in the list. Add it with “Add another”.",
+        "inList": "This habit is in the list: “{title}”.",
+        "inPlans": "“{title}” is already in your habits.",
+        "choose": "Choose it",
+        "similar": "Similar habits in the list:"
       },
       "pickForMe": "Pick for me",
       "saveSuggested": "Save as suggested",
       "save": "Save the habit",
-      "amountLead": "Start very small, keep at it, and add only once it holds.",
       "startAmount": "We start very small: {amount}",
       "errors": {
         "noSlots": "Choose at least one time."
@@ -3140,7 +3150,8 @@
         "line": "Your habits take about {load} on the busiest day of your week; your free time is {free}.",
         "ok": "Your habits fit your time.",
         "over": "That is more than your free time. Lower this habit’s amount or put another off, so you can keep them up.",
-        "lower": "Lower the amount"
+        "lower": "Lower the amount",
+        "overOthers": "Your habits take more than your free time. Lower some of them or put one off, so you can keep them up."
       },
       "timeTitle": "When do you do {habit}?",
       "reminderTitle": "Reminder time for “{habit}”",
@@ -3153,16 +3164,18 @@
       },
       "startAmountNear": "We start at an amount that fits your progress: {amount}",
       "nearNote": {
-        "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time.",
-        "lead": "Choose an amount that fits your progress, keep at it, and add only once it holds."
+        "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time."
       },
       "startAmountSame": "{amount}, whether you are far from it or close.",
       "sameStartTitle": "The starting amount",
       "estimate": {
         "label": "Expected time, in minutes",
-        "hint": "Our estimate for the starting amount ({amount}): about {time}. Change it if it takes you more or less.",
-        "none": "By our estimate this habit takes no time of its own. If it does take you some, write it here.",
-        "error": "Write a number of minutes from 0 to {max}."
+        "required": "Write its time in minutes.",
+        "tooMuch": "That is a lot of time for one habit; choose less."
+      },
+      "tips": {
+        "label": "Tips for the start",
+        "formation": "Forming the habit matters more than doing a lot. No increase before a month of steady practice, then one small step."
       }
     },
     "fastingQada": {

@@ -83,6 +83,8 @@ interface StepFrameProps<S extends string> extends StepIndicatorProps<S> {
   headingRef: Ref<HTMLHeadingElement>;
   eyebrow?: string;
   title: string;
+  /** One action opposite the title, on its line («إضافة أخرى» in «العادة», owner round 8, W6). */
+  titleAction?: ReactNode;
   lead?: string;
   example?: string;
   children: ReactNode;
@@ -111,6 +113,7 @@ export function StepFrame<S extends string>({
   headingRef,
   eyebrow,
   title,
+  titleAction,
   lead,
   example,
   children,
@@ -120,6 +123,11 @@ export function StepFrame<S extends string>({
   secondary,
   back,
 }: StepFrameProps<S>) {
+  const heading = (
+    <h2 ref={headingRef} tabIndex={-1} className="text-2xl leading-[1.6] font-medium focus:outline-none sm:text-3xl">
+      {title}
+    </h2>
+  );
   return (
     <div className="flex max-w-3xl flex-col gap-7">
       {back ? (
@@ -142,9 +150,14 @@ export function StepFrame<S extends string>({
               {eyebrow}
             </p>
           ) : null}
-          <h2 ref={headingRef} tabIndex={-1} className="text-2xl leading-[1.6] font-medium focus:outline-none sm:text-3xl">
-            {title}
-          </h2>
+          {titleAction ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              {heading}
+              {titleAction}
+            </div>
+          ) : (
+            heading
+          )}
           {lead ? <p className="text-base leading-8">{lead}</p> : null}
           {example ? <p className="text-sm leading-7 text-muted-foreground">{example}</p> : null}
         </div>
