@@ -61,6 +61,8 @@ import {
   periodicActKeyOf,
   qadaProgress,
   RECITERS,
+  RECITER_KEYS,
+  chosenReciter,
   reflectionOf,
   removeSelfMessage,
   requiredOn,
@@ -496,10 +498,28 @@ describe('read / unread texts and reciters (round 6 §8)', () => {
       'Husary_128kbps',
       'Minshawy_Murattal_128kbps',
       'Abdul_Basit_Murattal_192kbps',
-      'Ghamadi_40kbps',
-      'Saood_ash-Shuraym_128kbps',
       'Abdurrahmaan_As-Sudais_192kbps',
+      'Saood_ash-Shuraym_128kbps',
+      'MaherAlMuaiqly128kbps',
+      'Yasser_Ad-Dussary_128kbps',
+      'Ghamadi_40kbps',
+      'Nasser_Alqatami_128kbps',
+      'ahmed_ibn_ali_al_ajamy_128kbps',
+      'Abu_Bakr_Ash-Shaatree_128kbps',
+      'Hudhaify_128kbps',
+      'Muhammad_Ayyoub_128kbps',
+      'Abdullah_Basfar_192kbps',
+      'Hani_Rifai_192kbps',
+      'Ali_Jaber_64kbps',
+      'Fares_Abbad_64kbps',
+      'Salah_Al_Budair_128kbps',
+      'Abdul_Basit_Mujawwad_128kbps',
+      'Minshawy_Mujawwad_192kbps',
+      'Husary_128kbps_Mujawwad',
+      'Husary_Muallim_128kbps',
     ]);
+    expect(new Set(RECITER_KEYS).size).toBe(RECITERS.length);
+    expect(new Set(RECITERS.map((r) => r.folder)).size).toBe(RECITERS.length);
     expect(ayahAudioUrl(2, 255)).toBe('https://everyayah.com/data/Alafasy_128kbps/002255.mp3');
     expect(ayahAudioUrl(1, 1, 'husary')).toBe('https://everyayah.com/data/Husary_128kbps/001001.mp3');
     expect(ayahAudioUrl(115, 1)).toBeNull();
@@ -507,6 +527,20 @@ describe('read / unread texts and reciters (round 6 §8)', () => {
     expect(localChanges(s).settings?.reciter).toBe('sudais');
     expect(setReciter(s, 'alafasy', at(2)).settings.reciter).toBeUndefined();
     expect(() => setReciter(s, 'nobody')).toThrow();
+  });
+
+  it('a reciter key from a newer client reads as the default and keeps the rest of the settings', () => {
+    const s = applyServerChanges(emptyStore(), {
+      serverTime: at(9),
+      settings: { hijriOffset: 1, reminderTimes: [], freeMinutesPerDay: null, reciter: 'someone-new', clientUpdatedAt: at(2) },
+      plans: [],
+      logs: [],
+      relatives: [],
+      contacts: [],
+    });
+    expect(s.settings.hijriOffset).toBe(1);
+    expect(s.settings.reciter).toBeUndefined();
+    expect(chosenReciter(s).key).toBe('alafasy');
   });
 });
 
