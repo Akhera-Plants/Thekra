@@ -49,7 +49,7 @@ export interface NavFeature {
 /**
  * Every page of the information architecture, both platforms. Round 6 (docs/plan/2026-11-09-owner-round-6.md §1):
  * «أهلي وناسي» and «تصفّح النصوص» are gone; «صلة الرحم والأحباب» is one act INSIDE «الأعمال الدورية» (no page, menu
- * entry or tab of its own); «عاداتي» has five tabs «اليوم · العادات · الأعمال الدورية · محاسبتي · سجلّي»; «خصّص الرئيسية»
+ * entry or tab of its own); «عاداتي» has five tabs «اليوم · العادات · الأعمال الدورية · محاسبة النفس · سجلّي»; «خصّص الرئيسية»
  * lives only in the settings. Menus are built from {@link WEB_HEADER}, {@link WEB_ACCOUNT_MENU}, {@link APP_TABS},
  * {@link APP_MORE} and {@link HABITS_TABS}. In menu order within each group.
  */
@@ -62,7 +62,7 @@ export const NAV_FEATURES: readonly NavFeature[] = [
   { key: 'today', ar: 'اليوم', en: 'Today', web: '/practice', app: '/habits?tab=today', group: 'habits', parent: 'habits' },
   { key: 'my-habits', ar: 'العادات', en: 'Habits', web: '/practice/habits', app: '/habits?tab=habits', group: 'habits', parent: 'habits' },
   { key: 'periodic', ar: 'الأعمال الدورية', en: 'Periodic acts', web: '/practice/periodic', app: '/habits?tab=periodic', group: 'habits', parent: 'habits' },
-  { key: 'review', ar: 'محاسبتي', en: 'My self-review', web: '/practice/review', app: '/habits?tab=review', group: 'habits', parent: 'habits' },
+  { key: 'review', ar: 'محاسبة النفس', en: 'Self-review', web: '/practice/review', app: '/habits?tab=review', group: 'habits', parent: 'habits' },
   { key: 'record', ar: 'سجلّي', en: 'My record', web: '/practice/record', app: '/habits?tab=record', group: 'habits', parent: 'habits' },
   { key: 'habit', ar: 'صفحة العادة', en: 'Habit page', web: '/practice/habits/[id]', app: '/practice/plan/[id]', group: 'habits', parent: 'my-habits' },
   { key: 'add', ar: 'أضف', en: 'Add', web: null, app: '/practice/add', group: 'habits', parent: 'habits' },
@@ -240,7 +240,7 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     ar: 'رسائلي إلى نفسي',
     en: 'My messages to myself',
     avoidAr: [],
-    note: 'Round 6 (C-02c): a list (add / edit / delete, at most 10) opened from the top of «عاداتي», no longer inside «محاسبتي».',
+    note: 'Round 6 (C-02c): a list (add / edit / delete, at most 10) opened from the top of «عاداتي», no longer inside «محاسبة النفس».',
   },
   {
     key: 'qada',
@@ -293,9 +293,10 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
   },
   {
     key: 'review',
-    ar: 'محاسبتي',
-    en: 'My self-review',
-    avoidAr: ['التزاماتي'],
+    // صاحب المشروع 2026-12-21: «محاسبة النفس» اسمًا للميزة بدل «محاسبتي» و«حاسب نفسك».
+    ar: 'محاسبة النفس',
+    en: 'Self-review',
+    avoidAr: ['التزاماتي', 'محاسبتي'],
     note: 'The «عاداتي» tab of «نية اليوم», the evening and weekly reviews (tabs «اليوم / الأسبوع»). Round 6: «رسائلي إلى نفسي» moved out; no «حاسب نفسك الآن».',
   },
   {

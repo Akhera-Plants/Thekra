@@ -361,7 +361,7 @@ export function WeeklyCard({ ctx, bare = false, onSaved, weekOf: forced }: Heart
   const t = useTranslations('practice.heart.weekly');
   const english = useLocale() === 'en';
   const { store, heart, today, time, habits, planDays } = ctx;
-  // «ابدأ محاسبة الأسبوع» in «محاسبتي» opens the review for the current week even on another day (`weekOf`).
+  // «ابدأ محاسبة الأسبوع» in «محاسبة النفس» opens the review for the current week even on another day (`weekOf`).
   const weekOf = forced ?? weeklyReviewDue(heart, today, time);
   const summary = useMemo(() => (weekOf ? weekSummary(store, weekOf, today, planDays) : null), [store, weekOf, today, planDays]);
   const answers = useMemo(() => (weekOf ? periodAnswers(store, addDays(weekOf, -6), weekOf) : { helped: [], hard: [] }), [store, weekOf]);

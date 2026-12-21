@@ -1,7 +1,7 @@
 /**
  * The six tabs of «عاداتي» (owner 2026-12-11, the app's trial layout B made the web's design): «الكل · عاداتي · فرائضي ·
  * توبتي · الأعمال الدورية · السجل». «الكل» is first and is `/practice` (the day's overview). Each tab is a route of its
- * own; «محاسبتي» (`/practice/review`) has no tab and sits under «السجل». Labels are `practice.tabs.<key>`.
+ * own; «محاسبة النفس» (`/practice/review`) has no tab and sits under «السجل». Labels are `practice.tabs.<key>`.
  */
 
 export type HabitsTabKey = 'all' | 'habits' | 'prayers' | 'tawba' | 'periodic' | 'record';
@@ -29,7 +29,7 @@ export function habitsTabOf(pathname: string): HabitsTabKey | null {
 
 /**
  * `?tab=` keys from older links and the app (`/habits?tab=…`), new and old, on their web route: «اليوم» / «ورد اليوم»
- * open «الكل»; the people and kinship pages open «الأعمال الدورية»; «محاسبتي» keeps its page under «السجل».
+ * open «الكل»; the people and kinship pages open «الأعمال الدورية»; «محاسبة النفس» keeps its page under «السجل».
  */
 const TAB_ROUTES: Readonly<Record<string, string>> = {
   all: '/practice',
