@@ -42,6 +42,7 @@ const PLAN = {
   minimum: null,
   startAmount: null,
   restartedOn: null,
+  unitMinutes: null,
   clientUpdatedAt: '2026-10-28T10:00:00.000Z',
   deletedAt: null,
 };
@@ -55,6 +56,7 @@ const {
   minimum: _m,
   startAmount: _s,
   restartedOn: _ro,
+  unitMinutes: _um,
   ...OLD_PLAN
 } = PLAN;
 const LOOP = { id: 'loop-1', cue: 'بعد الفجر', craving: 'السكينة', routine: 'أذكار الصباح', reward: 'طمأنينة', updatedAt: '2026-10-28T10:00:00Z' };
@@ -488,6 +490,13 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
     expect(planVersion(change).content).toContain('"minimum":2,"startAmount":1,"restartedOn":"2026-10-28"');
   });
 
+  it('accepts the minutes of one unit on a plan not counted in minutes, and keeps it last in the content', () => {
+    const request = parse({ plans: [{ ...PLAN, unit: 'times', unitMinutes: 2.5 }] });
+    const change = request.plans[0] as Extract<PlanChange, { kind: 'live' }>;
+    expect(change.plan).toMatchObject({ unitMinutes: 2.5 });
+    expect(planVersion(change).content).toMatch(/"unitMinutes":2\.5}$/);
+  });
+
   it('parses reflections, «قضاء» day counts and read marks; merges duplicates with the practice-core rules', () => {
     const later = '2026-10-28T11:00:00.000Z';
     const request = parse({
@@ -514,6 +523,9 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
       [{ settings: { ...SETTINGS, lightenCovered: 'no' } }, 'settings', 0],
       [{ plans: [{ ...PLAN, minimum: 2 }] }, 'plans', 0],
       [{ plans: [{ ...PLAN, restartedOn: 'today' }] }, 'plans', 0],
+      [{ plans: [{ ...PLAN, unit: 'times', unitMinutes: '5' }] }, 'plans', 0],
+      [{ plans: [{ ...PLAN, unit: 'times', unitMinutes: 601 }] }, 'plans', 0],
+      [{ plans: [{ ...PLAN, unit: 'minutes', unitMinutes: 2 }] }, 'plans', 0],
       [{ reflections: [{ planId: PLAN_ID, date: '2026-10-28', helped: 'x'.repeat(301), clientUpdatedAt: T0 }] }, 'reflections', 0],
       [{ reflections: [{ planId: PLAN_ID, date: '2026-11-05', helped: 'x', clientUpdatedAt: T0 }] }, 'reflections', 0],
       [{ qadaLogs: [{ date: '2026-10-28', prayer: 'witr', count: 1, clientUpdatedAt: T0 }] }, 'qadaLogs', 0],
@@ -548,10 +560,11 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
       minimum: 1,
       startAmount: 1,
       restartedOn: new Date('2026-10-28T00:00:00.000Z'),
+      unitMinutes: 2,
       clientUpdatedAt: new Date('2026-10-28T10:00:00.000Z'),
       updatedAt: NOW,
       deletedAt: null,
     };
-    expect(planToWire(row)).toMatchObject({ minimum: 1, startAmount: 1, restartedOn: '2026-10-28' });
+    expect(planToWire(row)).toMatchObject({ minimum: 1, startAmount: 1, restartedOn: '2026-10-28', unitMinutes: 2 });
   });
 });

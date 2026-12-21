@@ -280,6 +280,20 @@ describe('practice catalog — validation failures', () => {
     ).toThrow("a person's rhythm");
   });
 
+  it('time estimates (owner 2026-12-21): whole seconds, never on a minutes habit; topicSeconds names generated habits only', () => {
+    const { habits } = buildPracticeCatalog(schedulesText, programsText);
+    expect(habits.find((h) => h.key === 'duha')?.unitSeconds).toBe(300);
+    expect(habits.find((h) => h.key === 'deed-dua')?.unitSeconds).toBe(300);
+    expect(habits.find((h) => h.key === 'deed-sidq')).not.toHaveProperty('unitSeconds');
+    expect(habits.filter((h) => h.unit === 'minutes').every((h) => h.unitSeconds === undefined)).toBe(true);
+    const onMinutes = schedulesText.replace('    start: { far: 2, near: 10 }\n', '    start: { far: 2, near: 10 }\n    unitSeconds: 60\n');
+    expect(onMinutes).not.toBe(schedulesText);
+    expect(build(onMinutes)).toThrow('a minutes habit has no unitSeconds');
+    expect(build(schedulesText.replace('unitSeconds: 300  #', 'unitSeconds: 36001  #'))).toThrow('unitSeconds must be at most 36000');
+    expect(build(schedulesText.replace('  dua: 300', '  duha: 300'))).toThrow('"duha" is not the topic of a generated habit');
+    expect(build(schedulesText.replace('  dua: 300', '  dua: 0'))).toThrow('topicSeconds.dua must be a whole number');
+  });
+
   it('notHabits: DO topics only, none with a written habit, none twice', () => {
     expect(build(schedulesText.replace('  - tawhid ', '  - ghibah '))).toThrow('"ghibah" is not a DO topic');
     expect(build(schedulesText.replace('  - tawhid ', '  - dhikr '))).toThrow('"dhikr" has a habit in habits');

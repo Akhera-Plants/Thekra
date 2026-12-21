@@ -10,13 +10,15 @@ import {
   canIncrease,
   correctLog,
   createPlan,
+  catalogUnitMinutes,
+  chosenUnitMinutes,
   dailyLoad,
   decreaseTo,
+  estimatedMinutes,
   endEbb,
   increase,
   isEbbOn,
   isPlanDueOn,
-  loadWarning,
   logDone,
   mergeLogEntry,
   mergeLogs,
@@ -30,6 +32,7 @@ import {
   status,
   targetDaysIn,
   validatePlan,
+  weekPeakLoad,
   type Plan,
   type Rule,
 } from '../src/index.js';
@@ -301,17 +304,47 @@ describe('daily load', () => {
   const b = makePlan({ id: 'b', amount: 15 });
   const c = makePlan({ id: 'c', unit: 'count', amount: 100 });
 
-  it('sums minutes only, with ebb and season applied on the date', () => {
+  it('sums minutes, with ebb and season applied on the date; other units only with their minutes', () => {
     expect(dailyLoad([a, b, c], '2026-10-01')).toBe(35);
     expect(dailyLoad([startEbb(a, '2026-10-01'), b, c], '2026-10-01')).toBe(17);
     expect(dailyLoad([startSeason(a, 40, '2026-10-05'), b], '2026-10-01')).toBe(55);
+    expect(dailyLoad([a, { ...c, unitMinutes: 0.05 }], '2026-10-01')).toBe(25);
   });
 
-  it('warns when nawafil exceed half of free time', () => {
-    expect(loadWarning([a, b, c], 70)).toBe('ok');
-    expect(loadWarning([a, b, c], 69)).toBe('over');
-    expect(loadWarning([startEbb(a, '2026-10-01'), b], 40, '2026-10-01')).toBe('ok');
-    expect(loadWarning([a], 0)).toBe('over');
+  it('leaves out a paused plan and a plan not due on the date, and finds the heaviest day of the week', () => {
+    const paused = { ...b, pausedOn: '2026-09-30' };
+    // 2026-10-01 is a Thursday; this plan is due on Mondays only.
+    const monday = { ...b, rule: { kind: 'weekdays' as const, days: [1] } };
+    expect(dailyLoad([a, paused], '2026-10-01')).toBe(20);
+    expect(dailyLoad([a, monday], '2026-10-01')).toBe(20);
+    expect(dailyLoad([a, monday], '2026-10-05')).toBe(35);
+    expect(weekPeakLoad([a, monday], '2026-10-01')).toBe(35);
+    // Without a rule of its own, the catalog habit's default rule decides.
+    const mondayRule = { kind: 'weekdays' as const, days: [1] };
+    expect(dailyLoad([a, b], '2026-10-01', (p) => (p.id === 'b' ? mondayRule : undefined))).toBe(20);
+  });
+
+
+  it('estimates the minutes of an amount', () => {
+    expect(estimatedMinutes('minutes', undefined, 10)).toBe(10);
+    expect(estimatedMinutes('times', 5, 2)).toBe(10);
+    expect(estimatedMinutes('count', undefined, 33)).toBe(0);
+    expect(estimatedMinutes('count', catalogUnitMinutes(3), 33)).toBe(2);
+  });
+
+  it('takes the catalog estimate as offered, or the minutes the member gives for the start amount', () => {
+    expect(chosenUnitMinutes('times', 300, null, 1)).toBe(5);
+    expect(chosenUnitMinutes('times', undefined, null, 1)).toBeUndefined();
+    expect(chosenUnitMinutes('times', 300, 12, 2)).toBe(6);
+    expect(chosenUnitMinutes('times', 300, 0, 2)).toBeUndefined();
+    expect(chosenUnitMinutes('minutes', 300, 12, 2)).toBeUndefined();
+  });
+
+  it('accepts unitMinutes only above 0, at most 600, and never on a minutes plan', () => {
+    expect(validatePlan({ ...c, unitMinutes: 0.05 })).toBeNull();
+    expect(validatePlan({ ...c, unitMinutes: 0 })).not.toBeNull();
+    expect(validatePlan({ ...c, unitMinutes: 601 })).not.toBeNull();
+    expect(validatePlan({ ...a, unitMinutes: 1 })).not.toBeNull();
   });
 });
 

@@ -195,6 +195,7 @@ export function clonePlan(p: Plan): Plan {
   if (p.minimum !== undefined) out.minimum = p.minimum;
   if (p.startAmount !== undefined) out.startAmount = p.startAmount;
   if (p.restartedOn !== undefined) out.restartedOn = p.restartedOn;
+  if (p.unitMinutes !== undefined) out.unitMinutes = p.unitMinutes;
   return out;
 }
 
@@ -252,6 +253,8 @@ export interface PlanStateFields {
   minimum?: number;
   startAmount?: number;
   restartedOn?: LocalDate;
+  /** Owner 2026-12-21: the minutes one unit takes, only when set. */
+  unitMinutes?: number;
 }
 
 /**
@@ -270,6 +273,7 @@ export function planFields(p: Plan) {
   if (p.minimum !== undefined) state.minimum = p.minimum;
   if (p.startAmount !== undefined) state.startAmount = p.startAmount;
   if (p.restartedOn !== undefined) state.restartedOn = p.restartedOn;
+  if (p.unitMinutes !== undefined) state.unitMinutes = p.unitMinutes;
   return {
     habitKey: p.habitKey ?? null,
     deedSlug: p.deedSlug,
