@@ -280,7 +280,13 @@ export function TextLink({
   );
 }
 
-/** A round 48×48 icon button (share, favorite, steppers): Android's minimum target. */
+/**
+ * Given as an icon's `onLongPress`: a long press then does nothing, and its release is not taken as a press (owner round
+ * 8, Q6: a long press is for options only, and only the recitation button has them).
+ */
+export const ignoreLongPress = () => undefined;
+
+/** A round 48×48 icon button (share, favorite, steppers): Android's minimum target. A long press does nothing. */
 export function IconButton({
   icon,
   label,
@@ -304,6 +310,7 @@ export function IconButton({
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={ignoreLongPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active, disabled: Boolean(disabled) }}

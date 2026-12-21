@@ -14,7 +14,7 @@ import { RECITERS, chosenReciter, reciterOf, setReciter, type Reciter } from '@t
 import { RECITATION, ayahAudioUrl, recitationKey, stopRecitation, toggleRecitation, useRecitation } from '@/lib/audio/recitation';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { radius, space, useTheme } from '@/theme';
-import { BottomSheet, CheckRow, Icon, Popover, Text, toast } from '@/ui';
+import { BottomSheet, CheckRow, Icon, Popover, Text, ignoreLongPress, toast } from '@/ui';
 
 /** The ayah every reciter is previewed with (al-Fatiha 1:2), read from the reciter's own files. */
 const PREVIEW_AYAH = { surah: 1, ayah: 2 } as const;
@@ -63,7 +63,7 @@ export function VerseAudioButton({
     <Pressable
       ref={button}
       onPress={() => toggleRecitation(surah, ayah, previewReciter)}
-      onLongPress={reciterOnLongPress ? handleOpenReciters : undefined}
+      onLongPress={reciterOnLongPress ? handleOpenReciters : ignoreLongPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityActions={reciterOnLongPress ? [{ name: 'longpress', label: t('audio.changeLabel') }] : undefined}

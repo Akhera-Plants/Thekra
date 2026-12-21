@@ -11,7 +11,7 @@ export { BottomSheet } from './Sheet';
 export { HelpTip } from './HelpTip';
 export { Popover } from './Popover';
 export { Flourish, type FlourishKind } from './Flourish';
-export { Button, ButtonPair, TextLink, IconButton, MIN_TARGET, type ButtonVariant, type ButtonSize, type PairAction } from './Button';
+export { Button, ButtonPair, TextLink, IconButton, ignoreLongPress, MIN_TARGET, type ButtonVariant, type ButtonSize, type PairAction } from './Button';
 export { Card, PathwayCard, NextStep, ListRow } from './Card';
 export { SegmentTabs, Toggle, Chip, CheckRow, SwitchRow, Field, ErrorText, type SegmentItem } from './controls';
 export { UnderlineTabs } from './UnderlineTabs';
