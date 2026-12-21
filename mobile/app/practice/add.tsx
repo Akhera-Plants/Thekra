@@ -113,15 +113,18 @@ export default function AddHabitScreen() {
   const steps = addSteps(periodic);
   const index = steps.indexOf(step);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
-  // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only once the stack has
-  // seen it lifted. Lifting it changes this screen's native header; in the same frame as the removal, Android
-  // react-native-screens threw («ScreenStackFragment added into a non-stack container») and the app ended on
-  // «احفظ العادة». A navigation dispatched while the guard is on would be held by it.
+  // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only after the stacks have
+  // seen it lifted. Lifting it changes the native header of this screen and, an effect later, of the practice stack in
+  // the root stack; in the same frame as the removal, Android react-native-screens threw («ScreenStackFragment added
+  // into a non-stack container») and the app ended on «احفظ العادة». Hence: wait for this stack, then one task more
+  // for the root one. A navigation dispatched while the guard is on would be held by it.
   const [leaveTo, setLeaveTo] = useState<'/habits?tab=today' | '/habits?tab=periodic' | null>(null);
   const routeKey = useRoute().key;
   const isBackGuardOn = usePreventRemoveContext().preventedRoutes[routeKey]?.preventRemove === true;
   useEffect(() => {
-    if (leaveTo && !isBackGuardOn) router.replace(leaveTo);
+    if (!leaveTo || isBackGuardOn) return;
+    const timer = setTimeout(() => router.replace(leaveTo), 0);
+    return () => clearTimeout(timer);
   }, [leaveTo, isBackGuardOn]);
   const limitHit = Boolean(catalog.data) && plans.length > 0 && !freed && !planLimits.canAdd(limitKind);
   const handleBack = (leave: () => void) => {
