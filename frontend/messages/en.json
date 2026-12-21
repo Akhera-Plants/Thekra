@@ -1953,8 +1953,7 @@
         "habits_young": "You have {count} habits that have not reached three months yet. When one reaches three months you can add another, or archive one.",
         "periodic_full": "You have {count} periodic acts, which is the limit. Archive or delete one to add another.",
         "periodic_full_archive_full": "You have {count} periodic acts, which is the limit, and the archive is full. Delete one to add another.",
-        "programs_full": "You are working on {count} programs, which is the limit. End one to start another.",
-        "programs_young": "Start a new program once every program you are working on has lasted two months."
+        "programs_full": "You are working on {count} programs, which is the limit. End one to start another."
       }
     },
     "excuse": {
@@ -3062,6 +3061,24 @@
         "edit": "Edit",
         "suggestedDays": "Its suggested days"
       },
+      "own": {
+        "option": "A habit not in the list",
+        "optionHint": "Name it yourself, then choose its time and amount like any habit.",
+        "notListed": "Not in the list?",
+        "addOther": "Add another",
+        "nameLabel": "Habit name",
+        "namePlaceholder": "Example: a walk after Asr",
+        "limit": "Up to {max} characters.",
+        "required": "Write a name for the habit.",
+        "unitLegend": "How do you track it?",
+        "times": "By times",
+        "minutes": "By minutes",
+        "next": "Next",
+        "cancel": "Cancel",
+        "chosenHint": "Your own · {unit}",
+        "sinNote": "The habit's name is saved as you write it. If what you want is to leave a sin, add it in “Lighten” instead, where its name stays encrypted.",
+        "sinLink": "Open “Lighten”"
+      },
       "pickForMe": "Pick for me",
       "saveSuggested": "Save as suggested",
       "save": "Save the habit",
@@ -3192,6 +3209,7 @@
     "another": "Start another program",
     "choose": {
       "title": "Choose the sin",
+      "focusNote": "Focusing on what you have started is better than starting something new, but you may start if you wish.",
       "unnamed": "Program",
       "veryHardYes": "Yes, very hard",
       "veryHardNo": "No, I can leave it now",
@@ -3211,6 +3229,8 @@
       "categoryNo": "No",
       "change": "Change",
       "own": {
+        "notListed": "Not in the list?",
+        "addOther": "Add another",
         "title": "A sin you named",
         "hint": "Only you see this name, here inside “Lighten”."
       }
@@ -3224,6 +3244,7 @@
       "stageOf": "Stage {n} of {total}",
       "stageRule": "Each stage lasts at least {days} days; you move on when you check in on most days of the week.",
       "actionsTitle": "Practical steps",
+      "heartNote": "A sound heart needs two things: close the doors to the sin, and fill your time with good deeds so it holds firm against temptation.",
       "alternativesTitle": "Good habits to put in its place",
       "alternativesLead": "Pick one to start with, in a small amount.",
       "notesTitle": "My private notebook",

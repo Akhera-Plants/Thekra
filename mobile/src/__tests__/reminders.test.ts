@@ -40,6 +40,7 @@ const texts: ReminderTexts = {
   kinshipBodyGeneric: (n) => `حان وقت التواصل مع ${n} من أقاربك`,
   kinshipBodyNames: (names) => `حان وقت التواصل مع: ${names}`,
   sinBody: 'لحظة لنفسك. افتح ذكرى.',
+  sinHeartBody: 'سلامة قلبك في أمرين.',
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'ورد اليوم',
@@ -251,13 +252,19 @@ describe('planReminders — privacy', () => {
         expect(r.kind).toBe('sin');
         expect(r.title).toBe(SIN_REMINDER_TITLE);
         expect(r.title).toBe('تذكرة من ذكرى');
-        expect(r.body).toBe(texts.sinBody);
+        expect(r.body).toBe(Number(r.id.slice(-2)) % 2 === 0 ? texts.sinHeartBody : texts.sinBody);
         const all = JSON.stringify(r);
         expect(all).not.toContain('nazar');
         expect(all).not.toContain('shashat');
         expect(all).not.toContain('ملاحظة');
       }
     }
+  });
+
+  it('«سلامة القلب» (owner 2026-12-20): the private reminder alternates its generic body with the heart line', () => {
+    const list = planReminders(input(storeWithProgram(), { sinReminders: true, sinReminderTime: '21:00' }));
+    expect(new Set(list.map((r) => r.body))).toEqual(new Set([texts.sinBody, texts.sinHeartBody]));
+    expect(list.every((r) => r.title === SIN_REMINDER_TITLE)).toBe(true);
   });
 
   it('no sin reminders unless enabled, and none today after today’s check-in', () => {
