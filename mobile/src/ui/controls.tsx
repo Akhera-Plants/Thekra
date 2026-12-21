@@ -10,7 +10,8 @@
 
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import { Check, X, type LucideIcon } from 'lucide-react-native';
+import { Check, Eye, EyeOff, X, type LucideIcon } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { MIN_TARGET } from './Button';
 import { Icon } from './Icon';
@@ -126,6 +127,21 @@ const makeStyles = (t: Theme) => ({
     justifyContent: 'center' as const,
   },
   inputError: { borderColor: t.colors.destructive },
+  /** The eye button of a password field: a bordered 44×44 square at the inline end, inside the field. */
+  reveal: {
+    position: 'absolute' as const,
+    end: 0,
+    top: 0,
+    bottom: 0,
+    width: MIN_TARGET,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    borderWidth: 1,
+    borderColor: t.colors.controlBorder,
+    borderTopEndRadius: radius.control,
+    borderBottomEndRadius: radius.control,
+    backgroundColor: t.colors.card,
+  },
 });
 
 export interface SegmentItem<K extends string> {
@@ -351,16 +367,28 @@ export interface FieldProps extends TextInputProps {
    */
   onClear?: () => void;
   clearLabel?: string;
+  /**
+   * A secure field with an eye button at the inline end that shows or hides what was typed; the value names the
+   * button for screen readers («أظهر كلمة المرور» or «أظهر الرمز»).
+   */
+  reveal?: 'password' | 'code';
 }
 
 /** Forwards the input ref (focus chaining with `returnKeyType="next"`). */
 export const Field = React.forwardRef<TextInput, FieldProps>(function Field(
-  { label, hint, error, style, containerStyle, onFocus, onBlur, dir, onClear, clearLabel, ...rest },
+  { label, hint, error, style, containerStyle, onFocus, onBlur, dir, onClear, clearLabel, reveal, ...rest },
   ref,
 ) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
+  const { t } = useTranslation();
   const [focused, setFocused] = React.useState(false);
+  const [isRevealed, setIsRevealed] = React.useState(false);
+  const isRevealable = Boolean(reveal) && Boolean(rest.secureTextEntry);
+  const revealLabel =
+    reveal === 'code'
+      ? t(isRevealed ? 'common.hideCode' : 'common.showCode')
+      : t(isRevealed ? 'common.hidePassword' : 'common.showPassword');
   const ltr =
     dir === 'ltr' ||
     Boolean(rest.secureTextEntry) ||
@@ -383,6 +411,7 @@ export const Field = React.forwardRef<TextInput, FieldProps>(function Field(
           placeholderTextColor={theme.colors.mutedForeground}
           selectionColor={theme.colors.ring}
           {...rest}
+          secureTextEntry={rest.secureTextEntry && !isRevealed}
           clearButtonMode={onClear ? 'never' : rest.clearButtonMode}
           accessibilityLabel={rest.accessibilityLabel ?? label}
           onFocus={(e) => {
@@ -399,7 +428,7 @@ export const Field = React.forwardRef<TextInput, FieldProps>(function Field(
             styles.input,
             focused && styles.inputFocused,
             error ? styles.inputError : null,
-            clearable && styles.inputClearable,
+            (clearable || isRevealable) && styles.inputClearable,
             style,
           ]}
         />
@@ -412,6 +441,17 @@ export const Field = React.forwardRef<TextInput, FieldProps>(function Field(
             style={({ pressed }) => [styles.clear, pressed && { opacity: 0.6 }]}
           >
             <Icon icon={X} size={18} tone="muted" />
+          </Pressable>
+        ) : null}
+        {isRevealable ? (
+          <Pressable
+            onPress={() => setIsRevealed((revealed) => !revealed)}
+            disabled={rest.editable === false}
+            accessibilityRole="button"
+            accessibilityLabel={revealLabel}
+            style={({ pressed }) => [styles.reveal, pressed && { opacity: 0.6 }]}
+          >
+            <Icon icon={isRevealed ? EyeOff : Eye} size={18} tone="muted" />
           </Pressable>
         ) : null}
       </View>

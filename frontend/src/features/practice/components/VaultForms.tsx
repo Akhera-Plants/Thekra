@@ -77,7 +77,7 @@ function NewCodeFields({ form }: { form: ReturnType<typeof useForm<NewCodeValues
             <FormItem>
               <FormLabel>{t('code')}</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <Input type="password" reveal="code" autoComplete="new-password" {...field} />
               </FormControl>
               <FormDescription>{t('codeHint')}</FormDescription>
               <FormMessage />
@@ -91,7 +91,7 @@ function NewCodeFields({ form }: { form: ReturnType<typeof useForm<NewCodeValues
             <FormItem>
               <FormLabel>{t('codeConfirm')}</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="new-password" {...field} />
+                <Input type="password" reveal="code" autoComplete="new-password" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -265,7 +265,7 @@ export function UnlockForm({ programs, userId, onOpened, onMissing }: UnlockForm
             <FormItem className="min-w-56 flex-1">
               <FormLabel>{t('code')}</FormLabel>
               <FormControl>
-                <Input type="password" autoComplete="current-password" {...field} />
+                <Input type="password" reveal="code" autoComplete="current-password" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

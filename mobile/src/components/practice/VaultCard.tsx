@@ -58,6 +58,7 @@ function CodeField({ label, value, onChange }: { label: string; value: string; o
       value={value}
       onChangeText={onChange}
       secureTextEntry
+      reveal="code"
       autoCapitalize="none"
       autoCorrect={false}
       autoComplete="off"

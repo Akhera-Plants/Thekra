@@ -196,6 +196,7 @@ function DeleteAccountDialog({ visible, password, onPasswordChange, error, delet
             value={password}
             onChangeText={onPasswordChange}
             secureTextEntry
+            reveal="password"
             autoCapitalize="none"
             autoComplete="current-password"
             textContentType="password"
