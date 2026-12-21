@@ -22,7 +22,7 @@ export const RECITATION = {
   /** Switch the play button off everywhere. */
   enabled: true,
   /** Per-ayah files of the default reciter: `${base}${SSS}${AAA}.mp3` (the others: practice-core `RECITERS`). */
-  base: 'https://everyayah.com/data/Alafasy_128kbps/',
+  base: 'https://everyayah.com/data/Husary_128kbps/',
 } as const;
 
 /** The member's reciter (settings, synced), else the default. */

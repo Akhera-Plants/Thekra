@@ -9,7 +9,8 @@
  * `media-src` already allows: a reciter from another host needs that list changed too.
  *
  * The choice is `settings.reciter` (synced with the settings record, sync contract «Round 6»); absent = the default
- * ({@link DEFAULT_RECITER}, the round-5 reciter). Pure.
+ * ({@link DEFAULT_RECITER}). Owner, 2026-12-21: Alafasy is removed from the list and Al-Husary (murattal) is the default
+ * until the owner names another; a removed key reads as the default ({@link RETIRED_RECITER_KEYS}). Pure.
  */
 import { nowIso, type IsoTime } from './dates.js';
 import { updateSettings, type Store } from './storage.js';
@@ -27,7 +28,6 @@ export interface Reciter {
 }
 
 export const RECITERS: readonly Reciter[] = [
-  { key: 'alafasy', folder: 'Alafasy_128kbps', ar: 'مشاري راشد العفاسي', en: 'Mishary Rashid Alafasy' },
   { key: 'husary', folder: 'Husary_128kbps', ar: 'محمود خليل الحصري (مرتّل)', en: 'Mahmoud Khalil Al-Husary (murattal)' },
   { key: 'minshawy-murattal', folder: 'Minshawy_Murattal_128kbps', ar: 'محمد صديق المنشاوي (مرتّل)', en: 'Mohamed Siddiq Al-Minshawi (murattal)' },
   { key: 'abdul-basit-murattal', folder: 'Abdul_Basit_Murattal_192kbps', ar: 'عبد الباسط عبد الصمد (مرتّل)', en: 'Abdul Basit Abdul Samad (murattal)' },
@@ -53,7 +53,13 @@ export const RECITERS: readonly Reciter[] = [
 ];
 
 export const RECITER_KEYS: readonly string[] = RECITERS.map((r) => r.key);
-export const DEFAULT_RECITER = 'alafasy';
+export const DEFAULT_RECITER = 'husary';
+
+/**
+ * Keys that were in {@link RECITERS} and were removed: never offered again, and a stored or synced one reads as the
+ * default (the server stores it as absent instead of rejecting the settings record). An older app build still knows them.
+ */
+export const RETIRED_RECITER_KEYS: readonly string[] = ['alafasy'];
 
 export function isReciterKey(value: unknown): value is string {
   return typeof value === 'string' && RECITER_KEYS.includes(value);
