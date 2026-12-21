@@ -156,6 +156,7 @@ function ThemedShell() {
         <Stack.Screen name="circles" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="quotes/study/[id]" options={STUDY_SHEET} />
+        <Stack.Screen name="search" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
       <PracticeLifecycle />
       {/* The app-switcher cover over every screen while a «تخفَّف» program exists. */}

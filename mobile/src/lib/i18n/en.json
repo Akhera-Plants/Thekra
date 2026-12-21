@@ -925,6 +925,8 @@
       "groupVault": "Lighten",
       "groupStrategies": "Strategies",
       "habitsHint": "The second reminder skips once it is done",
+      "fardEarly": "Start-of-time prayer reminder",
+      "fardEarlyHint": "Arrives at the time of a prayer you have not prayed at its start the last three times. Needs your city in Prayer times.",
       "reviewDay": "Day",
       "privateHint": "Arrives with a generic title that reveals nothing",
       "strategyWeekly": "Remind me of a strategy every week",
@@ -2032,6 +2034,36 @@
     "habits": "Suggested habits",
     "filters": "Categories"
   },
+  "search": {
+    "open": "Search Thekra",
+    "placeholder": "A verse, hadith, deed or sin…",
+    "filters": "Result type",
+    "chips": {
+      "all": "All",
+      "texts": "Texts",
+      "goodDeeds": "Good deeds",
+      "sins": "Sins",
+      "topics": "Topics"
+    },
+    "more": "Show all ({{count}})",
+    "idleTitle": "Search verses, hadith and sayings, good deeds and sins",
+    "idleHint": "Arabic words match with or without vowel marks, whatever hamza you type.",
+    "noResults": "No results for “{{query}}”",
+    "noResultsHint": "Try a shorter word, or another word with the same meaning.",
+    "noResultsInChip": "Nothing here for “{{query}}”; {{chip}} has {{count}}.",
+    "clear": "Clear search",
+    "oneLetter": "Type two letters or more to search the texts too.",
+    "loadingMore": "Loading more texts",
+    "status": "Results: {{count}}",
+    "kinds": {
+      "sin": "Sin",
+      "good-deed": "Good deed",
+      "branch": "Branch of faith",
+      "theme": "Topic"
+    },
+    "athar": "Athar",
+    "everywhere": "Search all of Thekra"
+  },
   "loops": {
     "stepOf": "Step {{n}} of {{total}}",
     "next": "Next",
@@ -2199,6 +2231,8 @@
   "audio": {
     "play": "Listen to the verse, recited by {{reciter}}",
     "reciting": "Recited by {{reciter}}",
+    "change": "Change",
+    "changeLabel": "Change the reciter",
     "pause": "Pause the recitation",
     "error": "The recitation could not play now. Try again"
   },
@@ -2276,7 +2310,7 @@
       "today": "Today",
       "habits": "Habits",
       "periodic": "Periodic acts",
-      "review": "My self-review",
+      "review": "Self-review",
       "record": "My record"
     },
     "wird": {
@@ -2297,7 +2331,8 @@
       "intentionOnToast": "Intention of the day is on"
     },
     "fard": {
-      "onTime": "On time",
+      "early": "Start of its time",
+      "onTime": "Within its time",
       "evidence": "What helps",
       "off": "Stop tracking the obligatory prayers",
       "offHint": "Your marks are kept; turn it on again from «Add».",
@@ -2316,7 +2351,7 @@
     "add": {
       "count": "{{n}} of {{max}}",
       "fard": "Obligatory prayers",
-      "fardHint": "Mark each prayer: on time or made up. Not one of your three habits.",
+      "fardHint": "Mark each prayer: at the start of its time, within it, or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
       "freeQuestion": "How many free minutes do you have a day?",
       "freeHint": "After your duties and work. We ask once."
@@ -2371,12 +2406,14 @@
       "establishedToast": "Moved to your established habits",
       "offsetSaved": "Hijri adjustment saved",
       "fardLead": "The last {{days}} days",
-      "fardOnTime_one": "On time: 1 prayer",
-      "fardOnTime_other": "On time: {{count}} prayers",
+      "fardOnTime_one": "Within their time: 1 prayer",
+      "fardOnTime_other": "Within their time: {{count}} prayers",
+      "fardEarly_one": "Of them at the start of their time: 1 prayer",
+      "fardEarly_other": "Of them at the start of their time: {{count}} prayers",
       "fardQada_one": "Made up: 1 prayer",
       "fardQada_other": "Made up: {{count}} prayers",
-      "fardFullDays_one": "1 day with all five on time",
-      "fardFullDays_other": "{{count}} days with all five on time"
+      "fardFullDays_one": "1 day with all five within their time",
+      "fardFullDays_other": "{{count}} days with all five within their time"
     },
     "people": {
       "lead": "A nickname only, no phone numbers. Each one is a reminder at their time.",
@@ -2513,7 +2550,6 @@
     "ask": {
       "title": "Did you do it?",
       "did": "I did it",
-      "didNot": "I didn't",
       "yesterday": "Yesterday",
       "note": "Until you answer, the day counts as “not done”; you can answer within three days."
     },
@@ -2535,7 +2571,7 @@
       "didNotToast": "Logged: not done",
       "reviewTitle": "That day's review",
       "reviewOffer": "You have not reviewed this week yet. A short pause now lightens what comes after.",
-      "reviewStart": "Review that week",
+      "reviewStart": "Start that week’s self-review",
       "eveningDone": "You reviewed that evening",
       "weeklyDone": "You reviewed that week",
       "nothingWritten": "You wrote nothing about this day.",
@@ -2704,7 +2740,7 @@
       "savedToast": "“{{act}}” saved"
     },
     "fard": {
-      "offLine": "Mark your five prayers each day: on time or made up. They do not count toward your three habits.",
+      "offLine": "Mark your five prayers each day: at the start of their time, within it, or made up. They do not count toward your three habits.",
       "on": "Track the obligatory prayers"
     },
     "qada": {
@@ -2937,5 +2973,51 @@
     "disabled": "The «Note» button is off.",
     "mode": "Notes mode",
     "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
+  },
+  "logMoment": {
+    "title": "When you log a deed (trial)",
+    "intro": "Six ways the page can respond when you log a deed. Try them on the examples first; the ones you turn on show in «Today».",
+    "previewTitle": "Try them on examples",
+    "sampleNote": "Examples only, not saved to your record.",
+    "sampleEmpty": "The examples show once the app is online.",
+    "reset": "Try again",
+    "ideasTitle": "Choose what shows in «Today»",
+    "ideas": {
+      "ink": {
+        "label": "A gently drawn tick",
+        "hint": "The tick is drawn lightly, with no bounce."
+      },
+      "shamsa": {
+        "label": "A circle that fills with your day",
+        "hint": "Each habit adds a line to the circle; it closes when your day's habits are done. Not with «A quiet moment when the day is done»."
+      },
+      "still": {
+        "label": "A quiet moment when the day is done",
+        "hint": "When your day is done the page dims for a moment, leaves one sentence, then returns. Not with «A circle that fills with your day»."
+      },
+      "fruit": {
+        "label": "A text on the deed's merit",
+        "hint": "After you log, a text about this deed shows, with its grade and source."
+      },
+      "wasl": {
+        "label": "A welcome when you return",
+        "hint": "When you return to a habit after two or more days, you see your days with it and a line welcoming you back, with no blame."
+      },
+      "moon": {
+        "label": "A moon that grows through the month",
+        "hint": "The moon grows with each day you complete in the Hijri month, and never shrinks if you miss one."
+      }
+    },
+    "shamsaLabel": "{{done}} of {{total}} done today",
+    "moonLabel": "{{month}}",
+    "moonA11y": "The moon grows with your complete days in {{month}}",
+    "fruitTitle": "From what came about this deed",
+    "fruitWhere": "A text about this deed is in {{source}}.",
+    "fruitRead": "Read the text",
+    "waslLine": "You came back to it. Returning is praiseworthy.",
+    "waslLighten": "Make it lighter until it holds?",
+    "waslDays": "Your last days with this habit",
+    "stillHint": "Touch the screen to go on",
+    "sampleReturn": "Example: a habit you were away from for days"
   }
 }

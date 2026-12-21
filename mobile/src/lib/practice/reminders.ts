@@ -22,7 +22,12 @@ import {
   notificationPlan,
   prayerLookup,
   NOTIFY_TEXTS,
+  NOTIFICATION_KINDS,
+  FARD_LABELS,
+  copyWords,
+  kindEnabled,
   requiredOn,
+  type NotificationCopy,
   type LocalDate,
   type LocalTime,
   type NotificationPrefs,
@@ -42,7 +47,7 @@ export const REMINDER_SOURCE = 'thekra-practice';
 export const REMINDER_DAYS = 14;
 export const MAX_PENDING = 60;
 
-export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'digest';
+export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest';
 
 /** Where a tapped «مناسبة قريبة» opens: the «سجلّي» calendar with its occasion marks (F-17). */
 export const OCCASION_ROUTE = '/habits?tab=record';
@@ -99,12 +104,16 @@ export interface ReminderInput {
   occasions?: readonly AgendaOccasion[];
   /** True when that day's «نية اليوم» is already made (no reminder). */
   intentionDoneOn?: (day: LocalDate) => boolean;
+  /** The words approved at «مراجعة التنبيهات» and the kinds stopped there (`GET /notification-texts`). */
+  copy?: NotificationCopy;
 }
 
 /** Where a tapped weekly strategy opens: «استراتيجيات العادات». */
 export const STRATEGY_ROUTE = '/practice/strategies';
-/** Where a tapped «نية اليوم» opens: «عاداتي › محاسبتي». */
+/** Where a tapped «نية اليوم» opens: «عاداتي › محاسبة النفس». */
 export const INTENTION_ROUTE = '/habits?tab=review';
+/** Where a tapped «أول وقتها» opens: «ورد اليوم», where «الفرائض» are marked. */
+export const FARD_EARLY_ROUTE = '/habits?tab=today';
 
 /** The catalog habit of a plan (`habitKey`; plans from tests or old data may carry the key as their id). */
 export function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly CatalogHabit[]): CatalogHabit | undefined {
@@ -166,6 +175,7 @@ export function notificationPrefsOf(prefs: PracticePrefs, reviewDay: number = DE
     strategyDay: prefs.strategyDay ?? DEFAULT_NOTIFICATION_PREFS.strategyDay,
     intentionReminder: prefs.intentionReminder ?? DEFAULT_NOTIFICATION_PREFS.intentionReminder,
     intentionTime: prefs.intentionTime ?? DEFAULT_NOTIFICATION_PREFS.intentionTime,
+    fardEarly: prefs.fardEarly ?? DEFAULT_NOTIFICATION_PREFS.fardEarly,
     mutedPlans: prefs.mutedPlans ?? [],
     mutedActs: prefs.mutedActs ?? [],
   };
@@ -190,7 +200,10 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     reviewDoneOn: input.reviewDoneOn,
     intentionDoneOn: input.intentionDoneOn,
     occasions: input.occasions,
+    kinds: NOTIFICATION_KINDS.filter((kind) => kindEnabled(input.copy, kind)),
   });
+  // The approved words of an entry (its key picks among several); a field left out keeps the app's own words.
+  const approved = (e: (typeof entries)[number], vars: Record<string, string> = {}) => copyWords(input.copy, e.kind, e.key, locale, vars);
   const occasionTitles = new Map((input.occasions ?? []).map((o) => [o.key, locale === 'en' ? o.titleEn || o.titleAr : o.titleAr]));
   const plans = new Map(store.plans.map((p) => [p.id, p]));
   const names = new Map(store.relatives.map((r) => [r.id, r.name]));
@@ -201,12 +214,13 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
       const plan = plans.get(e.planId ?? '');
       if (!plan) continue;
       const habit = habitFor(plan, habits);
+      const amount = formatAmount(requiredOn(plan, e.date), plan.unit, habit, locale, texts.unitFallback);
       out.push({
         ...base,
         id: `${REMINDER_SOURCE}:${e.key}`,
         kind: 'habit',
         title: habit ? pick(habit, 'title', locale) : plan.title,
-        body: texts.habitBody(formatAmount(requiredOn(plan, e.date), plan.unit, habit, locale, texts.unitFallback)),
+        body: approved(e, { amount }).body ?? texts.habitBody(amount),
         route: `/practice/plan/${plan.id}`,
       });
     } else if (e.kind === 'periodic') {
@@ -215,36 +229,51 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
         ...base,
         id: `${REMINDER_SOURCE}:kinship:${e.date}`,
         kind: 'kinship',
-        title: texts.kinshipTitle,
+        title: approved(e).title ?? texts.kinshipTitle,
         body: prefs.kinshipShowNames
           ? texts.kinshipBodyNames(ids.map((id) => names.get(id) ?? '').filter(Boolean).join(texts.listSeparator))
           : texts.kinshipBodyGeneric(e.count ?? ids.length),
         route: '/practice/kinship',
       });
     } else if (e.kind === 'private') {
-      const body = Number(e.date.slice(8, 10)) % 2 === 0 ? texts.sinHeartBody : texts.sinBody;
-      out.push({ ...base, id: `${REMINDER_SOURCE}:private:${e.date}`, kind: 'sin', title: SIN_REMINDER_TITLE, body, route: '/practice/sin-program' });
+      const builtIn = Number(e.date.slice(8, 10)) % 2 === 0 ? texts.sinHeartBody : texts.sinBody;
+      out.push({ ...base, id: `${REMINDER_SOURCE}:private:${e.date}`, kind: 'sin', title: SIN_REMINDER_TITLE, body: approved(e).body ?? builtIn, route: '/practice/sin-program' });
     } else if (e.kind === 'evening') {
-      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'evening', title: texts.wirdTitle, body: texts.eveningBody, route: '/habits' });
+      const words = approved(e);
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'evening', title: words.title ?? texts.wirdTitle, body: words.body ?? texts.eveningBody, route: '/habits' });
     } else if (e.kind === 'friday') {
-      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'friday', title: texts.fridayTitle, body: texts.fridayBody, route: '/habits' });
+      const words = approved(e);
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'friday', title: words.title ?? texts.fridayTitle, body: words.body ?? texts.fridayBody, route: '/habits' });
     } else if (e.kind === 'occasion') {
       // «مناسبة قريبة»: the policy's shared words (practice-core NOTIFY_TEXTS) and the occasion's public catalog title.
       const title = occasionTitles.get(e.occasions?.[0] ?? '');
       if (!title) continue;
       const words = NOTIFY_TEXTS[locale];
-      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'occasion', title: words.occasionTitle, body: words.occasionBody(title), route: OCCASION_ROUTE });
+      const own = approved(e, { title });
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'occasion', title: own.title ?? words.occasionTitle, body: own.body ?? words.occasionBody(title), route: OCCASION_ROUTE });
     } else if (e.kind === 'strategy') {
       // The policy's shared words (practice-core NOTIFY_TEXTS): «استراتيجية الأسبوع» and the strategy's title.
       const words = NOTIFY_TEXTS[locale];
       const body = words.strategyBody(e.strategy ?? '');
       if (!body) continue;
-      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'strategy', title: words.strategyTitle, body, route: STRATEGY_ROUTE });
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'strategy', title: approved(e).title ?? words.strategyTitle, body, route: STRATEGY_ROUTE });
     } else if (e.kind === 'intention') {
       const words = NOTIFY_TEXTS[locale];
-      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'intention', title: words.intentionTitle, body: words.intentionBody, route: INTENTION_ROUTE });
+      const own = approved(e);
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'intention', title: own.title ?? words.intentionTitle, body: own.body ?? words.intentionBody, route: INTENTION_ROUTE });
+    } else if (e.kind === 'fardEarly' && e.prayer) {
+      const words = NOTIFY_TEXTS[locale];
+      const own = approved(e, { prayer: FARD_LABELS[locale].prayers[e.prayer] });
+      out.push({
+        ...base,
+        id: `${REMINDER_SOURCE}:${e.key}`,
+        kind: 'fardEarly',
+        title: own.title ?? words.fardEarlyTitle(e.prayer),
+        body: own.body ?? words.fardEarlyBody(e.prayer),
+        route: FARD_EARLY_ROUTE,
+      });
     } else if (e.kind === 'digest') {
-      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'digest', title: texts.wirdTitle, body: texts.digestBody(e.count ?? 1), route: '/habits' });
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'digest', title: approved(e).title ?? texts.wirdTitle, body: texts.digestBody(e.count ?? 1), route: '/habits' });
     }
   }
   return out.slice(0, limit);

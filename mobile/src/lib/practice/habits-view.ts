@@ -25,7 +25,7 @@ import {
 
 // ── The tabs of «عاداتي» ────────────────────────────────────────────────────────────────────────────────────────
 
-/** Round 6: five tabs «اليوم · العادات · الأعمال الدورية · محاسبتي · سجلّي» (hub-view.ts; `?tab=wird` still opens «اليوم»). */
+/** Round 6: five tabs «اليوم · العادات · الأعمال الدورية · محاسبة النفس · سجلّي» (hub-view.ts; `?tab=wird` still opens «اليوم»). */
 export { HABITS_TABS, parseHabitsTab, type HabitsTab } from './hub-view';
 
 // ── The heart card ──────────────────────────────────────────────────────────────────────────────────────────────

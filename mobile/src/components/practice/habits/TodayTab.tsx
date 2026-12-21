@@ -24,7 +24,9 @@ import {
   addDays,
   answerDidIt,
   answerDidNot,
+  dayLogState,
   dayStateOn,
+  didItBox,
   fardEnabled,
   fardOn,
   FARD_PRAYERS,
@@ -58,10 +60,11 @@ import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
 import { DayState } from '@/components/practice/hub/DayState';
 import { HeartSlotCard, planTitleOf } from '@/components/practice/hub/HeartCards';
 import { Cheer, DayDoneCard, TallySection, WeekBranchCard } from '@/components/practice/hub/KnowledgeCards';
-import { OccasionRow, ProgramRow } from '@/components/practice/hub/AgendaRows';
+import { CheckControl, OccasionRow, ProgramRow } from '@/components/practice/hub/AgendaRows';
 import { TodayList } from '@/components/practice/hub/TodayList';
+import { AfterLog, LogMomentHead, LogMomentStillness } from '@/components/practice/log-moment/TodayLogMoment';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Button, ButtonPair, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SegmentTabs, Text, toast } from '@/ui';
+import { Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SegmentTabs, Text, toast } from '@/ui';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
 import { DaySheet } from './DaySheet';
 import { FardSection } from './FardSection';
@@ -82,7 +85,8 @@ const makeStyles = (t: Theme) => ({
   band: { gap: 2 },
   bandTitle: { paddingTop: space.sm },
   asks: { gap: space.sm, marginBottom: space.md, padding: space.lg, borderRadius: radius.card, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.card },
-  ask: { gap: space.sm, paddingVertical: space.xs },
+  ask: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs },
+  askText: { flex: 1 },
   toggle: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -241,7 +245,11 @@ function TitleRow({ today }: { today: LocalDate }) {
   );
 }
 
-/** «هل فعلتها؟» for every habit of the last days without a log (no empty entries, C-01j); `planId` keeps one habit's. */
+/**
+ * «هل فعلتها؟» for every habit of the last days without a log (no empty entries, C-01j); `planId` keeps one habit's.
+ * One «فعلتها» box per row (owner 2026-12-21): ticking logs the day, unticking marks «لم أفعل». An answered row stays
+ * while the list is shown, so a wrong tick can be undone.
+ */
 export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?: string }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
@@ -251,9 +259,21 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
   const setStore = usePracticeStore((s) => s.setStore);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const planDays = usePlanDays();
+  const [answered, setAnswered] = useState<{ planId: string; date: LocalDate }[]>([]);
   const asks = useMemo(
-    () => pendingAsks(store, today, { ...planDays, isPeriodicAct: (p) => habitFor(p, habits)?.kind === 'periodic' }).filter((a) => only === undefined || a.planId === only),
-    [store, today, planDays, habits, only],
+    () =>
+      pendingAsks(store, today, { ...planDays, isPeriodicAct: (p) => habitFor(p, habits)?.kind === 'periodic', keep: answered }).filter(
+        (a) => only === undefined || a.planId === only,
+      ),
+    [store, today, planDays, habits, only, answered],
+  );
+  const toggle = useCallback(
+    (planId: string, date: LocalDate, did: boolean, title: string) => {
+      setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, todayFn()) : answerDidNot(p, date, todayFn()))));
+      setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
+      toast(did ? t('habitsHub.day.didToast', { habit: title }) : t('habitsHub.day.didNotToast'));
+    },
+    [setStore, t],
   );
   if (asks.length === 0) return null;
   const yesterday = addDays(today, -1);
@@ -267,30 +287,21 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
         if (!plan) return null;
         const title = planTitleOf(plan, habits, locale);
         const when = date === yesterday ? t('habitsHub.ask.yesterday') : shortDayTitle(date, names);
+        const box = didItBox(dayLogState(store, plan, date, today, planDays), date, today);
+        if (box === null) return null;
         return (
           <View key={`${planId}|${date}`} style={styles.ask}>
-            <Text variant="body">
+            <CheckControl
+              label={`${t('habitsHub.ask.did')}: ${title} · ${when}`}
+              checked={box === true}
+              partial={box === 'mixed'}
+              disabled={false}
+              onPress={() => toggle(planId, date, box !== true, title)}
+            />
+            <Text variant="body" style={styles.askText}>
               {title}
               <Text variant="small" tone="muted">{` · ${when}`}</Text>
             </Text>
-            <ButtonPair
-              primary={{
-                label: t('habitsHub.ask.did'),
-                variant: 'outline',
-                onPress: () => {
-                  setStore((s) => updatePlan(s, planId, (p) => answerDidIt(s, p, date, todayFn())));
-                  toast(t('habitsHub.day.didToast', { habit: title }));
-                },
-              }}
-              secondary={{
-                label: t('habitsHub.ask.didNot'),
-                variant: 'ghost',
-                onPress: () => {
-                  setStore((s) => updatePlan(s, planId, (p) => answerDidNot(p, date, todayFn())));
-                  toast(t('habitsHub.day.didNotToast'));
-                },
-              }}
-            />
           </View>
         );
       })}
@@ -374,12 +385,14 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         onUndo={actions.undo}
         onMinimum={row.canMinimum ? actions.logMinimum : undefined}
         onFix={mendFor.get(row.item.planId) ? (item) => setFixing(item.planId) : undefined}
+        afterLog={<AfterLog planId={row.item.planId} today={today} returned={actions.returned} />}
       />
     );
   };
 
   return (
     <View style={styles.tight}>
+      <LogMomentHead today={today} total={habitRows.length} done={habitRows.filter((r) => r.item.complete).length} />
       <PendingAsks today={today} />
       {occasions.map((o) => (
         <OccasionRow key={o.key} title={o.title} deed={o.deed} />
@@ -425,6 +438,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         <>
           <Cheer at={actions.cheerAt} />
           <DayDoneCard today={today} />
+          <LogMomentStillness at={actions.finishedAt} today={today} />
         </>
       ) : null}
       <HabitFixSheet

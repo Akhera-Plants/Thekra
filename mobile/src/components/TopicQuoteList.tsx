@@ -54,11 +54,12 @@ type TopicQueryState = Pick<
 
 /**
  * The type filter and the theme chip of a topic page and the request params they give. A new theme starts on «الكل»
- * (a theme may hold no text of the current type), as on the website.
+ * (a theme may hold no text of the current type), as on the website. `initialTheme` opens the page on a theme (the
+ * `theme` route param, from the global search).
  */
-export function useTopicQuoteParams() {
+export function useTopicQuoteParams(initialTheme?: string) {
   const [filter, setFilter] = useState<TopicFilter>('ALL');
-  const [theme, setThemeKey] = useState<string | null>(null);
+  const [theme, setThemeKey] = useState<string | null>(initialTheme || null);
   const setTheme = useCallback((key: string | null) => {
     setThemeKey(key);
     setFilter('ALL');

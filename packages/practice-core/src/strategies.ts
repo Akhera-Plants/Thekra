@@ -50,7 +50,7 @@ export interface Strategy {
   applyField?: StrategyLoopField;
 }
 
-/** In the order of the plan («ابدأ صغيرًا جدًا» … «حاسب نفسك»). Keys never change: they are stored in the prefs. */
+/** In the order of the plan («ابدأ صغيرًا جدًا» … «محاسبة النفس»). Keys never change: they are stored in the prefs. */
 export const STRATEGIES: readonly Strategy[] = [
   { key: 'start-tiny', action: 'add', kind: 'build', titleAr: 'ابدأ صغيرًا جدًا', titleEn: 'Start very small', applyField: 'routine' },
   { key: 'anchor-prayer', action: 'habits', kind: 'build', titleAr: 'اربطها بصلاة', titleEn: 'Tie it to a prayer', applyField: 'cue' },
@@ -65,7 +65,7 @@ export const STRATEGIES: readonly Strategy[] = [
   { key: 'ride-wave', action: 'moment', kind: 'leave', titleAr: 'اركب الموجة', titleEn: 'Ride the wave' },
   { key: 'follow-good', action: 'leaveSin', kind: 'leave', titleAr: 'أتبع السيئة الحسنة', titleEn: 'Follow a wrong with a good deed' },
   { key: 'company', action: 'friends', kind: 'build', titleAr: 'الصحبة الصالحة', titleEn: 'Good company' },
-  { key: 'self-review', action: 'evening', kind: 'return', titleAr: 'حاسب نفسك', titleEn: 'Review yourself' },
+  { key: 'self-review', action: 'evening', kind: 'return', titleAr: 'محاسبة النفس', titleEn: 'Self-review' },
 ];
 
 export const STRATEGY_KEYS: readonly string[] = STRATEGIES.map((s) => s.key);
@@ -89,7 +89,7 @@ export function listedStrategies(kind: StrategyKind | 'all' = 'all'): Strategy[]
 /**
  * True when «طبّقها على عادة» fits the strategy: it is one answer of a habit's loop ({@link Strategy.applyField}). A
  * «ترك» strategy opens its own place instead («تخفّف», «لحظة مجاهدة», or the easy good deeds of «أتبع السيئة الحسنة»),
- * and so do «ابدأ في موسم» (the occasions of «سجلّي»), «الصحبة الصالحة» («صحبة») and «حاسب نفسك» (the evening review):
+ * and so do «ابدأ في موسم» (the occasions of «سجلّي»), «الصحبة الصالحة» («صحبة») and «محاسبة النفس» (the evening review):
  * none of them is an answer about one habit (round 7, C2).
  */
 export function strategyAppliesToHabit(key: string): boolean {
