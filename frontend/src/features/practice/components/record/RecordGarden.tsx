@@ -49,6 +49,8 @@ const ID_PREFIX = 'garden-flower-';
 const PICKED_FLOWER_CLASS = 'motion-safe:animate-garden-bloom [--flower-fill:color-mix(in_oklch,var(--primary-text)_45%,transparent)]';
 /** The drawing is 24×28: 0.84× on a phone, so a full month takes two lines, and 1.25× from `sm` up, one line. */
 const FLOWER_CLASS = 'h-[1.47rem] w-[1.26rem] sm:h-[2.1875rem] sm:w-[1.875rem]';
+/** «منهجية الزلّات»: a season's extra (Ramadan…) is a bigger flower. */
+const BIG_FLOWER_CLASS = 'h-[1.96rem] w-[1.68rem] sm:h-[2.9rem] sm:w-[2.5rem]';
 
 /**
  * The flower nearest a pointer tap, when the tap falls within a flower's width of it: a tap between two petals still
@@ -57,7 +59,7 @@ const FLOWER_CLASS = 'h-[1.47rem] w-[1.26rem] sm:h-[2.1875rem] sm:w-[1.875rem]';
 function nearestFlower(event: MouseEvent<HTMLElement>): string | null {
   if (event.detail === 0) return null;
   let best: { date: string; distance: number } | null = null;
-  for (const flower of event.currentTarget.querySelectorAll<SVGElement>('[data-date]')) {
+  for (const flower of event.currentTarget.querySelectorAll<HTMLElement | SVGElement>('[data-date]')) {
     const box = flower.getBoundingClientRect();
     const dx = Math.abs(event.clientX - (box.left + box.width / 2));
     const dy = Math.abs(event.clientY - (box.top + box.height / 2));
@@ -103,7 +105,7 @@ export function RecordGarden({ context, from, to, current, empty }: RecordGarden
       <FlowerSymbols />
       {habitBeds.map((bed) => {
         const plan = store.plans.find((p) => p.id === bed.planId);
-        return plan ? <HabitGardenBed key={bed.planId} bed={bed} plan={plan} context={context} {...shared} /> : null;
+        return plan ? <HabitGardenBed key={habitBedKey(bed)} bed={bed} plan={plan} context={context} {...shared} /> : null;
       })}
       {programBeds.length > 0 ? (
         <CoveredGate store={store} as="block">
@@ -140,18 +142,31 @@ interface BedShared {
   onPick: (key: string, date: string | null) => void;
 }
 
+/** A habit's bed key: its plan, and its run when a relapse split it into rows («منهجية الزلّات»). */
+function habitBedKey(bed: HabitBed): string {
+  return bed.run ? `${bed.planId}:${bed.run.from}` : bed.planId;
+}
+
 function HabitGardenBed({ bed, plan, context, ...shared }: BedShared & { bed: HabitBed; plan: Plan; context: WirdContext }) {
   const words = usePlanWords(plan, habitOf(plan, context.habits));
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const t = useTranslations('practice.recordTab.garden');
-  const picked = shared.picked?.key === bed.planId ? shared.picked : null;
+  const key = habitBedKey(bed);
+  const picked = shared.picked?.key === key ? shared.picked : null;
+  // An old run (before a relapse) keeps its row, with its performed days; the new one says it is a new count.
+  const runLine = bed.run?.archived
+    ? t('run.past', { count: bed.run.performed, n: formatDigits(bed.run.performed) })
+    : bed.run && (plan.method?.runs?.length ?? 0) > 0
+      ? t('run.current')
+      : undefined;
+  const slip = picked !== null && bed.slipDays?.includes(picked.date);
   return (
-    <Bed bedKey={bed.planId} title={words.title} titleLang={words.titleLang} flowers={bed.flowers} kind={flowerKind(bed.planId)} {...shared}>
+    <Bed bedKey={key} title={words.title} titleLang={words.titleLang} subtitle={runLine} flowers={bed.flowers} bigFlowers={bed.bigFlowers} slipDays={bed.slipDays} kind={flowerKind(bed.planId)} {...shared}>
       {picked ? (
         <GardenNote
-          line={t.rich('note.habit', { title: words.title, date: noteDate(picked.date, locale), bdi: (chunks) => <bdi lang={words.titleLang}>{chunks}</bdi> })}
+          line={t.rich(slip ? 'note.slip' : 'note.habit', { title: words.title, date: noteDate(picked.date, locale), bdi: (chunks) => <bdi lang={words.titleLang}>{chunks}</bdi> })}
           {...shared}
-          onClose={() => shared.onPick(bed.planId, null)}
+          onClose={() => shared.onPick(key, null)}
         />
       ) : null}
     </Bed>
@@ -209,7 +224,13 @@ interface BedProps extends BedShared {
   bedKey: string;
   title: string;
   titleLang?: string;
+  /** Under the title: which count of the habit this row is («منهجية الزلّات»). */
+  subtitle?: string;
   flowers: readonly string[];
+  /** Flowers of a season's extra, drawn bigger. */
+  bigFlowers?: readonly string[];
+  /** «يوم زلّة»: no flower and no break, a small mark in its place. */
+  slipDays?: readonly string[];
   kind: number;
   children: ReactNode;
 }
@@ -218,34 +239,49 @@ interface BedProps extends BedShared {
  * One bed: its name and count, then its flowers on a ground line. The whole bed is one button (one stop for the keyboard
  * and the screen reader, a large target); a pointer tap picks the flower under it, the keyboard the latest flower.
  */
-function Bed({ bedKey, title, titleLang, flowers, kind, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, titleLang, subtitle, flowers, bigFlowers = [], slipDays = [], kind, picked, onPick, children }: BedProps) {
   const t = useTranslations('practice.recordTab.garden');
   const count = flowers.length;
-  const countWords = count > 0 ? t('flowers', { count, n: formatDigits(count) }) : '';
+  const flowerWords = count > 0 ? t('flowers', { count, n: formatDigits(count) }) : '';
+  const slipWords = slipDays.length > 0 ? t('slipDays', { count: slipDays.length, n: formatDigits(slipDays.length) }) : '';
+  const countWords = [flowerWords, slipWords].filter(Boolean).join(' · ');
+  const days = [...flowers, ...slipDays].sort();
+  const slipMark = (date: string) => (
+    <span
+      key={date}
+      data-date={date}
+      aria-hidden
+      className={cn('mb-1 h-1.5 w-3 rounded-full bg-muted-foreground/40', chosen?.date === date && 'bg-muted-foreground')}
+    />
+  );
   const chosen = picked?.key === bedKey ? picked : null;
   const flower = (date: string) => (
     <svg
       key={chosen?.date === date ? `${date}-${chosen.tap}` : date}
       data-date={date}
       aria-hidden
-      className={cn('origin-bottom overflow-visible', FLOWER_CLASS, chosen?.date === date && PICKED_FLOWER_CLASS)}
+      className={cn('origin-bottom overflow-visible', FLOWER_CLASS, bigFlowers.includes(date) && BIG_FLOWER_CLASS, chosen?.date === date && PICKED_FLOWER_CLASS)}
     >
       <use href={`#${ID_PREFIX}${kind}`} />
     </svg>
   );
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    onPick(bedKey, nearestFlower(event) ?? flowers[flowers.length - 1] ?? null);
+    onPick(bedKey, nearestFlower(event) ?? days[days.length - 1] ?? null);
   };
-  const plot = <span className="flex min-h-[1.5rem] flex-wrap items-end gap-x-0.5 gap-y-1">{flowers.map(flower)}</span>;
+  const slips = new Set(slipDays);
+  const plot = <span className="flex min-h-[1.5rem] flex-wrap items-end gap-x-0.5 gap-y-1">{days.map((d) => (slips.has(d) ? slipMark(d) : flower(d)))}</span>;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="line-clamp-1 text-base font-medium break-words" lang={titleLang}>
-          {title}
+        <span className="flex min-w-0 flex-col">
+          <span className="line-clamp-1 text-base font-medium break-words" lang={titleLang}>
+            {title}
+          </span>
+          {subtitle ? <span className="text-sm text-muted-foreground">{subtitle}</span> : null}
         </span>
         <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{countWords}</span>
       </div>
-      {count > 0 ? (
+      {days.length > 0 ? (
         <button
           type="button"
           onClick={handleClick}

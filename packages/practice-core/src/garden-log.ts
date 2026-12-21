@@ -15,6 +15,7 @@ import { eachDay, minDate, type LocalDate } from './dates.js';
 import type { PlanDayOptions } from './agenda.js';
 import { withCustomPeriodic } from './periodic.js';
 import type { Plan } from './plan.js';
+import { methodDay, planAsRun, runPerformed, type MethodDay } from './habit-method.js';
 import { activePrograms, type CheckInValue } from './sin-program.js';
 import type { Store } from './storage.js';
 
@@ -23,6 +24,15 @@ export interface HabitBed {
   planId: string;
   /** The flowered days, ascending. */
   flowers: LocalDate[];
+  /** «منهجية الزلّات»: flowers of a season's extra, drawn bigger (also in {@link flowers}). */
+  bigFlowers?: LocalDate[];
+  /** «منهجية الزلّات»: «يوم زلّة» days: no flower and no break, a small mark. */
+  slipDays?: LocalDate[];
+  /**
+   * «منهجية الزلّات»: the run this row shows. A relapse starts a new row and the old one stays (`archived`), with its
+   * performed days.
+   */
+  run?: { from: LocalDate; to: LocalDate | null; performed: number; archived: boolean };
 }
 
 export interface ProgramBed {
@@ -71,6 +81,10 @@ export function gardenBeds(
   const habits: GardenBed[] = [];
   for (const plan of store.plans) {
     if (periodic(plan) || plan.createdOn > to) continue;
+    if (plan.method) {
+      habits.push(...methodBeds(store, plan, days, today, opts));
+      continue;
+    }
     const states = days.map((date) => dayLogState(store, plan, date, today, opts));
     if (states.every((s) => HIDDEN_STATES.includes(s))) continue;
     habits.push({ kind: 'habit', planId: plan.id, flowers: days.filter((_, i) => isHabitFlower(states[i] as DayLogState)) });
@@ -88,6 +102,34 @@ export function gardenBeds(
         .sort(),
     }));
   return [...habits, ...programs];
+}
+
+const FLOWER_DAYS: readonly MethodDay[] = ['kept', 'minimum', 'extra', 'excuse'];
+
+/** One row per run of a method habit that has days in `days` (archived runs first, oldest first). */
+function methodBeds(store: Pick<Store, 'settings'>, plan: Plan, days: readonly LocalDate[], today: LocalDate, opts: PlanDayOptions): HabitBed[] {
+  const m = plan.method;
+  if (!m) return [];
+  const segments = [
+    ...(m.runs ?? []).map((run) => ({ view: planAsRun(plan, run), from: run.from, to: run.to as LocalDate | null, performed: run.performed, archived: true })),
+    { view: plan, from: m.runFrom, to: null as LocalDate | null, performed: runPerformed(plan, today), archived: false },
+  ];
+  const beds: HabitBed[] = [];
+  for (const seg of segments) {
+    const inRun = days.filter((d) => d >= seg.from && (seg.to === null || d <= seg.to) && d <= today);
+    if (inRun.length === 0 && (seg.archived || days.every((d) => d < seg.from))) continue;
+    const end = seg.to ?? today;
+    const verdicts = inRun.map((d) => [d, methodDay(store, seg.view, d, end, opts)] as const);
+    beds.push({
+      kind: 'habit',
+      planId: plan.id,
+      flowers: verdicts.filter(([, v]) => FLOWER_DAYS.includes(v)).map(([d]) => d),
+      bigFlowers: verdicts.filter(([, v]) => v === 'extra').map(([d]) => d),
+      slipDays: verdicts.filter(([, v]) => v === 'slip').map(([d]) => d),
+      run: { from: seg.from, to: seg.to, performed: seg.performed, archived: seg.archived },
+    });
+  }
+  return beds;
 }
 
 /** All the flowers of the beds. */

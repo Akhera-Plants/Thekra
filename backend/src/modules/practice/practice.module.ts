@@ -5,6 +5,8 @@ import { QuotesModule } from '../quotes/quotes.module.js';
 import { CalendarController } from './calendar.controller.js';
 import { MePracticeController } from './me-practice.controller.js';
 import { PracticeController } from './practice.controller.js';
+import { PracticeMethodAdminController } from './practice-method.admin.controller.js';
+import { PracticeMethodService } from './practice-method.service.js';
 import { PracticeSyncService } from './practice-sync.service.js';
 import { PracticeService } from './practice.service.js';
 import { SinVaultController } from './sin-vault.controller.js';
@@ -18,7 +20,7 @@ import { SinVaultService } from './sin-vault.service.js';
  */
 @Module({
   imports: [QuotesModule, AuthModule, PushModule],
-  controllers: [PracticeController, CalendarController, MePracticeController, SinVaultController],
-  providers: [PracticeService, PracticeSyncService, SinVaultService],
+  controllers: [PracticeController, CalendarController, MePracticeController, SinVaultController, PracticeMethodAdminController],
+  providers: [PracticeService, PracticeSyncService, SinVaultService, PracticeMethodService],
 })
 export class PracticeModule {}

@@ -6,7 +6,7 @@ import type { LocalTime } from '@thekra/practice-core';
 import type { CatalogHabit } from '../lib/practice/catalog-types';
 import { activeDaysFrom } from '../lib/practice/habits-view';
 import { startingSlots } from '../lib/practice/deed-window';
-import { fixLogStep, planFromHabit, setupEstimate } from '../lib/practice/plan-view';
+import { fixLogStep, methodDraft, planFromHabit, setupEstimate } from '../lib/practice/plan-view';
 
 describe('fixLogStep', () => {
   it('steps minutes by 5 from 5 up, by 1 below', () => {
@@ -94,5 +94,30 @@ describe('«وقتها المتوقع» of «أضف» (owner round 8, W2, W4, W8
     expect(setupEstimate(rakaat, 2, '').problem).toBe('required');
     expect(setupEstimate(rakaat, 2, '0').problem).toBe('required');
     expect(setupEstimate(rakaat, 2, '181').problem).toBe('tooMuch');
+  });
+});
+
+describe('«منهجية الزلّات» in «أضف»', () => {
+  const base = { titleAr: 'عادة', titleEn: 'Habit', unit: 'times', start: { far: 1, near: 1 }, defaultRule: { kind: 'daily' }, defaultSlots: ['21:00'], basis: 'organizational', evidence: [] };
+  const sin = { ...base, key: 'deed-kidhb', deed: 'kidhb', slips: { ar: 'كذبة', en: 'a lie' } } as unknown as CatalogHabit;
+  const worship = { ...base, key: 'quran', deed: 'quran', unit: 'minutes', start: { far: 2, near: 5 }, ceiling: 30 } as unknown as CatalogHabit;
+
+  it('a sin needs its count now, and takes half of it as the near target when left as offered', () => {
+    expect(methodDraft(sin, null, null).problem).toBe('currentRequired');
+    const offered = methodDraft(sin, '٤', null);
+    expect(offered).toMatchObject({ worship: false, problem: null, counts: { current: 4, target: 2 }, shownTarget: '2' });
+    expect(methodDraft(sin, '4', '4').problem).toBe('targetBelow');
+    expect(methodDraft(sin, '4', '').problem).toBe('targetBelow');
+  });
+
+  it('builds a slips plan with the method, its count and its near target', () => {
+    const plan = planFromHabit({ id: 'p', habit: sin, amount: 1, slots: ['21:00'], activeDaysPerWeek: 7, rule: { kind: 'daily' }, today: '2026-12-22', locale: 'ar', current: 4, target: 2 });
+    expect(plan.unit).toBe('slips');
+    expect(plan.method).toMatchObject({ from: '2026-12-22', runFrom: '2026-12-22', current: 4, target: 2 });
+  });
+
+  it('an act of worship asks «عددك الآن» and «هدفك», with no problem to block', () => {
+    expect(methodDraft(worship, null, null)).toMatchObject({ worship: true, problem: null, counts: {} });
+    expect(methodDraft(worship, '0', '5').counts).toEqual({ current: 0 });
   });
 });

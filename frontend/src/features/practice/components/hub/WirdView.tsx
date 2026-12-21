@@ -31,6 +31,7 @@ import { DayDetailsDialog } from '../day/DayDetails';
 import { usePlanWords } from '../plan-words';
 import { SyncStatus } from '../SyncStatus';
 import { AsksCard } from '../today/AsksCard';
+import { MethodNotices } from '../today/MethodNotices';
 import { habitsTabRoute } from '../tabs/habits-tabs';
 import { WeekStrip } from '../today/WeekStrip';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
@@ -127,6 +128,7 @@ function TodayBody({ context }: { context: WirdContext }) {
 
   const habitsList = (
     <div className="flex flex-col gap-6">
+      <MethodNotices context={context} />
       <TodayList
         title={t('groups.habits')}
         hideTitle={!wide}

@@ -70,6 +70,7 @@ const texts: ReminderTexts = {
   kinshipBodyNames: (names) => names,
   sinBody: 's',
   sinHeartBody: 'h',
+  slipsBody: 'سجّل يومك فيها قبل أن تنام',
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'w',

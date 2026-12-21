@@ -1,0 +1,370 @@
+/**
+ * «منهجية الزلّات والمحطات» (owner decisions 2026-12-21; the lecture in docs/research/anas-sheikh-akrim/): the ONE place
+ * that judges a daily habit. The website, the app, the garden, the limits and the reminders read it; none judges a day
+ * on its own. The numbers come from `method-config.ts` (defaults there, the owner's values from the server).
+ *
+ * - **Which habits:** daily ones ({@link isDailyPlan}): acts of worship, and the daily habits of leaving a sin (`slips`
+ *   plans). A habit that is not daily keeps its old rules and never gets a method.
+ * - **A day** ({@link methodDay}): an act of worship is `kept` at its amount, `minimum` at its «القدر الأدنى» (a hard day:
+ *   it counts, it is no slip), `extra` above the amount of a season, and a `slip` below the minimum. A sin habit is
+ *   `kept` when the day's slips stay within the near target, else a `slip`. A day left empty is `open` while it can still
+ *   be filled ({@link MethodConfig.graceDays}), then a slip. An excused day (illness, travel, a legal bar such as
+ *   menstruation) keeps an act of worship safe (`excuse`: a flower, no milestone step), only for a member who did the
+ *   habit before (Bukhari 2996: «إذا مرض العبد أو سافر كتب له مثل ما كان يعمل مقيما صحيحا»); a sin has no excuse.
+ * - **A relapse** ({@link runStatus}): {@link MethodConfig.consecutiveSlips} slip days in a row, or more slip days than a
+ *   30-day window holds (windows counted from the run's first day: 1–30, 31–60…; the first is the lenient one). A day
+ *   still open never makes a relapse, and no day before {@link HabitMethod.from} is a slip (no relapse back in time for a
+ *   habit that took the method on the day of the update; its milestones count from its old log).
+ * - **Milestones:** performed days of the run (a slip day neither breaks nor adds), 30 «سلوك», 70 «عادة», past 90 the
+ *   habit leaves the limits. Never announced while a day of it is still open. Encouragement, not a certificate.
+ * - **After a relapse** ({@link restartRun}): the reason is asked, a 50–80% cut is offered ({@link reductionChoices}), the
+ *   run is archived (never deleted, its performed days kept) and a new one starts. Any change of the amount other than a
+ *   step up after the first milestone also starts a new run.
+ *
+ * Pure, apart from {@link methodConfig} (the numbers in force). Plans are never mutated.
+ */
+import { addDays, diffDays, isValidDate, maxDate, nowIso, type IsoTime, type LocalDate } from './dates.js';
+import { planAsksOn, type PlanDayOptions } from './agenda.js';
+import {
+  baseAmount,
+  correctLog,
+  isPausedOn,
+  isPerformedDay,
+  minimumOf,
+  MAX_DAY_SLIPS,
+  MAX_METHOD_RUNS,
+  validatePlan,
+  type HabitMethod,
+  type MethodRun,
+  type MethodSeason,
+  type Plan,
+  type RelapseReason,
+} from './plan.js';
+import type { Rule } from './rules.js';
+import { isExcused, updatePlan, type Store } from './storage.js';
+import { lastMilestone, methodConfig, type MethodConfig } from './method-config.js';
+
+export type MethodDay = 'kept' | 'minimum' | 'extra' | 'excuse' | 'slip' | 'open' | 'none';
+
+export interface MethodOptions extends PlanDayOptions {
+  config?: MethodConfig;
+}
+
+export function isSlipsPlan(plan: Pick<Plan, 'unit'>): boolean {
+  return plan.unit === 'slips';
+}
+
+/** True for a habit asked every day: a `slips` plan, or a plan whose rule (its own, else the catalog's) is daily or absent. */
+export function isDailyPlan(plan: Plan, fallback?: Rule): boolean {
+  if (isSlipsPlan(plan)) return true;
+  const rule = plan.rule ?? fallback;
+  return rule === undefined || rule.kind === 'daily';
+}
+
+/** The method of a habit created on `createdOn` (the wizard's answers: the count now and, for a sin, the near target). */
+export function newMethod(createdOn: LocalDate, input: { current?: number; target?: number } = {}): HabitMethod {
+  const out: HabitMethod = { from: createdOn, runFrom: createdOn };
+  if (input.current !== undefined) out.current = input.current;
+  if (input.target !== undefined) out.target = input.target;
+  return out;
+}
+
+/**
+ * An existing daily habit takes the method on `today` (the update): slips are judged from today, its run (and so its
+ * milestones) counts from its progress start, and its «القدر الأدنى» is fixed at what it asks today, so a later step up
+ * never turns past days into slips. Other plans come back unchanged.
+ */
+export function adoptMethod(plan: Plan, today: LocalDate, fallback?: Rule, now: IsoTime = nowIso()): Plan {
+  if (plan.method || !isDailyPlan(plan, fallback)) return plan;
+  const runFrom = plan.restartedOn !== undefined && plan.restartedOn > plan.createdOn ? plan.restartedOn : plan.createdOn;
+  const next: Plan = { ...plan, method: { from: maxDate(today, plan.createdOn), runFrom }, updatedAt: now };
+  if (next.minimum === undefined) next.minimum = minimumOf(plan);
+  return validatePlan(next) === null ? next : plan;
+}
+
+/** {@link adoptMethod} for every habit of the store that is not a periodic act. The store is returned as is when none changes. */
+export function adoptMethodAll(
+  store: Store,
+  today: LocalDate,
+  opts: { isPeriodicAct?: (plan: Plan) => boolean; defaultRuleOf?: (plan: Plan) => Rule | undefined } = {},
+  now: IsoTime = nowIso(),
+): Store {
+  let next = store;
+  for (const plan of store.plans) {
+    if (opts.isPeriodicAct?.(plan)) continue;
+    const adopted = adoptMethod(plan, today, opts.defaultRuleOf?.(plan), now);
+    if (adopted !== plan) next = updatePlan(next, plan.id, () => adopted, now);
+  }
+  return next;
+}
+
+function seasonOn(plan: Plan, date: LocalDate): MethodSeason | undefined {
+  const recorded = plan.method?.seasons?.find((x) => date >= x.from && date <= x.until);
+  if (recorded) return recorded;
+  return plan.season && date <= plan.season.until ? { from: date, until: plan.season.until, amount: plan.season.amount } : undefined;
+}
+
+/** An excused day saves an act of worship only for a member who did it before that day. */
+function excusedFor(store: Pick<Store, 'settings'>, plan: Plan, date: LocalDate): boolean {
+  if (isSlipsPlan(plan) || !isExcused(store, date)) return false;
+  return Object.entries(plan.log).some(([d, v]) => v > 0 && d < date);
+}
+
+/** How one day of a method habit stands (see the rules at the top). `none`: not judged (before the run, paused, future…). */
+export function methodDay(store: Pick<Store, 'settings'>, plan: Plan, date: LocalDate, today: LocalDate, opts: MethodOptions = {}): MethodDay {
+  const m = plan.method;
+  if (!m || !isValidDate(date) || date > today || date < m.runFrom || !planAsksOn(plan, date, opts)) return 'none';
+  const cfg = opts.config ?? methodConfig();
+  const judged = date >= m.from;
+  const amount = plan.log[date] ?? 0;
+  const marked = plan.logCorrectedAt?.[date] !== undefined;
+  if (amount > 0) {
+    if (isSlipsPlan(plan) || !judged) return 'kept';
+    const season = seasonOn(plan, date);
+    if (season && season.amount > baseAmount(plan) && amount >= season.amount) return 'extra';
+    if (amount >= baseAmount(plan)) return 'kept';
+    if (amount >= minimumOf(plan)) return 'minimum';
+    return excusedFor(store, plan, date) ? 'excuse' : 'slip';
+  }
+  // A habit of slips is entered by its count: a day whose count was taken back waits like one never entered.
+  const slipsPlan = isSlipsPlan(plan);
+  if (slipsPlan && plan.slips?.[date] !== undefined) return 'slip';
+  if (excusedFor(store, plan, date)) return 'excuse';
+  if (!judged) return 'none';
+  if (marked && !slipsPlan) return 'slip';
+  return diffDays(date, today) <= cfg.graceDays ? 'open' : 'slip';
+}
+
+/** Days that count as performed: the milestone steps. */
+export function isPerformed(day: MethodDay): boolean {
+  return day === 'kept' || day === 'minimum' || day === 'extra';
+}
+
+export interface MethodMilestone {
+  /** The highest milestone reached in the run, or null. */
+  reached: number | null;
+  /** The day it was reached. */
+  reachedOn: LocalDate | null;
+  /** The next one, or null past the last. */
+  next: number | null;
+  /** True while a day of the run is still open: no milestone is announced until every day is entered. */
+  held: boolean;
+}
+
+export interface MethodWindow {
+  /** 0 for the run's first 30 days. */
+  index: number;
+  from: LocalDate;
+  to: LocalDate;
+  slips: number;
+  /** The slip days it holds before a relapse. */
+  limit: number;
+  /** «القدر الأدنى» days in it. */
+  minimumDays: number;
+}
+
+export interface RunStatus {
+  from: LocalDate;
+  /** Performed days of the run up to today. */
+  performed: number;
+  milestone: MethodMilestone;
+  window: MethodWindow;
+  /** Slip days in a row up to today (open and excused days end a row; days not asked pass through). */
+  consecutive: number;
+  /** The first day of the run that made a relapse, or null. */
+  relapse: { on: LocalDate; cause: 'consecutive' | 'window' } | null;
+  /** Past the last milestone: the habit no longer holds a place in the limits. */
+  settled: boolean;
+  /** True when the window's «القدر الأدنى» days are above {@link MethodConfig.minimumDaysNotice}. */
+  manyMinimumDays: boolean;
+}
+
+/** The current run of a method habit up to `today`, or null for a plan without a method. */
+export function runStatus(store: Pick<Store, 'settings'>, plan: Plan, today: LocalDate, opts: MethodOptions = {}): RunStatus | null {
+  const m = plan.method;
+  if (!m) return null;
+  const cfg = opts.config ?? methodConfig();
+  const limitOf = (index: number) => (index === 0 ? cfg.firstWindowSlips : cfg.windowSlips);
+  const todayIndex = Math.max(0, Math.floor(diffDays(m.runFrom, today) / cfg.windowDays));
+  const slipsBy = new Map<number, number>();
+  let performed = 0;
+  let reachedOn: LocalDate | null = null;
+  let reached: number | null = null;
+  let held = false;
+  let consecutive = 0;
+  let minimumDays = 0;
+  let relapse: RunStatus['relapse'] = null;
+  for (let d = m.runFrom; d <= today; d = addDays(d, 1)) {
+    const day = methodDay(store, plan, d, today, { ...opts, config: cfg });
+    const index = Math.floor(diffDays(m.runFrom, d) / cfg.windowDays);
+    if (day === 'none') continue;
+    if (isPerformedFor(plan, d, day)) {
+      performed++;
+      if (cfg.milestones.includes(performed)) {
+        reached = performed;
+        reachedOn = d;
+      }
+    }
+    if (day === 'open' && d < today) held = true;
+    if (day === 'minimum' && index === todayIndex) minimumDays++;
+    if (day === 'slip') {
+      consecutive++;
+      slipsBy.set(index, (slipsBy.get(index) ?? 0) + 1);
+      if (relapse === null && consecutive >= cfg.consecutiveSlips) relapse = { on: d, cause: 'consecutive' };
+      if (relapse === null && (slipsBy.get(index) ?? 0) > limitOf(index)) relapse = { on: d, cause: 'window' };
+    } else consecutive = 0;
+  }
+  const windowFrom = addDays(m.runFrom, todayIndex * cfg.windowDays);
+  return {
+    from: m.runFrom,
+    performed,
+    milestone: { reached, reachedOn, next: cfg.milestones.find((n) => n > performed) ?? null, held },
+    window: {
+      index: todayIndex,
+      from: windowFrom,
+      to: addDays(windowFrom, cfg.windowDays - 1),
+      slips: slipsBy.get(todayIndex) ?? 0,
+      limit: limitOf(todayIndex),
+      minimumDays,
+    },
+    consecutive,
+    relapse,
+    settled: performed >= lastMilestone(cfg),
+    manyMinimumDays: minimumDays > cfg.minimumDaysNotice,
+  };
+}
+
+/** A sin habit steps toward its milestones only on a day with no slip at all; an act of worship on every performed day. */
+function isPerformedFor(plan: Plan, date: LocalDate, day: MethodDay): boolean {
+  return isPerformed(day) && isPerformedDay(plan, date);
+}
+
+/** Performed days of the current run up to `today` (no store needed: an excused day is never performed). */
+export function runPerformed(plan: Plan, today: LocalDate): number {
+  const m = plan.method;
+  if (!m) return 0;
+  let n = 0;
+  for (const d of Object.keys(plan.log)) if (d >= m.runFrom && d <= today && !isPausedOn(plan, d) && isPerformedDay(plan, d)) n++;
+  return n;
+}
+
+/** The milestone to announce now: reached within the last `days` days and not held by an open day. */
+export function milestoneNews(status: RunStatus | null, today: LocalDate, days = 7): number | null {
+  const ms = status?.milestone;
+  if (!ms || ms.reached === null || ms.reachedOn === null || ms.held) return null;
+  return diffDays(ms.reachedOn, today) < days ? ms.reached : null;
+}
+
+/**
+ * Enters the slips of a day of a `slips` plan: `log` becomes 1 when they stay within the near target, else 0, both as a
+ * correction (the latest entry wins on every device), with the count beside it. Throws on a future day or a bad count.
+ */
+export function logSlips(plan: Plan, date: LocalDate, slips: number, today: LocalDate, now: IsoTime = nowIso()): Plan {
+  if (!isSlipsPlan(plan) || plan.method?.target === undefined) throw new RangeError('Not a slips plan');
+  if (date > today) throw new RangeError('A future day cannot be entered');
+  if (!Number.isInteger(slips) || slips < 0 || slips > MAX_DAY_SLIPS) throw new RangeError('slips must be a whole number 0–999');
+  const next = correctLog(plan, date, slips <= plan.method.target ? 1 : 0, now);
+  return { ...next, slips: { ...plan.slips, [date]: slips } };
+}
+
+/** Takes back a day's count of slips: the day waits again like one never entered (within the grace days). */
+export function clearSlips(plan: Plan, date: LocalDate, now: IsoTime = nowIso()): Plan {
+  if (!isSlipsPlan(plan)) throw new RangeError('Not a slips plan');
+  const { [date]: _taken, ...slips } = plan.slips ?? {};
+  const next = correctLog(plan, date, 0, now);
+  if (Object.keys(slips).length > 0) return { ...next, slips };
+  const { slips: _none, ...rest } = next;
+  return rest;
+}
+
+/**
+ * The amounts offered after a relapse: whole numbers from a cut of {@link MethodConfig.reduceMax} to one of
+ * {@link MethodConfig.reduceMin} of `value`, at least `floor`, at most four spread over the range, highest first. Empty
+ * when no cut is possible (an amount of 1).
+ */
+export function reductionChoices(value: number, floor: number, config: MethodConfig = methodConfig()): number[] {
+  const lo = Math.max(floor, Math.ceil(value * (1 - config.reduceMax)));
+  const hi = Math.floor(value * (1 - config.reduceMin));
+  return hi < lo || hi >= value ? [] : spread(lo, hi);
+}
+
+/** At most four whole numbers from `lo` to `hi`, spread evenly, highest first. */
+function spread(lo: number, hi: number): number[] {
+  const span = hi - lo;
+  const picks = span <= 3 ? Array.from({ length: span + 1 }, (_, i) => lo + i) : [0, 1, 2, 3].map((i) => lo + Math.round((span * i) / 3));
+  return [...new Set(picks)].sort((a, b) => b - a);
+}
+
+/** A sin habit's near target to suggest from the count now: the mildest cut of the range, 0 when the count is 0 or 1. */
+export function suggestedTarget(current: number, config: MethodConfig = methodConfig()): number {
+  return Math.max(0, Math.floor(current * (1 - config.reduceMin)));
+}
+
+/** What a relapse offers: lower amounts for an act of worship, easier near targets for a sin (above the present one). */
+export function relapseChoices(plan: Plan, config: MethodConfig = methodConfig()): number[] {
+  if (isSlipsPlan(plan)) {
+    const target = plan.method?.target ?? 0;
+    const current = plan.method?.current ?? target;
+    const cut = reductionChoices(current, target + 1, config).filter((n) => n > target);
+    // A near target already inside the 50–80% cut: what lies between it and the count he started from is easier still.
+    return cut.length > 0 || current - 1 <= target ? cut : spread(target + 1, current - 1);
+  }
+  return reductionChoices(baseAmount(plan), 1, config);
+}
+
+export interface RestartInput {
+  cause: 'relapse' | 'change';
+  reason?: RelapseReason;
+  /** An act of worship: the new everyday amount (lower than the present one). */
+  amount?: number;
+  /** A sin habit: the new near target. */
+  target?: number;
+}
+
+/**
+ * Archives the current run (kept, with its performed days) and starts a new one on `today`, with the new amount or
+ * near target when given. A run that started today is replaced, not archived. Throws when the result is invalid.
+ */
+export function restartRun(plan: Plan, today: LocalDate, input: RestartInput, now: IsoTime = nowIso()): Plan {
+  const m = plan.method;
+  if (!m) throw new RangeError('Not a method plan');
+  const runs = [...(m.runs ?? [])];
+  if (m.runFrom < today) {
+    const run: MethodRun = { from: m.runFrom, to: addDays(today, -1), performed: runPerformed(plan, addDays(today, -1)), cause: input.cause };
+    if (input.reason !== undefined) run.reason = input.reason;
+    if (m.from > m.runFrom) run.judgedFrom = m.from;
+    runs.push(run);
+  }
+  const method: HabitMethod = { ...m, from: today, runFrom: today, runs: runs.slice(-MAX_METHOD_RUNS) };
+  if (method.runs?.length === 0) delete method.runs;
+  if (input.target !== undefined) method.target = input.target;
+  const next: Plan = { ...plan, method, amountChangedOn: today, updatedAt: now };
+  if (input.amount !== undefined && !isSlipsPlan(plan)) {
+    if (plan.season) next.season = { ...plan.season, previous: input.amount };
+    else next.amount = input.amount;
+    if (next.minimum !== undefined && next.minimum > input.amount) next.minimum = input.amount;
+  }
+  const err = validatePlan(next);
+  if (err) throw new RangeError(`Invalid plan: ${err}`);
+  return next;
+}
+
+/** A sin habit's near target lowered (allowed at any time: it asks more, the count goes on). Throws when not lower. */
+export function lowerTarget(plan: Plan, target: number, now: IsoTime = nowIso()): Plan {
+  const m = plan.method;
+  if (!m || !isSlipsPlan(plan) || m.target === undefined) throw new RangeError('Not a slips plan');
+  if (!Number.isInteger(target) || target < 0 || target >= m.target) throw new RangeError('The near target can only go down');
+  return { ...plan, method: { ...m, target }, updatedAt: now };
+}
+
+/** A copy of the plan whose current run is the archived `run` (to read its days with {@link methodDay}). */
+export function planAsRun(plan: Plan, run: MethodRun): Plan {
+  const m = plan.method as HabitMethod;
+  return { ...plan, method: { ...m, runFrom: run.from, from: run.judgedFrom ?? run.from } };
+}
+
+/** The archived runs, newest first. */
+export function pastRuns(plan: Plan): MethodRun[] {
+  return [...(plan.method?.runs ?? [])].reverse();
+}
+
