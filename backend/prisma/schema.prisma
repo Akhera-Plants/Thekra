@@ -354,6 +354,10 @@ model Quote {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  /// Global search key: the database fills it from textAr (GENERATED ALWAYS … STORED, migration
+  /// 20261220120000_global_search). Never write it; PrismaService omits it from every read (src/modules/search).
+  searchKey String? @default(dbgenerated("\nCASE\n    WHEN (type = 'QURAN_VERSE'::\"QuoteType\") THEN thekra_search_quran_key(\"textAr\")\n    ELSE thekra_search_key(\"textAr\")\nEND"))
+
   @@unique([apiProvider, externalId])
   @@index([type])
   @@index([sourceId])
@@ -367,6 +371,8 @@ model Quote {
   @@index([textSource, textVerifiedAt])
   @@index([gradeSource])
   @@index([importBatch])
+  /// Trigram index for `"searchKey" LIKE '%…%'` (pg_trgm, src/modules/search).
+  @@index([searchKey(ops: raw("gin_trgm_ops"))], map: "Quote_searchKey_trgm_idx", type: Gin)
 }
 
 /// One heading in a book, in the order the author printed it.

@@ -7,6 +7,7 @@
 
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View, type SectionListRenderItem } from 'react-native';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SearchX, WifiOff, type LucideIcon } from 'lucide-react-native';
 import { useIsOffline } from '@/lib/query-client';
@@ -124,8 +125,10 @@ export function TopicCatalog<T extends CatalogEntry>({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CatalogFilter>('all');
 
-  const chips = useMemo(() => catalogChips(entries ?? [], options), [entries, options]);
+  const chips = useMemo(() => catalogChips(entries ?? [], options, query), [entries, options, query]);
   const sections = useMemo(() => catalogSections(entries ?? [], filter, query, options), [entries, filter, query, options]);
+  const handleClear = useCallback(() => setQuery(''), []);
+  const handleSearchEverywhere = useCallback(() => router.push({ pathname: '/search', params: { q: query.trim() } }), [query]);
   const grouped = sections.length > 0 && sections[0]!.domain !== null;
   const chipLabel = (key: CatalogFilter) =>
     key === 'all' ? t('catalog.all') : key === 'kabira' || key === 'habits' ? quickLabel : t(`topicMeta.domains.${key}`);
@@ -156,7 +159,8 @@ export function TopicCatalog<T extends CatalogEntry>({
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
-        clearButtonMode="while-editing"
+        onClear={handleClear}
+        clearLabel={t('search.clear')}
       />
       {chips.length > 1 ? (
         <ScrollView
@@ -181,6 +185,14 @@ export function TopicCatalog<T extends CatalogEntry>({
     <RowsSkeleton />
   ) : isError ? (
     <ErrorState message={t('errors.network')} onRetry={onRefresh} />
+  ) : query.trim() ? (
+    <EmptyState
+      icon={SearchX}
+      message={emptyMessage}
+      hint={t('search.noResultsHint')}
+      actionLabel={t('search.everywhere')}
+      onAction={handleSearchEverywhere}
+    />
   ) : (
     <EmptyState icon={SearchX} message={emptyMessage} />
   );

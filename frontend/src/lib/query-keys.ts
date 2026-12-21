@@ -53,6 +53,8 @@ export const queryKeys = {
   hadithCollections: {
     all: ['hadith-collections'] as const,
   },
+  /** Global search: one infinite list per query, chip and language. */
+  search: (q: string, type: string, lang: string) => ['search', q, type, lang] as const,
   tags: {
     all: ['tags'] as const,
     list: (p: TagsQuery) => ['tags', 'list', p] as const,

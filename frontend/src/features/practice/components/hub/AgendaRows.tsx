@@ -74,7 +74,7 @@ interface CheckControlProps {
 }
 
 /** A round checkbox, 44px target: empty, half (some amount logged) or filled with a check. */
-function CheckControl({ label, state, detailId, isEnabled, disabledNoteId, onToggle }: CheckControlProps) {
+export function CheckControl({ label, state, detailId, isEnabled, disabledNoteId, onToggle }: CheckControlProps) {
   return (
     <button
       type="button"

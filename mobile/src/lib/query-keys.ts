@@ -50,6 +50,8 @@ export const queryKeys = {
   reminderSets: {
     all: ['reminder-sets'] as const,
   },
+  /** Global search: one infinite list per query, chip and language. */
+  search: (q: string, type: string, lang: string) => ['search', q, type, lang] as const,
   favorites: {
     all: ['favorites'] as const,
     quoteIds: ['favorites', 'quote-ids'] as const,

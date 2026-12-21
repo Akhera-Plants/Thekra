@@ -43,7 +43,7 @@
       "circles": "Companions",
       "wird": "Today's practice",
       "periodic": "Periodic acts",
-      "review": "My self-review",
+      "review": "Self-review",
       "record": "My record",
       "habit": "Habit page",
       "today": "Today",
@@ -67,7 +67,7 @@
     "pageTitle": "About Thekra",
     "lead": "Verses of the Quran and authentic hadith, each with its source and grade, then a step that helps you do good.",
     "doorsLead": "Choose a gateway, then a topic, and read the verses and hadith on it. A good deed's page starts a habit; a sin's page starts \"Lighten\".",
-    "habitsLead": "Start a small habit and keep at it. \"Today\" holds what your day asks of your habits and ties of kinship, \"Periodic acts\" what comes on its days, and \"My self-review\" and \"My record\" look back on what has passed.",
+    "habitsLead": "Start a small habit and keep at it. \"Today\" holds what your day asks of your habits and ties of kinship, \"Periodic acts\" what comes on its days, and \"Self-review\" and \"My record\" look back on what has passed.",
     "habitsCta": "Open My habits",
     "momentBody": "For the hour when your self pulls hard: open it to find one thing to do right now, and close it whenever you like.",
     "privacyTitle": "Your privacy",
@@ -464,7 +464,9 @@
       "play": "Listen to the verse",
       "pause": "Stop the recitation",
       "failed": "The recitation could not play. Check your connection and try again.",
-      "reciter": "Recited by {name}"
+      "reciter": "Recited by {name}",
+      "change": "Change",
+      "changeLabel": "Change the reciter"
     },
     "openReaderTafsir": "Show the tafsir",
     "openReaderSharh": "Show the explanation",
@@ -1310,6 +1312,43 @@
     "otherDomain": "Other",
     "themesGroup": "Themes inside a topic",
     "textCount": "{count, plural, =0 {No texts} one {1 text} other {{n} texts}}"
+  },
+  "search": {
+    "open": "Search",
+    "openLabel": "Search Thekra",
+    "title": "Search Thekra",
+    "description": "Search verses, hadith and sayings, good deeds, sins and topics.",
+    "placeholder": "A verse, hadith, deed or sin…",
+    "filters": "Result type",
+    "chips": {
+      "all": "All",
+      "texts": "Texts",
+      "goodDeeds": "Good deeds",
+      "sins": "Sins",
+      "topics": "Topics"
+    },
+    "more": "Show all ({count})",
+    "idleTitle": "Search verses, hadith and sayings, good deeds and sins",
+    "idleHint": "Arabic words match with or without vowel marks, whatever hamza you type.",
+    "searching": "Searching…",
+    "noResults": "No results for “{query}”",
+    "noResultsHint": "Try a shorter word, or another word with the same meaning.",
+    "noResultsInChip": "Nothing here for “{query}”; {chip} has {count}.",
+    "clear": "Clear search",
+    "oneLetter": "Type two letters or more to search the texts too.",
+    "loadingMore": "Loading more texts",
+    "error": "Search is not available right now.",
+    "retry": "Try again",
+    "status": "Results: {count}",
+    "kinds": {
+      "sin": "Sin",
+      "good-deed": "Good deed",
+      "branch": "Branch of faith",
+      "theme": "Topic"
+    },
+    "athar": "Athar",
+    "shortcut": "Press {key} to search",
+    "keys": "↑↓ to move · Enter to open · Esc to close"
   },
   "breadcrumbs": {
     "home": "Home",
@@ -2576,9 +2615,9 @@
       "more": "More ({n})",
       "weekOf": "Week of {date}",
       "moreWeak": "and {n} more",
-      "heading": "A pause with yourself",
+      "heading": "Self-review",
       "headingLead": "Review yourself today so tomorrow's reckoning is lighter. A short, honest pause, then one clear step.",
-      "tabsLabel": "My self-review sections",
+      "tabsLabel": "Self-review sections",
       "tabs": {
         "day": "Today",
         "week": "Week"
@@ -2820,7 +2859,6 @@
       "title": "Did you do it?",
       "question": "Not logged on its day. Did you do it?",
       "did": "I did",
-      "didNot": "I did not",
       "savedDid": "Logged. May Allah accept it from you.",
       "savedDidNot": "Marked «Not done». Tomorrow is a new chance.",
       "yesterday": "Yesterday",

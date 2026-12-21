@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Trash, X } from 'lucide-react-native';
@@ -109,7 +109,8 @@ export function LoopBuilder({ kind, visible, initial, subject, editing, onClose,
 
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* نافذة Modal في أندرويد ترسم من الحافة إلى الحافة (Expo 57) فلا يصغّرها النظام؛ «padding» يرفع ما فيها فوق لوحة المفاتيح. */}
+      <KeyboardAvoidingView style={styles.root} behavior="padding">
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + space.md }]} accessibilityViewIsModal>
           <View style={styles.bar}>

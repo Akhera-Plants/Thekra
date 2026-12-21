@@ -108,7 +108,7 @@ export interface ReminderInput {
 
 /** Where a tapped weekly strategy opens: «استراتيجيات العادات». */
 export const STRATEGY_ROUTE = '/practice/strategies';
-/** Where a tapped «نية اليوم» opens: «عاداتي › محاسبتي». */
+/** Where a tapped «نية اليوم» opens: «عاداتي › محاسبة النفس». */
 export const INTENTION_ROUTE = '/habits?tab=review';
 /** Where a tapped «أول وقتها» opens: «ورد اليوم», where «الفرائض» are marked. */
 export const FARD_EARLY_ROUTE = '/habits?tab=today';

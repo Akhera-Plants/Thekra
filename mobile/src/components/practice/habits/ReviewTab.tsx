@@ -1,5 +1,5 @@
 /**
- * «عاداتي › محاسبتي» (owner round 6, §4; C-02c): kind but firm, never «حاسب نفسك الآن».
+ * «عاداتي › محاسبة النفس» (owner round 6, §4; C-02c): kind but firm, never «حاسب نفسك الآن».
  * - The line «حاسب نفسك اليوم ليخفّ حسابك غدًا» under the title (our own words; no weak hadith quoted).
  * - «خطوتك القادمة» (the reference): the step chosen in the last weekly review, with its habit; else where to choose it.
  * - Tabs «اليوم / الأسبوع»:

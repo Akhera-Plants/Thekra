@@ -6,9 +6,9 @@
  *
  * SOURCE: everything about the source is in `RECITATION` below, so it can be changed or switched off in one place.
  * EveryAyah (everyayah.com) serves one MP3 per ayah at `<base><SSS><AAA>.mp3` (surah and ayah zero-padded to 3).
- * NOT VERIFIED from this build environment (the host was unreachable): the URL scheme was taken from the round-5 plan
- * and the reciter's/site's terms for use in an app still need the owner's check before release. Until then the
- * feature ships behind `RECITATION.enabled`.
+ * The URL scheme and every reciter's folder were checked on 2026-12-20 (practice-core `reciters.ts`). EveryAyah states
+ * no licence on its site: the terms for use in an app still need the owner's check before release. The feature stays
+ * behind `RECITATION.enabled`.
  *
  * expo-audio (SDK 57) is loaded lazily on the first play, so screens and tests that never play do not load the
  * native module.
@@ -22,7 +22,7 @@ export const RECITATION = {
   /** Switch the play button off everywhere. */
   enabled: true,
   /** Per-ayah files of the default reciter: `${base}${SSS}${AAA}.mp3` (the others: practice-core `RECITERS`). */
-  base: 'https://everyayah.com/data/Alafasy_128kbps/',
+  base: 'https://everyayah.com/data/Husary_128kbps/',
 } as const;
 
 /** The member's reciter (settings, synced), else the default. */
@@ -52,9 +52,11 @@ interface RecitationStore {
   /** The ayah key (`S:A`) the player holds, or null. */
   key: string | null;
   state: RecitationState;
+  /** The key last started: it stays after the ayah ends (the card keeps «بصوت … · تغيير»), until another starts or its screen stops it. */
+  last: string | null;
 }
 
-export const useRecitation = create<RecitationStore>(() => ({ key: null, state: 'idle' }));
+export const useRecitation = create<RecitationStore>(() => ({ key: null, state: 'idle', last: null }));
 
 let player: AudioPlayer | null = null;
 const LOAD_TIMEOUT_MS = 15000;
@@ -97,7 +99,7 @@ export function toggleRecitation(surah: number, ayah: number, previewReciter?: s
     p.pause();
     p.replace({ uri: url });
     p.play();
-    useRecitation.setState({ key, state: 'loading' });
+    useRecitation.setState({ key, state: 'loading', last: key });
     // No sound after a while (offline, the file missing): say so on the button instead of spinning.
     setTimeout(() => {
       const now = useRecitation.getState();
@@ -107,13 +109,14 @@ export function toggleRecitation(surah: number, ayah: number, previewReciter?: s
       }
     }, LOAD_TIMEOUT_MS);
   } catch {
-    useRecitation.setState({ key, state: 'error' });
+    useRecitation.setState({ key, state: 'error', last: key });
   }
 }
 
 /** Stops the recitation (all of it, or only `key` when given): leaving the screen, unmounting a card. */
 export function stopRecitation(key?: string): void {
   const current = useRecitation.getState();
+  if (key && current.last === key) useRecitation.setState({ last: null });
   if (key && current.key !== key) return;
   try {
     player?.pause();
