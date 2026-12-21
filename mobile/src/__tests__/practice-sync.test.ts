@@ -14,7 +14,6 @@ import {
   localChanges,
   logDone,
   parseStore,
-  setFastingQada,
   startProgram,
   updatePlan,
   updateSettings,
@@ -164,21 +163,18 @@ describe('migration of the first app version', () => {
 describe('fasting qada kept on this device by an older version (owner round 8, R7)', () => {
   const record = { owed: 6, done: 2, startedOn: '2026-12-11' };
 
-  it('joins the synced settings once, and the prefs no longer carry it', () => {
+  it('is never uploaded by itself: it waits in the prefs for the member choice', () => {
     const { store, changed } = migrateLegacy(emptyStore(), JSON.stringify({ v: 1, fastingQada: record }), () => 'x');
-    expect(changed).toBe(true);
-    expect(store.settings.fastingQada).toEqual(record);
-    expect(localChanges(store).settings?.fastingQada).toEqual(record);
-    expect(parsePrefs({ v: 1, fastingQada: record })).not.toHaveProperty('fastingQada');
+    expect(changed).toBe(false);
+    expect(store.settings.fastingQada).toBeUndefined();
+    expect(localChanges(store).settings).toBeUndefined();
+    expect(parsePrefs({ v: 1, fastingQada: record }).deviceFastingQada).toEqual(record);
   });
 
-  it('never replaces the synced record, and an unreadable one is dropped', () => {
-    const synced = setFastingQada(emptyStore(), { owed: 3, done: 1, startedOn: '2026-12-11' });
-    const kept = migrateLegacy(synced, { v: 1, fastingQada: record }, () => 'x');
-    expect(kept.store.settings.fastingQada).toEqual({ owed: 3, done: 1, startedOn: '2026-12-11' });
-    expect(kept.changed).toBe(true);
-    const bad = migrateLegacy(emptyStore(), { v: 1, fastingQada: { owed: 'ten' } }, () => 'x');
-    expect(bad.store.settings.fastingQada).toBeUndefined();
-    expect(migrateLegacy(emptyStore(), { v: 1 }, () => 'x').changed).toBe(false);
+  it('keeps its place once the prefs are rewritten, and an unreadable one is dropped', () => {
+    const rewritten = JSON.parse(JSON.stringify(parsePrefs({ v: 1, fastingQada: record })));
+    expect(parsePrefs(rewritten).deviceFastingQada).toEqual(record);
+    expect(parsePrefs({ v: 1, fastingQada: { owed: 'ten' } }).deviceFastingQada).toBeNull();
+    expect(parsePrefs({ ...rewritten, deviceFastingQada: null }).deviceFastingQada).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus } from 'lucide-react-native';
 import {
+  adoptDeviceFastingQada,
   daysUntilRamadan,
   FASTING_QADA_OWED_MAX,
   isFastingOwed,
@@ -25,8 +26,9 @@ import { QadaPlanForm } from '@/components/practice/qada/QadaPlanForm';
 import { QadaProgressView, QadaTodayLog } from '@/components/practice/qada/QadaProgress';
 import { parseLogAmount } from '@/lib/practice/format';
 import { today, usePracticeStore } from '@/lib/practice/practice-store';
+import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, type Theme } from '@/theme';
-import { Button, ButtonPair, ErrorText, Field, IconButton, SectionHeader, Text, TextLink, toast } from '@/ui';
+import { Button, ButtonPair, Card, ErrorText, Field, IconButton, SectionHeader, Text, TextLink, toast } from '@/ui';
 import { QadaRing } from './QadaRing';
 
 const makeStyles = (t: Theme) => ({
@@ -77,6 +79,35 @@ export function PrayerQadaSection() {
   );
 }
 
+/**
+ * An older build's «قضاء الصيام», kept on this device only (prefs `deviceFastingQada`), shown once to a signed-in member
+ * (owner round 8, R7): «احفظه في بياناتي» puts it in the synced settings, «احذفه» drops it; either way it never shows
+ * again. Nothing goes up without that choice, since that build's sign-out left it for whoever used the device next.
+ */
+function DeviceFastingNotice() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const device = usePracticeStore((s) => s.prefs.deviceFastingQada);
+  const setStore = usePracticeStore((s) => s.setStore);
+  const setPrefs = usePracticeStore((s) => s.setPrefs);
+  const isSignedIn = useAuthStore((s) => s.user !== null);
+  if (!device || !isSignedIn) return null;
+  const forget = () => setPrefs((p) => ({ ...p, deviceFastingQada: null }));
+  const handleSave = () => {
+    setStore((s) => (s.settings.fastingQada ? setFastingQada(s, device) : adoptDeviceFastingQada(s, device)));
+    forget();
+  };
+  return (
+    <Card style={styles.section}>
+      <Text>{t('homeLayout.fastingQada.deviceFound', { done: device.done, owed: device.owed })}</Text>
+      <ButtonPair
+        primary={{ label: t('homeLayout.fastingQada.deviceSave'), variant: 'outline', onPress: handleSave }}
+        secondary={{ label: t('homeLayout.fastingQada.deviceDelete'), variant: 'ghost', onPress: forget }}
+      />
+    </Card>
+  );
+}
+
 export function FastingQadaSection() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
@@ -106,6 +137,7 @@ export function FastingQadaSection() {
   }
 
   const header = (
+    <>
     <SectionHeader
       title={t('homeLayout.fastingQada.title')}
       lead={record ? undefined : t('homeLayout.fastingQada.lead')}
@@ -117,6 +149,8 @@ export function FastingQadaSection() {
         )
       }
     />
+    <DeviceFastingNotice />
+    </>
   );
 
   if (!record && !editing) {
