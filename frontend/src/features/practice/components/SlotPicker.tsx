@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useCallback, useId } from 'react';
 import { Clock, Plus, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -14,6 +14,7 @@ import {
   type PrayerTimesWithSunrise,
 } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleChip } from './steps/Chips';
 import { TimeField } from './TimeField';
 import { formatDigits } from '@/lib/format/digits';
@@ -91,31 +92,35 @@ export function SlotPicker({ label, value, optional, anchors, prayer, onChange, 
   const mode = allowedAnchor ? value : isValidTime(value) ? CUSTOM : value === '' && optional ? NONE : CUSTOM;
   const describedBy = error ? errorId : undefined;
   const hasChoice = anchors.length > 0 || optional;
+  const handleMode = useCallback(
+    (next: string) => {
+      if (next === NONE) onChange('');
+      else if (next === CUSTOM) onChange(isValidTime(value) ? value : '');
+      else onChange(next);
+    },
+    [onChange, value],
+  );
   return (
     <div className="flex flex-col gap-2 text-sm">
       {hasChoice ? (
         <>
           <label htmlFor={selectId}>{label}</label>
-          <select
-            id={selectId}
-            className="h-11 rounded-md border border-input bg-background px-3"
-            value={mode}
-            onChange={(e) => {
-              const next = e.target.value;
-              if (next === NONE) onChange('');
-              else if (next === CUSTOM) onChange(isValidTime(value) ? value : '');
-              else onChange(next);
-            }}
-          >
-            {anchors.map((anchor) => (
-              <option key={anchor} value={anchor}>
-                {ANCHOR_LABELS[english ? 'en' : 'ar'][anchor]}
-                {prayer ? ` (${formatDigits(resolveAnchor(anchor, prayer))})` : ''}
-              </option>
-            ))}
-            <option value={CUSTOM}>{t('customTime')}</option>
-            {optional ? <option value={NONE}>{t('noSecondSlot')}</option> : null}
-          </select>
+          {/* The project's select, so its arrow sits like every other field's (owner round 8, W9). */}
+          <Select value={mode} onValueChange={handleMode}>
+            <SelectTrigger id={selectId} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {anchors.map((anchor) => (
+                <SelectItem key={anchor} value={anchor}>
+                  {ANCHOR_LABELS[english ? 'en' : 'ar'][anchor]}
+                  {prayer ? ` (${formatDigits(resolveAnchor(anchor, prayer))})` : ''}
+                </SelectItem>
+              ))}
+              <SelectItem value={CUSTOM}>{t('customTime')}</SelectItem>
+              {optional ? <SelectItem value={NONE}>{t('noSecondSlot')}</SelectItem> : null}
+            </SelectContent>
+          </Select>
         </>
       ) : null}
       {mode === CUSTOM ? (

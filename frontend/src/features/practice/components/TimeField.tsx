@@ -41,7 +41,7 @@ function ChoiceGrid({ legend, options, value, onChange }: ChoiceGridProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-xs text-muted-foreground">{legend}</span>
-      <div role="radiogroup" aria-label={legend} className="grid grid-cols-6 gap-1">
+      <div role="radiogroup" aria-label={legend} dir="ltr" className="grid grid-cols-6 gap-1">
         {options.map((option, index) => {
           const on = option === value;
           return (
@@ -90,7 +90,7 @@ export function TimeGrid({ value, onChange, onDone }: TimeGridProps) {
   const [hour, minute] = valid ? value.split(':') : ['', ''];
   const minutes = minute && !STEP_MINUTES.includes(minute) ? [...STEP_MINUTES, minute].sort() : STEP_MINUTES;
   return (
-    <div dir="ltr" className="flex w-64 flex-col gap-3">
+    <div className="flex w-64 flex-col gap-3">
       <ChoiceGrid legend={t('hour')} options={HOURS} value={hour} onChange={(h) => onChange(`${h}:${minute || '00'}`)} />
       <ChoiceGrid
         legend={t('minute')}
@@ -131,8 +131,8 @@ export function TimeField({ id, label, value, onChange, invalid, describedBy, cl
           data-invalid={invalid || undefined}
           aria-describedby={describedBy}
           className={cn(
-            'inline-flex h-11 w-32 items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 text-base tabular-nums',
-            'transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+            'inline-flex h-11 w-32 items-center justify-between gap-2 rounded-lg border border-control-border bg-transparent pe-2 ps-2.5 text-sm tabular-nums dark:bg-input/30',
+            'transition-colors outline-none hover:bg-muted focus-visible:border-primary',
             'data-invalid:border-destructive aria-expanded:border-primary',
             className,
           )}
