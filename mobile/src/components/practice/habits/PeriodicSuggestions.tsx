@@ -51,7 +51,7 @@ interface ISuggestionRowProps {
 }
 
 /** The title and its rhythm (a tap adds it), and «فضلها» beside them when a topic page exists. */
-export function SuggestionRow({ icon, suggestion, topic, note, last, onPick }: ISuggestionRowProps) {
+function SuggestionRow({ icon, suggestion, topic, note, last, onPick }: ISuggestionRowProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const title = t(suggestionTextKey(suggestion, 'title'));

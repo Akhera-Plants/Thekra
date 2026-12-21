@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, HeartHandshake, Plus, Trash2 } from 'lucide-react';
+import { Check, HeartHandshake, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
@@ -30,7 +30,7 @@ import { notificationPrefsOf, updateStore } from '@/lib/practice/local-store';
 import { isSuggestionKey } from '@/lib/practice/periodic-suggestions';
 import { isSilentAct, lastDoneOn, ruleIntervalWords } from '@/lib/practice/reminder-interval';
 import { habitOf } from '@/lib/practice/plans';
-import { jumuaPlanOf, periodicActsOnly } from '@/lib/practice/wird';
+import { periodicActsOnly } from '@/lib/practice/wird';
 import { useHijriLabel } from '../../hooks/useHijriLabel';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DeleteDialog } from '../habits/HabitActions';
@@ -82,12 +82,7 @@ function PeriodicBody({ context }: { context: WirdContext }) {
     return map;
   }, [store, today, planDays, habits]);
   const silat = acts.find((a) => a.key === 'silat');
-  // «صلاة الجمعة» lives in «فرائضي › فرائض دورية».
-  const jumuaId = jumuaPlanOf(store.plans)?.id;
-  const others = acts
-    .filter((a) => a.key !== 'silat')
-    .flatMap((a) => a.plans.map((plan) => ({ act: a, plan })))
-    .filter(({ plan }) => plan.id !== jumuaId);
+  const others = acts.filter((a) => a.key !== 'silat').flatMap((a) => a.plans.map((plan) => ({ act: a, plan })));
   const silatInfo = PERIODIC_ACTS[0];
 
   return (
@@ -173,7 +168,7 @@ function PeriodicBody({ context }: { context: WirdContext }) {
 }
 
 /**
- * One act: its next date large (reference), its name and rhythm, «سجّل العمل», «تعديل» (the periodic form for an act of
+ * One act: its next date large (reference), its name and rhythm, «سجّل العمل», «تعديل» (bordered, owner round 8: no borderless button; the periodic form for an act of
  * the member's own, else the habit page) and a trash icon. An act saved «بلا تذكير» has no date: «آخر مرة» only. The
  * next date's Hijri day follows on the line: always for an act on Hijri dates (الأيام البيض), else with «إظهار التاريخ
  * الهجري» (beta notes, 2026-12-19).
@@ -234,7 +229,7 @@ export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: st
           </span>
           <span className="text-sm leading-6 text-muted-foreground">{line}</span>
         </div>
-        <Button variant="ghost" tone="destructive" size="sm" iconOnly icon={<Trash2 aria-hidden />} aria-label={t('deleteNamed', { title: words.title })} onClick={onDelete} />
+        <Button variant="outline" tone="destructive" size="sm" iconOnly icon={<Trash2 aria-hidden />} aria-label={t('deleteNamed', { title: words.title })} onClick={onDelete} />
       </div>
       <div className="flex items-center gap-3 ps-[4.25rem]">
         <Button
@@ -250,18 +245,21 @@ export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: st
         </Button>
         <span className="flex-1" />
         {own ? (
-          <Button variant="link" tone="primary" size="sm" aria-label={t('editNamed', { title: words.title })} onClick={() => setEditing(true)}>
+          <Button variant="outline" tone="primary" size="sm" icon={<Pencil aria-hidden />} aria-label={t('editNamed', { title: words.title })} onClick={() => setEditing(true)}>
             {t('edit')}
           </Button>
         ) : (
-          <Link href={`/practice/habits/${plan.id}`} className="text-link inline-flex min-h-11 items-center px-2 text-sm">
-            {t('edit')}
-          </Link>
+          <Button asChild variant="outline" tone="primary" size="sm">
+            <Link href={`/practice/habits/${plan.id}`}>
+              <Pencil aria-hidden />
+              {t('edit')}
+            </Link>
+          </Button>
         )}
       </div>
       {own ? (
         <Dialog open={editing} onOpenChange={setEditing}>
-          <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 sm:max-w-xl">
+          <DialogContent className="flex max-h-[min(44rem,calc(100dvh-3rem))] flex-col gap-4 sm:max-w-xl">
             <DialogHeader className="pe-8">
               <DialogTitle className="leading-8">{t('form.editTitle')}</DialogTitle>
               <DialogDescription className="leading-7">{t('form.lead')}</DialogDescription>

@@ -165,8 +165,8 @@ describe('«تعلّم من الخطأ»', () => {
     s = setReflection(s, { planId: 'p', date: '2026-11-05', today: TODAY, hard: 'سهرت' }, NOW);
     const path = slipPath(s, s.plans[0]!, '2026-11-06', TODAY);
     expect(path).not.toBeNull();
-    // From the plan's first day (Nov 1) to the slip (Nov 6); Nov 6 is still inside the 3-day ask window on Nov 9.
-    expect(path!.days.map((d) => d.state)).toEqual(['notDone', 'done', 'done', 'notDone', 'notDone', 'ask']);
+    // From the plan's first day (Nov 1) to the slip (Nov 6); Nov 2–8 are inside the 7-day fill window on Nov 9.
+    expect(path!.days.map((d) => d.state)).toEqual(['notDone', 'done', 'done', 'ask', 'ask', 'ask']);
     expect(path!.run).toBe(3);
     expect(path!.hard).toEqual([{ date: '2026-11-05', text: 'سهرت' }]);
     expect(path!.ifThen).toBe('صفحة قبل النوم');

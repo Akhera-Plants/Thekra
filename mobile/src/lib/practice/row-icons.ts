@@ -12,7 +12,6 @@ import {
   GraduationCap,
   Handshake,
   HeartHandshake,
-  Landmark,
   MessageCircleHeart,
   Moon,
   MoonStar,
@@ -25,7 +24,6 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import type { FardPrayer } from '@thekra/practice-core';
-import type { FardPeriodicKey } from './periodic-suggestions';
 
 export const PRAYER_ICONS: Readonly<Record<FardPrayer, LucideIcon>> = {
   fajr: Sunrise,
@@ -34,9 +32,6 @@ export const PRAYER_ICONS: Readonly<Record<FardPrayer, LucideIcon>> = {
   maghrib: Sunset,
   isha: Moon,
 };
-
-/** «فرائض دورية» of «فرائضي». */
-export const FARD_PERIODIC_ICONS: Readonly<Record<FardPeriodicKey, LucideIcon>> = { jumua: Landmark };
 
 export const HABIT_ICONS: Readonly<Partial<Record<string, LucideIcon>>> = {
   duha: SunMedium,

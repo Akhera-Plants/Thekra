@@ -23,15 +23,12 @@ import {
   fardKeyOf,
   fixedRuleOf,
   HEART_SUGGESTIONS,
-  liveFardPlans,
   offeredHeartSuggestions,
   offeredPeriodicActs,
   parseFardPeriodicPlans,
-  sameFardPlans,
   SICK_VISIT_SUGGESTION,
   suggestionPrefill,
   suggestionTextKey,
-  withoutFardActs,
 } from '../lib/practice/periodic-suggestions';
 import { DEFAULT_PREFS, parsePrefs } from '../lib/practice/prefs';
 
@@ -67,7 +64,7 @@ describe('the add sheet of «الأعمال الدورية»', () => {
       createPlan({ id: 'k', habitKey: 'khatma', deedSlug: 'quran', title: 'ختمة', unit: 'times', amount: 1, activeDaysPerWeek: 1, slots: ['20:00'], createdOn: TODAY }, NOW),
       NOW,
     );
-    expect(keys(withoutFardActs(activePeriodicActs(store), {}))).toEqual(['khatma']);
+    expect(keys(activePeriodicActs(store))).toEqual(['khatma']);
   });
 });
 
@@ -178,27 +175,9 @@ describe('«فرائض دورية»', () => {
     expect(parsePrefs(JSON.stringify({ v: 1, fardPeriodicPlans: { jumua: 'p2', fitr: 'p3' } })).fardPeriodicPlans).toEqual({ jumua: 'p2' });
   });
 
-  it('drops ids whose plan is gone', () => {
-    const map = { jumua: 'gone' };
-    const live = liveFardPlans(map, [{ id: 'p1' }, { id: 'p9' }]);
-    expect(live).toEqual({});
-    expect(sameFardPlans(live, map)).toBe(false);
-    expect(liveFardPlans({ jumua: 'p1' }, [{ id: 'p1' }])).toEqual({ jumua: 'p1' });
-    expect(sameFardPlans({ jumua: 'p1' }, { jumua: 'p1' })).toBe(true);
-    expect(sameFardPlans({}, {})).toBe(true);
-  });
-
   it('finds the فريضة a plan was added as', () => {
     expect(fardKeyOf({ jumua: 'p1' }, 'p1')).toBe('jumua');
     expect(fardKeyOf({ jumua: 'p1' }, 'p3')).toBeNull();
-  });
-
-  it('shows the فرائض plans in «فرائضي», not in «الأعمال الدورية»', () => {
-    let store = emptyStore();
-    for (const p of [custom('j', 'صلاة الجمعة'), custom('own', 'زيارة جدتي'), custom('f', 'زكاة الفطر', { kind: 'hijriYearly', month: 9, day: 28 })]) store = upsertPlan(store, p, NOW);
-    const acts = activePeriodicActs(store);
-    expect(withoutFardActs(acts, { jumua: 'j' }).map((a) => a.key)).toEqual(['custom:own', 'custom:f']);
-    expect(withoutFardActs(acts, {}).map((a) => a.key)).toEqual(['custom:j', 'custom:own', 'custom:f']);
   });
 });
 

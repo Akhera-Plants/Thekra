@@ -162,7 +162,7 @@ describe('«عاداتي» and «حسابي»', () => {
 
   it('shows six tabs of «عاداتي» in reading order, «الكل» first', () => {
     expect(LAYOUT_HABITS_TABS).toEqual(['all', 'habits', 'prayers', 'tawba', 'periodic', 'record']);
-    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توبتي', 'الأعمال الدورية', 'السجل']);
+    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'السجل']);
   });
 
   it('keeps «المحفوظات», the strategies, «أوقات الصلاة» and «صحبة» out of «حسابي»', () => {

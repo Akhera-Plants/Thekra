@@ -3,7 +3,8 @@
  * `thekra.practice.prefs.v1`). Never synced: reminder switches and times («التنبيهات»: practice-core `NotificationPrefs`), the «فروضي وأدواري» roles, the
  * sin-program lock and «إظهار التاريخ الهجري».
  * The reminder rule of a plan now lives on the plan (`plan.rule`, synced) and the free minutes in the Store
- * settings (`settings.freeMinutesPerDay`, synced); `legacyPrefs` reads the old fields once to migrate them.
+ * settings (`settings.freeMinutesPerDay`, synced), «قضاء الصيام» in `settings.fastingQada` (synced; an older build's device copy waits in
+ * `deviceFastingQada` for the member's choice); `legacyPrefs` reads the old fields once to migrate them.
  * Parsing is defensive and never throws.
  */
 
@@ -23,8 +24,9 @@ import {
   type PrayerSettings,
   type Rule,
   type TodayTextSource,
+  parseFastingQada,
+  type FastingQada,
 } from '@thekra/practice-core';
-import { parseFastingQada, type FastingQada } from './fasting-qada';
 import { parseFardPeriodicPlans, type FardPeriodicPlans } from './periodic-suggestions';
 
 export const PREFS_KEY = 'thekra.practice.prefs.v1';
@@ -116,15 +118,16 @@ export interface PracticePrefs {
    */
   signInReminderAt: string | null;
   /**
+   * «قضاء الصيام» an older build kept on this device only (stored as `fastingQada`). Its sign-out did not clear it, so
+   * it may be another member's: it is never uploaded by itself. A signed-in member is asked once to save it to their
+   * data or delete it (owner round 8, R7); either answer clears it, and so does a sign-out (`wipeAll`). A guest's stays here untouched.
+   */
+  deviceFastingQada: FastingQada | null;
+  /**
    * The plans added from «فرائضي › فرائض دورية» (a member's own periodic acts), by فريضة. «فرائضي»
    * lists them and «الأعمال الدورية» leaves them out; an id whose plan is gone is dropped.
    */
   fardPeriodicPlans: FardPeriodicPlans;
-  /**
-   * «قضاء الصيام» of «فرائضي» (fasting-qada.ts), null = not started. On this device only: it does
-   * not sync yet.
-   */
-  fastingQada: FastingQada | null;
 }
 
 export const DEFAULT_PREFS: PracticePrefs = {
@@ -159,8 +162,8 @@ export const DEFAULT_PREFS: PracticePrefs = {
   prayerCache: null,
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
   signInReminderAt: null,
+  deviceFastingQada: null,
   fardPeriodicPlans: {},
-  fastingQada: null,
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -218,8 +221,8 @@ export function parsePrefs(json: unknown): PracticePrefs {
     prayerCache: parsePrayerCache(raw.prayerCache),
     todayText: parseTodayTextSource(raw.todayText),
     signInReminderAt: typeof raw.signInReminderAt === 'string' && !Number.isNaN(Date.parse(raw.signInReminderAt)) ? raw.signInReminderAt : null,
+    deviceFastingQada: parseFastingQada(raw.deviceFastingQada ?? raw.fastingQada),
     fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
-    fastingQada: parseFastingQada(raw.fastingQada),
     roles: Array.isArray(raw.roles)
       ? (raw.roles.filter((r) => (ROLE_KEYS as readonly string[]).includes(r as string)) as RoleKey[])
       : [],

@@ -22,7 +22,6 @@ import {
   type OccasionItem,
   type PeriodicAct,
   type Plan,
-  type Rule,
   type PlanDayOptions,
   type Store,
   type StreakDisplay,
@@ -126,18 +125,15 @@ export function periodicActsOnly(
   });
 }
 
-// ── «فرائض دورية» of «فرائضي» ──────────────────────────────────────────────────────────────────────────────────
+// ── «صلاة الجمعة» ──────────────────────────────────────────────────────────────────────────────────
 
-const FRIDAY = 5;
-/** «صلاة الجمعة»: every Friday, a reminder in the morning (the member changes it on the act's page). */
-export const JUMUA_RULE: Rule = { kind: 'weekdays', days: [FRIDAY] };
-export const JUMUA_REMINDER = '10:00';
 /** Its title as each language saves it (`practice.fardPeriodic.jumua.title` in ar and en; wird.spec.ts holds them equal). */
 export const JUMUA_TITLES: readonly string[] = ['صلاة الجمعة', 'Friday prayer'];
 
 /**
  * The member's own «صلاة الجمعة» act: a live custom periodic act carrying one of its titles (Arabic or English, as the
- * app finds a suggestion already added). It shows in «فرائضي», not in «الأعمال الدورية».
+ * app finds a suggestion already added). It shows in «الأعمال الدورية» like any act (no longer in «فرائضي»); its form
+ * keeps its day fixed.
  */
 export function jumuaPlanOf(plans: readonly Plan[]): Plan | undefined {
   const names = new Set(JUMUA_TITLES);

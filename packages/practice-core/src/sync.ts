@@ -25,7 +25,20 @@ import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { compareFardMarks, FARD_PRAYERS, fardKey, isFardPrayer, isFardStatus, type FardMark, type FardPrayer, type FardStatus } from './fard.js';
 import { cloneHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
 import { cloneDayStates, parseDayStates, validateDayStates, type DayStateEntry } from './day-state.js';
-import { cloneQadaPlan, compareQadaLogs, isQadaKey, parseQadaPlan, qadaLogKey, QADA_KEYS, type QadaKey, type QadaLog, type QadaPlan } from './qada.js';
+import {
+  cloneFastingQada,
+  cloneQadaPlan,
+  compareQadaLogs,
+  isQadaKey,
+  parseFastingQada,
+  parseQadaPlan,
+  qadaLogKey,
+  QADA_KEYS,
+  type FastingQada,
+  type QadaKey,
+  type QadaLog,
+  type QadaPlan,
+} from './qada.js';
 import { cloneReflection, compareReflections, reflectionContent, REFLECTION_FIELDS, reflectionKey, validateReflectionTexts, type Reflection } from './reflection.js';
 import { compareReadMarks, isQuoteId, parseReadMarks, type ReadMark } from './reads.js';
 import { isReciterKey } from './reciters.js';
@@ -103,6 +116,8 @@ export interface WireSettings {
   reciter?: string | null;
   /** «محاسبة النفس» day, 0…6 (beta notes 2026-12): null or absent (an older client) = Friday. */
   reviewDay?: number | null;
+  /** «قضاء الصيام» (owner round 8, R7): null = none. Absent (an older client or server) = not sent. */
+  fastingQada?: FastingQada | null;
   clientUpdatedAt: IsoTime;
 }
 
@@ -172,6 +187,7 @@ export interface ServerSettings {
   lightenCovered?: boolean;
   reciter?: string | null;
   reviewDay?: number | null;
+  fastingQada?: FastingQada | null;
   clientUpdatedAt?: IsoTime;
   updatedAt?: IsoTime;
 }
@@ -253,7 +269,8 @@ const tombVersion = (t: Tombstone): Version => ({ time: isoMillis(t.deletedAt), 
  * The canonical settings content. `excusedDays` is added only when not empty, `homeSections` only when set and
  * `fardTracking` only when on, so settings without them keep the content older clients and acks know. Round 6 adds, in
  * this order and each only when set: `dayStates` (not empty), `qada`, `lightenCovered` (only when `false`), `reciter`.
- * The beta notes (2026-12) add `reviewDay` last, only when it is not Friday.
+ * The beta notes (2026-12) add `reviewDay` last, only when it is not Friday; round 8 then adds `fastingQada`, only when
+ * set.
  */
 export function settingsContent(s: {
   hijriOffset: number;
@@ -267,6 +284,7 @@ export function settingsContent(s: {
   lightenCovered?: boolean;
   reciter?: string | null;
   reviewDay?: number | null;
+  fastingQada?: FastingQada | null;
 }): string {
   const out: Record<string, unknown> = {
     hijriOffset: s.hijriOffset,
@@ -281,6 +299,7 @@ export function settingsContent(s: {
   if (s.lightenCovered === false) out.lightenCovered = false;
   if (s.reciter) out.reciter = s.reciter;
   if (isWeekday(s.reviewDay) && s.reviewDay !== DEFAULT_REVIEW_DAY) out.reviewDay = s.reviewDay;
+  if (s.fastingQada) out.fastingQada = cloneFastingQada(s.fastingQada);
   return JSON.stringify(out);
 }
 const settingsVersion = (s: Settings): Version => ({ time: isoMillis(s.updatedAt), deleted: false, content: settingsContent(s) });
@@ -371,6 +390,7 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
       lightenCovered: s.lightenCovered !== false,
       reciter: s.reciter ?? null,
       reviewDay: s.reviewDay ?? null,
+      fastingQada: s.fastingQada ? cloneFastingQada(s.fastingQada) : null,
       clientUpdatedAt: toIso(isoMillis(s.updatedAt)),
     };
     budget--;
@@ -593,7 +613,11 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const reciterValid = reciter === undefined || reciter === null || typeof reciter === 'string';
     const reviewDay = w.reviewDay;
     const reviewDayValid = reviewDay === undefined || reviewDay === null || isWeekday(reviewDay);
-    if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid && reviewDayValid) {
+    const fasting = w.fastingQada === null || w.fastingQada === undefined ? null : parseFastingQada(w.fastingQada);
+    const fastingValid = w.fastingQada === null || w.fastingQada === undefined || fasting !== null;
+    if (
+      valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid && reviewDayValid && fastingValid
+    ) {
       const incoming: Settings = { hijriOffset: off, updatedAt: time };
       if ((w.reminderTimes as LocalTime[]).length > 0) incoming.reminderTimes = [...(w.reminderTimes as LocalTime[])];
       if (typeof free === 'number') incoming.freeMinutesPerDay = free;
@@ -607,6 +631,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (covered === false) incoming.lightenCovered = false;
       if (isReciterKey(reciter)) incoming.reciter = reciter;
       if (isWeekday(reviewDay) && reviewDay !== DEFAULT_REVIEW_DAY) incoming.reviewDay = reviewDay;
+      if (fasting) incoming.fastingQada = fasting;
       const vIn = settingsVersion(incoming);
       if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);

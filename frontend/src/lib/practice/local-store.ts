@@ -18,6 +18,7 @@
  */
 import {
   DEFAULT_NOTIFICATION_PREFS,
+  adoptDeviceFastingQada,
   emptyStore,
   mergePrograms,
   parseNotificationPrefs,
@@ -44,6 +45,8 @@ export const PREFS_KEY = 'thekra.practice.prefs.v1';
 export const SIN_KEY = 'thekra.practice.sin.v1';
 /** A sin slug handed from a sin page to «تخفَّف» without putting it in the URL. Read once, then removed. */
 export const PENDING_PROGRAM_KEY = 'thekra.practice.pending-program';
+/** «قضاء الصيام» as an older version kept it, in this browser only: adopted into the synced settings on load. */
+export const LEGACY_FASTING_QADA_KEY = 'thekra.practice.fasting-qada.v1';
 
 export interface PracticePrefs {
   /** Kinship calendar export shows nicknames instead of the generic title. Off by default. Not synced. */
@@ -196,13 +199,24 @@ export function rekeyLegacyPlans(store: Store, makeId: () => string = newUuid): 
   return { ...store, plans, tombstones: store.tombstones.filter((t) => t.kind !== 'plan' || isUuid(t.id)) };
 }
 
-/** Brings an older device copy to the current shape: v1 → v2 (practice-core), UUID plan ids, free minutes in settings. */
-export function migrateStore(store: Store, legacyFreeMinutes: number | undefined): Store {
+/**
+ * Brings an older device copy to the current shape: v1 → v2 (practice-core), UUID plan ids, free minutes in settings,
+ * and «قضاء الصيام» kept in this browser only (owner round 8, R7) into the synced settings.
+ */
+export function migrateStore(store: Store, legacyFreeMinutes: number | undefined, legacyFastingQada: unknown = null): Store {
   let next = rekeyLegacyPlans(store);
   if (legacyFreeMinutes !== undefined && next.settings.freeMinutesPerDay === undefined) {
     next = updateSettings(next, { freeMinutesPerDay: legacyFreeMinutes });
   }
-  return next;
+  return adoptDeviceFastingQada(next, legacyFastingQada);
+}
+
+function parseJson(raw: string | null | undefined): unknown {
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
 }
 
 let snapshot: PracticeSnapshot | null = null;
@@ -223,16 +237,19 @@ let sinLocked = false;
 function load(): PracticeSnapshot {
   const rawStore = readItem(STORE_KEY);
   const { prefs, legacyFreeMinutes } = parsePrefs(readItem(PREFS_KEY));
-  const store = migrateStore(rawStore ? parseStore(rawStore) : emptyStore(), legacyFreeMinutes);
+  const rawFasting = readItem(LEGACY_FASTING_QADA_KEY);
+  const store = migrateStore(rawStore ? parseStore(rawStore) : emptyStore(), legacyFreeMinutes, parseJson(rawFasting));
   const persistent = rawStore !== undefined && probeWritable();
   plainPending = store.programs.length > 0;
   sinLocked = false;
-  if (persistent && rawStore) {
+  if (persistent && (rawStore || rawFasting)) {
     // Save a migrated copy once, so the next read (and other tabs) see v2 with UUID plan ids. Old clear programs
-    // stay where they are until `sealLegacyPrograms` has sealed them.
+    // stay where they are until `sealLegacyPrograms` has sealed them. The browser-only «قضاء الصيام» goes once the
+    // store that holds it is saved.
     const text = serializeStore(plainPending ? store : splitPrograms(store).rest);
-    if (text !== rawStore) writeItem(STORE_KEY, text);
+    const saved = text === rawStore || writeItem(STORE_KEY, text);
     if (legacyFreeMinutes !== undefined) writeItem(PREFS_KEY, JSON.stringify(prefs));
+    if (saved && rawFasting) writeItem(LEGACY_FASTING_QADA_KEY, null);
   }
   const sealed = readItem(SIN_KEY);
   const sinReady = plainPending || !sealed;
@@ -417,6 +434,7 @@ export async function wipeLocalPractice(): Promise<void> {
   writeItem(PENDING_PROGRAM_KEY, null);
   writeItem(SIN_KEY, null);
   writeItem(STORE_KEY, null);
+  writeItem(LEGACY_FASTING_QADA_KEY, null);
   pendingForSession = null;
   pendingOwnSinName = null;
   momentSource = undefined;

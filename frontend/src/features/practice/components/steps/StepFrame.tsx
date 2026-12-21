@@ -62,15 +62,15 @@ export interface StepAction {
 
 /**
  * «السابق» (or «إلغاء» on a first step) at the top of a step (owner round 7: the flow needs a back control you see
- * first): a quiet button whose arrow points back, to the right in Arabic.
+ * first): a quiet bordered button (owner round 8: no borderless button) whose arrow points back, to the right in Arabic.
  */
 export function StepBack({ action }: { action: StepAction }) {
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       tone="neutral"
       size="sm"
-      className="-ms-3 self-start text-muted-foreground"
+      className="self-start"
       icon={<ArrowLeft aria-hidden className="rtl:-scale-x-100" />}
       onClick={action.onClick}
     >

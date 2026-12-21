@@ -76,7 +76,7 @@ export function parseHabitsTab(raw: unknown): HabitsTab {
 }
 
 /**
- * The tabs of «عاداتي» (owner 2026-12-11): «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل». «الكل» (`all`)
+ * The tabs of «عاداتي» (owner 2026-12-11): «الكل · عاداتي · فرائضي · توباتي · الأعمال الدورية · السجل». «الكل» (`all`)
  * is the day's overview (round 6's «اليوم»); the key `prayers` is «فرائضي».
  */
 export const LAYOUT_HABITS_TABS = ['all', 'habits', 'prayers', 'tawba', 'periodic', 'record'] as const;

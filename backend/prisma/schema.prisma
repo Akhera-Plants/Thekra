@@ -928,6 +928,8 @@ model PracticeSettings {
   reciter           String?
   /// «محاسبتي» day (beta notes 2026-12), 0 = Sunday … 6 = Saturday; null = Friday (practice-core DEFAULT_REVIEW_DAY).
   reviewDay         Int?
+  /// «قضاء الصيام» (owner round 8, R7): practice-core FastingQada ({owed, done, startedOn}); null = none.
+  fastingQada       Json?
   clientUpdatedAt   DateTime
   updatedAt         DateTime @updatedAt
 }

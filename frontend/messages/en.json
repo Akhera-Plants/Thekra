@@ -1784,8 +1784,8 @@
       "mineEmpty": "No other periodic act yet.",
       "edit": "Edit",
       "log": "Log it",
-      "logNamed": "Log «{title}» today",
-      "loggedToday": "Logged today",
+      "logNamed": "Log “{title}” today",
+      "loggedToday": "Logged",
       "loggedToast": "Logged",
       "undo": "Undo",
       "deleteNamed": "Delete «{title}»",
@@ -2509,7 +2509,7 @@
       "all": "All",
       "habits": "My habits",
       "prayers": "My obligations",
-      "tawba": "My repentance",
+      "tawba": "My repentances",
       "periodic": "Periodic acts",
       "record": "Record",
       "review": "Self-review"
@@ -2567,15 +2567,15 @@
     "fard": {
       "title": "Obligatory prayers",
       "options": "Options for the obligatory prayers",
-      "hide": "Hide the obligatory prayers",
-      "hidden": "Hidden. Bring them back from «My obligations» or «Add».",
-      "shown": "The obligatory prayers are on «All» and «My obligations».",
+      "hide": "Stop tracking the obligatory prayers",
+      "hidden": "You stopped tracking the obligatory prayers. Turn it back on from «My obligations» or «Add».",
+      "shown": "Your obligatory prayers are now tracked in «All» and «My obligations».",
       "addHint": "Mark your five prayers: at the start of their time, within it, or made up",
       "early": "Start of its time",
       "onTime": "Within its time",
       "qada": "Made up",
-      "offLine": "The obligatory prayers are hidden. Show them to mark your five prayers: at the start of their time, within it, or made up.",
-      "turnOn": "Show the obligatory prayers"
+      "offLine": "Mark your five prayers each day: at the start of their time, within it, or made up.",
+      "turnOn": "Track your prayers"
     },
     "evidenceButton": {
       "evidence": "What helps",
@@ -2907,13 +2907,13 @@
     "dayDetails": {
       "state": {
         "done": "Done",
-        "partial": "Part done",
+        "partial": "Partly done",
         "open": "Not logged yet",
         "ask": "Not done",
         "notDone": "Not done",
         "markedNotDone": "Not done",
         "excused": "Excused",
-        "notAsked": "Not asked",
+        "notAsked": "Not due",
         "archived": "Archived",
         "beforeStart": "Before it started",
         "future": "Not yet"
@@ -2940,14 +2940,17 @@
       "nothingWritten": "You wrote nothing about this day."
     },
     "asks": {
-      "title": "Did you do it?",
+      "title": "Fill in missed days",
       "question": "Not logged on its day. Did you do it?",
       "did": "I did",
       "savedDid": "Logged",
-      "savedDidNot": "Marked «Not done». Tomorrow is a new chance.",
+      "savedDidNot": "Logged: not done.",
       "yesterday": "Yesterday",
-      "more": "More ({n})",
-      "less": "Less"
+      "open": "Fill in missed days",
+      "openCount": "Fill in missed days ({n})",
+      "lead": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {days} days.",
+      "allFilled": "All missed days are filled in.",
+      "close": "Done"
     },
     "reflection": {
       "helped": "What helped you keep it?",
@@ -2980,12 +2983,12 @@
       "future": "Not yet",
       "legend": {
         "done": "Done",
-        "partial": "Part done",
+        "partial": "Partly done",
         "notDone": "Not done"
       },
       "status": {
         "done": "habits done",
-        "partial": "some done",
+        "partial": "Partly done",
         "notDone": "not done",
         "open": "today",
         "excused": "excused",
@@ -3021,20 +3024,11 @@
       "pace": "{n} a day",
       "finishOn": "done, God willing, on {date}",
       "today": "Today: {n} of {of}",
-      "logLabel": "Log what you made up today",
-      "anyPrayer": "Prayer",
-      "logOne": "Made up one: {prayer}",
-      "undoOne": "Take one back: {prayer}",
+      "anyPrayer": "Prayer not specified",
       "logged": "Logged",
       "startTitle": "Making up prayers",
       "editTitle": "Edit your make-up plan",
-      "formLead": "Enter what you owe for each prayer, or one total if you do not know the detail. Yours alone, saved to your account.",
-      "modeLegend": "How do you know what you owe?",
-      "mode": {
-        "perPrayer": "A number for each prayer",
-        "total": "One total"
-      },
-      "totalLabel": "Missed prayers",
+      "formLead": "Enter what is left of each prayer, so each prayer has its own counter. Yours alone, saved to your account.",
       "perDayLabel": "How many a day?",
       "perDayHint": "Start with an amount you can keep, even one prayer.",
       "formError": "Enter 1 to {max} for at least one prayer, and a daily pace from 1 to {perDayMax}.",
@@ -3047,7 +3041,6 @@
       "removeConfirm": "Delete it",
       "keep": "Keep it",
       "removed": "The make-up plan is deleted.",
-      "removedOne": "Removed a make-up of {prayer}",
       "undo": "Undo",
       "paceCapped": "Less than this is left, so it is saved as {n} a day.",
       "estimate": {
@@ -3061,7 +3054,13 @@
         "note": "Counted as five prayers for each day of the span. It is an estimate to help you organise, not a religious ruling; change it before saving and whenever you like.",
         "use": "Use this number",
         "cancel": "Cancel"
-      }
+      },
+      "logButton": "Log a prayer I made up",
+      "prayerDone": "All made up",
+      "leftLegend": "How many are left of each prayer?",
+      "splitNote": "We split the total ({n}) evenly among the five prayers. Correct the numbers if you know them, then save.",
+      "pickLead": "Which prayer did you make up?",
+      "countersLabel": "What is left of each prayer"
     },
     "archive": {
       "confirmTitle": "Archive «{title}»?",
@@ -3218,41 +3217,33 @@
     "fastingQada": {
       "title": "Making up fasts",
       "lead": "If you owe days of Ramadan, note how many and log the ones you make up.",
+      "begin": "Start making up fasts",
       "edit": "Edit",
       "owedLabel": "How many days do you owe?",
       "owedError": "Enter the number of days (1 to {max}).",
-      "start": "Start",
       "save": "Save",
       "cancel": "Cancel",
       "remove": "Delete fasting make-up",
       "removedAll": "Fasting make-up deleted.",
       "doneOf": "Done {done} of {owed}",
-      "days": "Days made up",
-      "less": "One day fewer",
-      "more": "One more day",
-      "loggedToast": "Logged a make-up day.",
-      "removedToast": "Removed a make-up day.",
+      "loggedToast": "Logged.",
       "undo": "Undo",
       "left": "{count, plural, one {{n} day left} other {{n} days left}}",
       "untilRamadan": "{count, plural, one {{n} day until Ramadan} other {{n} days until Ramadan}}",
       "finished": "You have completed it, by the grace of Allah.",
-      "deviceOnly": "Saved in this browser only"
+      "logDay": "Log a day I made up",
+      "editTitle": "Edit fasts to make up",
+      "dialogLead": "Enter how many Ramadan days you owe, and how many you have made up so far.",
+      "doneLabel": "How many have you made up?",
+      "doneError": "Enter a number from 0 to {max}."
     },
     "fardPeriodic": {
-      "title": "Periodic obligations",
-      "ramadan": "Ramadan fasting is not added here: «Ramadan mode» shows in «Record» when the month begins.",
       "jumua": {
-        "title": "Friday prayer",
-        "rhythm": "Every Friday"
-      },
-      "virtue": "Its merit",
-      "virtueNamed": "Its merit: {title}",
-      "add": "Add",
-      "addNamed": "Add: {title}",
-      "added": "Friday prayer added; it reminds you every Friday."
+        "title": "Friday prayer"
+      }
     },
     "tawba": {
-      "title": "My repentance",
+      "title": "My repentances",
       "lead": "A private place to help yourself leave one sin, step by step.",
       "start": "Start the program",
       "more": "Start another program",
@@ -3263,7 +3254,8 @@
       "label": "Keeping your data",
       "text": "Your data is saved in this browser only. Sign in to keep it in your account and reach it from any device.",
       "signIn": "Sign in",
-      "later": "Later"
+      "later": "Later",
+      "prayersLine": "Your prayers and make-ups are saved in this browser; <link>signing in</link> syncs them with your account."
     }
   },
   "calendarPage": {

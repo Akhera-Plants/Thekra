@@ -45,7 +45,7 @@ export function AddActDialog({ view, onViewChange, context, canAdd, onLimit }: A
   const formView = view !== null && view !== 'list';
   return (
     <Dialog open={view !== null} onOpenChange={(open) => (open ? undefined : onViewChange(null))}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 sm:max-w-xl">
+      <DialogContent className="flex max-h-[min(44rem,calc(100dvh-3rem))] flex-col gap-4 sm:max-w-xl">
         <DialogHeader className="pe-8">
           <DialogTitle className="leading-8">{view === 'custom' ? t('customTitle') : t('addAct')}</DialogTitle>
           <DialogDescription className="leading-7">{formView ? t('form.lead') : t('remindersOnly')}</DialogDescription>
@@ -182,13 +182,11 @@ function SuggestionRow({ suggestion, onPick }: { suggestion: PeriodicSuggestion;
         </span>
       </button>
       {suggestion.topic ? (
-        <Link
-          href={`/good-deeds/${suggestion.topic}`}
-          className="text-link inline-flex min-h-11 shrink-0 items-center px-2 text-sm"
-          aria-label={t('virtueNamed', { title })}
-        >
-          {t('virtue')}
-        </Link>
+        <Button asChild variant="outline" tone="primary" size="sm" className="shrink-0">
+          <Link href={`/good-deeds/${suggestion.topic}`} aria-label={t('virtueNamed', { title })}>
+            {t('virtue')}
+          </Link>
+        </Button>
       ) : null}
     </li>
   );

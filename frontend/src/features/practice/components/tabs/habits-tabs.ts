@@ -1,19 +1,21 @@
 /**
  * The six tabs of «عاداتي» (owner 2026-12-11, the app's trial layout B made the web's design): «الكل · عاداتي · فرائضي ·
- * توبتي · الأعمال الدورية · السجل». «الكل» is first and is `/practice` (the day's overview). Each tab is a route of its
+ * توباتي · الأعمال الدورية · السجل». «الكل» is first and is `/practice` (the day's overview). Each tab is a route of its
  * own; «محاسبة النفس» (`/practice/review`) has no tab: it sits under «السجل», and its link is in the header beside
- * «رسائلي». Labels are `practice.tabs.<key>`.
+ * «رسائلي». Labels are `practice.tabs.<key>`; each tab has an icon (owner round 8, R5), the same in the app
+ * (`app/(tabs)/habits.tsx`).
  */
+import { CalendarDays, LayoutGrid, Repeat, RotateCcw, Sprout, SunMoon, type LucideIcon } from 'lucide-react';
 
 export type HabitsTabKey = 'all' | 'habits' | 'prayers' | 'tawba' | 'periodic' | 'record';
 
-export const HABITS_TABS: readonly { key: HabitsTabKey; href: string }[] = [
-  { key: 'all', href: '/practice' },
-  { key: 'habits', href: '/practice/habits' },
-  { key: 'prayers', href: '/practice/prayers' },
-  { key: 'tawba', href: '/practice/tawba' },
-  { key: 'periodic', href: '/practice/periodic' },
-  { key: 'record', href: '/practice/record' },
+export const HABITS_TABS: readonly { key: HabitsTabKey; href: string; icon: LucideIcon }[] = [
+  { key: 'all', href: '/practice', icon: LayoutGrid },
+  { key: 'habits', href: '/practice/habits', icon: Sprout },
+  { key: 'prayers', href: '/practice/prayers', icon: SunMoon },
+  { key: 'tawba', href: '/practice/tawba', icon: RotateCcw },
+  { key: 'periodic', href: '/practice/periodic', icon: Repeat },
+  { key: 'record', href: '/practice/record', icon: CalendarDays },
 ];
 
 /** «محاسبة النفس»: no tab of its own; its link sits beside «رسائلي» in the header (`ReviewEntryLink`). */

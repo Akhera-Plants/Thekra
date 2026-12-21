@@ -3,8 +3,8 @@
  * docs/research/ui-alternatives/research_notes/الأعمال الدورية المناسبة/): the catalog presets it no longer offers, the group
  * «أعمال تترك أثرًا في القلب» in «أضف عملًا دوريًا», and «فرائض دورية» in «فرائضي». Each suggestion becomes a member's
  * own periodic act (practice-core `createCustomPeriodic`, through the «عمل من عندك» screen with `?suggestion=`): no new
- * data type and no schema change. The plans added from «فرائضي» are kept by id in the device prefs
- * (`fardPeriodicPlans`) so «فرائضي» shows them and «الأعمال الدورية» does not.
+ * data type and no schema change. A plan added as a فريضة is kept by id in the device prefs (`fardPeriodicPlans`) so
+ * its form keeps its day fixed; it shows in «الأعمال الدورية» like any act («فرائضي» no longer lists them).
  *
  * No religious text here: a suggestion only names the good-deed topic page (`/good-deeds/<topic>`, verified slugs of
  * the public `GET /v1/good-deeds`) whose verified texts speak of it. The rhythms are organizational suggestions. Pure.
@@ -180,29 +180,7 @@ export function parseFardPeriodicPlans(raw: unknown): FardPeriodicPlans {
   return out;
 }
 
-/** Only the entries whose plan still exists (deleted here, or on another device). */
-export function liveFardPlans(map: FardPeriodicPlans, plans: readonly Pick<Plan, 'id'>[]): FardPeriodicPlans {
-  const ids = new Set(plans.map((p) => p.id));
-  const out: FardPeriodicPlans = {};
-  for (const key of FARD_PERIODIC_KEYS) {
-    const id = map[key];
-    if (id !== undefined && ids.has(id)) out[key] = id;
-  }
-  return out;
-}
-
-/** True when both maps hold the same entries. */
-export function sameFardPlans(a: FardPeriodicPlans, b: FardPeriodicPlans): boolean {
-  return FARD_PERIODIC_KEYS.every((key) => a[key] === b[key]);
-}
-
 /** The فريضة a plan was added as, or null. */
 export function fardKeyOf(map: FardPeriodicPlans, planId: string): FardPeriodicKey | null {
   return FARD_PERIODIC_KEYS.find((key) => map[key] === planId) ?? null;
-}
-
-/** «الأعمال الدورية»: the acts without the ones added from «فرائضي». */
-export function withoutFardActs(acts: readonly ActivePeriodicAct[], map: FardPeriodicPlans): ActivePeriodicAct[] {
-  const ids = new Set(Object.values(map));
-  return acts.filter((a) => a.info !== undefined || !a.plans.some((p) => ids.has(p.id)));
 }
