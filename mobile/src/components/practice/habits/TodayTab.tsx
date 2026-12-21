@@ -61,7 +61,9 @@ import { Cheer, DayDoneCard, TallySection, WeekBranchCard } from '@/components/p
 import { OccasionRow, ProgramRow } from '@/components/practice/hub/AgendaRows';
 import { TodayList } from '@/components/practice/hub/TodayList';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Button, ButtonPair, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SegmentTabs, Text, toast } from '@/ui';
+import { Button, ButtonPair, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SegmentTabs, Text, TextLink, toast } from '@/ui';
+import { TourTarget } from '@/components/tour/TourTarget';
+import { useTourStore } from '@/lib/tour/tour-store';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
 import { DaySheet } from './DaySheet';
 import { FardSection } from './FardSection';
@@ -111,6 +113,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
   const lineKey = dayStateLineKey(day);
   const lightenKey = dayStateLightenKey(day, activePrograms(store.programs).length > 0);
   const model = useTodayModel(today);
+  const startTour = useTourStore((s) => s.start);
 
   const counts: Record<TodayGroup, number | undefined> = {
     fard: fardEnabled(store) ? FARD_PRAYERS.filter((p) => fardOn(store, today)[p] === null).length : undefined,
@@ -123,7 +126,9 @@ export function TodayTab({ today }: { today: LocalDate }) {
 
   return (
     <View style={styles.root}>
-      <WeekStrip today={today} onOpenDay={setOpenDay} />
+      <TourTarget step="week">
+        <WeekStrip today={today} onOpenDay={setOpenDay} />
+      </TourTarget>
       <View style={styles.tight}>
         <TitleRow today={today} />
         {lineKey ? (
@@ -153,6 +158,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
       <HeartSlotCard today={today} />
       {store.plans.length > 0 ? <MoreForToday today={today} /> : null}
       <WidgetIntroLine />
+      <TextLink label={t('habitsTour.replay')} onPress={startTour} muted />
       <DaySheet date={openDay} onClose={() => setOpenDay(null)} />
     </View>
   );
@@ -230,7 +236,9 @@ function TitleRow({ today }: { today: LocalDate }) {
           {shortDayTitle(today, names)}
         </Text>
         <DayState today={today} />
-        <Button label={t('practice.hub.add')} icon={Plus} onPress={() => router.push('/practice/add')} variant="solid" size="sm" accessibilityLabel={t('practice.addHabit')} />
+        <TourTarget step="add">
+          <Button label={t('practice.hub.add')} icon={Plus} onPress={() => router.push('/practice/add')} variant="solid" size="sm" accessibilityLabel={t('practice.addHabit')} />
+        </TourTarget>
       </View>
       {sub ? (
         <Text variant="small" tone="muted">
@@ -356,9 +364,10 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         : ('logged' as const)
       : null;
 
+  const firstRowKey = bands[0]?.items[0]?.key;
   const renderHabit = (row: Extract<AgendaRowModel, { kind: 'habit' }>, last: boolean) => {
     const plan = planOf(row.item.planId);
-    return (
+    const habitRow = (
       <TodayHabitRow
         key={row.key}
         item={row.item}
@@ -375,6 +384,14 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         onMinimum={row.canMinimum ? actions.logMinimum : undefined}
         onFix={mendFor.get(row.item.planId) ? (item) => setFixing(item.planId) : undefined}
       />
+    );
+    // «جولة عاداتي» points at the day's first habit.
+    return row.key === firstRowKey ? (
+      <TourTarget key={row.key} step="today">
+        {habitRow}
+      </TourTarget>
+    ) : (
+      habitRow
     );
   };
 

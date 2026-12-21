@@ -14,7 +14,6 @@ import { setMomentSource } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { BrandBar, IconButton, Text } from '@/ui';
-import { TourTarget } from '@/components/tour/TourTarget';
 
 const makeStyles = (t: Theme) => ({
   /** `.brand-message`: Amiri Quran, muted, after a hairline (English: the UI face). */
@@ -48,13 +47,7 @@ export function AppHeader() {
   return (
     <BrandBar
       tagline={<Tagline />}
-      end={
-        signedIn ? (
-          <TourTarget step="moment">
-            <IconButton icon={HandHeart} label={t('sinProgram.moment.title')} tone="default" bordered onPress={handleMoment} />
-          </TourTarget>
-        ) : undefined
-      }
+      end={signedIn ? <IconButton icon={HandHeart} label={t('sinProgram.moment.title')} tone="default" bordered onPress={handleMoment} /> : undefined}
     />
   );
 }

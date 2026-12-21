@@ -2922,39 +2922,38 @@
     "mode": "Notes mode",
     "modeHint": "Shows the «Note» button on every screen, so you can comment on what you see."
   },
-  "tour": {
-    "invite": {
-      "title": "A short tour of Thekra",
-      "body": "A few steps showing where to read, where to follow your habits, and where your account is.",
-      "later": "You can find it any time in “My account”.",
-      "video": "Watch the walkthrough",
-      "start": "Start the tour",
-      "dismiss": "No, thanks"
-    },
-    "stepOf": "Step {{n}} of {{total}}",
+  "habitsTour": {
+    "stepOf": "{{n}} of {{total}}",
     "back": "Back",
     "next": "Next",
     "done": "Done",
-    "close": "Close the tour",
-    "replay": "Tour of Thekra",
+    "skip": "Skip",
+    "replay": "Tour this page",
+    "label": "My habits tour",
     "steps": {
-      "doors": {
-        "title": "Doors",
-        "body": "Pick a door, then a topic, and read the verses and hadith on it. From a good deed's page you start a habit; from a sin's page you start “Lighten”."
+      "tabs": {
+        "title": "Sections of My habits",
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “Record” keeps what has passed."
       },
-      "habits": {
-        "title": "My habits",
-        "guest": "Your day: your habits, your prayers and what you log. It works without an account and is kept on this device.",
-        "member": "Your day: your habits, your prayers and what you log, kept in your account."
+      "week": {
+        "title": "This week",
+        "body": "Each day carries a mark for what you completed. Tap a past day to see its details."
       },
-      "moment": {
-        "title": "A moment of striving",
-        "body": "For an hour when your self presses hard on you: open it and find one thing to do now, and close it whenever you like."
+      "dayState": {
+        "title": "My day",
+        "body": "On a day of illness, travel or sudden busyness, pick your state and each habit asks only its minimum."
       },
-      "account": {
-        "title": "My account",
-        "guest": "Sign in here to keep your habits in your account and get reminders. You can also take this tour again from here.",
-        "member": "Settings and notifications are here, and from here you can take this tour again."
+      "add": {
+        "title": "Add",
+        "body": "Add a new habit here. Start with a small amount you can keep up."
+      },
+      "today": {
+        "title": "Today’s habits",
+        "body": "What your day asks of you. Tap the circle beside a habit when you finish it."
+      },
+      "messages": {
+        "title": "My messages",
+        "body": "Words you write to yourself and come back to when you need them."
       }
     }
   }

@@ -13,14 +13,10 @@
 import React from 'react';
 import { View, type ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
-import type { BottomTabBarButtonProps } from 'expo-router/tabs';
-import { PlatformPressable } from 'expo-router/react-navigation';
-import type { AppTourStep } from '@thekra/practice-core';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DoorOpen, House, Sprout, UserRound, type LucideIcon } from 'lucide-react-native';
 import { TAB_PILL, tabIconLook } from '@/lib/nav/tab-bar';
-import { TourTarget } from '@/components/tour/TourTarget';
 import { radius, useTheme } from '@/theme';
 
 /**
@@ -51,23 +47,6 @@ const icon = (glyph: LucideIcon) =>
   function TabIcon(props: ITabIconProps) {
     return <TabGlyph glyph={glyph} {...props} />;
   };
-
-/** The wrapper takes the tab's share of the bar, as the button did. */
-const TOUR_TAB_FILL = { flex: 1 };
-
-/** A tab button the tour points at (`TourTarget`), drawn as the default one. */
-const tourButton = (step: AppTourStep) =>
-  function TourTabButton(props: BottomTabBarButtonProps) {
-    return (
-      <TourTarget step={step} style={TOUR_TAB_FILL}>
-        <PlatformPressable {...props} />
-      </TourTarget>
-    );
-  };
-
-const DoorsTabButton = tourButton('doors');
-const HabitsTabButton = tourButton('habits');
-const AccountTabButton = tourButton('account');
 
 const HomeIcon = icon(House);
 const HabitsIcon = icon(Sprout);
@@ -103,9 +82,9 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), tabBarIcon: HomeIcon }} />
-      <Tabs.Screen name="doors" options={{ title: t('tabs.doors'), tabBarIcon: DoorsIcon, tabBarButton: DoorsTabButton }} />
-      <Tabs.Screen name="habits" options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon, tabBarButton: HabitsTabButton }} />
-      <Tabs.Screen name="more" options={{ title: t('tabs.account'), tabBarIcon: AccountIcon, tabBarButton: AccountTabButton }} />
+      <Tabs.Screen name="doors" options={{ title: t('tabs.doors'), tabBarIcon: DoorsIcon }} />
+      <Tabs.Screen name="habits" options={{ title: t('tabs.habits'), tabBarIcon: HabitsIcon }} />
+      <Tabs.Screen name="more" options={{ title: t('tabs.account'), tabBarIcon: AccountIcon }} />
       {/* Older routes, kept as redirects and out of the bar. */}
       <Tabs.Screen name="record" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />

@@ -1,14 +1,14 @@
 /**
- * Marks what a tour step points at (a tab button, the «لحظة مجاهدة» button): the overlay measures it on the screen when
- * its step comes. It draws nothing of its own.
+ * Marks what a step of «جولة عاداتي» points at (the tabs, the week strip, «أضف»…): the tour measures it on the screen
+ * when its step comes. It draws nothing of its own.
  */
 
 import React, { useEffect, useRef } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import type { AppTourStep } from '@thekra/practice-core';
+import type { HabitsTourStep } from '@thekra/practice-core';
 import { registerTourTarget, type TourRect } from '@/lib/tour/tour-store';
 
-/** A detached screen (a tab not shown) may never answer a measure: give up after this long. */
+/** A detached view may never answer a measure: give up after this long. */
 const MEASURE_TIMEOUT_MS = 400;
 
 function measureView(view: View | null): Promise<TourRect | null> {
@@ -23,7 +23,7 @@ function measureView(view: View | null): Promise<TourRect | null> {
 }
 
 interface ITourTargetProps {
-  step: AppTourStep;
+  step: HabitsTourStep;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }
