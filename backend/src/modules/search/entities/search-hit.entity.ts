@@ -35,7 +35,7 @@ export interface ISearchTextHit {
   sourceNameAr: string | null;
   sourceName: string;
   /** Verse: surah and ayah. */
-  quran: { surahNameAr: string | null; surahName: string | null; ayahNumber: number | null } | null;
+  quran: { surahNumber: number | null; surahNameAr: string | null; surahName: string | null; ayahNumber: number | null } | null;
   /** Hadith or book: the printed reference («رقم 1»), when there is one. */
   reference: string | null;
   atharSpeakerAr: string | null;

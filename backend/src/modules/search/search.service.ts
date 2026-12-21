@@ -97,7 +97,12 @@ export function textHit(dto: QuoteDto, terms: readonly ISearchTerm[]): ISearchTe
     sourceNameAr: dto.source.nameAr,
     sourceName: dto.source.name,
     quran: dto.quran
-      ? { surahNameAr: dto.quran.surahNameAr, surahName: dto.quran.surahName, ayahNumber: dto.quran.ayahNumber }
+      ? {
+          surahNumber: dto.quran.surahNumber,
+          surahNameAr: dto.quran.surahNameAr,
+          surahName: dto.quran.surahName,
+          ayahNumber: dto.quran.ayahNumber,
+        }
       : null,
     reference: dto.hadith?.reference ?? null,
     atharSpeakerAr: dto.atharSpeakerAr,
