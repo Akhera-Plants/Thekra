@@ -2965,6 +2965,11 @@
         "body": "What you chose in the steps won’t be saved.",
         "confirm": "Leave",
         "stay": "Keep adding"
+      },
+      "startAmountNear": "We start at an amount that fits your progress: {amount}",
+      "nearNote": {
+        "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time.",
+        "lead": "Choose an amount that fits your progress, keep at it, and add only once it holds."
       }
     },
     "fastingQada": {

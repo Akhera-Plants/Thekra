@@ -120,8 +120,8 @@ export function AddStepBody(props: IAddStepBodyProps) {
   }
   if (step === 'amount') {
     return (
-      <StepFrame {...frame} title={t('practice.add.distanceQuestion')} lead={t('motivations.habitLead')}>
-        <StrategyLine strategy="start-tiny" />
+      <StepFrame {...frame} title={t('practice.add.distanceQuestion')} lead={draft.distance === 'near' ? t('practice.add.nearNote.lead') : t('motivations.habitLead')}>
+        {draft.distance === 'near' ? <StrategyLine strategy="build-on-near" /> : <StrategyLine strategy="start-tiny" />}
         {amountFields}
       </StepFrame>
     );

@@ -66,8 +66,10 @@ const STRATEGY_TITLES = {
   'start-tiny': { ar: 'ابدأ صغيرًا جدًا', en: 'Start very small' },
 } as const;
 
-export function StrategyLine({ strategy }: { strategy: keyof typeof STRATEGY_TITLES }) {
+/** «ابدأ صغيرًا جدًا» لمن هو بعيد عن العادة، و«ابنِ على ما عندك» لمن هو قريب منها (صاحب المشروع، 2026-12-20). */
+export function StrategyLine({ strategy }: { strategy: keyof typeof STRATEGY_TITLES | 'build-on-near' }) {
   const { t, i18n } = useTranslation();
+  if (strategy === 'build-on-near') return <Notice icon={Lightbulb}>{`${t('practice.add.nearNote.title')}: ${t('practice.add.nearNote.idea')}`}</Notice>;
   const info = STRATEGY_TITLES[strategy];
   return <Notice icon={Lightbulb}>{`${i18n.language === 'en' ? info.en : info.ar}: ${t(`practice.strategies.items.${strategy}.idea`)}`}</Notice>;
 }
@@ -94,7 +96,7 @@ export function AmountFields({ distance, onDistance, amount, floors, minimum, on
           <CheckRow key={value} radio title={t(`practice.add.${value}`)} hint={t(`practice.add.${value}Hint`)} checked={distance === value} onPress={() => onDistance(value)} />
         ))}
       </View>
-      <NextStep title={t('practice.add.startAmount', { amount: amountLabel(amount) })}>{t('practice.add.startHint')}</NextStep>
+      <NextStep title={t(distance === 'near' ? 'practice.add.startAmountNear' : 'practice.add.startAmount', { amount: amountLabel(amount) })}>{t('practice.add.startHint')}</NextStep>
       {floors.length > 0 ? (
         <View style={styles.group}>
           <Text variant="heading" accessibilityRole="header">

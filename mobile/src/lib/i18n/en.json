@@ -508,6 +508,8 @@
       "near": "Close to it",
       "nearHint": "I do it sometimes",
       "startAmount": "We start very small: {{amount}}",
+      "startAmountNear": "We start at an amount that fits your progress: {{amount}}",
+      "nearNote": { "title": "Build on what you have", "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time.", "lead": "Choose an amount that fits your progress, keep at it, and increase only once it is steady." },
       "startHint": "Forming the habit matters more than doing a lot. No increase before a month of steady practice, then one small step.",
       "slots": "Reminder times",
       "slotsHint": "Two times or more are better: if you miss the first, you catch the second.",

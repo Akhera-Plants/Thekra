@@ -149,7 +149,7 @@ export function AmountFields({ distance, onDistance, startLabel, amountLabel, st
     <>
       <ChoiceChips legend={tSetup('distanceQuestion')} hideLegend options={DISTANCES.map((d) => ({ value: d, label: tSetup(d) }))} value={distance} onChange={onDistance} />
       <p className="next-step !mt-0" role="status">
-        {tAdd('startAmount', { amount: startLabel })}
+        {tAdd(distance === 'near' ? 'startAmountNear' : 'startAmount', { amount: startLabel })}
       </p>
       <div className="flex flex-col gap-1">
         <label htmlFor={minimumId} className="text-base font-medium">

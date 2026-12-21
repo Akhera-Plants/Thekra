@@ -282,9 +282,11 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   }
 
   if (step === 'amount') {
+    const near = values.distance === 'near';
     return (
-      <StepFrame {...frame} eyebrow={title} title={tSetup('distanceQuestion')} lead={tAdd('amountLead')} onNext={() => void goFrom('amount')} secondary={suggested}>
-        <StrategyLine idea={tStrategy('items.start-tiny.idea')} />
+      <StepFrame {...frame} eyebrow={title} title={tSetup('distanceQuestion')} lead={near ? tAdd('nearNote.lead') : tAdd('amountLead')} onNext={() => void goFrom('amount')} secondary={suggested}>
+        {/* «قريب منها» يبني على ما عنده، و«بعيد عنها» يبدأ صغيرًا جدًا (صاحب المشروع، 2026-12-20). */}
+        <StrategyLine idea={near ? tAdd('nearNote.idea') : tStrategy('items.start-tiny.idea')} />
         <AmountFields
           distance={values.distance}
           onDistance={(d) => form.reset({ ...form.getValues(), distance: d, minimum: null })}
