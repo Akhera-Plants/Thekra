@@ -26,6 +26,7 @@ import { Link } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { LocaleSwitcher } from '@/components/shared/LocaleSwitcher';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { buttonVariants } from '@/components/shared/kit/button/variants';
 import { Switch } from '@/components/shared/kit/switch';
 import { ReciterChoices } from '@/components/shared/quote/RecitationButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -264,7 +265,13 @@ function DangerZone() {
   const t = useTranslations('settings.data');
   return (
     <details className="group flex flex-col">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      {/* An outlined button (round 8, F7), in the destructive tone of what it opens. */}
+      <summary
+        className={cn(
+          buttonVariants({ variant: 'outline', tone: 'destructive' }),
+          'list-none self-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden',
+        )}
+      >
         {t('dangerZone')}
         <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>

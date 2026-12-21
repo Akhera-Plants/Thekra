@@ -10,9 +10,9 @@
  * the WEBSITE's exactly (frontend/src/app/site-public.css, last `.pathway-*` rules; globals.css tokens):
  * - the filled door: `--primary` fill and border, `--primary-foreground` ink, the action transparent with
  *   `--pathway-return-cta` (#ffffff) text and `--pathway-return-cta-border` (#bdd4c7) border;
- * - «تخفَّف» and «تذكّر الآخرة»: `--sage` (= `--secondary`) fill, «شُعَب الإيمان»: `--paper` (= `--card`) fill, all with
- *   `--line` borders and the action transparent with `--green` text (`--primary`; dark: `--ring`) and a `--brand`
- *   (`--ring`) border.
+ * - «تخفَّف», «تذكّر الآخرة» and «شُعَب الإيمان»: `--sage` (= `--secondary`) fill (owner round 8, #52: one fill for every door
+ *   after the first), all with `--line` borders and the action transparent with `--green` text (`--primary`; dark:
+ *   `--ring`) and a `--brand` (`--ring`) border.
  * One column on a phone (the reference's phone layout), two rows of two on a wide screen.
  */
 
@@ -96,7 +96,7 @@ const makeStyles = (t: Theme) => ({
   pressed: { transform: [{ scale: 0.985 }] },
   deeds: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
   sins: { backgroundColor: t.colors.muted, borderColor: t.colors.border },
-  faith: { backgroundColor: t.colors.card, borderColor: t.colors.border },
+  faith: { backgroundColor: t.colors.muted, borderColor: t.colors.border },
   akhira: { backgroundColor: t.colors.muted, borderColor: t.colors.border },
   /** A layer over the card whose row ends at the inline end in either direction; the drawing sits there and bleeds out. */
   artLayer: {
