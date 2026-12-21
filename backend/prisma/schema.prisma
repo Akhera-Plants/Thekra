@@ -1425,6 +1425,29 @@ model ReminderSetItem {
   @@index([quoteId])
 }
 
+/// «مراجعة التنبيهات» (owner, 2026-12-21): one text of a notification kind (practice-core NOTIFICATION_TEXT_RULES).
+/// `live` is what the API serves (null until first approved); `draft` waits for the owner's approval and never goes
+/// out. Both hold { titleAr?, bodyAr?, titleEn?, bodyEn?, quote?: { id, excerpt } } (notification-texts.service.ts).
+model NotificationText {
+  id         String    @id @default(uuid())
+  kind       String
+  live       Json?
+  draft      Json?
+  approvedAt DateTime?
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([kind, sortOrder])
+}
+
+/// A notification kind switched at «مراجعة التنبيهات». No row: the kind is on for everyone.
+model NotificationKindSwitch {
+  kind      String   @id
+  enabled   Boolean
+  updatedAt DateTime @updatedAt
+}
+
 /// Home «في لحظات مثل هذه» (round 6, C-09): chosen by us for every user, phrased as help
 /// («تعينك على التخفّف من الغضب»). Seeded from prisma/taxonomy/home-moments.yaml (home-moments:import), edited at
 /// /v1/admin/home-moments. While the table is empty the API serves the YAML built into the bundle.

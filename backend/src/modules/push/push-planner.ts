@@ -7,7 +7,12 @@ import {
   formatPlanAmount,
   notificationPlan,
   NOTIFY_TEXTS,
+  FARD_LABELS,
+  copyWords,
+  kindEnabled,
   requiredOn,
+  type NotificationCopy,
+  type NotificationKind,
   type NotificationPrefs,
   type Plan,
   type PrayerAnchor,
@@ -68,7 +73,7 @@ export interface PlannedPush {
   digest: string;
 }
 
-const TEXTS = {
+export const TEXTS = {
   ar: {
     habitBody: (amount: string) => `المطلوب اليوم: ${amount}`,
     kinshipTitle: 'صلة الرحم والأحباب',
@@ -101,7 +106,12 @@ export interface PushPlanInput {
   anchorTimes?: Record<string, Record<PrayerAnchor, string>>;
   windowHours?: number;
   limit?: number;
+  /** The words approved at «مراجعة التنبيهات» and the kinds stopped there (none: the built-in words, every kind on). */
+  copy?: NotificationCopy;
 }
+
+/** The kinds the web push plans (the private moment never leaves the device). */
+const PUSH_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest'];
 
 function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly Habit[]): Habit | undefined {
   const key = plan.habitKey ?? plan.id;
@@ -166,8 +176,11 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
     defaultSlotsOf: (plan) => habitFor(plan, habits)?.defaultSlots,
     prayerTimesOn: (date) => anchorPrayerTimes(input.anchorTimes?.[date]),
     occasions: (input.occasions ?? []).map((o) => ({ key: o.key, titleAr: o.titleAr, titleEn: o.titleEn, deed: o.deed, rule: o.rule })),
-    kinds: ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest'],
+    kinds: PUSH_KINDS.filter((kind) => kindEnabled(input.copy, kind)),
   });
+  // The approved words of an entry (its key picks among several); a field left out keeps the built-in words below.
+  const approved = (entry: { kind: NotificationKind; key: string }, vars: Record<string, string> = {}) =>
+    copyWords(input.copy, entry.kind, entry.key, locale, vars);
   const occasionsByKey = new Map((input.occasions ?? []).map((o) => [o.key, o]));
 
   const out: Omit<PlannedPush, 'digest'>[] = [];
@@ -180,7 +193,8 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       if (!plan) continue;
       const habit = habitFor(plan, habits);
       const title = habit ? (locale === 'ar' ? habit.titleAr : habit.titleEn) : plan.title;
-      const body = texts.habitBody(formatAmount(requiredOn(plan, entry.date), plan.unit, habit, locale));
+      const amount = formatAmount(requiredOn(plan, entry.date), plan.unit, habit, locale);
+      const body = approved(entry, { amount }).body ?? texts.habitBody(amount);
       out.push({ key: entry.key, fireAt, title, body, url: practice, tag: `habit-${plan.id}` });
     } else if (entry.kind === 'periodic') {
       const ids = new Set(entry.relativeIds ?? []);
@@ -189,37 +203,57 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       out.push({
         key: `kinship:${entry.date}`,
         fireAt,
-        title: kin ? texts.kinshipTitle : texts.peopleTitle,
+        title: approved(entry).title ?? (kin ? texts.kinshipTitle : texts.peopleTitle),
         body: kin ? texts.kinshipBody(count) : texts.peopleBody(count),
         url: sitePath(locale, '/practice/periodic'),
         tag: 'kinship',
       });
     } else if (entry.kind === 'evening') {
-      out.push({ key: entry.key, fireAt, title: policy.wirdTitle, body: policy.eveningBody, url: practice, tag: 'evening' });
+      const words = approved(entry);
+      out.push({ key: entry.key, fireAt, title: words.title ?? policy.wirdTitle, body: words.body ?? policy.eveningBody, url: practice, tag: 'evening' });
     } else if (entry.kind === 'friday') {
-      out.push({ key: entry.key, fireAt, title: policy.fridayTitle, body: policy.fridayBody, url: practice, tag: 'friday' });
+      const words = approved(entry);
+      out.push({ key: entry.key, fireAt, title: words.title ?? policy.fridayTitle, body: words.body ?? policy.fridayBody, url: practice, tag: 'friday' });
     } else if (entry.kind === 'occasion') {
       const first = occasionsByKey.get(entry.occasions?.[0] ?? '');
       if (!first) continue;
+      const occasion = locale === 'ar' ? first.titleAr : first.titleEn;
+      const words = approved(entry, { title: occasion });
       out.push({
         key: entry.key,
         fireAt,
-        title: policy.occasionTitle,
-        body: policy.occasionBody(locale === 'ar' ? first.titleAr : first.titleEn),
+        title: words.title ?? policy.occasionTitle,
+        body: words.body ?? policy.occasionBody(occasion),
         url: sitePath(locale, `/good-deeds/${encodeURIComponent(first.deed)}`),
         tag: 'occasion',
       });
     } else if (entry.kind === 'strategy') {
       const body = policy.strategyBody(entry.strategy ?? '');
       if (!body) continue;
-      out.push({ key: entry.key, fireAt, title: policy.strategyTitle, body, url: sitePath(locale, '/practice/strategies'), tag: 'strategy' });
+      out.push({ key: entry.key, fireAt, title: approved(entry).title ?? policy.strategyTitle, body, url: sitePath(locale, '/practice/strategies'), tag: 'strategy' });
     } else if (entry.kind === 'intention') {
-      out.push({ key: entry.key, fireAt, title: policy.intentionTitle, body: policy.intentionBody, url: sitePath(locale, '/practice/review'), tag: 'intention' });
+      const words = approved(entry);
+      out.push({
+        key: entry.key,
+        fireAt,
+        title: words.title ?? policy.intentionTitle,
+        body: words.body ?? policy.intentionBody,
+        url: sitePath(locale, '/practice/review'),
+        tag: 'intention',
+      });
     } else if (entry.kind === 'fardEarly' && entry.prayer) {
       const prayer = entry.prayer;
-      out.push({ key: entry.key, fireAt, title: policy.fardEarlyTitle(prayer), body: policy.fardEarlyBody(prayer), url: practice, tag: `fard-early-${prayer}` });
+      const words = approved(entry, { prayer: FARD_LABELS[locale].prayers[prayer] });
+      out.push({
+        key: entry.key,
+        fireAt,
+        title: words.title ?? policy.fardEarlyTitle(prayer),
+        body: words.body ?? policy.fardEarlyBody(prayer),
+        url: practice,
+        tag: `fard-early-${prayer}`,
+      });
     } else if (entry.kind === 'digest') {
-      out.push({ key: entry.key, fireAt, title: policy.wirdTitle, body: policy.digestBody(entry.count ?? 1), url: practice, tag: 'digest' });
+      out.push({ key: entry.key, fireAt, title: approved(entry).title ?? policy.wirdTitle, body: policy.digestBody(entry.count ?? 1), url: practice, tag: 'digest' });
     }
   }
 

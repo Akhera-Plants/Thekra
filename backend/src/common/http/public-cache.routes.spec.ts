@@ -76,6 +76,7 @@ const CACHEABLE = [
   'GET /reminder-sets',
   'GET /reminder-sets/:slug',
   'GET /home-moments',
+  'GET /notification-texts',
   'GET /quotes',
   'GET /quotes/today',
   'GET /quotes/:id',

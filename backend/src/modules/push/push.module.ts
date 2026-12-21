@@ -1,5 +1,6 @@
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NotificationTextsModule } from '../notification-texts/notification-texts.module.js';
 import { MePushController } from './me-push.controller.js';
 import { PushController } from './push.controller.js';
 import { PUSH_CONFIG } from './push.constants.js';
@@ -22,6 +23,7 @@ import {
  * JwtAuthGuard needs nothing from AuthModule's providers (the passport strategy is registered app-wide).
  */
 @Module({
+  imports: [NotificationTextsModule],
   controllers: [PushController, MePushController],
   providers: [
     {

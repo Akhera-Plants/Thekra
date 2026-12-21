@@ -229,3 +229,18 @@ describe('sitePath', () => {
     expect(sitePath('en', '/practice/kinship')).toBe('/en/practice/kinship');
   });
 });
+
+describe('planPushes with the words of «مراجعة التنبيهات» (owner, 2026-12-21)', () => {
+  it('uses the approved words, fills the amount, and skips a kind stopped for everyone', () => {
+    const s = store([plan()]);
+    const copy = {
+      disabled: [],
+      texts: { habit: [{ id: 't', ar: { body: 'اليوم: {amount}، بارك الله فيك' }, en: { body: 'Today: {amount}' } }] },
+    };
+    const words = run(s, { copy });
+    expect(words.length).toBeGreaterThan(0);
+    for (const p of words) expect(p.body).toMatch(/^اليوم: .+، بارك الله فيك$/);
+    expect(words[0]!.title).toBe(run(s)[0]!.title);
+    expect(run(s, { copy: { disabled: ['habit'], texts: {} } })).toEqual([]);
+  });
+});
