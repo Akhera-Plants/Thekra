@@ -3,8 +3,9 @@
 # (line numbers `lines:` point into transcripts/4EkrbmmIlno.txt).
 #
 # Owner decision D1 (2026-10-28): a sin against Allah's right may be left gradually when leaving it at once is very
-# hard; a sin against people's rights is left (or lightened) with strong effort, never "permitted gradually", and
-# its program adds a «ردّ الحقوق» stage.
+# hard; a sin against people's rights is left (or lightened) with strong effort, never "permitted gradually".
+# Owner, round 8: the program helps with not going back only, never with returning rights; the ruling on that
+# (`peopleRightsRuling`) shows once, when the program is added.
 #
 # Rules
 #   - Everything a user enters for a program stays on their device (practice-core storage, never synced).
@@ -58,6 +59,7 @@ common:
         Small limits help: set a time limit, give the password to someone you trust, or keep the means out of reach. If
         you slip, do not despair: it may take many attempts, and each one brings you closer.
       lines: [1499, 1514]
+    # No longer a stage (round 8). Kept only for app builds from before it; see LEGACY_STAGES in practice-catalog.ts.
     restore_rights:
       titleAr: ردّ الحقوق
       titleEn: Restore people's rights
@@ -93,6 +95,29 @@ common:
   helpEn: >-
     If it has become an addiction you cannot handle alone (drugs, pornography or gambling, for example), seeking help
     from a trusted doctor or therapist is part of taking the means.
+  # Owner, round 8 (S2): a sin in people's rights shows how repentance from it is made. `textAr` is quoted word for word
+  # from an-Nawawi, «رياض الصالحين», the opening of «باب التوبة» (tahqiq al-Arna'ut, 3rd ed.; Aljam3 file 4971, pages
+  # 33–34: https://aljam3.com/ar/1889/4971/33). It is a scholar's statement, not a hadith, so it carries no grade.
+  # `textEn` is a translation of its meaning. The intro is the owner's wording (round 8) and only restates what the quoted text says.
+  peopleRightsRuling:
+    titleAr: التوبة من حقوق الناس
+    titleEn: Repenting from a wrong done to people
+    introAr: للتوبة من حقوق الناس شأنٌ آخر؛ فالقلب فيها يندم، واليد يجب أن تردّ الحقوق والمظالم إلى أصحابها، فإن لم تعرف كيف تردّها فاسأل أهل العلم.
+    introEn: Repenting from a wrong done to people is another matter; the heart regrets, and the hand must return the rights and wrongs to their owners, and if you do not know how to return them, ask people of knowledge.
+    textAr: |-
+      قال العلماء: التوبة واجبة من كل ذنب، فإن كانت المعصية بين العبد وبين الله تعالى لا تتعلق بحق آدمي؛ فلها ثلاثة شروط:
+      أحدها: أن يقلع عن المعصية.
+      والثاني: أن يندم على فعلها.
+      والثالث: أن يعزم أن لا يعود إليها أبدًا. فإن فقد أحد الثلاثة لم تصح توبته.
+      وإن كانت المعصية تتعلق بآدمي فشروطها أربعة: هذه الثلاثة، وأن يبرأ من حق صاحبها؛ فإن كانت مالًا أو نحوه رده إليه، وإن كانت حد قذف ونحوه مكنه منه أو طلب عفوه، وإن كانت غيبة استحله منها.
+    textEn: |-
+      The scholars said: repentance is obligatory from every sin. If the sin is between the servant and Allah the Exalted and does not touch the right of a human being, it has three conditions:
+      first, that he gives up the sin;
+      second, that he regrets having done it;
+      third, that he resolves never to return to it. If one of the three is missing, his repentance is not valid.
+      If the sin touches a human being, its conditions are four: these three, and that he clears himself of the right of its owner. If it is property or the like, he returns it to him; if it is the punishment for slander or the like, he submits to it or asks his pardon; and if it is backbiting, he asks him to forgive it.
+    sourceAr: النووي، «رياض الصالحين»، باب التوبة
+    sourceEn: An-Nawawi, Riyad as-Salihin, the chapter on repentance (translation of the meaning)
 
 programs:
   - sin: waqt-tawasul
@@ -135,10 +160,11 @@ programs:
     category: haqq_ibad
     gradualAllowed: false
     help: false
-    # Round 5 (F-09): «توضأ» replaced; its hadith (Abu Dawud 4784) is not public here. The list keeps its length, so a
-    # limit saved as `action:1` still points at the second item.
-    actionsAr: [إذا غضبت فاسكت وغيّر هيئتك, استعذ بالله من الشيطان الرجيم, اعتذر لمن أخطأت في حقه]
-    actionsEn: ['When angry, fall silent and change your position', seek refuge in Allah from Satan, apologise to anyone you wronged]
+    # Round 5 (F-09): «توضأ» replaced; its hadith (Abu Dawud 4784) is not public here. Round 8: «اعتذر لمن أخطأت في حقه»
+    # replaced, since the program does not help with returning rights. The list keeps its length, so a limit saved as
+    # `action:2` still points at the third item.
+    actionsAr: [إذا غضبت فاسكت وغيّر هيئتك, استعذ بالله من الشيطان الرجيم, أجّل الردّ حتى يهدأ غضبك]
+    actionsEn: ['When angry, fall silent and change your position', seek refuge in Allah from Satan, put off your reply until your anger settles]
     alternatives: [smile, adhkar-sabah-masa]
     evidence: [2e714754-b13e-4b5c-a776-55e6940c441b, af5fe495-bec7-4880-920e-74bd40511fdb]
 

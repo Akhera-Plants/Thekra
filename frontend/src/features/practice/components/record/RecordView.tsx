@@ -9,7 +9,6 @@ import {
   commitmentRates,
   countsAsNotDone,
   dayLogState,
-  DEFAULT_REVIEW_DAY,
   FARD_LABELS,
   FARD_PRAYERS,
   FARD_STATS_DAYS,
@@ -19,6 +18,7 @@ import {
   heavyDaysIn,
   parseDate,
   qadaProgress,
+  reviewDayOf,
   weekday,
   weekDays,
   weekStart,
@@ -104,7 +104,7 @@ function RecordBody({ context, initial }: { context: WirdContext; initial: Recor
           <TallyTab context={context} />
         </SegmentTabsContent>
         <SegmentTabsContent value="week" className="outline-none">
-          <WeekTable context={context} reviewDay={heart?.prefs.reviewDay ?? DEFAULT_REVIEW_DAY} onOpenDay={setOpenDay} />
+          <WeekTable context={context} reviewDay={reviewDayOf(context.snapshot.store)} onOpenDay={setOpenDay} />
         </SegmentTabsContent>
         <SegmentTabsContent value="month" className="outline-none">
           <MonthTab context={context} />
@@ -333,7 +333,7 @@ function MonthTab({ context }: { context: WirdContext }) {
           onSelect={(date) => setPicked(date)}
           onMonthChange={setMonth}
           action={<HijriOffsetDialog />}
-          weekStart={heart?.prefs.reviewDay ?? DEFAULT_REVIEW_DAY}
+          weekStart={reviewDayOf(store)}
         />
         <label className="flex min-h-11 items-center gap-3 self-start text-sm">
           <input type="checkbox" className="size-4 accent-primary" checked={showHijri} onChange={(event) => updatePrefs((p) => ({ ...p, showHijri: event.target.checked }))} />

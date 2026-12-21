@@ -6,13 +6,19 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   addSelfMessage,
+  DEFAULT_SELF_MESSAGE_MOMENTS,
   editSelfMessage,
+  messageMoments,
   removeSelfMessage,
   SELF_MESSAGE_MAX_LENGTH,
+  SELF_MESSAGE_MOMENTS,
   SELF_MESSAGES_MAX,
   selfMessageError,
+  selfMessagePrompt,
   selfMessages,
+  setSelfMessageMoments,
   type SelfMessage,
+  type SelfMessageMoment,
 } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -32,10 +38,13 @@ import { updateHeart } from '@/lib/practice/heart-store';
 import { newUuid } from '@/lib/practice/ids';
 import { useHeart } from '../../hooks/useHeart';
 
+const DAY_MS = 86_400_000;
+
 /**
  * «رسائلي إلى نفسي» (round 6, C-02c): the pill «رسائلي» in the header of «عاداتي», on every tab (owner 2026-12-11), opening the member's own list — add, edit, delete,
- * at most 10 (practice-core `SELF_MESSAGES_MAX`). Device-local heart data (never sent). After a save: a toast, back to
- * the list. Delete asks first.
+ * at most 10 (practice-core `SELF_MESSAGES_MAX`). Each message says where it shows again by itself (beta notes 2026-12:
+ * «لحظة مجاهدة», a slip, a hard day; never a notification). Device-local heart data (never sent). After a save: a toast,
+ * back to the list. Delete asks first.
  */
 export function SelfMessagesButton() {
   const t = useTranslations('practice.selfMessages');
@@ -81,8 +90,8 @@ function SelfMessagesList({ list }: { list: SelfMessage[] }) {
       {editing === 'new' ? (
         <MessageForm
           onCancel={list.length > 0 ? () => setEditing(null) : undefined}
-          onSave={(text) => {
-            addMessage(text);
+          onSave={(text, showOn) => {
+            addMessage(text, showOn);
             toast.success(t('added'));
             setEditing(null);
           }}
@@ -101,10 +110,11 @@ function SelfMessagesList({ list }: { list: SelfMessage[] }) {
               <li key={m.id} className="py-3">
                 <MessageForm
                   initial={m.text}
+                  initialShowOn={messageMoments(m)}
                   id={m.id}
                   onCancel={() => setEditing(null)}
-                  onSave={(text) => {
-                    updateHeart((h) => editSelfMessage(h, m.id, text));
+                  onSave={(text, showOn) => {
+                    updateHeart((h) => setSelfMessageMoments(editSelfMessage(h, m.id, text), m.id, showOn));
                     toast.success(t('saved'));
                     setEditing(null);
                   }}
@@ -115,6 +125,7 @@ function SelfMessagesList({ list }: { list: SelfMessage[] }) {
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="text-base leading-8 break-words whitespace-pre-line">{m.text}</p>
                   <p className="text-xs text-muted-foreground">{formatDateTime(m.updatedAt, locale)}</p>
+                  <p className="text-xs text-muted-foreground">{momentsLine(messageMoments(m), t)}</p>
                 </div>
                 <Button variant="ghost" tone="primary" size="sm" iconOnly icon={<Pencil aria-hidden />} aria-label={t('edit')} onClick={() => setEditing(m.id)} />
                 <Button variant="ghost" tone="destructive" size="sm" iconOnly icon={<Trash2 aria-hidden />} aria-label={t('remove')} onClick={() => setRemoving(m)} />
@@ -153,8 +164,14 @@ function SelfMessagesList({ list }: { list: SelfMessage[] }) {
   );
 }
 
-function addMessage(text: string): void {
-  updateHeart((h) => addSelfMessage(h, { id: newUuid(), text }));
+function addMessage(text: string, showOn: readonly SelfMessageMoment[]): void {
+  updateHeart((h) => addSelfMessage(h, { id: newUuid(), text, showOn }));
+}
+
+/** «تظهر: في لحظة مجاهدة · في اليوم الصعب», or «في القائمة فقط». */
+function momentsLine(moments: readonly SelfMessageMoment[], t: ReturnType<typeof useTranslations<'practice.selfMessages'>>): string {
+  if (moments.length === 0) return t('showOnNone');
+  return t('showOnList', { places: moments.map((m) => t(`showOn.${m}`)).join(' · ') });
 }
 
 interface AddSelfMessageDialogProps {
@@ -177,8 +194,8 @@ export function AddSelfMessageDialog({ open, onOpenChange, onAdded }: AddSelfMes
         {open ? (
           <MessageForm
             onCancel={() => onOpenChange(false)}
-            onSave={(text) => {
-              addMessage(text);
+            onSave={(text, showOn) => {
+              addMessage(text, showOn);
               toast.success(t('added'));
               onOpenChange(false);
               onAdded?.();
@@ -190,24 +207,32 @@ export function AddSelfMessageDialog({ open, onOpenChange, onAdded }: AddSelfMes
   );
 }
 
-/** One message's field: a short text (≤ 280), «احفظ» and «إلغاء» as one pair. */
+/**
+ * One message's field: a short text (≤ 280) with a rotating question as its placeholder (practice-core
+ * `selfMessagePrompt`), where it shows again («متى تظهر لك؟», several allowed), then «احفظ» and «إلغاء» as one pair.
+ */
 export function MessageForm({
   initial = '',
+  initialShowOn = DEFAULT_SELF_MESSAGE_MOMENTS,
   id,
   onSave,
   onCancel,
   saveLabel,
 }: {
   initial?: string;
+  initialShowOn?: readonly SelfMessageMoment[];
   id?: string;
-  onSave: (text: string) => void;
+  onSave: (text: string, showOn: SelfMessageMoment[]) => void;
   onCancel?: () => void;
   saveLabel?: string;
 }) {
   const t = useTranslations('practice.selfMessages');
   const heart = useHeart();
   const [text, setText] = useState(initial);
+  const [showOn, setShowOn] = useState<readonly SelfMessageMoment[]>(initialShowOn);
   const [error, setError] = useState<string | null>(null);
+  // A new question each day and after each message written; fixed while the form is open.
+  const [prompt] = useState(() => selfMessagePrompt(Math.floor(Date.now() / DAY_MS) + (heart?.messages?.length ?? 0)));
   const fieldId = useId();
   return (
     <div className="flex flex-col gap-2">
@@ -219,7 +244,7 @@ export function MessageForm({
         value={text}
         maxLength={SELF_MESSAGE_MAX_LENGTH}
         rows={3}
-        placeholder={t('placeholder')}
+        placeholder={t(`prompts.${prompt}`)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${fieldId}-error` : undefined}
         onChange={(e) => {
@@ -232,6 +257,23 @@ export function MessageForm({
           {error}
         </p>
       ) : null}
+      <fieldset className="mt-2 flex flex-col gap-1">
+        <legend className="text-sm font-medium">{t('showOnTitle')}</legend>
+        {SELF_MESSAGE_MOMENTS.map((moment) => (
+          <label key={moment} className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={showOn.includes(moment)}
+              onChange={(event) =>
+                setShowOn((list) => SELF_MESSAGE_MOMENTS.filter((m) => (m === moment ? event.target.checked : list.includes(m))))
+              }
+            />
+            {t(`showOn.${moment}`)}
+          </label>
+        ))}
+        <p className="text-xs leading-6 text-muted-foreground">{t('showOnHint')}</p>
+      </fieldset>
       <ActionPair className="sm:max-w-sm">
         <Button
           onClick={() => {
@@ -240,7 +282,7 @@ export function MessageForm({
               setError(t(`errors.${err}`, { max: formatDigits(SELF_MESSAGES_MAX) }));
               return;
             }
-            onSave(text);
+            onSave(text, [...showOn]);
           }}
         >
           {saveLabel ?? t('save')}

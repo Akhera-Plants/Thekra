@@ -182,10 +182,7 @@ function MakeUpPart({ plan, on, today, onEvidence }: { plan: Plan; on: LocalDate
         ) : (
           <Button
             label={words.done}
-            onPress={() => {
-              setHeart((h) => markMakeUpDone(h, plan.id, on));
-              toast(t('habitsTab.mend.doneToast'));
-            }}
+            onPress={() => setHeart((h) => markMakeUpDone(h, plan.id, on))}
             block
           />
         )}
@@ -210,7 +207,7 @@ function MakeUpPart({ plan, on, today, onEvidence }: { plan: Plan; on: LocalDate
               <CheckRow radio title={deedTitle(action)} checked={picked === action} onPress={() => setPicked(action)} />
             </View>
             {hasEvidence ? (
-              <IconButton icon={BookOpenText} label={`${t('habitsTab.mend.evidence')}: ${deedTitle(action)}`} tone="link" onPress={() => onEvidence(action)} labelOnLongPress />
+              <IconButton icon={BookOpenText} label={`${t('habitsTab.mend.evidence')}: ${deedTitle(action)}`} tone="link" onPress={() => onEvidence(action)} />
             ) : (
               <View style={{ width: 48 }} />
             )}

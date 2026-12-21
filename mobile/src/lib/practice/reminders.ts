@@ -96,7 +96,7 @@ export interface ReminderInput {
   texts: ReminderTexts;
   days?: number;
   limit?: number;
-  /** The weekly review's day, 0 = Sunday … 6 = Saturday: practice-core `HeartPrefs.reviewDay` (stored there only). */
+  /** The weekly review's day, 0 = Sunday … 6 = Saturday: the synced setting (practice-core `reviewDayOf`). */
   reviewDay?: number;
   /** True when that review day's review is saved, or the weekly review is off (no reminder). */
   reviewDoneOn?: (day: LocalDate) => boolean;
@@ -112,6 +112,8 @@ export interface ReminderInput {
 export const STRATEGY_ROUTE = '/practice/strategies';
 /** Where a tapped «نية اليوم» opens: «عاداتي › محاسبة النفس». */
 export const INTENTION_ROUTE = '/habits?tab=review';
+/** Where the weekly review opens (its reminder, the home's invitation): «محاسبة النفس» on its «الأسبوع» part. */
+export const WEEKLY_REVIEW_ROUTE = '/habits?tab=review&part=week';
 /** Where a tapped «أول وقتها» opens: «ورد اليوم», where «الفرائض» are marked. */
 export const FARD_EARLY_ROUTE = '/habits?tab=today';
 
@@ -152,8 +154,8 @@ export function formatAmount(
 }
 
 /**
- * The policy's switches from the app prefs (practice-core `NotificationPrefs`); the weekly review's day is the heart's
- * (`HeartPrefs.reviewDay`, the one place it is kept).
+ * The policy's switches from the app prefs (practice-core `NotificationPrefs`); the weekly review's day is the synced
+ * setting (practice-core `reviewDayOf`).
  */
 export function notificationPrefsOf(prefs: PracticePrefs, reviewDay: number = DEFAULT_REVIEW_DAY): NotificationPrefs {
   return {
@@ -243,7 +245,14 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
       out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'evening', title: words.title ?? texts.wirdTitle, body: words.body ?? texts.eveningBody, route: '/habits' });
     } else if (e.kind === 'friday') {
       const words = approved(e);
-      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'friday', title: words.title ?? texts.fridayTitle, body: words.body ?? texts.fridayBody, route: '/habits' });
+      out.push({
+        ...base,
+        id: `${REMINDER_SOURCE}:${e.key}`,
+        kind: 'friday',
+        title: words.title ?? texts.fridayTitle,
+        body: words.body ?? texts.fridayBody,
+        route: WEEKLY_REVIEW_ROUTE,
+      });
     } else if (e.kind === 'occasion') {
       // «مناسبة قريبة»: the policy's shared words (practice-core NOTIFY_TEXTS) and the occasion's public catalog title.
       const title = occasionTitles.get(e.occasions?.[0] ?? '');

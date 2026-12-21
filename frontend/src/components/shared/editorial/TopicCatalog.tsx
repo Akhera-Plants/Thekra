@@ -58,9 +58,7 @@ interface TopicCatalogProps {
   themes?: TopicThemeIndexEntry[];
   /** «الكبائر» (sins) or «لها عادة» (good deeds): one switch beside the domain chips, shown when an entry has it. */
   flag?: { kind: 'kabira' | 'habit'; label: string };
-  /** One page action under the lead (e.g. «ادرس شعبة كل أسبوع» on «شعب الإيمان»). */
-  headerAction?: ReactNode;
-  /** An action on the title's line, opposite the title (e.g. «ذنب آخر» on «تخفَّف من ذنب»). */
+  /** An action on the title's line, opposite the title («ذنب آخر» on «تخفَّف من ذنب», «ادرس شعبة كل أسبوع» on «شعب الإيمان»). */
   titleAction?: ReactNode;
 }
 
@@ -169,7 +167,6 @@ function TopicCatalogShell({
   contemporaryLabel,
   themes,
   flag,
-  headerAction,
   titleAction,
   query,
   debounced = '',
@@ -255,7 +252,6 @@ function TopicCatalogShell({
         <p className="eyebrow">{eyebrow}</p>
         {titleAction ? <TitleRow action={titleAction}>{title}</TitleRow> : title}
         <p className="page-lead">{lead}</p>
-        {headerAction ? <div className="mt-4">{headerAction}</div> : null}
       </header>
 
       <section className="catalog-section" aria-label={pathLabel}>
@@ -347,15 +343,19 @@ function TopicCatalogShell({
                         <Link key={entry.href} href={entry.href} className="topic-item" {...reach(entry.href)}>
                           <Icon className="size-[26px]" aria-hidden />
                           <span>
-                            <strong>
-                              {/* شعب الإيمان: the map is the numbered list of the 77 branches (no grouping data exists). */}
-                              {intent === 'branch' && entry.taxonomyOrder ? (
-                                <>
-                                  <FormattedNumber value={entry.taxonomyOrder} />
-                                  {' · '}
-                                </>
-                              ) : null}
-                              {label} <LinkPending />
+                            <strong className="topic-title">
+                              {/* One line, cut with «…» (round 8, F6); the whole name stays the link's name and its tooltip. */}
+                              <span title={label}>
+                                {/* شعب الإيمان: the map is the numbered list of the 77 branches (no grouping data exists). */}
+                                {intent === 'branch' && entry.taxonomyOrder ? (
+                                  <>
+                                    <FormattedNumber value={entry.taxonomyOrder} />
+                                    {' · '}
+                                  </>
+                                ) : null}
+                                {label}
+                              </span>
+                              <LinkPending />
                             </strong>
                             {meta ? <small>{meta}</small> : null}
                             {!meta && entry.quoteCount > 0 ? (
@@ -381,7 +381,10 @@ function TopicCatalogShell({
                     <Link key={`theme-${hit.key}`} href={hit.href} className="topic-item" {...reach(hit.href)}>
                       <Icon className="size-[26px]" aria-hidden />
                       <span>
-                        <strong>{hit.label} <LinkPending /></strong>
+                        <strong className="topic-title">
+                          <span title={hit.label}>{hit.label}</span>
+                          <LinkPending />
+                        </strong>
                         <small>{tCatalog('themeIn', { title: hit.pageTitle })}</small>
                       </span>
                       <DirectionalArrow className="topic-arrow size-[18px]" />

@@ -20,6 +20,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   VaultLockedError,
+  adoptHeartReviewDay,
   emptyHeart,
   emptyStore,
   openFromDevice,
@@ -35,7 +36,6 @@ import {
   type SinProgram,
   type Store,
 } from '@thekra/practice-core';
-import { useReadingSpotsStore } from '../stores/reading-spots-store';
 import { forgetDeviceKey, getDeviceKey } from './device-key';
 import { DEFAULT_PREFS, PREFS_KEY, legacyPrefs, parsePrefs, type PracticePrefs } from './prefs';
 
@@ -44,6 +44,11 @@ export const STORE_KEY = 'thekra.practice.v1';
 export const SIN_KEY = 'thekra.practice.sin.v1';
 /** «المقامات» (practice-core `HeartData`): «نية اليوم», reviews, pledges. Device-local, never synced. */
 export const HEART_KEY = 'thekra.practice.heart.v1';
+/**
+ * Where «تابع من حيث توقفت» kept the last text opened in each list (beta notes, 2026-12). The feature gave way to the
+ * read filter (owner round 8, Q4); the key is only removed, with the rest, by `wipeAll`.
+ */
+export const LEGACY_READING_SPOTS_KEY = 'thekra.reading-spots.v1';
 /** The account this device's copy was synced with (`{ userId }`, sync-runner.ts); absent = a guest's own copy. */
 export const SYNC_META_KEY = 'thekra.practice.sync.v1';
 
@@ -111,6 +116,12 @@ interface PracticeState {
    * reviews, messages, where the reader stopped in each list, the sealed copy and its key) and the link to the account. Device preferences stay, except the sin-related ones.
    */
   wipeAll: () => Promise<void>;
+  /**
+   * The one-time move of this device's old review day into the synced settings (beta notes 2026-12, practice-core
+   * `adoptHeartReviewDay`). Run at hydrate for a guest's own copy, and after a successful sync for an account's, so
+   * it never replaces newer settings from the account.
+   */
+  adoptReviewDay: () => void;
 }
 
 let writeChain: Promise<void> = Promise.resolve();
@@ -278,6 +289,14 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       void persist(STORE_KEY, plainStoreText(next));
       void persist(PREFS_KEY, JSON.stringify(prefs));
     }
+    if (owner === null) get().adoptReviewDay();
+  },
+
+  adoptReviewDay: () => {
+    const moved = adoptHeartReviewDay(get().store, get().heart);
+    if (!moved) return;
+    get().setStore(() => moved.store);
+    get().setHeart(() => moved.heart);
   },
 
   setStore: (fn) => {
@@ -332,10 +351,8 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     set({ store: emptyStore(), heart: emptyHeart(), prefs });
     // A write that was already queued finishes first; then every key goes, and the device key last.
     await writeChain.catch(() => undefined);
-    await Promise.all([STORE_KEY, HEART_KEY, SIN_KEY].map((k) => AsyncStorage.removeItem(k).catch(() => undefined)));
+    await Promise.all([STORE_KEY, HEART_KEY, SIN_KEY, LEGACY_READING_SPOTS_KEY].map((k) => AsyncStorage.removeItem(k).catch(() => undefined)));
     await persist(PREFS_KEY, JSON.stringify(prefs));
-    // Where the reader stopped in each list (sign-out, account deletion and a switch to another account all come here).
-    await useReadingSpotsStore.getState().wipe();
     await forgetDeviceKey();
   },
 }));

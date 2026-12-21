@@ -551,6 +551,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
       qada,
       lightenCovered: false,
       reciter: 'sudais',
+      reviewDay: 4,
       clientUpdatedAt: T(10),
     };
     const first = await sync(auth, {
@@ -566,7 +567,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     const data = first.body.data;
     // jsonb reorders keys; the server returns the canonical order the device sent.
     expect(JSON.stringify(data.settings.qada)).toBe(JSON.stringify(qada));
-    expect(data.settings).toMatchObject({ dayStates: settings.dayStates, lightenCovered: false, reciter: 'sudais' });
+    expect(data.settings).toMatchObject({ dayStates: settings.dayStates, lightenCovered: false, reciter: 'sudais', reviewDay: 4 });
     expect(data.plans[0]).toMatchObject({ minimum: 2, startAmount: 1, restartedOn: '2026-10-28', unitMinutes: 2.5 });
     expect(data.reflections).toEqual([{ planId: PLAN_ID, date: '2026-10-28', helped: 'صحبة', hard: null, note: 'يوم هادئ', clientUpdatedAt: T(10) }]);
     expect(data.qadaLogs).toEqual([{ date: '2026-10-28', prayer: 'fajr', count: 2, clientUpdatedAt: T(10) }]);
@@ -601,7 +602,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
 
     // An older client's newer settings reset the round-6 settings to the defaults (last writer wins on the record).
     const old = await sync(auth, { since: null, changes: { settings: { hijriOffset: 1, reminderTimes: [], clientUpdatedAt: T(50) } } }).expect(200);
-    expect(old.body.data.settings).toMatchObject({ dayStates: null, qada: null, lightenCovered: true, reciter: null });
+    expect(old.body.data.settings).toMatchObject({ dayStates: null, qada: null, lightenCovered: true, reciter: null, reviewDay: null });
 
     // The archive holds at most 10 plans: an 11th archived plan is refused with nothing applied.
     const plan = (n: number, paused: boolean) => ({

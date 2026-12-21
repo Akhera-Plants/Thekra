@@ -58,8 +58,8 @@ export interface PracticePrefs {
   eveningNudge: boolean;
   eveningTime: LocalTime;
   /**
-   * The weekly review's reminder (the keys keep their first name, Friday's), on the review day the heart keeps
-   * (`HeartPrefs.reviewDay`). On by default; Settings switches it with the weekly review card.
+   * The weekly review's reminder (the keys keep their first name, Friday's), on the review day of the synced settings
+   * (practice-core `reviewDayOf`). On by default; Settings switches it with the weekly review card.
    */
   fridayReminder: boolean;
   fridayTime: LocalTime;

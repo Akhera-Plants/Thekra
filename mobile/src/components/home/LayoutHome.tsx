@@ -4,6 +4,8 @@
  * log in place (the prayers when tracked, «ورد اليوم»). Then «تذكرة مختارة» and «في لحظات مثل هذه»; the reading lists
  * are on «الأبواب». A guest sees the same day: the app is local-first (owner 2026-12-11), its log is kept on this device.
  * A copy linked to an account is not a guest's: without a session the bar asks for the sign-in instead (SignInBar).
+ * On the review day, until that week's review is saved, a quiet line under the bar invites «محاسبة الأسبوع» (beta notes
+ * 2026-12; practice-core `homeReviewInvite`, home section `weekly-review`).
  * Every part is a home section's or «عاداتي»'s own component.
  */
 
@@ -11,11 +13,14 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { LayoutAnimation, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, LogIn, Plus } from 'lucide-react-native';
-import { dayCompletion, fardEnabled, fardOn, FARD_PRAYERS, type LocalDate } from '@thekra/practice-core';
+import { ChevronDown, ChevronUp, ClipboardCheck, LogIn, Plus } from 'lucide-react-native';
+import { dayCompletion, fardEnabled, fardOn, FARD_PRAYERS, homeReviewInvite, type LocalDate } from '@thekra/practice-core';
 import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeCatalog } from '@/lib/api/practice';
+import { nowTime } from '@/lib/practice/format';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { WEEKLY_REVIEW_ROUTE } from '@/lib/practice/reminders';
+import { useAuthStore } from '@/lib/stores/auth-store';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
@@ -43,6 +48,7 @@ const makeStyles = (t: Theme) => ({
 const SKELETON_ROWS = ['a', 'b', 'c'] as const;
 
 const openHabits = () => router.push('/habits');
+const openWeeklyReview = () => router.push(WEEKLY_REVIEW_ROUTE);
 const addHabit = () => router.push('/practice/add');
 const signInForDay = () => openSignIn(undefined, 'habits');
 
@@ -51,6 +57,7 @@ export function LayoutHome({ today }: { today: LocalDate }) {
   return (
     <>
       {access === 'open' ? <DayBar today={today} /> : access === 'signIn' ? <SignInBar /> : null}
+      {access === 'open' ? <ReviewInvite today={today} /> : null}
       <HomeSection name="featured" today={today} />
       <HomeSection name="moments" today={today} before={<SectionDivider />} />
     </>
@@ -78,6 +85,23 @@ function SignInBar() {
         {t('auth.prompt.habits.title')}
       </Text>
       <Button label={t('auth.signInNow')} icon={LogIn} size="sm" variant="outline" onPress={signInForDay} />
+    </View>
+  );
+}
+
+/** «محاسبة الأسبوع» on the review day only: one line and «ابدأ المحاسبة», nothing on the other days. */
+function ReviewInvite({ today }: { today: LocalDate }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const member = useAuthStore((s) => s.user !== null);
+  const shown = usePracticeStore((s) => homeReviewInvite(s.heart, s.store, today, nowTime(), member));
+  if (!shown) return null;
+  return (
+    <View style={styles.bar}>
+      <Text variant="small" style={styles.barText} numberOfLines={3}>
+        {t('homeLayout.reviewInvite.text')}
+      </Text>
+      <Button label={t('homeLayout.reviewInvite.start')} icon={ClipboardCheck} size="sm" variant="outline" onPress={openWeeklyReview} />
     </View>
   );
 }

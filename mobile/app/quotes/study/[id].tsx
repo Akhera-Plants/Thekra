@@ -34,6 +34,8 @@ import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useIsOffline } from '@/lib/query-client';
 import { EmptyState, ErrorState, IconButton, Notice, SectionDivider, SectionHeader, SegmentTabs, SheetScreen, Skeleton, Text, TextLink } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const makeStyles = (t: Theme) => ({
   quote: { gap: space.md },
   head: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: space.sm },

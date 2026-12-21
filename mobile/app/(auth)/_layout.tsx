@@ -10,6 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
 import { IconButton, useStackScreenOptions } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 function CloseButton() {
   const { t } = useTranslation();
   return <IconButton icon={X} label={t('common.close')} onPress={() => router.back()} tone="default" />;

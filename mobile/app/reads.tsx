@@ -22,6 +22,8 @@ import { QuoteItem } from '@/components/TopicQuoteList';
 import { GUTTER, space, useStyles, type Theme } from '@/theme';
 import { EmptyState, ErrorState, Notice, PageHeader, QuoteCardSkeleton, Screen, Text } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const PAGE_SIZE = 10;
 const NOT_FOUND = 404;
 

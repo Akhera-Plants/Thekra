@@ -108,9 +108,11 @@ export const NAV_FEATURES: readonly NavFeature[] = [
 /**
  * The web header (round 6 §1, C-07 b, C-05 a): the links, then «المزيد ▾» with its items, then the account avatar menu.
  * An item of «المزيد» is never also in the header, and vice versa (`nav-map` test). Settings are ONLY in the account menu.
+ * Order (owner round 8, F2): الرئيسية، عاداتي، (تذكّر الآخرة: a web page of its own, added by the site)، الطاعات،
+ * التوبات (the header's name for `sins`)، شعب الإيمان.
  */
 export const WEB_HEADER: { readonly links: readonly string[]; readonly more: readonly string[] } = {
-  links: ['home', 'good-deeds', 'sins', 'branches', 'habits'],
+  links: ['home', 'habits', 'good-deeds', 'sins', 'branches'],
   more: ['strategies', 'saved', 'circles'],
 };
 

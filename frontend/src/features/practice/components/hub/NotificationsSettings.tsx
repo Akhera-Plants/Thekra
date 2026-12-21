@@ -9,7 +9,9 @@ import {
   fardEnabled,
   isPaused,
   listedStrategies,
+  reviewDayOf,
   setHeartPrefs,
+  setReviewDay,
   toggleStrategy,
   withCustomPeriodic,
   type HeartPrefs,
@@ -25,7 +27,7 @@ import { EXTENSION_STORE_URL } from '@/lib/extension';
 import { formatDigits } from '@/lib/format/digits';
 import { updateHeart } from '@/lib/practice/heart-store';
 import { isPeriodicTemplate } from '@/lib/practice/limits';
-import { notificationPrefsOf, updatePrefs } from '@/lib/practice/local-store';
+import { notificationPrefsOf, updatePrefs, updateStore } from '@/lib/practice/local-store';
 import { habitOf } from '@/lib/practice/plans';
 import { loadPushConfig, resendPushPrefs } from '@/lib/push/web-push';
 import { queryKeys } from '@/lib/query-keys';
@@ -310,10 +312,10 @@ export function NotificationsSettings() {
                 <>
                   <DayRow
                     label={t('day')}
-                    value={heart.prefs.reviewDay}
+                    value={reviewDayOf(store)}
                     onChange={(day) => {
-                      setHeart({ reviewDay: day });
-                      setNotify({ reviewDay: day });
+                      updateStore((s) => setReviewDay(s, day));
+                      void resendPushPrefs(locale);
                     }}
                   />
                   <TimeRow label={t('time')} value={notify.fridayTime} onChange={(time) => setNotify({ fridayTime: time })} />

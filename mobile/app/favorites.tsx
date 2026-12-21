@@ -22,6 +22,8 @@ import { favoritesTab, type SavedTab as Part } from '@/lib/saved-tabs';
 import { EmptyState, ErrorState, Notice, PageHeader, QuoteCardSkeleton, Screen, SegmentTabs, type SegmentItem } from '@/ui';
 import type { QuoteDto } from '@/lib/types/api';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const SKELETON_COUNT = 3;
 
 const makeStyles = (t: Theme) => ({

@@ -22,6 +22,7 @@ import {
 } from '@thekra/practice-core';
 import { useBranch } from '@/lib/api/branches';
 import { useEvidence, usePracticeCatalog } from '@/lib/api/practice';
+import { VerseRecitation } from '@/components/VerseAudioButton';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
@@ -241,6 +242,7 @@ export function QuoteTextBlock({ quote }: { quote: QuoteDto }) {
           ) : null}
         </View>
       ) : null}
+      <VerseRecitation quote={quote} />
     </>
   );
 }

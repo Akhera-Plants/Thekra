@@ -11,11 +11,26 @@
  * Wording rules for the clients: calm, no guilt, no points or comparisons; a pledge is the user's own word to himself,
  * never «عقوبة». Pure; inputs are never mutated.
  */
-import { addDays, diffDays, isIsoTime, isValidDate, isValidTime, nowIso, toDayNumber, weekday, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
-import { planAsksOn, type PlanDayOptions } from './agenda.js';
+import {
+  addDays,
+  DEFAULT_REVIEW_DAY,
+  diffDays,
+  isIsoTime,
+  isValidDate,
+  isValidTime,
+  isWeekday,
+  nowIso,
+  toDayNumber,
+  weekday,
+  type IsoTime,
+  type LocalDate,
+  type LocalTime,
+} from './dates.js';
+import { missedDayBefore, planAsksOn, type PlanDayOptions } from './agenda.js';
+import { isHardDay } from './day-state.js';
 import { baseAmount, canIncrease, decreaseTo, increase, isPaused, LADDER, minimumOf, requiredOn, type Plan } from './plan.js';
 import { canMakeUp, logForDay, makeUpDeadline } from './streak.js';
-import { isExcused, type Store } from './storage.js';
+import { isExcused, reviewDayOf, updateSettings, type Store } from './storage.js';
 
 export const HEART_VERSION = 1;
 /** «عهد اليوم», «رسالة إلى نفسي» and a pledge's own text: one line. */
@@ -33,8 +48,6 @@ export const MAX_PLEDGES = 20;
 export const INTENTION_UNTIL: LocalTime = '12:00';
 /** The evening review appears from this time unless the user chose another ({@link HeartPrefs}.eveningFrom). */
 export const EVENING_FROM: LocalTime = '19:00';
-/** The weekly review's default day (0 = Sunday … 6 = Saturday): Friday. */
-export const DEFAULT_REVIEW_DAY = 5;
 /** A weekly review skipped on its day is still offered the next day until this time. */
 export const NEXT_DAY_UNTIL: LocalTime = '12:00';
 /** @deprecated The weekly review's day is the user's choice now; use {@link NEXT_DAY_UNTIL}. */
@@ -54,7 +67,10 @@ export interface HeartPrefs {
   eveningFrom: LocalTime;
   /** The weekly review card (the key keeps its first name, Friday's): on by default. */
   fridayReview: boolean;
-  /** The weekly review's day, 0 = Sunday … 6 = Saturday; Friday by default. */
+  /**
+   * @deprecated The weekly review's day is `Settings.reviewDay` now (synced; read it with `reviewDayOf`). Still parsed so
+   * {@link adoptHeartReviewDay} can move a device's earlier choice into the settings once.
+   */
   reviewDay: number;
   /** «التزام شخصي»: opt-in. */
   pledges: boolean;
@@ -215,23 +231,67 @@ export const SELF_MESSAGES_MAX = 10;
 /** Characters of one message. */
 export const SELF_MESSAGE_MAX_LENGTH = 280;
 
+/**
+ * When a message shows again by itself (beta notes 2026-12), the member's choice while writing it, several allowed:
+ * - `moment`: in «لحظة مجاهدة» (the only place before; the default);
+ * - `slip`: on «اليوم» when a habit was missed the day before and is not done yet (agenda `missedDayBefore`);
+ * - `hardDay`: on «اليوم» when the day is a hard one («حال يومي», day-state `isHardDay`).
+ * Always as one quiet card on the page, never in a notification.
+ */
+export const SELF_MESSAGE_MOMENTS = ['moment', 'slip', 'hardDay'] as const;
+export type SelfMessageMoment = (typeof SELF_MESSAGE_MOMENTS)[number];
+/** A message written before the choice existed, or without one: «لحظة مجاهدة» only. */
+export const DEFAULT_SELF_MESSAGE_MOMENTS: readonly SelfMessageMoment[] = ['moment'];
+
 /** One message the member wrote to himself (round 6). Optionally tied to a habit (the skippable step of «أضف»). */
 export interface SelfMessage {
   id: string;
   text: string;
   /** The habit it was written for, when written in the add-habit flow. */
   planId?: string;
+  /**
+   * Where it shows again by itself, in {@link SELF_MESSAGE_MOMENTS} order. Absent: {@link DEFAULT_SELF_MESSAGE_MOMENTS}
+   * (stored only when it differs). Empty: only in the list.
+   */
+  showOn?: SelfMessageMoment[];
   createdAt: IsoTime;
   updatedAt: IsoTime;
 }
 
-export function emptyHeart(): HeartData {
-  return { v: HEART_VERSION, prefs: { ...DEFAULT_HEART_PREFS }, intentions: [], evenings: [], weekly: [], pledges: [] };
+/**
+ * Optional suggestions while the message field is empty (beta notes 2026-12), one at a time. The clients own the words
+ * (`practice.selfMessages.prompts.<key>`): «لماذا بدأت هذه العادة؟», «ماذا تحبّ أن تتذكّر حين يصيبك الفتور؟», «ما الكلام
+ * الذي تحتاج أن تسمعه من نفسك إن تعثّرت؟», «ما الذي يعينك على الرجوع بعد الانقطاع؟».
+ */
+export const SELF_MESSAGE_PROMPT_KEYS = ['whyStarted', 'remember', 'ifSlipped', 'return'] as const;
+export type SelfMessagePromptKey = (typeof SELF_MESSAGE_PROMPT_KEYS)[number];
+
+/** The suggestion for a seed (e.g. the day number plus the messages written): each seed turns to the next one. */
+export function selfMessagePrompt(seed: number): SelfMessagePromptKey {
+  const n = SELF_MESSAGE_PROMPT_KEYS.length;
+  return SELF_MESSAGE_PROMPT_KEYS[((Math.trunc(seed) % n) + n) % n] as SelfMessagePromptKey;
 }
 
-/** 0 (Sunday) … 6 (Saturday). */
-export function isWeekday(v: unknown): v is number {
-  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 6;
+/** Known moments only, unique, in {@link SELF_MESSAGE_MOMENTS} order; null when `raw` is not an array. */
+export function parseSelfMessageMoments(raw: unknown): SelfMessageMoment[] | null {
+  if (!Array.isArray(raw)) return null;
+  return SELF_MESSAGE_MOMENTS.filter((m) => raw.includes(m));
+}
+
+/** Where a message shows again by itself. */
+export function messageMoments(m: Pick<SelfMessage, 'showOn'>): SelfMessageMoment[] {
+  return m.showOn ? [...m.showOn] : [...DEFAULT_SELF_MESSAGE_MOMENTS];
+}
+
+/** The value to store: absent for the default (or no list), else the clean list. */
+function momentsToStore(raw: unknown): SelfMessageMoment[] | undefined {
+  const clean = parseSelfMessageMoments(raw);
+  if (clean === null) return undefined;
+  return clean.length === DEFAULT_SELF_MESSAGE_MOMENTS.length && clean.every((m, i) => m === DEFAULT_SELF_MESSAGE_MOMENTS[i]) ? undefined : clean;
+}
+
+export function emptyHeart(): HeartData {
+  return { v: HEART_VERSION, prefs: { ...DEFAULT_HEART_PREFS }, intentions: [], evenings: [], weekly: [], pledges: [] };
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -393,6 +453,8 @@ export function parseSelfMessages(raw: unknown): SelfMessage[] {
     if (!text || !isIsoTime(v.createdAt) || !isIsoTime(v.updatedAt)) continue;
     const m: SelfMessage = { id: v.id, text, createdAt: v.createdAt, updatedAt: v.updatedAt };
     if (typeof v.planId === 'string' && v.planId.length > 0) m.planId = v.planId;
+    const showOn = momentsToStore(v.showOn);
+    if (showOn) m.showOn = showOn;
     byId.delete(m.id);
     byId.set(m.id, m);
   }
@@ -402,6 +464,46 @@ export function parseSelfMessages(raw: unknown): SelfMessage[] {
 /** «رسائلي إلى نفسي», newest first. With `planId`, only that habit's. */
 export function selfMessages(data: Pick<HeartData, 'messages'>, planId?: string): SelfMessage[] {
   return [...(data.messages ?? [])].filter((m) => planId === undefined || m.planId === planId).reverse();
+}
+
+/** The messages that show by themselves at `moment`, newest first. */
+export function selfMessagesFor(data: Pick<HeartData, 'messages'>, moment: SelfMessageMoment): SelfMessage[] {
+  return selfMessages(data).filter((m) => messageMoments(m).includes(moment));
+}
+
+/** Options of {@link dayMessage}: the plan days, and which plans are periodic acts (never a «slip»). */
+export interface DayMessageOptions extends PlanDayOptions {
+  isPeriodicAct?: (plan: Plan) => boolean;
+}
+
+/**
+ * The one message for «اليوم» on `date`, or null: on a hard day one of the `hardDay` messages; else, when a habit asked
+ * yesterday was missed and nothing is logged for it yet today, one of the `slip` messages (a message written for that
+ * habit first). The pick turns with the day, so the same message stays all day.
+ */
+export function dayMessage(
+  data: Pick<HeartData, 'messages'>,
+  store: Store,
+  date: LocalDate,
+  opts: DayMessageOptions = {},
+): { message: SelfMessage; moment: Exclude<SelfMessageMoment, 'moment'> } | null {
+  const pick = (list: SelfMessage[]) => list[toDayNumber(date) % list.length] ?? null;
+  if (isHardDay(store, date)) {
+    const list = selfMessagesFor(data, 'hardDay');
+    const message = list.length > 0 ? pick(list) : null;
+    if (message) return { message, moment: 'hardDay' };
+  }
+  const list = selfMessagesFor(data, 'slip');
+  if (list.length === 0) return null;
+  const slipped = new Set(
+    store.plans
+      .filter((p) => !isPaused(p) && !opts.isPeriodicAct?.(p) && planAsksOn(p, date, opts) && (p.log[date] ?? 0) <= 0 && missedDayBefore(store, p, date, opts))
+      .map((p) => p.id),
+  );
+  if (slipped.size === 0) return null;
+  const own = list.filter((m) => m.planId !== undefined && slipped.has(m.planId));
+  const message = pick(own.length > 0 ? own : list);
+  return message ? { message, moment: 'slip' } : null;
 }
 
 export type SelfMessageError = 'empty' | 'full' | 'unknown';
@@ -414,13 +516,22 @@ export function selfMessageError(data: Pick<HeartData, 'messages'>, text: string
   return list.length >= SELF_MESSAGES_MAX ? 'full' : null;
 }
 
-/** Adds a message. Throws when it is empty, the list is full or the id is used. */
-export function addSelfMessage(data: HeartData, input: { id: string; text: string; planId?: string }, now: IsoTime = nowIso()): HeartData {
+/**
+ * Adds a message. `showOn` is where it shows again by itself (absent: «لحظة مجاهدة» only). Throws when it is empty, the
+ * list is full or the id is used.
+ */
+export function addSelfMessage(
+  data: HeartData,
+  input: { id: string; text: string; planId?: string; showOn?: readonly SelfMessageMoment[] },
+  now: IsoTime = nowIso(),
+): HeartData {
   const err = selfMessageError(data, input.text);
   if (err) throw new RangeError(`Cannot add the message: ${err}`);
   if ((data.messages ?? []).some((m) => m.id === input.id)) throw new RangeError('A message with this id exists');
   const m: SelfMessage = { id: input.id, text: cleanSelfMessage(input.text) as string, createdAt: now, updatedAt: now };
   if (input.planId) m.planId = input.planId;
+  const showOn = momentsToStore(input.showOn);
+  if (showOn) m.showOn = showOn;
   return { ...data, messages: [...(data.messages ?? []), m] };
 }
 
@@ -429,6 +540,21 @@ export function editSelfMessage(data: HeartData, id: string, text: string, now: 
   const err = selfMessageError(data, text, id);
   if (err) throw new RangeError(`Cannot edit the message: ${err}`);
   return { ...data, messages: (data.messages ?? []).map((m) => (m.id === id ? { ...m, text: cleanSelfMessage(text) as string, updatedAt: now } : m)) };
+}
+
+/** Changes where a message shows again by itself. No-op when unchanged or unknown. */
+export function setSelfMessageMoments(data: HeartData, id: string, showOn: readonly SelfMessageMoment[], now: IsoTime = nowIso()): HeartData {
+  const target = (data.messages ?? []).find((m) => m.id === id);
+  const moments = momentsToStore(showOn);
+  if (!target || JSON.stringify(target.showOn) === JSON.stringify(moments)) return data;
+  return {
+    ...data,
+    messages: (data.messages ?? []).map((m) => {
+      if (m.id !== id) return m;
+      const { showOn: _old, ...rest } = m;
+      return moments ? { ...rest, showOn: moments, updatedAt: now } : { ...rest, updatedAt: now };
+    }),
+  };
 }
 
 /** Deletes a message (no-op when unknown). */
@@ -514,13 +640,13 @@ export function weeklyOf(data: HeartData, weekOf: LocalDate): WeeklyReview | und
 }
 
 /**
- * The review day whose weekly review is due now, or null: on the user's review day (all day), and the next day before
- * {@link NEXT_DAY_UNTIL} when it was skipped. Off when the setting is off or the review is saved.
+ * The review day whose weekly review is due now, or null: on the user's review day (`reviewDay`, the store's
+ * `reviewDayOf`; all day), and the next day before {@link NEXT_DAY_UNTIL} when it was skipped. Off when the setting is
+ * off or the review is saved.
  */
-export function weeklyReviewDue(data: HeartData, date: LocalDate, time: LocalTime): LocalDate | null {
+export function weeklyReviewDue(data: HeartData, date: LocalDate, time: LocalTime, reviewDay: number): LocalDate | null {
   if (!data.prefs.fridayReview) return null;
   const day = weekday(date);
-  const reviewDay = data.prefs.reviewDay;
   const due = day === reviewDay ? date : day === (reviewDay + 1) % 7 && time < NEXT_DAY_UNTIL ? addDays(date, -1) : null;
   if (!due || weeklyOf(data, due)) return null;
   return due;
@@ -641,14 +767,44 @@ export function reviewHistory(data: HeartData): WeeklyReview[] {
   return [...data.weekly].sort((a, b) => (a.weekOf < b.weekOf ? 1 : -1));
 }
 
+/**
+ * The one-time move of a device's review day (the old `HeartPrefs.reviewDay`) into the synced settings: when the device
+ * had chosen a day other than Friday, the settings take it unless they already hold a day of their own, and the device
+ * pref goes back to Friday so the move never repeats (and never overrides a later choice made on another device).
+ * Null when there is nothing to move.
+ */
+export function adoptHeartReviewDay(store: Store, data: HeartData, now: IsoTime = nowIso()): { store: Store; heart: HeartData } | null {
+  if (data.prefs.reviewDay === DEFAULT_REVIEW_DAY) return null;
+  const next = store.settings.reviewDay === undefined ? updateSettings(store, { reviewDay: data.prefs.reviewDay }, now) : store;
+  return { store: next, heart: setHeartPrefs(data, { reviewDay: DEFAULT_REVIEW_DAY }) };
+}
+
+/**
+ * Optional questions on «محاسبة النفس» (beta notes 2026-12): never fields, never required. The clients own the words
+ * (`practice.review.prompts.<key>`): «ما النعمة التي شعرت بها هذا الأسبوع؟», «على أي شيء أعانك الله هذا الأسبوع؟», «هل
+ * عليك حقّ لأحد تحتاج أن تؤدّيه؟», «ما الموقف الذي تمنّيت لو أحسنت التصرّف فيه؟», «ما الذي أعانك على الطاعة، وما الذي
+ * عطّلك عنها؟», «ما الخطوة الصغيرة التي تبدأ بها أسبوعك القادم؟».
+ */
+export const WEEKLY_PROMPT_KEYS = ['blessing', 'helpedByAllah', 'rights', 'betterDone', 'obedience', 'nextStep'] as const;
+export type WeeklyPromptKey = (typeof WEEKLY_PROMPT_KEYS)[number];
+/** Questions shown at a time. */
+export const WEEKLY_PROMPTS_SHOWN = 2;
+
+/** The questions of the week holding `date`: two, the same all week, a different pair the next week (a three-week cycle). */
+export function weeklyPrompts(date: LocalDate): WeeklyPromptKey[] {
+  const week = Math.floor(toDayNumber(date) / 7);
+  const n = WEEKLY_PROMPT_KEYS.length;
+  return Array.from({ length: WEEKLY_PROMPTS_SHOWN }, (_, i) => WEEKLY_PROMPT_KEYS[(((week * WEEKLY_PROMPTS_SHOWN + i) % n) + n) % n] as WeeklyPromptKey);
+}
+
 // ── المعاتبة: «رسالة إلى نفسي» ──────────────────────────────────────────────────────────────────────────────
 
 /**
  * On the review day, the message the user wrote in an earlier review (within the last two weeks) and has not read yet:
  * the first thing on «ورد اليوم» that day.
  */
-export function selfMessageDue(data: HeartData, date: LocalDate): WeeklyReview | null {
-  if (weekday(date) !== data.prefs.reviewDay) return null;
+export function selfMessageDue(data: HeartData, date: LocalDate, reviewDay: number): WeeklyReview | null {
+  if (weekday(date) !== reviewDay) return null;
   const candidates = data.weekly.filter(
     (w) => w.message && !w.messageSeen && w.weekOf < date && diffDays(w.weekOf, date) <= 13,
   );

@@ -23,7 +23,7 @@ function previewCount(pairs: WordMeaning[]): number {
  */
 function WordMeaningsList({ pairs }: { pairs: WordMeaning[] }) {
   return (
-    <dl dir="rtl" lang="ar" className="flex max-w-[68ch] flex-col gap-5 font-arabic-ui">
+    <dl dir="rtl" lang="ar" className="flex max-w-reading flex-col gap-5 font-arabic-ui">
       {pairs.map((pair, index) => (
         <div key={`${index}-${pair.term}`} className="flex flex-col gap-0.5">
           <dt className="text-base font-semibold leading-[1.8] text-primary-text">{pair.term}</dt>
@@ -69,8 +69,8 @@ export function StudyReading({ rows, hideCaption }: { rows: ExplanationRow[]; hi
                 lang={arabic ? 'ar' : 'en'}
                 className={
                   arabic
-                    ? 'max-w-[68ch] font-arabic-ui text-base leading-[1.9]'
-                    : 'max-w-[68ch] font-english text-[16.5px] leading-[1.75] md:text-[17px]'
+                    ? 'max-w-reading font-arabic-ui text-base leading-[1.9]'
+                    : 'max-w-reading font-english text-[16.5px] leading-[1.75] md:text-[17px]'
                 }
               >
                 {renderExplanationText(shown)}

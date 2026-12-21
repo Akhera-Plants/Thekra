@@ -11,6 +11,7 @@ import {
   copyWords,
   kindEnabled,
   requiredOn,
+  reviewDayOf,
   type NotificationCopy,
   type NotificationKind,
   type NotificationPrefs,
@@ -165,7 +166,8 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
   const plansById = new Map(store.plans.map((p) => [p.id, p]));
   const entries = notificationPlan({
     store,
-    prefs: { ...(input.prefs ?? DEFAULT_NOTIFICATION_PREFS), privateMoment: false },
+    // The review day is the account's synced setting (beta notes 2026-12), whatever the browser last sent.
+    prefs: { ...(input.prefs ?? DEFAULT_NOTIFICATION_PREFS), reviewDay: reviewDayOf(store), privateMoment: false },
     today,
     now: nowTime,
     days,
@@ -213,7 +215,14 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       out.push({ key: entry.key, fireAt, title: words.title ?? policy.wirdTitle, body: words.body ?? policy.eveningBody, url: practice, tag: 'evening' });
     } else if (entry.kind === 'friday') {
       const words = approved(entry);
-      out.push({ key: entry.key, fireAt, title: words.title ?? policy.fridayTitle, body: words.body ?? policy.fridayBody, url: practice, tag: 'friday' });
+      out.push({
+        key: entry.key,
+        fireAt,
+        title: words.title ?? policy.fridayTitle,
+        body: words.body ?? policy.fridayBody,
+        url: sitePath(locale, '/practice/review?tab=week'),
+        tag: 'friday',
+      });
     } else if (entry.kind === 'occasion') {
       const first = occasionsByKey.get(entry.occasions?.[0] ?? '');
       if (!first) continue;

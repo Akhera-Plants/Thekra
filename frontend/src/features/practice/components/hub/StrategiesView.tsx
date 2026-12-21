@@ -135,7 +135,7 @@ export function StrategiesView() {
           {t('cardsTitle')}
           <ChevronDown aria-hidden className="size-5 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <div className="flex max-w-3xl flex-col gap-4 pb-2">
+        <div className="auto-grid gap-4 pb-2 [--auto-grid-min:24rem]">
           <HabitLoopCard />
           <SinStepsCard withSource />
           <ConsistencyCard />

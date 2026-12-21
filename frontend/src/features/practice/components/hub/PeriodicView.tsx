@@ -91,8 +91,9 @@ function PeriodicBody({ context }: { context: WirdContext }) {
   const silatInfo = PERIODIC_ACTS[0];
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="section-columns">
       <TitleRow
+        className="section-columns-full"
         action={
           <Button icon={<Plus aria-hidden />} onClick={() => setAdding('list')}>
             {t('addAct')}
@@ -192,7 +193,7 @@ export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: st
   function log() {
     if (doneToday) return;
     updateStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, today, 1, today)));
-    toast.success(t('loggedToast', { title: words.title }), {
+    toast.success(t('loggedToast'), {
       action: { label: t('undo'), onClick: () => updateStore((s) => updatePlan(s, plan.id, (p) => correctLog(p, today, 0))) },
     });
   }

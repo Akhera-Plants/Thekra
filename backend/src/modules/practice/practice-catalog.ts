@@ -95,14 +95,28 @@ export interface ProgramText {
   evidence?: string[];
 }
 
+/** A scholar's statement quoted word for word (`textAr`), with its source, after our own intro line. */
+export interface QuotedRuling {
+  titleAr: string;
+  titleEn: string;
+  introAr: string;
+  introEn: string;
+  textAr: string;
+  textEn: string;
+  sourceAr: string;
+  sourceEn: string;
+}
+
 export interface SinProgramsCommon {
   willQuestionAr: string;
   willQuestionEn: string;
   stageMinDays: number;
-  stages: Record<Stage, ProgramText>;
+  stages: Record<ServedStage, ProgramText>;
   afterFall: ProgramText;
   helpAr: string;
   helpEn: string;
+  /** How repentance from a sin in people's rights is made (owner, round 8: S2). */
+  peopleRightsRuling: QuotedRuling;
 }
 
 export interface SinProgramEntry {
@@ -163,7 +177,13 @@ const BASES: readonly Basis[] = ['text', 'organizational'];
 const UNITS: readonly PlanUnit[] = ['times', 'count', 'minutes'];
 const RAKAH_COUNTS: readonly RakahCount[] = ['pairs', 'odd'];
 const CATEGORIES: readonly SinCategory[] = ['haqq_allah', 'haqq_ibad'];
-const ALL_STAGES: readonly Stage[] = [...new Set([...stagesFor('haqq_allah'), ...stagesFor('haqq_ibad')])];
+/**
+ * «ردّ الحقوق» left the programs in round 8, but app builds from before it still draw it for a people's-rights program
+ * and read its text from here, so the catalog keeps serving it until those builds are gone.
+ */
+const LEGACY_STAGES = ['restore_rights'] as const;
+type ServedStage = Stage | (typeof LEGACY_STAGES)[number];
+const ALL_STAGES: readonly ServedStage[] = [...new Set([...stagesFor('haqq_allah'), ...stagesFor('haqq_ibad')]), ...LEGACY_STAGES];
 
 /** Unknown fields are an error: a typo must not pass silently. */
 function assertKnownFields(map: YamlMap, where: string, allowed: readonly string[]): void {
@@ -395,9 +415,25 @@ function readProgramText(value: YamlValue | undefined, where: string): ProgramTe
   return text;
 }
 
+function readQuotedRuling(value: YamlValue | undefined, where: string): QuotedRuling {
+  const f = new Fields(asMap(value, where), where, [
+    'titleAr', 'titleEn', 'introAr', 'introEn', 'textAr', 'textEn', 'sourceAr', 'sourceEn',
+  ]);
+  return {
+    titleAr: f.string('titleAr'),
+    titleEn: f.string('titleEn'),
+    introAr: f.string('introAr'),
+    introEn: f.string('introEn'),
+    textAr: f.string('textAr'),
+    textEn: f.string('textEn'),
+    sourceAr: f.string('sourceAr'),
+    sourceEn: f.string('sourceEn'),
+  };
+}
+
 function readCommon(value: YamlValue | undefined, where: string): SinProgramsCommon {
   const f = new Fields(asMap(value, where), where, [
-    'willQuestionAr', 'willQuestionEn', 'stageMinDays', 'stages', 'afterFall', 'helpAr', 'helpEn',
+    'willQuestionAr', 'willQuestionEn', 'stageMinDays', 'stages', 'afterFall', 'helpAr', 'helpEn', 'peopleRightsRuling',
   ]);
   const stagesMap = f.mapping('stages');
   assertKnownFields(stagesMap, `${where}.stages`, ALL_STAGES);
@@ -405,7 +441,7 @@ function readCommon(value: YamlValue | undefined, where: string): SinProgramsCom
   if (missing) f.fail(`stages.${missing} is missing`);
   const stages = Object.fromEntries(
     Object.keys(stagesMap).map((stage) => [stage, readProgramText(stagesMap[stage], `${where}.stages.${stage}`)]),
-  ) as Record<Stage, ProgramText>;
+  ) as Record<ServedStage, ProgramText>;
   const common: SinProgramsCommon = {
     willQuestionAr: f.string('willQuestionAr'),
     willQuestionEn: f.string('willQuestionEn'),
@@ -414,6 +450,7 @@ function readCommon(value: YamlValue | undefined, where: string): SinProgramsCom
     afterFall: readProgramText(f.mapping('afterFall'), `${where}.afterFall`),
     helpAr: f.string('helpAr'),
     helpEn: f.string('helpEn'),
+    peopleRightsRuling: readQuotedRuling(f.mapping('peopleRightsRuling'), `${where}.peopleRightsRuling`),
   };
   if (common.stageMinDays !== STAGE_MIN_DAYS) {
     f.fail(`stageMinDays ${common.stageMinDays} differs from practice-core STAGE_MIN_DAYS ${STAGE_MIN_DAYS}`);

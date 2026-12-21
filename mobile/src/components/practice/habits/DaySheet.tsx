@@ -19,6 +19,7 @@ import { LockKeyhole } from 'lucide-react-native';
 import {
   answerDidIt,
   answerDidNot,
+  checkInState,
   countsAsNotDone,
   dayDetails,
   didItBox,
@@ -28,6 +29,7 @@ import {
   isCustomPeriodic,
   FARD_PRAYERS,
   programDayDetails,
+  reviewDayOf,
   updatePlan,
   weeklyOf,
   type DayLogState,
@@ -131,7 +133,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
       return plan ? slipPath(store, plan, date, d, planDays) : null;
     })
     .filter((p): p is SlipPath => p !== null);
-  const weekOf = reviewWeekOf(date, heart.prefs.reviewDay);
+  const weekOf = reviewWeekOf(date, reviewDayOf(store));
   const weeklyReview = weeklyOf(heart, weekOf);
   const evening = eveningOf(heart, date);
   const marks = FARD_PRAYERS.flatMap((prayer) => {
@@ -140,9 +142,9 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
   });
 
   // Owner 2026-12-21: one «فعلتها» box that toggles, in place of «فعلتها / لم أفعل».
-  function toggleDidIt(planId: string, did: boolean, title: string) {
+  function toggleDidIt(planId: string, did: boolean) {
     setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, d) : answerDidNot(p, date, d))));
-    toast(did ? t('habitsHub.day.didToast', { habit: title }) : t('habitsHub.day.didNotToast'));
+    toast(did ? t('habitsHub.day.didToast') : t('habitsHub.day.didNotToast'));
   }
 
   return (
@@ -183,7 +185,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                       checked={box === true}
                       partial={box === 'mixed'}
                       disabled={false}
-                      onPress={() => toggleDidIt(h.planId, box !== true, title)}
+                      onPress={() => toggleDidIt(h.planId, box !== true)}
                     />
                     <Text variant="small">{t('habitsHub.ask.did')}</Text>
                   </View>
@@ -365,7 +367,7 @@ function ProgramsOfDay({ date }: { date: LocalDate }) {
                 {sinName(p.sinSlug)}
               </Text>
               <Text variant="small" tone="muted">
-                {p.checkIn ? t(`habitsHub.lighten.value.${p.checkIn.value}`) : t('habitsHub.lighten.noCheckIn')}
+                {p.checkIn ? t(`habitsHub.lighten.value.${checkInState(p.checkIn)}`) : t('habitsHub.lighten.noCheckIn')}
               </Text>
               {p.checkIn ? (
                 <Answers

@@ -17,6 +17,8 @@ import type { SearchCounts, SearchListRow, SearchType } from '@/lib/types/api';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { Chip, EmptyState, ErrorState, Field, IconButton, Notice, Screen } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const CHIPS: ReadonlyArray<{ type: SearchType; label: string; count: keyof SearchCounts | null }> = [
   { type: 'all', label: 'search.chips.all', count: null },
   { type: 'texts', label: 'search.chips.texts', count: 'texts' },

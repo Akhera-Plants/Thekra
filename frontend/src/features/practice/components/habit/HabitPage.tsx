@@ -78,7 +78,7 @@ export function HabitPage({ id }: { id: string }) {
   const plan = context.snapshot.store.plans.find((p) => p.id === id);
   if (!plan) {
     return (
-      <div className="flex max-w-3xl flex-col items-start gap-3">
+      <div className="flex flex-col items-start gap-3">
         <h1 id="page-title" tabIndex={-1} className="text-3xl font-medium">
           {t('missingTitle')}
         </h1>

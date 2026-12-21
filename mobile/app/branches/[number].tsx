@@ -11,7 +11,6 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { LayoutList, SearchX } from 'lucide-react-native';
-import { readingListKey } from '@thekra/practice-core';
 import { useBranch, useBranchQuotesInfinite } from '@/lib/api/branches';
 import { buildTopicSections } from '@/lib/topics';
 import type { BranchQuotesMeta, ImanBranchDetailDto, ImanBranchNeighbourDto } from '@/lib/types/api';
@@ -19,6 +18,8 @@ import { TopicQuoteList, useLastDefined, useTopicQuoteParams } from '@/component
 import { BranchRelatedLinks } from '@/components/TopicTemplate';
 import { space, useStyles, useTheme } from '@/theme';
 import { BackChevron, Card, EmptyState, ForwardChevron, Icon, Row, Screen, Section, Text } from '@/ui';
+
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
 
 type Translate = ReturnType<typeof useTranslation>['t'];
 
@@ -150,7 +151,6 @@ export default function BranchScreen() {
       title={branch ? branchName(branch, english, t) : null}
       lead={summary}
       emptyMessage={t('branches.noQuotes')}
-      resumeList={readingListKey('branch', number)}
       intro={
         detail.data ? (
           <>

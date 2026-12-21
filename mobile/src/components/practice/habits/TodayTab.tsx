@@ -59,6 +59,7 @@ import type { AgendaRowModel } from '@/lib/practice/wird';
 import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
 import { DayState } from '@/components/practice/hub/DayState';
 import { HeartSlotCard, planTitleOf } from '@/components/practice/hub/HeartCards';
+import { DayMessageCard } from '@/components/practice/hub/SelfMessageCards';
 import { TallySection, WeekBranchCard } from '@/components/practice/hub/KnowledgeCards';
 import { CheckControl, OccasionRow, ProgramRow } from '@/components/practice/hub/AgendaRows';
 import { TodayList } from '@/components/practice/hub/TodayList';
@@ -140,6 +141,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
             {lightenKey ? `${t(lineKey)}\n${t(lightenKey)}` : t(lineKey)}
           </Notice>
         ) : null}
+        <DayMessageCard today={today} />
       </View>
       {wide ? (
         <View style={styles.columns}>
@@ -276,10 +278,10 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
     [store, today, planDays, habits, only, answered],
   );
   const toggle = useCallback(
-    (planId: string, date: LocalDate, did: boolean, title: string) => {
+    (planId: string, date: LocalDate, did: boolean) => {
       setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, todayFn()) : answerDidNot(p, date, todayFn()))));
       setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
-      toast(did ? t('habitsHub.day.didToast', { habit: title }) : t('habitsHub.day.didNotToast'));
+      toast(did ? t('habitsHub.day.didToast') : t('habitsHub.day.didNotToast'));
     },
     [setStore, t],
   );
@@ -304,7 +306,7 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
               checked={box === true}
               partial={box === 'mixed'}
               disabled={false}
-              onPress={() => toggle(planId, date, box !== true, title)}
+              onPress={() => toggle(planId, date, box !== true)}
             />
             <Text variant="body" style={styles.askText}>
               {title}

@@ -11,7 +11,9 @@ import {
   afterFall,
   annotateCheckIn,
   checkIn,
-  CHECK_IN_VALUES,
+  CHECK_IN_STATES,
+  checkInState,
+  checkInValueOf,
   endProgram,
   hasTriggers,
   hopeTextFor,
@@ -23,7 +25,7 @@ import {
   stageTrack,
   suggestedLimit,
   weakPattern,
-  type CheckInValue,
+  type CheckInState,
   type SinProgram,
   type Triggers,
 } from '@thekra/practice-core';
@@ -34,7 +36,7 @@ import { Button } from '@/components/shared/kit/button';
 import { TitleRow } from '@/components/shared/kit/title-row';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
@@ -79,9 +81,9 @@ interface ProgramPanelProps {
 /**
  * One running program (owner round 5, F-11 a / A-21 a), the same screen as the app (mobile/app/practice/sin-program.tsx):
  * the program's name is a selectable title (it switches programs), «⋯» beside it holds «أنهِ هذا البرنامج» behind a
- * confirmation, then ONE tab bar:
- * - «اليوم»: the day's limit, ONE counter line, «لحظة مجاهدة», the evening check-in with its optional note (that note
- *   is the notebook), and after a slip the gentle after-fall content and «صلّحها»;
+ * confirmation, then ONE tab bar with «لحظة مجاهدة» on its line:
+ * - «اليوم»: the day's limit, ONE counter line, the evening check-in with its optional note (that note is the
+ *   notebook), and after a slip the gentle after-fall content and «صلّحها»;
  * - «رحلتي»: the gradual steps, the stages with this week's task («حلقة المعصية» is the first week's task, filled
  *   once), «متى تضعف؟», the texts («آيات وأحاديث تعينك على ترك هذه المعصية», O-05), practical steps, good habits in its
  *   place, help, and the notebook's past days (folded).
@@ -166,7 +168,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             onClick={onSwitch}
             aria-haspopup="dialog"
             aria-label={t('switchLabel', { name: shownName })}
-            className="flex min-h-11 max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="touch-44 flex max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="min-w-0">{shownName}</span>
             <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />
@@ -181,7 +183,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {noCode ? (
             <p className="flex flex-wrap items-center gap-x-2 text-sm leading-7 text-muted-foreground">
               <span>{tPrivacy('deviceOnly')}</span>
-              <button type="button" className="text-link min-h-11" onClick={() => setPrivacyOpen(true)}>
+              <button type="button" className="text-link touch-44 !min-h-0" onClick={() => setPrivacyOpen(true)}>
                 {tPrivacy('hideWithCode')}
               </button>
             </p>
@@ -199,6 +201,16 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
         value={tab}
         onValueChange={(value) => setTab(value === 'journey' ? 'journey' : 'today')}
         className="gap-6"
+        end={
+          // Owner, round 8 (S7): «لحظة مجاهدة» on the tabs' own line, opposite them, reachable from either tab.
+          // Outlined: the check-in's «احفظ» is the area's one solid (A-08).
+          <Button asChild variant="outline" tone="primary" size="md">
+            <Link href="/practice/leave-sin/moment" onClick={() => setMomentSource(program.sinSlug)}>
+              <Waves aria-hidden />
+              {tMoment('open')}
+            </Link>
+          </Button>
+        }
       >
         <SegmentTabsContent value="today" className="flex flex-col gap-6">
           {todayLimitText ? <p className="next-step !mt-0">{tLimits('today', { limit: todayLimitText })}</p> : null}
@@ -215,14 +227,6 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             <InfoTip>{tCounters('note')}</InfoTip>
           </p>
 
-          {/* Outlined: the check-in's «احفظ» is the area's one solid (A-08). */}
-          <Button asChild variant="outline" tone="primary" size="lg" className="self-start">
-            <Link href="/practice/leave-sin/moment" onClick={() => setMomentSource(program.sinSlug)}>
-              <Waves aria-hidden />
-              {tMoment('open')}
-            </Link>
-          </Button>
-
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {fell ? <StoryLine moment="afterFall" /> : null}
 
@@ -233,7 +237,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
               <h3 id={`fall-${program.sinSlug}`} className="text-xl font-medium text-primary-text">
                 {english ? common.afterFall.titleEn : common.afterFall.titleAr}
               </h3>
-              <p className="max-w-3xl text-lg leading-9">{english ? common.afterFall.bodyEn : common.afterFall.bodyAr}</p>
+              <p className="max-w-reading text-lg leading-9">{english ? common.afterFall.bodyEn : common.afterFall.bodyAr}</p>
               {hopeId ? (
                 <div aria-label={tCounters('hope')} role="group">
                   <EvidenceQuotes ids={[hopeId]} quotes={quotes} />
@@ -285,7 +289,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             <h3 id={`stage-${program.sinSlug}`} className="text-xl font-medium">
               {english ? stage.titleEn : stage.titleAr}
             </h3>
-            <p className="max-w-3xl text-lg leading-9">{english ? stage.bodyEn : stage.bodyAr}</p>
+            <p className="max-w-reading text-lg leading-9">{english ? stage.bodyEn : stage.bodyAr}</p>
             {/* This week's task; in the first week it is «حلقة المعصية», filled once (F-11 a). */}
             <div className="next-step !mt-0 flex flex-col gap-2">
               <strong>{tStages('taskTitle')}</strong>
@@ -491,7 +495,7 @@ function Notebook({ program, today }: { program: SinProgram; today: string }) {
       {entries.map((c) => (
         <li key={c.date} className="flex flex-col gap-1 py-3">
           <p className="text-sm text-muted-foreground">
-            {formatGregorian(c.date, locale)} · {t(`values.${c.value}`)}
+            {formatGregorian(c.date, locale)} · {t(`values.${checkInState(c)}`)}
             {hasTriggers(c.triggers) ? <TriggerLine triggers={c.triggers} /> : null}
           </p>
           {c.note ? <p className="leading-8 break-words whitespace-pre-line">{c.note}</p> : null}
@@ -514,11 +518,11 @@ function TriggerLine({ triggers }: { triggers: Triggers }) {
 interface CheckInFormProps {
   program: SinProgram;
   today: string;
-  /** After «زلّت قدمي ثم تبت» is saved: the page opens «صلّحها». */
+  /** After either slip state is saved (a day that was not one): the page opens «صلّحها». */
   onFell: () => void;
 }
 
-/** «كيف كان يومك؟»: one of three, optional trigger chips after «ضعفت» / «زلّت قدمي», an optional private note. */
+/** «كيف كان يومك؟»: one of five states (round 8), optional trigger chips after any but the first, an optional private note. */
 function CheckInForm({ program, today, onFell }: CheckInFormProps) {
   const t = useTranslations('leaveSin.checkIn');
   const tValues = useTranslations('leaveSin.program.values');
@@ -528,7 +532,7 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
   const schema = useMemo(
     () =>
       z.object({
-        value: z.string().refine((v) => (CHECK_IN_VALUES as readonly string[]).includes(v), t('errors.choose')),
+        value: z.string().refine((v) => (CHECK_IN_STATES as readonly string[]).includes(v), t('errors.choose')),
         note: z.string().max(MAX_NOTE, t('errors.noteLong')),
       }),
     [t],
@@ -536,25 +540,25 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
   type Values = z.infer<typeof schema>;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    values: { value: existing?.value ?? '', note: existing?.note ?? '' },
+    values: { value: existing ? checkInState(existing) : '', note: existing?.note ?? '' },
   });
 
   const chosen = useWatch({ control: form.control, name: 'value' });
 
   function handleSubmit(values: Values) {
     const note = values.note.trim();
-    const value = values.value as CheckInValue;
+    const state = values.value as CheckInState;
     updateStore((store) => ({
       ...store,
       programs: store.programs.map((p) => {
         if (p.sinSlug !== program.sinSlug) return p;
-        const saved = checkIn(p, today, value, note || undefined);
-        return value === 'held' ? saved : annotateCheckIn(saved, today, { triggers: shownTriggers });
+        const saved = checkIn(p, today, state, note || undefined);
+        return state === 'held' ? saved : annotateCheckIn(saved, today, { triggers: shownTriggers });
       }),
     }));
     setTriggers(null);
     toast.success(t('saved'));
-    if (value === 'fell_repented' && existing?.value !== 'fell_repented') onFell();
+    if (checkInValueOf(state) === 'fell_repented' && existing?.value !== 'fell_repented') onFell();
   }
 
   return (
@@ -567,7 +571,7 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
             <FormItem>
               <fieldset className="flex flex-col gap-1">
                 <legend className="mb-2 text-xl font-medium">{t('title')}</legend>
-                {CHECK_IN_VALUES.map((value) => (
+                {CHECK_IN_STATES.map((value) => (
                   <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3">
                     <input
                       type="radio"
@@ -585,13 +589,15 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
             </FormItem>
           )}
         />
-        {chosen === 'weak' || chosen === 'fell_repented' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
+        {chosen !== '' && chosen !== 'held' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
         <FormField
           control={form.control}
           name="note"
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t('note')}</FormLabel>
+              {/* Owner, round 8 (S5): where the note goes, and that it is his alone (it shows in «السجل», under the day). */}
+              <FormDescription>{t('noteHint')}</FormDescription>
               <FormControl>
                 <Textarea rows={3} maxLength={MAX_NOTE} {...field} />
               </FormControl>

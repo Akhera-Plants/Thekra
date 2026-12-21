@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { PrivacySection } from '@/components/settings/SettingsSections';
 import { PageHeader, Screen } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 export default function PrivacySettingsScreen() {
   const { t } = useTranslation();
   return (

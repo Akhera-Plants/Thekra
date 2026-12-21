@@ -16,10 +16,11 @@ import { Form, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { updateStore } from '@/lib/practice/local-store';
 import { newUuid } from '@/lib/practice/ids';
 import { chosenPath } from '@/lib/practice/programs';
-import { groupSinsForChooser, type SinOption } from '@/lib/practice/sin-choice';
+import { groupSinsForChooser, sinNamed, type SinOption } from '@/lib/practice/sin-choice';
 import type { SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
 import { z } from '@/lib/zod';
 import { OwnSinStart } from './OwnSinStart';
+import { PeopleRightsRuling } from './PeopleRightsRuling';
 
 const DOMAIN_ORDER = TOPIC_DOMAINS.map((domain) => domain.key);
 
@@ -38,7 +39,10 @@ interface ProgramChooserProps {
    * that name and only the category question is asked; the program gets a private `own:<id>` slug.
    */
   ownName?: string | null;
-  /** «إضافة أخرى» under the list (owner 2026-12-19, renamed 2026-12-21): names a sin that is not in it; the search text fills the name. */
+  /**
+   * «إضافة أخرى» on the title's line, opposite «اختر المعصية» (owner, round 8: S1): names a sin that is not in the list;
+   * the search text fills the name, and a name the list already has picks that sin instead.
+   */
   onOwnName?: (name: string) => void;
   /** Another program is running (owner 2026-12-20): a second or third may start, with a word that focus is better. */
   alongside?: boolean;
@@ -64,6 +68,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
   const locale = useLocale();
   const english = locale === 'en';
   const searchId = useId();
+  const titleId = useId();
   const schema = useMemo(
     () =>
       z
@@ -96,6 +101,11 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
   const written = entries.find((e) => e.sin === sin);
   const category = people === 'yes' ? 'haqq_ibad' : people === 'no' ? 'haqq_allah' : null;
   const entry = sin ? programEntryFor(entries, sin, category) : null;
+
+  function findListed(typed: string): { slug: string; name: string } | null {
+    const listed = sinNamed(sins, typed);
+    return listed ? { slug: listed.slug, name: names.get(listed.slug) ?? listed.nameAr } : null;
+  }
 
   function domainLabel(key: string | null): string {
     const domain = TOPIC_DOMAINS.find((item) => item.key === key);
@@ -133,8 +143,27 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
           name="sin"
           render={({ field }) => (
             <FormItem>
-              <fieldset className="flex flex-col gap-4">
-                <legend className="mb-2 text-2xl font-medium">{ownName !== null ? t('own.title') : t('title')}</legend>
+              <fieldset aria-labelledby={titleId} className="flex flex-col gap-4">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+                  <h2 id={titleId} className="text-2xl font-medium">
+                    {ownName !== null ? t('own.title') : t('title')}
+                  </h2>
+                  {onOwnName && ownName === null ? (
+                    <OwnSinStart
+                      label={t('own.addOther')}
+                      onName={onOwnName}
+                      initialName={query}
+                      findListed={findListed}
+                      onPick={(slug) => {
+                        field.onChange(slug);
+                        form.setValue('people', '');
+                        form.setValue('veryHard', '');
+                        setQuery('');
+                        setBrowsing(false);
+                      }}
+                    />
+                  ) : null}
+                </div>
                 {alongside ? (
                   <p className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
                     <Lightbulb className="mt-1 size-4 shrink-0 text-primary-text" aria-hidden />
@@ -171,7 +200,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                         autoComplete="off"
                       />
                     </label>
-                    <div className="flex flex-col divide-y divide-border border-b border-border">
+                    <div className="flex flex-col divide-y divide-border border-b border-border lg:block lg:columns-2 lg:gap-x-16">
                       {groups.length === 0 ? (
                         <p className="py-3 text-sm text-muted-foreground" role="status">
                           {t('noMatch')}
@@ -185,7 +214,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                           !titled || query.trim() !== '' || openGroups.has(key) || group.sins.some((option) => option.slug === field.value);
                         const panelId = `${searchId}-${key}`;
                         return (
-                          <div key={key} className="flex flex-col">
+                          <div key={key} className="flex break-inside-avoid flex-col">
                             {titled ? (
                               <button
                                 type="button"
@@ -226,12 +255,6 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                         );
                       })}
                     </div>
-                    {onOwnName ? (
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-sm text-muted-foreground">{t('own.notListed')}</span>
-                        <OwnSinStart label={t('own.addOther')} onName={onOwnName} initialName={query} />
-                      </div>
-                    ) : null}
                   </>
                 )}
               </fieldset>
@@ -294,7 +317,10 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
             )}
           />
         ) : entry ? (
-          <p className="next-step !mt-0">{entry.category === 'haqq_ibad' ? t('peopleRights') : t('cutOnly')}</p>
+          <>
+            <p className="next-step !mt-0">{entry.category === 'haqq_ibad' ? t('peopleRights') : t('cutOnly')}</p>
+            {entry.category === 'haqq_ibad' && common.peopleRightsRuling ? <PeopleRightsRuling ruling={common.peopleRightsRuling} /> : null}
+          </>
         ) : null}
 
         {/* «ابدأ» stays in reach at the bottom of the screen once a sin is chosen (W-29). */}

@@ -6,6 +6,7 @@ import { addDays, rewardQuoteId, type Plan } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { GradeBadge } from '@/components/shared/quote/GradeBadge';
+import { VerseRecitation } from '@/components/shared/quote/RecitationButton';
 import { TextSourceLine } from '@/components/shared/quote/TextSourceLine';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatDigits } from '@/lib/format/digits';
@@ -96,6 +97,7 @@ function DeedQuote({ quote }: { quote: QuoteDto }) {
         {grade ? <GradeBadge grade={grade} label={tQuote(`grade.${grade.toLowerCase()}`)} /> : null}
         <TextSourceLine quote={quote} />
       </div>
+      <VerseRecitation quote={quote} />
     </div>
   );
 }

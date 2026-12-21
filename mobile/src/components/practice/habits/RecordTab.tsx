@@ -32,6 +32,7 @@ import {
   isArchived,
   isHijriSupported,
   qadaProgress,
+  reviewDayOf,
   toHijri,
   updateSettings,
   weekDays,
@@ -94,6 +95,9 @@ const makeStyles = (t: Theme) => ({
   cellPartial: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
   cellNot: { backgroundColor: t.colors.muted },
   cellFuture: { opacity: 0.35 },
+  // A day still to come is not «ليس من أيامها»: a dashed box at full opacity, its edge a control token (3.3:1 on the
+  // page), with its own legend entry.
+  cellUpcoming: { borderStyle: 'dashed' as const, borderColor: t.colors.controlBorder },
   legend: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.md },
   legendItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   weekly: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
@@ -156,7 +160,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
   const locale = useUiLocale();
   const names = useDateNames();
   const store = usePracticeStore((s) => s.store);
-  const reviewDay = usePracticeStore((s) => s.heart.prefs.reviewDay);
+  const reviewDay = usePracticeStore((s) => reviewDayOf(s.store));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const planDays = usePlanDays();
   const [offset, setOffset] = useState(0);
@@ -167,6 +171,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
   const range = weekRangeTitle(end, names);
   const heavy = useMemo(() => new Set(heavyDaysIn(store, start, end)), [store, start, end]);
   const heavyWord = t('habitsHub.dayState.states.busy');
+  const hasUpcomingDay = days.some((d) => d > today);
   return (
     <View style={styles.section}>
       <View style={styles.weekNav}>
@@ -256,6 +261,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
             </Text>
           </View>
         ) : null}
+        {hasUpcomingDay ? <Legend state="future" label={t('habitsHub.week.future')} /> : null}
       </View>
     </View>
   );
@@ -272,6 +278,7 @@ function Cell({ state }: { state: DayLogState }) {
     markedNotDone: t('habitsHub.week.notDone'),
     excused: t('habitsHub.week.excused'),
     open: t('practice.today'),
+    future: t('habitsHub.week.future'),
   };
   const notDone = state === 'ask' || state === 'notDone' || state === 'markedNotDone';
   return (
@@ -284,7 +291,8 @@ function Cell({ state }: { state: DayLogState }) {
         state === 'partial' && styles.cellPartial,
         notDone && styles.cellNot,
         state === 'excused' && styles.cellNot,
-        (state === 'future' || state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
+        (state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
+        state === 'future' && styles.cellUpcoming,
       ]}
     >
       {state === 'done' ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.4} /> : null}
@@ -325,7 +333,7 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
   const catalog = usePracticeCatalog(locale);
   const { today, month, shiftMonth } = useHubDays();
   // The month rows start on the review day too, like the week strip and the week table (round 6 §2; web parity).
-  const first = usePracticeStore((s) => s.heart.prefs.reviewDay);
+  const first = usePracticeStore((s) => reviewDayOf(s.store));
   const summary = useMonthPresence(today);
   const marks = usePresenceMarks(month, monthEnd(month), today);
   const heavy = useMemo(() => new Set(heavyDaysIn(store, month, monthEnd(month))), [store, month]);

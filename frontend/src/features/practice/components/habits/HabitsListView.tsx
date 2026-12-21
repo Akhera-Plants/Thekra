@@ -89,8 +89,8 @@ function HabitsBody({ context }: { context: WirdContext }) {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <section aria-labelledby="my-habits-title" className="flex flex-col gap-3">
+    <div className="section-columns">
+      <section aria-labelledby="my-habits-title" className="section-columns-full flex flex-col gap-3">
         <TitleRow
           action={
             <Button icon={<Plus aria-hidden />} onClick={add}>
@@ -113,18 +113,20 @@ function HabitsBody({ context }: { context: WirdContext }) {
             <p className="text-muted-foreground">{t('empty')}</p>
           </div>
         ) : (
-          parts.map(({ part, items }) => (
-            <div key={part} className="flex flex-col gap-1 pt-2">
-              <h3 id={`habits-part-${part}`} className="text-sm font-medium text-muted-foreground">
-                {t(`parts.${part}`)}
-              </h3>
-              <ul aria-labelledby={`habits-part-${part}`} className="flex flex-col divide-y divide-border border-b border-border">
-                {items.map((plan) => (
-                  <HabitRowItem key={plan.id} plan={plan} context={context} onArchive={() => setArchiving(plan)} onDelete={() => setDeleting(plan)} />
-                ))}
-              </ul>
-            </div>
-          ))
+          <div className="auto-grid gap-x-10 gap-y-4">
+            {parts.map(({ part, items }) => (
+              <div key={part} className="flex flex-col gap-1 pt-2">
+                <h3 id={`habits-part-${part}`} className="text-sm font-medium text-muted-foreground">
+                  {t(`parts.${part}`)}
+                </h3>
+                <ul aria-labelledby={`habits-part-${part}`} className="flex flex-col divide-y divide-border border-b border-border">
+                  {items.map((plan) => (
+                    <HabitRowItem key={plan.id} plan={plan} context={context} onArchive={() => setArchiving(plan)} onDelete={() => setDeleting(plan)} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         )}
       </section>
 
@@ -289,7 +291,7 @@ function HelpTools() {
       </h2>
       <Link
         href="/practice/strategies"
-        className="group flex min-h-16 items-center gap-3 rounded-xl border-y border-border px-2 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary-text">
           <Lightbulb className="size-5" strokeWidth={1.75} />

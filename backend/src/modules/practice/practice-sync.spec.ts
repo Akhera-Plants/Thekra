@@ -109,6 +109,8 @@ describe('parseSyncRequest', () => {
       qada: null,
       lightenCovered: true,
       reciter: null,
+      // Beta notes (2026-12): an older client omits the review day; it reads as Friday (null).
+      reviewDay: null,
       clientUpdatedAt: '2026-10-28T09:00:00.000Z',
     });
     expect(request.plans).toEqual([{ kind: 'live', plan: PLAN }]);
@@ -498,6 +500,16 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
     expect(settingsVersion(s).content).toContain('"reciter":"husary"');
   });
 
+  it('beta notes: the review day 0…6, Friday stored as null, versioned like practice-core', () => {
+    const thursday = parse({ settings: { ...SETTINGS, reviewDay: 4 } }).settings as NonNullable<ReturnType<typeof parse>['settings']>;
+    expect(thursday.reviewDay).toBe(4);
+    expect(settingsVersion(thursday).content).toBe(settingsContent({ ...thursday }));
+    expect(settingsVersion(thursday).content).toContain('"reviewDay":4');
+    const friday = parse({ settings: { ...SETTINGS, reviewDay: 5 } }).settings;
+    expect(friday?.reviewDay).toBeNull();
+    expect(settingsVersion(friday as NonNullable<typeof friday>).content).not.toContain('reviewDay');
+  });
+
   it('stores a removed reciter (Alafasy, owner 2026-12-21) as the default and keeps the rest of the settings', () => {
     const request = parse({ settings: { ...SETTINGS, lightenCovered: false, reciter: 'alafasy' } });
     expect(request.settings).toMatchObject({ lightenCovered: false, reciter: null });
@@ -541,6 +553,8 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
       [{ settings: { ...SETTINGS, qada: { owed: { fajr: 0 }, perDay: 1, startedOn: '2026-10-28' } } }, 'settings', 0],
       [{ settings: { ...SETTINGS, reciter: 'nobody' } }, 'settings', 0],
       [{ settings: { ...SETTINGS, lightenCovered: 'no' } }, 'settings', 0],
+      [{ settings: { ...SETTINGS, reviewDay: 7 } }, 'settings', 0],
+      [{ settings: { ...SETTINGS, reviewDay: '5' } }, 'settings', 0],
       [{ plans: [{ ...PLAN, minimum: 2 }] }, 'plans', 0],
       [{ plans: [{ ...PLAN, restartedOn: 'today' }] }, 'plans', 0],
       [{ plans: [{ ...PLAN, unit: 'times', unitMinutes: '5' }] }, 'plans', 0],

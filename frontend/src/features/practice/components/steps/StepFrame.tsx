@@ -129,7 +129,7 @@ export function StepFrame<S extends string>({
     </h2>
   );
   return (
-    <div className="flex max-w-3xl flex-col gap-7">
+    <div className="flex flex-col gap-7">
       {back ? (
         <div className="-mb-3 flex">
           <StepBack action={back} />
@@ -158,8 +158,8 @@ export function StepFrame<S extends string>({
           ) : (
             heading
           )}
-          {lead ? <p className="text-base leading-8">{lead}</p> : null}
-          {example ? <p className="text-sm leading-7 text-muted-foreground">{example}</p> : null}
+          {lead ? <p className="max-w-reading text-base leading-8">{lead}</p> : null}
+          {example ? <p className="max-w-reading text-sm leading-7 text-muted-foreground">{example}</p> : null}
         </div>
         {children}
         <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">

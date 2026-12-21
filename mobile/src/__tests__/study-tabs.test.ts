@@ -131,6 +131,9 @@ describe('reading helpers', () => {
       'فتح الباري ١/٩',
     );
     expect(studyCaption(row({ id: 'c', kind: 'SHARH', languageCode: 'en', source: { name: 'HadeethEnc', nameAr: 'موسوعة' } }), false)).toBe('HadeethEnc');
+    expect(studyCaption(row({ id: 'd', kind: 'SHARH', reference: '- رياض الصالحين', source: { name: 'HadeethEnc', nameAr: 'موسوعة الأحاديث النبوية' } }), true)).toBe(
+      'موسوعة الأحاديث النبوية · رياض الصالحين',
+    );
   });
 });
 

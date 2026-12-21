@@ -21,6 +21,8 @@ import type { BranchesQuery, ImanBranchDto } from '@/lib/types/api';
 import { GUTTER, space, useStyles, useTheme, type Theme } from '@/theme';
 import { Button, EmptyState, ErrorState, Field, ListRow, Notice, PageHeader, Screen, Skeleton, toast } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const SKELETON_ROWS = ['s1', 's2', 's3', 's4', 's5', 's6'];
 /** All 77 in one page (the API allows 100). */
 const BRANCHES_QUERY: BranchesQuery = { limit: 100 };
@@ -49,6 +51,7 @@ const BranchRow = memo(function BranchRow({ branch, english }: { branch: ImanBra
       icon={BookOpen}
       // شعب الإيمان: the map is the numbered list of the 77 branches (no grouping data exists in the database).
       title={`${branch.number} · ${english ? branch.title || t('branches.branchFallback', { number: branch.number }) : branch.titleAr}`}
+      oneLine
       hint={topicMeta({ quoteCount: branch.quoteCount }, t)}
       onPress={handlePress}
     />

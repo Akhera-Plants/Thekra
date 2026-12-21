@@ -9,6 +9,7 @@ import {
   notebookEntries,
   programEntry,
   sinChoices,
+  sinNamed,
   withProgramEnded,
   withProgramStarted,
 } from '../lib/practice/sin-program-view';
@@ -123,5 +124,25 @@ describe('«ذنب غير موجود في القائمة»: a sin the member nam
 
   it('is never offered in the chooser list', () => {
     expect(sinChoices([{ slug: 'ghibah', name: 'الغيبة' }], [written], new Set([own.sinSlug])).map((c) => c.slug)).toEqual(['ghibah']);
+  });
+});
+
+describe('«إضافة أخرى»: a name the list already has', () => {
+  const sins = [
+    { slug: 'ghibah', name: 'الغيبة' },
+    { slug: 'kadhib', name: 'الكذب' },
+    { slug: 'nazar', name: 'إطلاق البصر' },
+  ];
+
+  it('finds the listed sin under the typed name, spelling and «ال» folded', () => {
+    expect(sinNamed(sins, 'غيبه')?.slug).toBe('ghibah');
+    expect(sinNamed(sins, ' الكَذِب ')?.slug).toBe('kadhib');
+    expect(sinNamed(sins, 'اطلاق البصر')?.slug).toBe('nazar');
+  });
+
+  it('gives null for a part of a name, another name or nothing', () => {
+    expect(sinNamed(sins, 'الغي')).toBeNull();
+    expect(sinNamed(sins, 'السهر على الهاتف')).toBeNull();
+    expect(sinNamed(sins, '  ')).toBeNull();
   });
 });

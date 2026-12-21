@@ -107,3 +107,5 @@ export const radius = {
 } as const;
 /** Gutter of the site at phone width. */
 export const GUTTER = 20;
+/** From this window width a screen lays out as on a tablet or desktop (two columns, inline groups). */
+export const WIDE_MIN_WIDTH = 900;

@@ -1,9 +1,11 @@
 'use client';
 
+import { ClipboardCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Button } from '@/components/shared/kit/button';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
-import { HABITS_TABS, habitsTabOf } from './habits-tabs';
+import { HABITS_TABS, habitsTabOf, REVIEW_HREF } from './habits-tabs';
 
 /**
  * The tab bar of «عاداتي» (owner 2026-12-11, reference underline tabs): «الكل · عاداتي · فرائضي · توبتي · الأعمال
@@ -38,5 +40,22 @@ export function HabitsTabBar() {
         })}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * «محاسبة النفس» beside «رسائلي» in the header of «عاداتي», on every tab (beta notes 2026-12: testers did not find it under
+ * «السجل»). A link to `/practice/review`; on that page it is the current one.
+ */
+export function ReviewEntryLink() {
+  const t = useTranslations('practice.tabs');
+  const current = usePathname() === REVIEW_HREF;
+  return (
+    <Button asChild variant="outline" tone="primary" className={cn('rounded-full text-base', current && 'border-primary')}>
+      <Link href={REVIEW_HREF} aria-current={current ? 'page' : undefined}>
+        <ClipboardCheck aria-hidden />
+        {t('review')}
+      </Link>
+    </Button>
   );
 }

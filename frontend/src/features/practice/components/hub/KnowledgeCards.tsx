@@ -20,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { QuoteDto } from '@/lib/types/api';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { QuoteCard } from '@/components/shared/quote';
+import { VerseRecitation } from '@/components/shared/quote/RecitationButton';
 import { getBranch } from '@/lib/api/branches';
 import { formatDigits } from '@/lib/format/digits';
 import { habitOf } from '@/lib/practice/plans';
@@ -142,6 +143,7 @@ function StoryNote({ label, quote }: { label: string; quote: QuoteDto }) {
             {quote.textAr}
           </p>
           <p className="text-xs leading-6 text-muted-foreground">{shortSource(quote, english)}</p>
+          <VerseRecitation quote={quote} />
           <Link href={`/quotes/${quote.id}`} className="outline-button self-start text-sm">
             {t('readSharh')} <DirectionalArrow />
           </Link>
