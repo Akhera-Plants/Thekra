@@ -49,10 +49,12 @@ import {
   currentStage,
   hasTriggers,
   hopeTextFor,
+  isHelpOnlySin,
   isOwnSin,
   limitForToday,
   ownSinSlug,
   programCounters,
+  programSins,
   removeSinLoop,
   shortestTextId,
   STAGE_TASKS,
@@ -105,6 +107,7 @@ import { SinProgramGuard, useLockProgram } from '@/components/practice/SinProgra
 import { FixItSheet, useLimitLabel } from '@/components/practice/sin/FixItSheet';
 import { TriggerChips } from '@/components/practice/sin/TriggerChips';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
+import { SinHelpNote } from '@/components/practice/sin/SinHelpNote';
 import { PeopleRightsRuling } from '@/components/practice/sin/PeopleRightsRuling';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import {
@@ -247,8 +250,9 @@ function SinProgramContent() {
   const sinName = sins.name;
   const entries = catalog.data.sinPrograms.programs;
   const following = new Set(programs.map((p) => p.sinSlug));
-  const allSins = sins.list;
-  const preselected = pendingSin && !following.has(pendingSin) ? pendingSin : null;
+  // A help-only sin is never offered (practice-core `isHelpOnlySin`): not in the list, its search or a sin page's hand-off.
+  const allSins = programSins(sins.list);
+  const preselected = pendingSin && !following.has(pendingSin) && !isHelpOnlySin(pendingSin) ? pendingSin : null;
   const canStart = programs.length === 0 || planLimits.canAdd('program');
   const showChooser = programs.length === 0 || (canStart && (ownDraft !== null || (choosing ?? preselected !== null)));
   const canAddAnother = allSins.some((x) => !following.has(x.slug));
@@ -340,16 +344,20 @@ function SinProgramContent() {
         ) : null}
         {programs.length > 0 && !showChooser && current ? (
           <>
-            <ProgramView
-              key={current.sinSlug}
-              program={current}
-              entry={programEntry(entries, current.sinSlug, current.category)}
-              sinName={sinName(current.sinSlug)}
-              onSwitch={() => setSwitching(true)}
-              evidenceById={evidence.data}
-              evidenceLoading={evidence.isLoading}
-              evidenceError={evidence.isError}
-            />
+            {isHelpOnlySin(current.sinSlug) ? (
+              <HelpOnlyProgram sinName={sinName(current.sinSlug)} onSwitch={() => setSwitching(true)} />
+            ) : (
+              <ProgramView
+                key={current.sinSlug}
+                program={current}
+                entry={programEntry(entries, current.sinSlug, current.category)}
+                sinName={sinName(current.sinSlug)}
+                onSwitch={() => setSwitching(true)}
+                evidenceById={evidence.data}
+                evidenceLoading={evidence.isLoading}
+                evidenceError={evidence.isError}
+              />
+            )}
             <BottomSheet visible={switching} title={t('sinProgram.switchTitle')} onClose={() => setSwitching(false)}>
               <View style={styles.options} accessibilityRole="radiogroup">
                 {programs.map((p) => (
@@ -389,6 +397,32 @@ function SinProgramContent() {
         />
       </Screen>
     </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * A help-only sin started before (practice-core `isHelpOnlySin`): its data stays on the device, the help pointer replaces
+ * the stages, and the header's «⋯» still ends it.
+ */
+function HelpOnlyProgram({ sinName, onSwitch }: { sinName: string; onSwitch: () => void }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={styles.tight}>
+      <Pressable
+        onPress={onSwitch}
+        accessibilityRole="button"
+        accessibilityLabel={t('sinProgram.switchLabel', { name: sinName })}
+        hitSlop={4}
+        style={({ pressed }) => [styles.switcher, pressed && { opacity: 0.7 }]}
+      >
+        <Text variant="title" style={styles.switcherName}>
+          {sinName}
+        </Text>
+        <Icon icon={ChevronDown} size={20} tone="link" />
+      </Pressable>
+      <SinHelpNote />
+    </View>
   );
 }
 
