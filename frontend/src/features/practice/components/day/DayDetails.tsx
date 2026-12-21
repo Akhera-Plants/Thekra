@@ -78,7 +78,10 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
   // A day the habit did not ask for still shows when something was logged or written on it (round 7, C4).
   const rows = details.habits.filter((h) => (h.state !== 'notAsked' && h.state !== 'archived') || h.done > 0 || h.reflection !== null);
   const slipped = rows.filter((h) => countsAsNotDone(h.state));
-  const fardMarked = FARD_PRAYERS.filter((p) => details.fard[p] !== null);
+  const fardMarked = FARD_PRAYERS.flatMap((prayer) => {
+    const status = details.fard[prayer];
+    return status ? [{ prayer, status }] : [];
+  });
   const labels = FARD_LABELS[locale];
   const review = heart ? weeklyReviewFor(heart, date) : undefined;
   const evening = heart ? eveningOf(heart, date) : undefined;
@@ -108,9 +111,12 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
           <h4 className="text-base font-medium">{labels.title}</h4>
           {fardMarked.length > 0 ? (
             <ul className="flex flex-wrap gap-2">
-              {fardMarked.map((p) => (
-                <li key={p} className="rounded-full bg-muted px-3 py-1 text-sm">
-                  {labels.prayers[p]} · {details.fard[p] === 'onTime' ? labels.onTime : labels.qada}
+              {fardMarked.map(({ prayer, status }) => (
+                <li
+                  key={prayer}
+                  className={cn('rounded-full px-3 py-1 text-sm', status === 'early' ? 'bg-primary font-medium text-primary-foreground' : 'bg-muted')}
+                >
+                  {labels.prayers[prayer]} · {labels[status]}
                 </li>
               ))}
             </ul>

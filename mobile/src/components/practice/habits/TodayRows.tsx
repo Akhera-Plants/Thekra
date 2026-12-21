@@ -25,6 +25,7 @@ const makeStyles = (t: Theme) => ({
   body: { flex: 1, minWidth: 0 },
   counter: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   count: { fontVariant: ['tabular-nums' as const], minWidth: 36, textAlign: 'center' as const },
+  after: { paddingStart: 52, paddingBottom: space.sm },
   under: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: space.sm, paddingStart: 52 },
 });
 
@@ -43,6 +44,8 @@ export interface TodayHabitRowProps {
   onUndo: () => void;
   onMinimum?: (item: HabitItem) => void;
   onFix?: (item: HabitItem) => void;
+  /** «لحظة التسجيل» trial: shown under «سُجِّل · تراجع» right after a tick («ثمرة العمل», «وصلٌ بعد انقطاع»). */
+  afterLog?: React.ReactNode;
 }
 
 export const TodayHabitRow = memo(function TodayHabitRow({
@@ -59,6 +62,7 @@ export const TodayHabitRow = memo(function TodayHabitRow({
   onUndo,
   onMinimum,
   onFix,
+  afterLog,
 }: TodayHabitRowProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
@@ -81,7 +85,10 @@ export const TodayHabitRow = memo(function TodayHabitRow({
         ) : null}
       </View>
       {undo ? (
-        <UndoLine kind={undo} onUndo={onUndo} />
+        <>
+          <UndoLine kind={undo} onUndo={onUndo} />
+          {undo === 'logged' && afterLog ? <View style={styles.after}>{afterLog}</View> : null}
+        </>
       ) : onMinimum || onFix ? (
         <View style={styles.under}>
           {onFix ? <Button label={t('myHabits.fix')} onPress={() => onFix(item)} variant="outline" size="sm" accessibilityLabel={`${t('myHabits.fix')}: ${title}`} /> : null}

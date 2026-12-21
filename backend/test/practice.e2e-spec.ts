@@ -502,6 +502,19 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
       clientUpdatedAt: T(20),
     });
 
+    // «في أول وقتها» (`early`, 2026-12) is stored and echoed like the older statuses: plain text, no migration.
+    const early = await sync(auth, {
+      since: null,
+      changes: { fard: [{ date: '2026-10-28', prayer: 'fajr', status: 'early', clientUpdatedAt: T(25) }] },
+    }).expect(200);
+    expect(early.body.data.fard.find((m: { prayer: string }) => m.prayer === 'fajr')).toEqual({
+      date: '2026-10-28',
+      prayer: 'fajr',
+      status: 'early',
+      clientUpdatedAt: T(25),
+    });
+    expect(await prisma.fardMark.findFirst({ where: { userId, prayer: 'fajr' } })).toMatchObject({ status: 'early' });
+
     // An older client's newer settings (no homeSections / fardTracking) set the defaults: last writer wins on the record.
     const old = await sync(auth, { since: null, changes: { settings: { hijriOffset: 1, reminderTimes: [], clientUpdatedAt: T(30) } } }).expect(200);
     expect(old.body.data.settings).toMatchObject({ hijriOffset: 1, homeSections: null, fardTracking: false });

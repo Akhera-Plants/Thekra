@@ -3,11 +3,12 @@
  * moments, «شعبة الأسبوع» and the onboarding defaults. Texts are always Quote ids or ayah references read from the
  * API by the clients; nothing here holds religious text.
  */
-import { fromDayNumber, isValidDate, toDayNumber, weekday, type LocalDate } from './dates.js';
+import { addDays, fromDayNumber, isValidDate, toDayNumber, weekday, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
+import { toHijri } from './hijri.js';
 import { isPaused, type Plan } from './plan.js';
 import type { SinProgram } from './sin-program.js';
-import type { Store } from './storage.js';
+import { isExcused, type Store } from './storage.js';
 
 // ── «حصيلتي» ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -82,6 +83,43 @@ export function rewardQuoteId(evidenceIds: readonly string[], date: LocalDate): 
   if (ids.length === 0) return null;
   const n = isValidDate(date) ? toDayNumber(date) : 0;
   return ids[((n % ids.length) + ids.length) % ids.length] ?? null;
+}
+
+// ── «لحظة التسجيل» (trial, owner 2026-12-19) ───────────────────────────────────────────────────────────────
+
+/** How far back {@link returnAfterGap} looks for the last day with a log. */
+export const RETURN_LOOKBACK_DAYS = 60;
+/** Asked days without a log, in a row, before a log counts as a return. */
+export const RETURN_MIN_GAP = 2;
+
+/**
+ * «وصلٌ بعد انقطاع»: logging `plan` on `date` is a return when the last {@link RETURN_MIN_GAP} or more days that asked
+ * for it have no log (excused days and days it does not ask for are skipped) and an earlier day has one. Returns that
+ * last day with a log, else null. The log of `date` itself is not read.
+ */
+export function returnAfterGap(store: Store, plan: Plan, date: LocalDate, opts: PlanDayOptions = {}): LocalDate | null {
+  let missed = 0;
+  for (let back = 1; back <= RETURN_LOOKBACK_DAYS; back++) {
+    const day = addDays(date, -back);
+    if (day < plan.createdOn) return null;
+    if ((plan.log[day] ?? 0) > 0) return missed >= RETURN_MIN_GAP ? day : null;
+    if (planAsksOn(plan, day, opts) && !isExcused(store, day)) missed++;
+  }
+  return null;
+}
+
+/**
+ * «هلال الشهر»: the days of the Hijri month of `today`, from its first day up to today, on which every habit asked was
+ * logged ({@link dayCompletion}). Throws where the runtime has no Umm al-Qura calendar ({@link toHijri}).
+ */
+export function completeDaysInHijriMonth(store: Store, today: LocalDate, opts: PlanDayOptions = {}): number {
+  const offset = opts.hijriOffset ?? 0;
+  const { month } = toHijri(today, offset);
+  let count = 0;
+  for (let day = today; toHijri(day, offset).month === month; day = addDays(day, -1)) {
+    if (dayCompletion(store, day, opts).complete) count++;
+  }
+  return count;
 }
 
 // ── Stories at moments ──────────────────────────────────────────────────────────────────────────────────────
