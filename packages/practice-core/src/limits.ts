@@ -7,8 +7,9 @@
  *   that is not a periodic act counts while it is young, whether or not it was marked «راسخة»; once it has been kept
  *   90 days it no longer counts, so the member may add another. Equivalently: the cap is 3 + the number of habits kept
  *   90 days or more. Pausing a habit takes it out of the count (its history stays).
- * - **«تخفَّف» programs: at most 3 at a time.** Owner 2026-12-20: a second or third may start at once (no more waiting
- *   until the running ones have lasted 60 days); the chooser says, without blocking, that focus is better than a new start.
+ * - **«تخفَّف» programs: at most 3 at a time, 4 once all three reached the first milestone** (owner 2026-12-21: the same
+ *   numbers as the daily sin habits, `sinLimit` / `sinLimitRaised`). Owner 2026-12-20: a second or third may start at
+ *   once; the chooser says, without blocking, that focus is better than a new start.
  * - **أعمال دورية: 8** (owner round 8, Q9).** Periodic acts are reminders, not habits: live, unpaused plans from a periodic template (the
  *   catalog's `kind: periodic`, passed as {@link LimitOptions.isPeriodicAct}), the member's own acts (always periodic,
  *   `periodic.ts`), plus «صلة الرحم والأحباب» (round 6: ALL people lists together are one act, however many people or
@@ -23,7 +24,7 @@
 import { addDays, diffDays, maxDate, type LocalDate } from './dates.js';
 import { circleOf, type PeopleCircle } from './kinship.js';
 import { isEstablished, isPaused, progressStart, type Plan } from './plan.js';
-import { isSlipsPlan, runPerformed } from './habit-method.js';
+import { isSlipsPlan, programRunPerformed, runPerformed } from './habit-method.js';
 import { firstMilestone, lastMilestone, methodConfig } from './method-config.js';
 import { activePrograms, type SinProgram } from './sin-program.js';
 import { periodicActKeyOf, withCustomPeriodic } from './periodic.js';
@@ -150,6 +151,13 @@ function methodLimits(saplings: readonly Plan[], sins: readonly Plan[], today: L
   return { sapling, sin };
 }
 
+/** Running programs at a time: the raised limit once every one of a full set reached the first milestone. */
+function programLimit(programs: readonly SinProgram[], today: LocalDate): number {
+  const cfg = methodConfig();
+  const allReached = programs.every((p) => p.method !== undefined && programRunPerformed(p, today) >= firstMilestone(cfg));
+  return programs.length >= cfg.sinLimit && allReached ? cfg.sinLimitRaised : cfg.sinLimit;
+}
+
 const count = (n: number, max: number, full = n >= max): LimitCount => ({ count: n, max, full });
 
 /** Acts in use: plans of one catalog act count once, a plan outside the catalog list once each, all people lists once. */
@@ -171,10 +179,11 @@ export function limits(store: Store, today: LocalDate, opts: LimitOptions = {}):
   const periodicPlans = store.plans.filter((p) => !isPaused(p) && isPeriodicAct(p));
   const circles = [...new Set(store.relatives.map(circleOf))];
   const programs = activePrograms(store.programs);
+  const programMax = programLimit(programs, today);
   const result: Omit<Limits, 'canAdd'> = {
     sapling: count(saplings.length, caps.sapling),
     periodic: count(periodicActCount(periodicPlans, circles.length > 0), LIMITS.periodic),
-    program: count(programs.length, LIMITS.program),
+    program: count(programs.length, programMax),
     sin: count(sinPlans.length, caps.sin),
     sinPlans,
     saplings,
@@ -212,7 +221,7 @@ export interface LimitBlock {
   max: number;
   /**
    * The first day adding becomes possible by itself (no pause, delete or end), if the member keeps going; null when
-   * only freeing a place helps (periodic acts, 3 programs).
+   * only freeing a place helps (periodic acts, and programs once the raised limit is full).
    */
   unlocksOn: LocalDate | null;
   /** What holds the place: plan ids or program slugs, with the day each one stops holding it, soonest first. */
@@ -260,5 +269,10 @@ export function limitBlock(
     }
     return { kind, reason: 'sins_young', count: n, max, unlocksOn, waitingOn };
   }
-  return { kind, reason: 'programs_full', count: n, max, unlocksOn: null, waitingOn: [] };
+  // Before the raise, the last program to reach the first milestone opens a fourth place (if it keeps going).
+  const raise =
+    max < cfg.sinLimitRaised && n === max && l.programs.every((p) => p.method !== undefined)
+      ? l.programs.map((p) => addDays(today, Math.max(0, firstMilestone(cfg) - programRunPerformed(p, today)))).sort().at(-1) ?? null
+      : null;
+  return { kind, reason: 'programs_full', count: n, max, unlocksOn: raise, waitingOn: [] };
 }

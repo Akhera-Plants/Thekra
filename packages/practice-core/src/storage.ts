@@ -258,6 +258,7 @@ function cloneProgram(p: SinProgram): SinProgram {
   };
   if (p.endedAt === undefined && p.ownName !== undefined) out.ownName = p.ownName;
   if (p.endedAt === undefined && p.loops !== undefined && p.loops.length > 0) out.loops = p.loops.map(cloneSinLoop);
+  if (p.endedAt === undefined && p.method !== undefined) out.method = cloneHabitMethod(p.method);
   if (p.updatedAt !== undefined) out.updatedAt = p.updatedAt;
   if (p.endedAt !== undefined) out.endedAt = p.endedAt;
   return out;
