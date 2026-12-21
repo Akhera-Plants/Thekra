@@ -41,10 +41,15 @@ export function PrayerQadaSection() {
   return (
     <View style={styles.section}>
       <SectionHeader
-        size="heading"
         title={t('homeLayout.qada.prayersTitle')}
         lead={plan ? undefined : t('habitsHub.qada.entryHint')}
-        action={plan ? <TextLink label={t('homeLayout.qada.plan')} onPress={openQada} /> : null}
+        action={
+          plan ? (
+            <TextLink label={t('homeLayout.qada.plan')} onPress={openQada} />
+          ) : starting ? null : (
+            <Button label={t('homeLayout.qada.begin')} icon={Plus} variant="outline" onPress={() => setStarting(true)} />
+          )
+        }
       />
       {plan ? (
         <>
@@ -59,9 +64,7 @@ export function PrayerQadaSection() {
           }}
           onCancel={() => setStarting(false)}
         />
-      ) : (
-        <Button label={t('homeLayout.qada.enter')} variant="outline" onPress={() => setStarting(true)} />
-      )}
+      ) : null}
     </View>
   );
 }
@@ -96,10 +99,15 @@ export function FastingQadaSection() {
 
   const header = (
     <SectionHeader
-      size="heading"
       title={t('homeLayout.fastingQada.title')}
       lead={record ? undefined : t('homeLayout.fastingQada.lead')}
-      action={record && !editing ? <TextLink label={t('homeLayout.fastingQada.edit')} onPress={() => setEditing(true)} /> : null}
+      action={
+        editing ? null : record ? (
+          <TextLink label={t('homeLayout.fastingQada.edit')} onPress={() => setEditing(true)} />
+        ) : (
+          <Button label={t('homeLayout.fastingQada.begin')} icon={Plus} variant="outline" onPress={() => setEditing(true)} />
+        )
+      }
     />
   );
   const deviceNote = (
@@ -108,6 +116,14 @@ export function FastingQadaSection() {
     </Text>
   );
 
+  if (!record && !editing) {
+    return (
+      <View style={styles.section}>
+        {header}
+        {deviceNote}
+      </View>
+    );
+  }
   if (!record || editing) {
     return (
       <View style={styles.section}>
@@ -118,7 +134,7 @@ export function FastingQadaSection() {
             save(withFastingOwed(record, owed, d));
             setEditing(false);
           }}
-          onCancel={record ? () => setEditing(false) : undefined}
+          onCancel={() => setEditing(false)}
           onRemove={record ? remove : undefined}
         />
         {deviceNote}
@@ -162,7 +178,7 @@ export function FastingQadaSection() {
 interface IFastingOwedFormProps {
   initial: FastingQada | null;
   onSave: (owed: number) => void;
-  onCancel?: () => void;
+  onCancel: () => void;
   onRemove?: () => void;
 }
 
@@ -190,13 +206,13 @@ function FastingOwedForm({ initial, onSave, onCancel, onRemove }: IFastingOwedFo
         }}
         keyboardType="number-pad"
         maxLength={4}
-        placeholder="0"
+        autoFocus
         style={styles.numInput}
       />
       {error ? <ErrorText>{error}</ErrorText> : null}
       <ButtonPair
         primary={{ label: t(initial ? 'habitsHub.qada.save' : 'homeLayout.fastingQada.start'), onPress: submit }}
-        secondary={onCancel ? { label: t('common.cancel'), onPress: onCancel } : null}
+        secondary={{ label: t('common.cancel'), onPress: onCancel }}
       />
       {onRemove ? <TextLink label={t('homeLayout.fastingQada.remove')} onPress={onRemove} muted /> : null}
     </View>

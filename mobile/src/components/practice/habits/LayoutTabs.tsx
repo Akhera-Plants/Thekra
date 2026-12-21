@@ -1,9 +1,10 @@
 /**
  * Two tabs of «عاداتي» (docs/research/ui-alternatives/directions/t2.html); «الكل» is `TodayTab`, «عاداتي» is
  * `HabitsListTab`, «الأعمال الدورية» is `PeriodicTab` and «السجل» is `RecordTab`. Each one reuses their parts:
- * - «فرائضي»: «الفرائض» (`FardGroup` of «الكل»), then «قضاء الصلوات» and «قضاء الصيام» (QadaSections.tsx, owner
- *   2026-12-11), then «فرائض دورية» (صلاة الجمعة: the member's own periodic act, periodic-suggestions.ts, drawn as the
- *   periodic tab draws an act). «أوقات الصلاة» is not shown for now (owner 2026-12-11; its screen stays);
+ * - «فرائضي» (owner round 8, R6/R8: four sections of one shape, each title with its one action opposite it, ordered
+ *   by weight and use): «الفرائض» (`FardGroup` of «الكل»), «فرائض دورية» (صلاة الجمعة: the member's own periodic act,
+ *   periodic-suggestions.ts, drawn as the periodic tab draws an act), then «قضاء الصلوات» and «قضاء الصيام»
+ *   (QadaSections.tsx). «أوقات الصلاة» is not shown for now (owner 2026-12-11; its screen stays);
  * - «توبتي»: the «تخفّف» rows (`LightenRow`) (covered, a tap asks the device lock first,
  *   `useProgramReveal`) with a quiet «ابدأ برنامجًا آخر», or the start button (a fresh-start mark before its label).
  *   Both open the sins list (`/sins`), the same list «الأبواب › تخفَّف من ذنب» opens (owner 2026-12-10). No sin name
@@ -40,9 +41,9 @@ export function PrayersTab({ today }: { today: LocalDate }) {
   return (
     <View style={styles.root}>
       <FardGroup today={today} showQada={false} />
+      <FardPeriodicSection today={today} />
       <PrayerQadaSection />
       <FastingQadaSection />
-      <FardPeriodicSection today={today} />
     </View>
   );
 }
@@ -67,7 +68,7 @@ function FardPeriodicSection({ today }: { today: LocalDate }) {
 
   return (
     <View style={styles.fardPeriodic}>
-      <SectionHeader size="heading" title={t('homeLayout.fard.title')} />
+      <SectionHeader title={t('homeLayout.fard.title')} />
       <View>
         {FARD_SUGGESTIONS.map((s, i) => {
           const plan = store.plans.find((p) => p.id === live[s.key]);

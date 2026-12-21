@@ -54,10 +54,28 @@ export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionPr
 
   const deviceNote = <p className="text-sm leading-7 text-muted-foreground">{t('deviceOnly')}</p>;
   const title = (
-    <h3 id={headingId} className="text-xl font-medium">
+    <h2 id={headingId} className="text-2xl font-medium">
       {t('title')}
-    </h3>
+    </h2>
   );
+
+  if (!record && !editing) {
+    return (
+      <section aria-labelledby={headingId} className="flex flex-col gap-2">
+        <TitleRow
+          action={
+            <Button variant="outline" tone="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => setEditing(true)}>
+              {t('begin')}
+            </Button>
+          }
+        >
+          {title}
+        </TitleRow>
+        <p className="text-sm leading-7 text-muted-foreground">{t('lead')}</p>
+        {deviceNote}
+      </section>
+    );
+  }
 
   if (!record || editing) {
     return (
@@ -70,7 +88,7 @@ export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionPr
             save(withFastingOwed(record, owed, today));
             setEditing(false);
           }}
-          onCancel={record ? () => setEditing(false) : undefined}
+          onCancel={() => setEditing(false)}
           onRemove={record ? remove : undefined}
         />
         {deviceNote}
@@ -117,7 +135,7 @@ export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionPr
 interface IFastingOwedFormProps {
   initial: FastingQada | null;
   onSave: (owed: number) => void;
-  onCancel?: () => void;
+  onCancel: () => void;
   onRemove?: () => void;
 }
 
@@ -150,7 +168,7 @@ function FastingOwedForm({ initial, onSave, onCancel, onRemove }: IFastingOwedFo
           inputMode="numeric"
           min={1}
           max={FASTING_QADA_OWED_MAX}
-          placeholder="0"
+          autoFocus
           className="h-11"
           value={value}
           aria-invalid={error ? true : undefined}
@@ -166,18 +184,12 @@ function FastingOwedForm({ initial, onSave, onCancel, onRemove }: IFastingOwedFo
           {error}
         </p>
       ) : null}
-      {onCancel ? (
-        <ActionPair>
-          <Button type="submit">{t('save')}</Button>
-          <Button variant="outline" tone="neutral" onClick={onCancel}>
-            {t('cancel')}
-          </Button>
-        </ActionPair>
-      ) : (
-        <Button type="submit" className="self-start">
-          {initial ? t('save') : t('start')}
+      <ActionPair>
+        <Button type="submit">{initial ? t('save') : t('start')}</Button>
+        <Button variant="outline" tone="neutral" onClick={onCancel}>
+          {t('cancel')}
         </Button>
-      )}
+      </ActionPair>
       {onRemove ? (
         <Button variant="ghost" tone="destructive" size="sm" className="self-start" onClick={onRemove}>
           {t('remove')}

@@ -18,7 +18,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Leaf, Plus, Repeat } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Eye, Leaf, Plus, Repeat } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -27,6 +27,7 @@ import {
   dayLogState,
   dayStateOn,
   didItBox,
+  FARD_LABELS,
   fardEnabled,
   fardOn,
   FARD_PRAYERS,
@@ -64,7 +65,7 @@ import { CheckControl, OccasionRow, ProgramRow } from '@/components/practice/hub
 import { TodayList } from '@/components/practice/hub/TodayList';
 import { AfterLog } from '@/components/practice/log-moment/AfterLog';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SegmentTabs, Text, TextLink, toast } from '@/ui';
+import { Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, SegmentTabs, Text, TextLink, toast } from '@/ui';
 import { TourTarget } from '@/components/tour/TourTarget';
 import { useTourStore } from '@/lib/tour/tour-store';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
@@ -474,25 +475,28 @@ export function FardGroup({ today, showQada = true }: IFardGroupProps) {
   const styles = useStyles(makeStyles);
   const store = usePracticeStore((s) => s.store);
   const setStore = usePracticeStore((s) => s.setStore);
+  const locale = useUiLocale();
   const progress = qadaProgress(store, today);
   return (
     <View style={styles.groups}>
       {fardEnabled(store) ? (
         <FardSection today={today} />
       ) : (
-        <View style={styles.tight}>
-          <Text variant="body" tone="muted">
-            {t('habitsHub.fard.offLine')}
-          </Text>
-          <Button
-            label={t('habitsHub.fard.on')}
-            variant="outline"
-            onPress={() => {
-              setStore((s) => setFardTracking(s, true));
-              toast(t('habitsTab.add.fardToast'));
-            }}
-          />
-        </View>
+        <SectionHeader
+          title={FARD_LABELS[locale].title}
+          lead={t('habitsHub.fard.offLine')}
+          action={
+            <Button
+              label={t('habitsHub.fard.on')}
+              icon={Eye}
+              variant="outline"
+              onPress={() => {
+                setStore((s) => setFardTracking(s, true));
+                toast(t('habitsTab.add.fardToast'));
+              }}
+            />
+          }
+        />
       )}
       {showQada ? <SectionDivider /> : null}
       {!showQada ? null : progress ? (

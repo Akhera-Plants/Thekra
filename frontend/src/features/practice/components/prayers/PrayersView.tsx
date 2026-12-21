@@ -1,12 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Eye, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { createCustomPeriodic, fardEnabled, limits, setFardTracking, upsertPlan, type Plan } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
+import { TitleRow } from '@/components/shared/kit/title-row';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 import { newUuid } from '@/lib/practice/ids';
 import { limitOptions } from '@/lib/practice/limits';
@@ -26,9 +27,10 @@ import { FastingQadaSection } from './FastingQadaSection';
 const JUMUA_TOPIC = '/good-deeds/jumua';
 
 /**
- * «عاداتي › فرائضي» (owner 2026-12-11, the app's trial «فرائضي»): the five prayers (with their icons), «قضاء الصلوات»
- * (the qada plan, synced), «قضاء الصيام» (this browser only for now), then «فرائض دورية» with «صلاة الجمعة». No prayer
- * times here (they stay in the settings).
+ * «عاداتي › فرائضي» (owner 2026-12-11, the app's trial «فرائضي»). Owner round 8 (R6, R8): four sections of one shape
+ * (title, its one action opposite it, a short line), ordered by weight and use: the five prayers of each day, then
+ * «فرائض دورية» («صلاة الجمعة», each week), then what is made up: «قضاء الصلوات» (synced) and «قضاء الصيام» (this
+ * browser only for now). No prayer times here (they stay in the settings).
  */
 export function PrayersView() {
   const context = useWirdContext();
@@ -43,34 +45,41 @@ function PrayersBody({ context }: { context: WirdContext }) {
     <div className="flex max-w-3xl flex-col gap-8">
       {fardEnabled(store) ? <FardSection store={store} today={today} showQada={false} /> : <FardOff />}
       <SectionDivider />
-      <QadaSection store={store} today={today} />
+      <FardPeriodicSection context={context} />
+      <SectionDivider />
+      <QadaSection store={store} today={today} headingLevel={2} />
       <SectionDivider />
       <FastingQadaSection today={today} hijriOffset={store.settings.hijriOffset} />
-      <SectionDivider />
-      <FardPeriodicSection context={context} />
     </div>
   );
 }
 
-/** The five prayers while the member keeps them hidden: one line and the switch that shows them again. */
+/** The five prayers while the member keeps them hidden: the switch that shows them again, opposite the title. */
 function FardOff() {
   const t = useTranslations('practice.fard');
   return (
-    <section aria-labelledby="fard-off-title" className="flex flex-col items-start gap-3">
-      <h2 id="fard-off-title" className="text-2xl font-medium">
-        {t('title')}
-      </h2>
-      <p className="text-base leading-7 text-muted-foreground">{t('offLine')}</p>
-      <Button
-        variant="outline"
-        tone="primary"
-        onClick={() => {
-          updateStore((s) => setFardTracking(s, true));
-          toast.success(t('shown'));
-        }}
+    <section aria-labelledby="fard-off-title" className="flex flex-col gap-2">
+      <TitleRow
+        action={
+          <Button
+            variant="outline"
+            tone="primary"
+            size="sm"
+            icon={<Eye aria-hidden />}
+            onClick={() => {
+              updateStore((s) => setFardTracking(s, true));
+              toast.success(t('shown'));
+            }}
+          >
+            {t('turnOn')}
+          </Button>
+        }
       >
-        {t('turnOn')}
-      </Button>
+        <h2 id="fard-off-title" className="text-2xl font-medium">
+          {t('title')}
+        </h2>
+      </TitleRow>
+      <p className="text-sm leading-7 text-muted-foreground">{t('offLine')}</p>
     </section>
   );
 }

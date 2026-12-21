@@ -73,7 +73,7 @@
     "qada": {
       "prayersTitle": "Making up prayers",
       "plan": "Plan",
-      "enter": "Enter what you owe",
+      "begin": "Start making up prayers",
       "loggedToast": "Logged a make-up of {{prayer}}",
       "removedToast": "Removed a make-up of {{prayer}}",
       "paceCapped": "Less than this is left, so it is saved as {{pace}} a day.",
@@ -93,6 +93,7 @@
     "fastingQada": {
       "title": "Making up fasts",
       "lead": "If you owe days of Ramadan, note how many and log the ones you make up.",
+      "begin": "Start making up fasts",
       "edit": "Edit",
       "owedLabel": "How many days do you owe?",
       "owedError": "Enter the number of days (1 to {{max}}).",

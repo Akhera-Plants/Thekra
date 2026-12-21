@@ -2553,7 +2553,7 @@
       "early": "Start of its time",
       "onTime": "Within its time",
       "qada": "Made up",
-      "offLine": "The obligatory prayers are hidden. Show them to mark your five prayers: at the start of their time, within it, or made up.",
+      "offLine": "Hidden for now. Show them to mark your five prayers.",
       "turnOn": "Show the obligatory prayers"
     },
     "evidenceButton": {
@@ -3108,6 +3108,7 @@
     "fastingQada": {
       "title": "Making up fasts",
       "lead": "If you owe days of Ramadan, note how many and log the ones you make up.",
+      "begin": "Start making up fasts",
       "edit": "Edit",
       "owedLabel": "How many days do you owe?",
       "owedError": "Enter the number of days (1 to {max}).",

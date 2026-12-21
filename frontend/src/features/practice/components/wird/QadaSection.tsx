@@ -38,24 +38,40 @@ import { QadaEstimate } from './QadaEstimate';
  * Owner 2026-12-11: each − / + offers «تراجع»; the daily pace is held at what is left; the form offers an optional
  * estimate («لا أعرف العدد بالضبط», QadaEstimate.tsx).
  */
-export function QadaSection({ store, today }: { store: Store; today: string }) {
+interface IQadaSectionProps {
+  store: Store;
+  today: string;
+  /** 2 on «فرائضي», where it is one of the page's sections; 3 under the prayer rows of «الكل». */
+  headingLevel?: 2 | 3;
+}
+
+export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProps) {
   const t = useTranslations('practice.qada');
   const lang = useLocale() === 'en' ? 'en' : 'ar';
   const [editing, setEditing] = useState(false);
   const progress = qadaProgress(store, today);
   const plan = store.settings.qada;
   const headingId = useId();
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
+  const heading = (
+    <Heading id={headingId} className={headingLevel === 2 ? 'text-2xl font-medium' : 'text-lg font-medium'}>
+      {t('title')}
+    </Heading>
+  );
 
   if (!progress || !plan) {
     return (
-      <section aria-labelledby={headingId} className="flex flex-col items-start gap-2 rounded-2xl border border-dashed border-border p-4">
-        <h3 id={headingId} className="text-base font-medium">
-          {t('title')}
-        </h3>
+      <section aria-labelledby={headingId} className="flex flex-col gap-2">
+        <TitleRow
+          action={
+            <Button variant="outline" tone="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => setEditing(true)}>
+              {t('start')}
+            </Button>
+          }
+        >
+          {heading}
+        </TitleRow>
         <p className="text-sm leading-7 text-muted-foreground">{t('emptyLead')}</p>
-        <Button variant="outline" tone="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => setEditing(true)}>
-          {t('start')}
-        </Button>
         <QadaDialog open={editing} onOpenChange={setEditing} plan={null} store={store} today={today} />
       </section>
     );
@@ -84,9 +100,7 @@ export function QadaSection({ store, today }: { store: Store; today: string }) {
           </Button>
         }
       >
-        <h3 id={headingId} className="text-lg font-medium">
-          {t('title')}
-        </h3>
+        {heading}
       </TitleRow>
       <div className="flex flex-wrap items-center gap-5">
         <QadaRing percent={progress.percent} label={t('ringLabel', { done: formatDigits(progress.doneTotal), total: formatDigits(progress.owedTotal) })} />
