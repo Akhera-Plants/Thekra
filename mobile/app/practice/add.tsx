@@ -13,7 +13,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useRoute } from 'expo-router';
+import { usePreventRemoveContext } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { BellOff } from 'lucide-react-native';
 import {
@@ -108,12 +109,16 @@ export default function AddHabitScreen() {
   const steps = addSteps(periodic);
   const index = steps.indexOf(step);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
-  // Set once the habit is saved: the back-step guard is lifted first, then the screen leaves (a navigation dispatched
-  // while the guard is on would be held by it).
+  // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only once the stack has
+  // seen it lifted. Lifting it changes this screen's native header; in the same frame as the removal, Android
+  // react-native-screens threw («ScreenStackFragment added into a non-stack container») and the app ended on
+  // «احفظ العادة». A navigation dispatched while the guard is on would be held by it.
   const [leaveTo, setLeaveTo] = useState<'/habits?tab=today' | '/habits?tab=periodic' | null>(null);
+  const routeKey = useRoute().key;
+  const isBackGuardOn = usePreventRemoveContext().preventedRoutes[routeKey]?.preventRemove === true;
   useEffect(() => {
-    if (leaveTo) router.replace(leaveTo);
-  }, [leaveTo]);
+    if (leaveTo && !isBackGuardOn) router.replace(leaveTo);
+  }, [leaveTo, isBackGuardOn]);
   const limitHit = Boolean(catalog.data) && plans.length > 0 && !freed && !planLimits.canAdd(limitKind);
   const handleBack = (leave: () => void) => {
     const before = steps[index - 1];
