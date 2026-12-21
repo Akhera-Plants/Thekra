@@ -115,6 +115,12 @@ export interface Plan {
    * Kept days, the per-habit streak, completion and milestones count from here; the log before it stays (history).
    */
   restartedOn?: LocalDate;
+  /**
+   * Owner 2026-12-21: the minutes one unit of the habit takes (two rak'ahs, one call…), the catalog's estimate or the
+   * member's own, so {@link dailyLoad} can weigh habits not counted in minutes. Absent: the habit takes no time of its
+   * own (a manner of the day), or a plan from before. Never on a `minutes` plan, whose amount is already its time.
+   */
+  unitMinutes?: number;
   /** ISO time of the last local edit of the plan's own fields (not its log). Set by the helpers; v1 data gets it on upgrade. */
   updatedAt?: IsoTime;
 }
@@ -256,14 +262,42 @@ export const EBB_AMOUNT = 2;
 export const EARLY_DAYS = 60;
 /** Days without anything done before the plan is in relapse. */
 export const RELAPSE_DAYS = 7;
-/** Share of free time nawafil may take before a load warning. */
-export const LOAD_SHARE = 0.5;
+/** The most minutes one unit of a habit may take ({@link Plan.unitMinutes}). */
+export const MAX_UNIT_MINUTES = 600;
+/** The most minutes «وقتها المتوقع» in «أضف» takes for one habit (owner round 8, W2). */
+export const MAX_HABIT_MINUTES = 180;
+
+/** «كم دقيقة حرة لديك في اليوم؟»: the choices of the first habit's question and of the settings row. */
+export const FREE_MINUTE_CHOICES: readonly number[] = [30, 60, 90, 120, 180, 300];
+/**
+ * The free-minutes slider (owner notes on #56): its ends and step. {@link FREE_MINUTE_CHOICES} are its magnets
+ * ({@link snapFreeMinutes}); a value between them stays where it is let go.
+ */
+export const FREE_MINUTES_SLIDER = { min: 15, max: 300, step: 5, pull: 7 } as const;
+/**
+ * A dragged free-minutes value: inside the slider and on its step, pulled to a {@link FREE_MINUTE_CHOICES} point within
+ * `FREE_MINUTES_SLIDER.pull` minutes of it.
+ */
+export function snapFreeMinutes(minutes: number): number {
+  const { min, max, step, pull } = FREE_MINUTES_SLIDER;
+  const stepped = Math.min(max, Math.max(min, Math.round(minutes / step) * step));
+  const magnet = FREE_MINUTE_CHOICES.find((choice) => Math.abs(choice - minutes) <= pull);
+  return magnet ?? stepped;
+}
+
+/** The next {@link FREE_MINUTE_CHOICES} point above (`1`) or below (`-1`) `minutes`, else the slider's end. */
+export function adjacentFreeChoice(minutes: number, direction: 1 | -1): number {
+  const { min, max } = FREE_MINUTES_SLIDER;
+  if (direction === 1) return FREE_MINUTE_CHOICES.find((choice) => choice > minutes) ?? max;
+  return [...FREE_MINUTE_CHOICES].reverse().find((choice) => choice < minutes) ?? min;
+}
+
 /** A sapling may become «راسخة» from this age on (days since `createdOn`). */
 export const GRADUATION_MIN_DAYS = 66;
 /** The window, in full days before today, whose adherence decides graduation. */
 export const GRADUATION_WINDOW_DAYS = 30;
 /** Adherence over {@link GRADUATION_WINDOW_DAYS} needed to offer graduation. */
-export const GRADUATION_ADHERENCE = 0.8;
+export const GRADUATION_ADHERENCE = 0.7;
 
 /**
  * How a prayer habit counts its unit in rak'ahs: `pairs` (Duha, the night prayer: one unit is two rak'ahs, so the
@@ -414,6 +448,10 @@ export function validatePlan(plan: unknown): string | null {
   }
   if (p.startAmount !== undefined && !isPositive(p.startAmount)) return 'startAmount must be a positive number';
   if (p.restartedOn !== undefined && !isValidDate(p.restartedOn)) return 'restartedOn must be YYYY-MM-DD';
+  if (p.unitMinutes !== undefined) {
+    if (!isPositive(p.unitMinutes) || p.unitMinutes > MAX_UNIT_MINUTES) return `unitMinutes must be above 0 and at most ${MAX_UNIT_MINUTES}`;
+    if (p.unit === 'minutes') return 'a minutes plan has no unitMinutes';
+  }
   return null;
 }
 
@@ -441,6 +479,7 @@ export interface NewPlan {
   rule?: Rule;
   /** «القدر الأدنى» (round 6), optional: not above `amount`. */
   minimum?: number;
+  unitMinutes?: number;
 }
 
 /** A new plan with an empty log; `startAmount` = `amount` (round 6). Throws when a field is invalid. */
@@ -457,6 +496,7 @@ export function createPlan(input: NewPlan, now: IsoTime = nowIso()): Plan {
   if (plan.ceiling === undefined) delete plan.ceiling;
   if (plan.habitKey === undefined) delete plan.habitKey;
   if (plan.rule === undefined) delete plan.rule;
+  if (plan.unitMinutes === undefined) delete plan.unitMinutes;
   if (input.slotAnchors === undefined || input.slotAnchors.every((a) => a === null)) delete plan.slotAnchors;
   else plan.slotAnchors = [...input.slotAnchors];
   assertPlan(plan);
@@ -596,20 +636,21 @@ export function targetDaysIn(plan: Plan, from: LocalDate, to: LocalDate): number
 
 /**
  * Share of target days with anything logged, capped at 1. The window is clipped to start no earlier than
- * `createdOn`. An empty window (nothing was asked) counts as 1.
+ * `createdOn`. An empty window (nothing was asked) counts as 1. `alsoDone`: days that count as done without a log
+ * (the heavy days of «نسبة الالتزام», `commitment.ts`), each once, only on a day the plan asks for (`isPlanDueOn`)
+ * and never on a day it was paused.
  */
-export function adherence(plan: Plan, from: LocalDate, to: LocalDate): number {
+export function adherence(plan: Plan, from: LocalDate, to: LocalDate, alsoDone: readonly LocalDate[] = []): number {
   const start = maxDate(from, plan.createdOn);
   const target = targetDaysIn(plan, start, to);
   if (target <= 0) return 1;
   const lo = toDayNumber(start);
   const hi = toDayNumber(to);
+  const inWindow = (d: string) => isValidDate(d) && toDayNumber(d) >= lo && toDayNumber(d) <= hi;
   let done = 0;
-  for (const [d, v] of Object.entries(plan.log)) {
-    if (v > 0 && isValidDate(d)) {
-      const n = toDayNumber(d);
-      if (n >= lo && n <= hi) done++;
-    }
+  for (const [d, v] of Object.entries(plan.log)) if (v > 0 && inWindow(d)) done++;
+  for (const d of new Set(alsoDone)) {
+    if (inWindow(d) && !((plan.log[d] ?? 0) > 0) && !isPausedOn(plan, d) && isPlanDueOn(plan, d)) done++;
   }
   return Math.min(1, done / target);
 }
@@ -691,24 +732,68 @@ export function startSeason(plan: Plan, amount: number, until: LocalDate, now: I
   return { ...plan, amount, season: { amount, until, previous: baseAmount(plan) }, updatedAt: now };
 }
 
-/** Total minutes asked for on `date` by plans whose unit is minutes. */
-export function dailyLoad(plans: readonly Plan[], date: LocalDate): number {
-  let total = 0;
-  for (const p of plans) if (p.unit === 'minutes') total += requiredOn(p, date);
-  return total;
+/**
+ * The minutes `amount` units take: the amount itself for a `minutes` plan, else `unitMinutes` × amount, rounded; a
+ * habit that takes some time takes at least one minute (owner round 8: no habit with a time shows «0 دقيقة»).
+ */
+export function estimatedMinutes(unit: PlanUnit, unitMinutes: number | undefined, amount: number): number {
+  const minutes = unit === 'minutes' ? amount : (unitMinutes ?? 0) * amount;
+  return minutes > 0 ? Math.max(1, Math.round(minutes)) : 0;
 }
 
 /**
- * 'over' when the minutes asked for exceed half of the user's free time: nawafil must not eat the day, and
- * obligations come first. With `date`, ebb and season amounts on that day are used; without it, current amounts.
+ * True when «أضف» asks «وقتها المتوقع»: the catalog holds a time estimate for the habit. A minutes habit is its own time
+ * (its amount), and a habit without an estimate takes no time of its own, so neither shows the field (owner round 8,
+ * W4 and W8).
  */
-export function loadWarning(plans: readonly Plan[], freeMinutesPerDay: number, date?: LocalDate): 'ok' | 'over' {
-  const load =
-    date !== undefined
-      ? dailyLoad(plans, date)
-      : plans.reduce((sum, p) => sum + (p.unit === 'minutes' ? p.amount : 0), 0);
-  return load > Math.max(0, freeMinutesPerDay) * LOAD_SHARE ? 'over' : 'ok';
+export function hasOwnTime(habit: { unit: PlanUnit; unitSeconds?: number }): boolean {
+  return habit.unit !== 'minutes' && habit.unitSeconds !== undefined && habit.unitSeconds > 0;
 }
+
+/**
+ * A habit with no time at all (الصدق، الابتسامة): not counted in minutes and with no time of its own. «أضف» creates a
+ * catalog one without asking «الوقت» (owner notes on #56, item 5).
+ */
+export function isTimeless(habit: { unit: PlanUnit; unitSeconds?: number }): boolean {
+  return habit.unit !== 'minutes' && !hasOwnTime(habit);
+}
+
+/** A catalog habit's estimate (whole seconds a unit, `unitSeconds`) as minutes a unit. */
+export function catalogUnitMinutes(unitSeconds: number | undefined): number | undefined {
+  return unitSeconds === undefined ? undefined : unitSeconds / 60;
+}
+
+/**
+ * The new plan's {@link Plan.unitMinutes} from «أضف»: the catalog's estimate while `minutes` is null (left as offered),
+ * else the member's minutes for the `amount` units it starts with. None for a minutes plan, or for 0 minutes.
+ */
+export function chosenUnitMinutes(unit: PlanUnit, unitSeconds: number | undefined, minutes: number | null, amount: number): number | undefined {
+  if (unit === 'minutes') return undefined;
+  if (minutes === null) return catalogUnitMinutes(unitSeconds);
+  return minutes > 0 && amount > 0 ? minutes / amount : undefined;
+}
+
+/**
+ * About how many minutes the habits ask for on `date` (owner 2026-12-21: every habit, not only those in minutes).
+ * A paused plan, or one whose rule (its own, else `ruleOf`'s: the catalog habit's default) does not fall on `date`,
+ * asks for nothing.
+ */
+export function dailyLoad(plans: readonly Plan[], date: LocalDate, ruleOf?: (plan: Plan) => Rule | undefined): number {
+  let total = 0;
+  for (const p of plans) {
+    if (isPausedOn(p, date) || !isPlanDueOn(p, date, ruleOf?.(p))) continue;
+    total += p.unit === 'minutes' ? requiredOn(p, date) : (p.unitMinutes ?? 0) * requiredOn(p, date);
+  }
+  return Math.round(total);
+}
+
+/** The heaviest {@link dailyLoad} of the 7 days from `from`, so a habit of some weekdays is not missed. */
+export function weekPeakLoad(plans: readonly Plan[], from: LocalDate, ruleOf?: (plan: Plan) => Rule | undefined): number {
+  let peak = 0;
+  for (let i = 0; i < 7; i++) peak = Math.max(peak, dailyLoad(plans, addDays(from, i), ruleOf));
+  return peak;
+}
+
 
 // ── Pause, graduation, reminders (redesign §3) ───────────────────────────────────────────────────────────────
 

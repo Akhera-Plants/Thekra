@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useCallback, useId } from 'react';
 import { Clock, Plus, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -14,27 +14,40 @@ import {
   type PrayerTimesWithSunrise,
 } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleChip } from './steps/Chips';
 import { TimeField } from './TimeField';
 import { formatDigits } from '@/lib/format/digits';
+import { cn } from '@/lib/utils';
 import { windowParts, type WindowPoint } from '@/lib/practice/windows';
 
 const CUSTOM = 'custom';
 const NONE = 'none';
 
-/** «من بعد الشروق إلى قبل الظهر», for the line under a habit and for the «outside the window» error. */
-export function useWindowRange() {
+/**
+ * «من بعد الشروق إلى قبل الظهر», for the line under a habit and for the «outside the window» error; `reminderRange`
+ * says it as the reminder's time («نذكّرك من … إلى …»).
+ */
+export function useWindowRange(key: 'range' | 'reminderRange' = 'range') {
   const t = useTranslations('practice.window');
   const point = ({ edge, side }: WindowPoint) => t('point', { side, edge: t(`edges.${edge}`) });
   return (window: DeedWindow) => {
     const { from, to } = windowParts(window);
-    return t('range', { from: point(from), to: point(to) });
+    return t(key, { from: point(from), to: point(to) });
   };
 }
 
-/** One short line: when the deed suits, with the clock times when the user's prayer times are known. */
-export function WindowLine({ window, prayer, id }: { window: DeedWindow | undefined; prayer: PrayerTimesWithSunrise | undefined; id?: string }) {
-  const range = useWindowRange();
+interface WindowLineProps {
+  window: DeedWindow | undefined;
+  prayer: PrayerTimesWithSunrise | undefined;
+  id?: string;
+  /** A periodic act: the window is when we remind of it, not the deed's own time (a fast is not done after Isha). */
+  reminder?: boolean;
+}
+
+/** One short line: when the deed suits (or, for a periodic act, when we remind), with the clock times when known. */
+export function WindowLine({ window, prayer, id, reminder = false }: WindowLineProps) {
+  const range = useWindowRange(reminder ? 'reminderRange' : 'range');
   if (!window) return null;
   const bounds = prayer ? windowBounds(window, prayer) : null;
   return (
@@ -79,31 +92,35 @@ export function SlotPicker({ label, value, optional, anchors, prayer, onChange, 
   const mode = allowedAnchor ? value : isValidTime(value) ? CUSTOM : value === '' && optional ? NONE : CUSTOM;
   const describedBy = error ? errorId : undefined;
   const hasChoice = anchors.length > 0 || optional;
+  const handleMode = useCallback(
+    (next: string) => {
+      if (next === NONE) onChange('');
+      else if (next === CUSTOM) onChange(isValidTime(value) ? value : '');
+      else onChange(next);
+    },
+    [onChange, value],
+  );
   return (
     <div className="flex flex-col gap-2 text-sm">
       {hasChoice ? (
         <>
           <label htmlFor={selectId}>{label}</label>
-          <select
-            id={selectId}
-            className="h-11 rounded-md border border-input bg-background px-3"
-            value={mode}
-            onChange={(e) => {
-              const next = e.target.value;
-              if (next === NONE) onChange('');
-              else if (next === CUSTOM) onChange(isValidTime(value) ? value : '');
-              else onChange(next);
-            }}
-          >
-            {anchors.map((anchor) => (
-              <option key={anchor} value={anchor}>
-                {ANCHOR_LABELS[english ? 'en' : 'ar'][anchor]}
-                {prayer ? ` (${formatDigits(resolveAnchor(anchor, prayer))})` : ''}
-              </option>
-            ))}
-            <option value={CUSTOM}>{t('customTime')}</option>
-            {optional ? <option value={NONE}>{t('noSecondSlot')}</option> : null}
-          </select>
+          {/* The project's select, so its arrow sits like every other field's (owner round 8, W9). */}
+          <Select value={mode} onValueChange={handleMode}>
+            <SelectTrigger id={selectId} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {anchors.map((anchor) => (
+                <SelectItem key={anchor} value={anchor}>
+                  {ANCHOR_LABELS[english ? 'en' : 'ar'][anchor]}
+                  {prayer ? ` (${formatDigits(resolveAnchor(anchor, prayer))})` : ''}
+                </SelectItem>
+              ))}
+              <SelectItem value={CUSTOM}>{t('customTime')}</SelectItem>
+              {optional ? <SelectItem value={NONE}>{t('noSecondSlot')}</SelectItem> : null}
+            </SelectContent>
+          </Select>
         </>
       ) : null}
       {mode === CUSTOM ? (
@@ -173,19 +190,23 @@ export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTim
           </ToggleChip>
         ))}
       </div>
-      {own.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {own.map((time, index) => (
-            // A row is a position among the member's own times (a time has no identity of its own while it is edited).
-            <OwnTimeRow key={index} index={index} time={time} invalid={Boolean(error)} describedBy={error ? errorId : undefined} onChange={replaceOwn} />
-          ))}
-        </ul>
-      ) : null}
-      {own.length < MAX_OWN_TIMES ? (
-        <Button variant="outline" tone="primary" size="sm" className="self-start" icon={<Plus aria-hidden />} onClick={() => onChange([...value, nextTime])}>
-          {tSetup('addTime')}
-        </Button>
-      ) : null}
+      {/* الأوقات بالساعة مجموعةٌ وحدها بعيدة عن الصلوات فوقها (صاحب المشروع، 2026-12-20). */}
+      <div className={cn('flex flex-col gap-3', anchors.length > 0 && 'mt-3')}>
+        {anchors.length > 0 ? <p className="text-sm font-medium">{tSetup('clockTimes')}</p> : null}
+        {own.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {own.map((time, index) => (
+              // A row is a position among the member's own times (a time has no identity of its own while it is edited).
+              <OwnTimeRow key={index} index={index} time={time} invalid={Boolean(error)} describedBy={error ? errorId : undefined} onChange={replaceOwn} />
+            ))}
+          </ul>
+        ) : null}
+        {own.length < MAX_OWN_TIMES ? (
+          <Button variant="outline" tone="primary" size="sm" className="self-start" icon={<Plus aria-hidden />} onClick={() => onChange([...value, nextTime])}>
+            {tSetup('addTime')}
+          </Button>
+        ) : null}
+      </div>
       {error ? (
         <p id={errorId} className="text-sm text-destructive" role="alert">
           {error}

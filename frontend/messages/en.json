@@ -230,7 +230,7 @@
     "data": {
       "title": "My data",
       "export": "Export my data",
-      "exportNote": "A file with everything stored in your account. The “Lighten” program stays encrypted in it.",
+      "exportNote": "A file with everything stored in your account. The «Lighten» program stays encrypted in it.",
       "delete": "Delete my account",
       "deleteNote": "The copy of your data on this device is kept.",
       "deleteTitle": "Delete your account for good?",
@@ -269,6 +269,14 @@
     "lightenCover": {
       "label": "Hide Lighten programs",
       "hint": "They show in “Habits” as a covered row until your privacy code opens them."
+    },
+    "freeTime": {
+      "label": "Your free time a day",
+      "unset": "Not set yet",
+      "hint": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
+      "saved": "Free time saved: {time}.",
+      "question": "How many free minutes are in your day?",
+      "save": "Save"
     }
   },
   "home": {
@@ -325,7 +333,7 @@
       "nameLabel": "Name it as you like; only you will see it",
       "limit": "Up to {max} characters.",
       "required": "Write a name for it.",
-      "privacy": "The name stays encrypted inside “Lighten”. It never shows in a link, a title or a notification.",
+      "privacy": "The name stays encrypted inside «Lighten». It never shows in a link, a title or a notification.",
       "start": "Start",
       "listed": "This is already in the list as “{name}”.",
       "pickListed": "Choose it from the list",
@@ -1439,7 +1447,6 @@
       "startWith": "start with {amount}",
       "slot": "Time {n}",
       "freeMinutes": "Free minutes a day",
-      "freeMinutesHint": "Usually between 120 and 300 minutes (two to five hours).",
       "loadOver": "Your plans take more than half of your free time. Lighten or postpone a habit so that extra deeds do not crowd out your duties.",
       "create": "Start my plan",
       "errors": {
@@ -1449,13 +1456,15 @@
         "outside": "This deed’s time: {range}. Choose a time inside it."
       },
       "added": "«{title}» is in your habits; you will find it under «Today».",
-      "freeMinutesQuestion": "How many free minutes do you have a day? (optional)",
+      "freeMinutesQuestion": "How many free minutes are in your day? (optional)",
       "strategy": "A strategy",
       "days": "The days",
       "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
       "weekStart": "sun",
       "addTime": "Add a time",
-      "removeTime": "Remove the time {time}"
+      "removeTime": "Remove the time {time}",
+      "clockTimes": "Or at a set time",
+      "freeMinutesDrag": "Drag to choose"
     },
     "today": {
       "title": "Today",
@@ -1604,7 +1613,8 @@
       "rhythmCustom": "Custom rhythm",
       "overdueBy": "{count, plural, one {due {n} day ago} other {due {n} days ago}}",
       "dueToday": "Today",
-      "lastContact": "last contact {date}",
+      "lastContact": "Last contact: {date}",
+      "never": "No contact logged yet",
       "contacted": "I contacted them",
       "contactedToday": "Contacted today",
       "undo": "Undo",
@@ -1647,7 +1657,7 @@
     },
     "push": {
       "title": "Browser notifications",
-      "note": "Reminders reach this browser at the times you choose on this page. The “Lighten” program never appears in browser notifications.",
+      "note": "Reminders reach this browser at the times you choose on this page. The «Lighten» program never appears in browser notifications.",
       "unsupported": "This browser does not support notifications. Try another up-to-date browser.",
       "iosInstall": "On iPhone: add the site to your Home Screen, then open it from the icon to receive notifications.",
       "signedOut": "Notifications belong to your account, so sign in first to turn them on.",
@@ -1792,10 +1802,10 @@
       "worshipTitle": "Worship through the week and month",
       "virtue": "Its merit",
       "virtueNamed": "Its merit: {title}",
-      "addNamed": "Add “{title}”",
-      "addSuggestion": "Add “{title}”, {rhythm}",
-      "editNamed": "Edit “{title}”",
-      "savedToast": "“{title}” saved.",
+      "addNamed": "Add «{title}»",
+      "addSuggestion": "Add «{title}», {rhythm}",
+      "editNamed": "Edit «{title}»",
+      "savedToast": "«{title}» saved.",
       "suggestions": {
         "iyada": {
           "title": "Visiting the sick",
@@ -1931,7 +1941,7 @@
       "deleteAction": "Delete",
       "pauseAction": "Archive",
       "back": "Back",
-      "establishAndStart": "Establish “{title}” and start the new one",
+      "establishAndStart": "Establish «{title}» and start the new one",
       "sapling": {
         "title": "A little kept up beats a lot left off",
         "hint": "Keep up what you have, or archive a habit to start another.",
@@ -2119,7 +2129,7 @@
       "lateStart": "It is not too late",
       "smallDeed": "A small deed, a great reward",
       "readSharh": "Read the explanation",
-      "more": "About “{title}”"
+      "more": "About «{title}»"
     },
     "weekBranch": {
       "title": "Branch of the week",
@@ -2162,7 +2172,7 @@
       "cardsTitle": "Before you start",
       "items": {
         "start-tiny": {
-          "idea": "Start with an amount so small it needs no effort.",
+          "idea": "Start so small it takes the least resolve, and beware the trap of adding more.",
           "example": "Example: two minutes of Quran instead of a whole juz.",
           "ask": "What is the smallest amount of {habit} you will start with?",
           "suggest": "I start with just {amount}, and add nothing until it settles."
@@ -2249,7 +2259,7 @@
       },
       "exampleToggle": "Example and how to apply it",
       "apply": "Apply it to a habit",
-      "remind": "Remind me of “{title}” once a week",
+      "remind": "Remind me of «{title}» once a week",
       "remindShort": "Remind me",
       "reminderOn": "You will be reminded of it once a week.",
       "reminderOff": "Reminder turned off.",
@@ -2361,6 +2371,7 @@
     },
     "window": {
       "range": "From {from} to {to}",
+      "reminderRange": "We remind you from {from} to {to}",
       "point": "{side, select, after {after {edge}} before {before {edge}} other {{edge}}}",
       "edges": {
         "fajr": "Fajr",
@@ -2483,7 +2494,15 @@
     },
     "timeField": {
       "hour": "Hour",
-      "minute": "Minute"
+      "minute": "Minute",
+      "hourUp": "Increase hour",
+      "hourDown": "Decrease hour",
+      "minuteUp": "Increase minutes",
+      "minuteDown": "Decrease minutes",
+      "period": "AM or PM",
+      "am": "AM",
+      "pm": "PM",
+      "done": "Done"
     },
     "tabs": {
       "label": "Sections of My habits",
@@ -2512,8 +2531,12 @@
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
         "travel": "Your run is not broken and no reminders ring today. Do the minimum if you can."
       },
-      "saved": "Your day: {state}",
-      "savedNormal": "Back to a normal day",
+      "messages": {
+        "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
+        "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
+        "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
+        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your run stays unbroken until you return."
+      },
       "gentle": "Go easy on yourself today, and keep to the minimum.",
       "gentleLighten": "As for what you are lightening, hold firm in leaving it today; steadiness on a hard day weighs more."
     },
@@ -2575,9 +2598,8 @@
       },
       "habit": {
         "title": "One habit, at its smallest",
-        "lead": "Start very small; a little kept up grows.",
         "amount": "You start with {amount}",
-        "add": "Add it"
+        "add": "Add"
       },
       "time": {
         "title": "When shall we remind you?",
@@ -2661,14 +2683,15 @@
       "monthTitle": "The month",
       "weekly": "Every week:",
       "commitmentTitle": "Your commitment to each habit",
-      "commitmentLead": "The share of asked days you did it, over the last 30 days.",
+      "commitmentLead": "The share of asked days you did it, over the last 30 days. Days marked “Sudden demands” count in full.",
       "fardLead": "Last {days} days: {within} within their time, {early} of them at the start of their time, and {qada} made up.",
       "fardCountNote": "The number under each prayer: how often you prayed it within its time; the filled part of the line is how often at its start.",
       "tabsLabel": "My record sections",
       "tabs": {
+        "tally": "Summary",
         "week": "Week",
         "month": "Month",
-        "tally": "Summary"
+        "garden": "My garden"
       },
       "weekTitle": "This week's log",
       "weekLead": "From your review day. Tap a day to see its details.",
@@ -2684,7 +2707,26 @@
       "completionLine": "{n}% of the way to a made habit",
       "qadaTitle": "Making up missed prayers",
       "qadaRing": "{done} of {total} made up",
-      "qadaLine": "{done} of {total} made up."
+      "qadaLine": "{done} of {total} made up.",
+      "garden": {
+        "hope": "This is what you have planted, day after day. May God grant you many times its harvest in Paradise.",
+        "monthLead": "Each habit you did on a day is a flower, in the order of its days. Tap a flower to see it.",
+        "monthEmpty": "No habit this month.",
+        "flowers": "{count, plural, one {one flower} other {{n} flowers}}",
+        "bedLabel": "{title}, {flowers}",
+        "programTitle": "Lighten",
+        "programTitleNumbered": "Lighten {n}",
+        "showName": "Show the name",
+        "note": {
+          "habit": "A flower of «<bdi>{title}</bdi>», {date}",
+          "program": "A flower of steadfastness in «Lighten», {date}",
+          "programNamed": "A flower of steadfastness in leaving <bdi>{name}</bdi>, {date}"
+        },
+        "planted": {
+          "month": "{count, plural, one {You planted your first flower in your garden this month.} other {You planted {n} flowers in your garden this month.}}",
+          "monthPast": "{count, plural, one {You planted one flower in your garden that month.} other {You planted {n} flowers in your garden that month.}}"
+        }
+      }
     },
     "people": {
       "lead": "The people you keep in touch with, on one page. A name or nickname only, no phone numbers.",
@@ -2802,7 +2844,14 @@
       "openRecord": "Open the full record",
       "keptDaysReady": "Done on {n} days. If you feel it has settled, move it to settled habits from «Habits».",
       "editHabit": "Edit habit",
-      "written": "You wrote on it"
+      "written": "You wrote on it",
+      "reminder": {
+        "label": "Reminder for this habit",
+        "onHint": "It reaches you at its times while notifications are on in this browser.",
+        "offHint": "No reminder for it; it stays in “Today” as it is.",
+        "allOff": "All habit reminders are off now.",
+        "openSettings": "Open Notifications"
+      }
     },
     "selfMessages": {
       "button": "My messages",
@@ -3091,12 +3140,12 @@
         "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
         "times": "Its times",
         "edit": "Edit",
-        "suggestedDays": "Its suggested days"
+        "suggestedDays": "Its suggested days",
+        "time": "Expected time"
       },
       "own": {
         "option": "A habit not in the list",
         "optionHint": "Name it yourself, then choose its time and amount like any habit.",
-        "notListed": "Not in the list?",
         "addOther": "Add another",
         "nameLabel": "Habit name",
         "namePlaceholder": "Example: a walk after Asr",
@@ -3109,12 +3158,16 @@
         "cancel": "Cancel",
         "chosenHint": "Your own · {unit}",
         "sinNote": "The habit's name is saved as you write it. If what you want is to leave a sin, add it in “Lighten” instead, where its name stays encrypted.",
-        "sinLink": "Open “Lighten”"
+        "sinLink": "Open “Lighten”",
+        "noMatch": "Not in the list. Add it with “Add another”.",
+        "inList": "This habit is in the list: “{title}”.",
+        "inPlans": "“{title}” is already in your habits.",
+        "choose": "Choose it",
+        "similar": "Similar habits in the list:"
       },
       "pickForMe": "Pick for me",
       "saveSuggested": "Save as suggested",
       "save": "Save the habit",
-      "amountLead": "Start very small, keep at it, and add only once it holds.",
       "startAmount": "We start very small: {amount}",
       "errors": {
         "noSlots": "Choose at least one time."
@@ -3131,10 +3184,35 @@
       },
       "load": {
         "minutes": "{count, plural, one {1 minute} other {{n} minutes}}",
-        "line": "Your habits in minutes today: {load} of {free} free minutes",
-        "ok": "Your habits fit your time."
+        "line": "Your habits take about {load} on the busiest day of your week; your free time is {free}.",
+        "over": "That is more than your free time. Lower this habit’s amount or put another off, so you can keep them up.",
+        "lower": "Lower the amount",
+        "overOthers": "Your habits take more than your free time. Lower some of them or put one off, so you can keep them up."
       },
-      "timeTitle": "When do you do {habit}?"
+      "timeTitle": "When do you do {habit}?",
+      "reminderTitle": "Reminder time for “{habit}”",
+      "reminderLead": "This is when we remind you, not the time of the deed itself.",
+      "leave": {
+        "title": "Leave adding the habit?",
+        "body": "What you chose in the steps won’t be saved.",
+        "confirm": "Leave",
+        "stay": "Keep adding"
+      },
+      "startAmountNear": "We start at an amount that fits your progress: {amount}",
+      "nearNote": {
+        "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time."
+      },
+      "startAmountSame": "{amount}, whether you are far from it or close.",
+      "sameStartTitle": "The starting amount",
+      "estimate": {
+        "label": "Expected time, in minutes",
+        "required": "Enter a valid number.",
+        "tooMuch": "That is a lot of time for one habit; choose less."
+      },
+      "tips": {
+        "label": "Tips for the start",
+        "formation": "Forming the habit matters more than doing a lot. No increase before a month of steady practice, then one small step."
+      }
     },
     "fastingQada": {
       "title": "Making up fasts",
@@ -3256,7 +3334,7 @@
       "own": {
         "addOther": "Add another",
         "title": "A sin you named",
-        "hint": "Only you see this name, here inside “Lighten”."
+        "hint": "Only you see this name, here inside «Lighten»."
       }
     },
     "program": {

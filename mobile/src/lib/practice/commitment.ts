@@ -1,58 +1,26 @@
 /**
- * Commitment rates (owner round 3, items 8 and 9), pure:
- * - «نسبة الالتزام» per habit in «عاداتي» › «الإحصاء»: the share of the habit's asked days with anything logged over
- *   the last {@link COMMITMENT_DAYS} full days (today is still open, so it is left out), practice-core `adherence`.
- *   A habit younger than the window counts from its first day; a habit started today has no rate yet.
+ * Commitment rates (owner round 3, items 8 and 9):
+ * - «نسبة الالتزام» per habit in «عاداتي» › «الإحصاء»: practice-core `commitmentRates` (the share of the habit's asked
+ *   days with anything logged over the last {@link COMMITMENT_DAYS} full days, a heavy day counted as done), the same
+ *   rule as the web.
  * - «عملك المعتاد يُكتب لك» (the hadith on sickness and travel): never right after «يومي ثقيل» or «عذر» is tapped. It
  *   shows the day after an excused or lightened day, and only when the member's commitment over the period before that
  *   day is above {@link USUAL_DEED_THRESHOLD} (60%).
  */
 
-import { addDays, adherence, isEbbOn, isExcused, isPaused, type LocalDate, type Plan, type Store } from '@thekra/practice-core';
+import {
+  addDays,
+  commitmentRates,
+  isEbbOn,
+  isExcused,
+  meanCommitment,
+  USUAL_DEED_THRESHOLD,
+  type LocalDate,
+  type Plan,
+  type Store,
+} from '@thekra/practice-core';
 
-export const COMMITMENT_DAYS = 30;
-/** «عملك المعتاد يُكتب لك» needs a commitment above this share. */
-export const USUAL_DEED_THRESHOLD = 0.6;
-
-export interface CommitmentRate {
-  planId: string;
-  /** 0…1 */
-  rate: number;
-  /** Whole percent, 0…100 (Western digits on screen). */
-  percent: number;
-}
-
-/** The rate of one plan over the `days` full days before `today` (null when the plan started today or later). */
-export function planCommitment(plan: Plan, today: LocalDate, days = COMMITMENT_DAYS): number | null {
-  const to = addDays(today, -1);
-  if (plan.createdOn > to) return null;
-  return adherence(plan, addDays(today, -days), to);
-}
-
-/**
- * Each live habit's rate, in the store's order. Paused habits and periodic acts (reminders, not habits; pass
- * `isPeriodicAct`) are left out.
- */
-export function commitmentRates(
-  store: Store,
-  today: LocalDate,
-  opts: { isPeriodicAct?: (plan: Plan) => boolean; days?: number } = {},
-): CommitmentRate[] {
-  const rows: CommitmentRate[] = [];
-  for (const plan of store.plans) {
-    if (isPaused(plan) || opts.isPeriodicAct?.(plan)) continue;
-    const rate = planCommitment(plan, today, opts.days);
-    if (rate === null) continue;
-    rows.push({ planId: plan.id, rate, percent: Math.round(rate * 100) });
-  }
-  return rows;
-}
-
-/** The mean of the rates, or null without any. */
-export function meanCommitment(rates: readonly CommitmentRate[]): number | null {
-  if (rates.length === 0) return null;
-  return rates.reduce((sum, r) => sum + r.rate, 0) / rates.length;
-}
+export { COMMITMENT_DAYS, commitmentRates, meanCommitment, planCommitment, USUAL_DEED_THRESHOLD, type CommitmentRate } from '@thekra/practice-core';
 
 /** The 60% rule itself: a day with an excuse has passed and the commitment before it is above the threshold. */
 export function usualDeedShown(excusedDayPassed: boolean, rate: number | null): boolean {

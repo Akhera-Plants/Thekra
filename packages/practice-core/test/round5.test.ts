@@ -23,7 +23,9 @@ import {
   featureAtRoute,
   formatPrayerCountdown,
   GLOSSARY,
+  graduationReady,
   heartSlot,
+  heavyDaysIn,
   HOME_SECTION_KEYS,
   HOME_SECTIONS,
   isDefaultHomeSections,
@@ -51,6 +53,8 @@ import {
   parseNotificationPrefs,
   parsePrayerSettings,
   parseStore,
+  pausePlan,
+  planCommitment,
   PLEDGE_ACTIONS,
   PLEDGE_DEED_INFO,
   prayerCacheKey,
@@ -64,6 +68,7 @@ import {
   setHeartPrefs,
   setHomeSections,
   setHomeSectionVisible,
+  setDayState,
   settingsContent,
   startEbb,
   toggleExcusedDay,
@@ -372,6 +377,57 @@ describe('commitment (moved from the clients)', () => {
     expect(excuseOfYesterday(s, today)).toBe('heavy');
     expect(usualDeedDue(s, today)).toBe(true);
     expect(usualDeedDue(s, today, { isPeriodicAct: () => true })).toBe(false);
+  });
+});
+
+describe('«نسبة الالتزام»: a heavy day counts as done (owner, 2026-12-19)', () => {
+  const today = '2026-11-07';
+  // 20 of the 30 days before today logged (2026-10-08 … 2026-10-27); the last 10 days empty.
+  const base = plan('a', { log: everyDay('2026-10-08', '2026-10-27') });
+
+  it('counts «انشغالات طارئة» days without a log as done, and only those', () => {
+    let s = storeOf(base);
+    expect(commitmentRates(s, today)[0]?.percent).toBe(67);
+    s = setDayState(s, '2026-11-01', 'busy', today, NOW);
+    s = setDayState(s, '2026-11-02', 'busy', today, NOW);
+    s = setDayState(s, '2026-11-03', 'sick', today, NOW);
+    s = setDayState(s, '2026-11-04', 'travel', today, NOW);
+    expect(heavyDaysIn(s, '2026-10-08', '2026-11-06')).toEqual(['2026-11-01', '2026-11-02']);
+    // 22 of 30: the excused days (sick, travel) are not heavy days and do not change the rate.
+    expect(commitmentRates(s, today)[0]?.percent).toBe(73);
+    // Today is still open: a heavy today is not counted yet.
+    expect(commitmentRates(setDayState(s, today, 'busy', today, NOW), today)[0]?.percent).toBe(73);
+  });
+
+  it('does not count a heavy day twice, nor before the habit began or while it was paused', () => {
+    let s = storeOf({ ...base, log: { ...base.log, '2026-11-01': 1 } });
+    s = setDayState(s, '2026-11-01', 'busy', today, NOW);
+    expect(commitmentRates(s, today)[0]?.percent).toBe(70);
+    const young = plan('b', { createdOn: '2026-11-03' });
+    expect(planCommitment(young, today, 30, ['2026-11-01', '2026-11-04'])).toBeCloseTo(1 / 4);
+    const paused = pausePlan(plan('c', { log: { '2026-10-20': 1 } }), '2026-10-25', NOW);
+    expect(planCommitment({ ...paused, resumedOn: '2026-11-03' }, today, 30, ['2026-10-30'])).toBeCloseTo(1 / 30);
+  });
+
+  it('counts a heavy day only on a day the habit asks for', () => {
+    // A Friday habit: a heavy Sunday is not one of its days, a heavy Friday is.
+    const friday = plan('f', { activeDaysPerWeek: 1, rule: { kind: 'weekdays', days: [5] }, createdOn: '2026-10-08' });
+    expect(planCommitment(friday, today, 30, ['2026-11-01'])).toBe(0);
+    expect(planCommitment(friday, today, 30, ['2026-11-06'])).toBeGreaterThan(0);
+  });
+
+  it('reads an old «يومي ثقيل» (an ebb without a stored state) as a heavy day', () => {
+    const s = storeOf(startEbb(base, '2026-11-05', NOW));
+    expect(heavyDaysIn(s, '2026-10-08', '2026-11-06')).toEqual(['2026-11-05']);
+    expect(commitmentRates(s, today)[0]?.percent).toBe(70);
+  });
+
+  it('leaves graduation on the plain log', () => {
+    // 66+ days old, 20 of the last 30 days logged + 2 heavy days: 73% on screen, but graduation (70%) reads the log.
+    let s = storeOf({ ...base, createdOn: '2026-08-01' });
+    s = setDayState(s, '2026-11-01', 'busy', today, NOW);
+    s = setDayState(s, '2026-11-02', 'busy', today, NOW);
+    expect(graduationReady(s.plans[0]!, today)).toBe(false);
   });
 });
 

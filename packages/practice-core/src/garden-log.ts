@@ -1,0 +1,161 @@
+/**
+ * «سجلّي» as a garden (owner request, 2026-12-19): every habit kept on a day is a flower, and every day held in a
+ * «تخفَّف» program is a flower too. Pure: it reads the store and returns, per bed, the days that flowered.
+ *
+ * - A habit flowers on a day logged with any amount (`dayLogState` done or partial: «أي قدر يُحسب»).
+ * - A program flowers on a day marked «ثبتّ» or «ضعفت ولم أقع»: both are days the sin was left. A day of «زلّت قدمي
+ *   ثم تبت» and a day without a check-in add nothing, and nothing marks them (no failure mark, roadmap wording rule).
+ * - Periodic acts stay out, as in the week table (they are reminders, not habits).
+ *
+ * The program beds carry the sin slug for the one place that may name it (the flower's sheet, after the member opens it
+ * on purpose). Like the rest of a program, the result never leaves the device (sin-program.ts).
+ */
+import { dayLogState, type DayLogState } from './day-log.js';
+import { eachDay, minDate, type LocalDate } from './dates.js';
+import type { PlanDayOptions } from './agenda.js';
+import { withCustomPeriodic } from './periodic.js';
+import type { Plan } from './plan.js';
+import { activePrograms, type CheckInValue } from './sin-program.js';
+import type { Store } from './storage.js';
+
+export interface HabitBed {
+  kind: 'habit';
+  planId: string;
+  /** The flowered days, ascending. */
+  flowers: LocalDate[];
+}
+
+export interface ProgramBed {
+  kind: 'program';
+  /** Position among the running programs (their store order), for a neutral label and a stable key. */
+  index: number;
+  /** Shown only inside the flower's sheet once the member opens it on purpose; never on the garden itself. */
+  sinSlug: string;
+  flowers: LocalDate[];
+}
+
+export type GardenBed = HabitBed | ProgramBed;
+
+export interface GardenLogOptions extends PlanDayOptions {
+  /** The catalog's periodic acts (the same predicate the limits and the streak take); the member's own acts are added. */
+  isPeriodicAct?: (plan: Plan) => boolean;
+}
+
+const FLOWER_STATES: readonly DayLogState[] = ['done', 'partial'];
+const HIDDEN_STATES: readonly DayLogState[] = ['archived', 'beforeStart', 'future'];
+const HELD_VALUES: readonly CheckInValue[] = ['held', 'weak'];
+
+/** True when a habit's day is a flower. */
+export function isHabitFlower(state: DayLogState): boolean {
+  return FLOWER_STATES.includes(state);
+}
+
+/** True when a program's check-in is a flower («ثبتّ» or «ضعفت ولم أقع»). */
+export function isProgramFlower(value: CheckInValue): boolean {
+  return HELD_VALUES.includes(value);
+}
+
+/**
+ * The beds of the garden from `from` to `to` (days after `today` are never flowers): one per habit that existed in the
+ * range outside its archive time (the week table's rows), then one per running program started by `to`.
+ */
+export function gardenBeds(
+  store: Pick<Store, 'settings' | 'plans' | 'programs'>,
+  from: LocalDate,
+  to: LocalDate,
+  today: LocalDate,
+  opts: GardenLogOptions = {},
+): GardenBed[] {
+  const days = eachDay(from, to);
+  const periodic = withCustomPeriodic(opts.isPeriodicAct);
+  const habits: GardenBed[] = [];
+  for (const plan of store.plans) {
+    if (periodic(plan) || plan.createdOn > to) continue;
+    const states = days.map((date) => dayLogState(store, plan, date, today, opts));
+    if (states.every((s) => HIDDEN_STATES.includes(s))) continue;
+    habits.push({ kind: 'habit', planId: plan.id, flowers: days.filter((_, i) => isHabitFlower(states[i] as DayLogState)) });
+  }
+  const last = minDate(to, today);
+  const programs: GardenBed[] = activePrograms(store.programs)
+    .filter((p) => p.startedOn <= to)
+    .map((p, index) => ({
+      kind: 'program',
+      index,
+      sinSlug: p.sinSlug,
+      flowers: p.checkIns
+        .filter((c) => c.date >= from && c.date <= last && c.date >= p.startedOn && isProgramFlower(c.value))
+        .map((c) => c.date)
+        .sort(),
+    }));
+  return [...habits, ...programs];
+}
+
+/** All the flowers of the beds. */
+export function flowerCount(beds: readonly GardenBed[]): number {
+  return beds.reduce((sum, bed) => sum + bed.flowers.length, 0);
+}
+
+// ── The flowers' drawing ─────────────────────────────────────────────────────────────────────────────────────
+// Shared so the website and the app draw the same flowers. One flower stands in a FLOWER_BOX: its head, a short stem
+// and one leaf, its foot on the bed's ground line (y = FLOWER_BOX.height). Three kinds, one per bed (stable by key),
+// so a garden is not one mark repeated; a «تخفَّف» bed takes its kind the same way, never a kind of its own.
+
+export const FLOWER_BOX = { width: 24, height: 28 } as const;
+export const FLOWER_KINDS = 3;
+
+/** A bed's kind of flower, stable for its key (a plan id, or a program's index). */
+export function flowerKind(key: string): number {
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return hash % FLOWER_KINDS;
+}
+
+const HEAD = { x: 12, y: 10 } as const;
+const STEM_FOOT = 27;
+const round = (n: number) => String(Math.round(n * 100) / 100);
+
+type Point = readonly [number, number];
+
+/** A petal from the head's centre, pointing at `angle` degrees (0 = up): start, two curves, back to the centre. */
+function petal(angle: number, length: number, width: number): Point[] {
+  const rad = (angle * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const local: Point[] = [
+    [0, 0],
+    [-width, -0.35 * length],
+    [-0.8 * width, -0.95 * length],
+    [0, -length],
+    [0.8 * width, -0.95 * length],
+    [width, -0.35 * length],
+    [0, 0],
+  ];
+  return local.map(([x, y]) => [HEAD.x + x * cos - y * sin, HEAD.y + x * sin + y * cos]);
+}
+
+function petalsOf(kind: number): Point[][] {
+  if (kind === 0) return [0, 72, 144, 216, 288].map((a) => petal(a, 8, 3.6));
+  if (kind === 1) return [45, 135, 225, 315].map((a) => petal(a, 7.5, 4.4));
+  return [];
+}
+
+/**
+ * The path data of one flower of `kind` drawn at (x, y) (its box's top-left) and `scale`: `outline` (petals or cup, stem
+ * and leaf: stroked, the closed shapes filled) and `heart` (the head's centre: filled with the stroke colour). Several
+ * flowers' strings can be joined into one path, which is what keeps a month of flowers cheap to draw.
+ */
+export function flowerPaths(kind: number, x = 0, y = 0, scale = 1): { outline: string; heart: string } {
+  const at = ([px, py]: Point) => `${round(x + px * scale)} ${round(y + py * scale)}`;
+  const parts = petalsOf(kind).map(
+    (q) => `M${at(q[0]!)}C${at(q[1]!)} ${at(q[2]!)} ${at(q[3]!)}C${at(q[4]!)} ${at(q[5]!)} ${at(q[6]!)}Z`,
+  );
+  const tulip = kind === 2;
+  if (tulip) {
+    parts.push(`M${at([7, 8])}C${at([7, 14.5])} ${at([17, 14.5])} ${at([17, 8])}L${at([17, 3.5])}L${at([14.5, 6])}L${at([12, 2.5])}L${at([9.5, 6])}L${at([7, 3.5])}Z`);
+  }
+  parts.push(`M${at([12, tulip ? 13 : HEAD.y + 8])}L${at([12, STEM_FOOT])}`);
+  parts.push(`M${at([12, 23])}C${at([14.5, 21])} ${at([16.5, 21.5])} ${at([17, 22.5])}C${at([15, 24])} ${at([13.5, 24])} ${at([12, 23])}Z`);
+  const r = round(2 * scale);
+  const heart = tulip ? '' : `M${at([HEAD.x - 2, HEAD.y])}a${r} ${r} 0 1 0 ${round(4 * scale)} 0a${r} ${r} 0 1 0 ${round(-4 * scale)} 0Z`;
+  return { outline: parts.join(''), heart };
+}

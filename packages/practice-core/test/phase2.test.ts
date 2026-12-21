@@ -104,9 +104,9 @@ describe('graduation', () => {
     return p;
   };
 
-  it('is ready at ≥ 66 days and ≥ 80% over the last 30 full days, never for a young, paused or established plan', () => {
-    expect(graduationReady(old(24), '2026-10-28')).toBe(true);
-    expect(graduationReady(old(23), '2026-10-28')).toBe(false);
+  it('is ready at ≥ 66 days and ≥ 70% over the last 30 full days, never for a young, paused or established plan', () => {
+    expect(graduationReady(old(21), '2026-10-28')).toBe(true);
+    expect(graduationReady(old(20), '2026-10-28')).toBe(false);
     expect(graduationReady({ ...old(30), createdOn: '2026-08-24' }, '2026-10-28')).toBe(false); // 65 days
     expect(graduationReady(pausePlan(old(30), '2026-10-28', T), '2026-10-28')).toBe(false);
     expect(graduationReady(establishPlan(old(30), '2026-10-28', T), '2026-10-28')).toBe(false);

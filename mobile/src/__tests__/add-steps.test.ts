@@ -13,6 +13,16 @@ describe('add steps', () => {
     expect(addSteps(true)).toEqual(['what', 'time', 'amount', 'review']);
   });
 
+  it('skips «القدر» when it has nothing to ask (owner round 8, W4)', () => {
+    expect(addSteps(false, false)).toEqual(['what', 'time', 'hardDay', 'review']);
+    expect(addSteps(true, false)).toEqual(['what', 'time', 'review']);
+  });
+
+  it('takes a timeless habit (الصدق) from «العادة» to its review, through «القدر» only when that asks something', () => {
+    expect(addSteps(false, false, true)).toEqual(['what', 'review']);
+    expect(addSteps(false, true, true)).toEqual(['what', 'amount', 'review']);
+  });
+
   it('opens a preselected habit on the second step', () => {
     expect(addSteps(false)[1]).toBe('time');
   });

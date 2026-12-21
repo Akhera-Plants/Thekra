@@ -45,6 +45,8 @@ export interface CustomHabitTemplate {
   unitLabelAr: string;
   unitLabelEn: string;
   start: { far: number; near: number };
+  /** Never set: we hold no time estimate for a habit the member named (the catalog's `unitSeconds`). */
+  unitSeconds?: number;
   defaultRule: Rule;
   defaultSlots: string[];
   basis: 'organizational';
@@ -52,7 +54,7 @@ export interface CustomHabitTemplate {
 }
 
 /**
- * The entry for a habit the member named: every day at 08:00 by default; minutes start at the lecture's far / near
+ * The entry for a habit the member named: every day at 10:00 by default (owner round 8, W9); minutes start at the lecture's far / near
  * amounts ({@link startSuggestion}), times at once a day (as a good deed's habit). The name is cleaned; an empty one
  * stays empty (the add form asks for it, and `createPlan` refuses a plan without a title).
  */
@@ -69,10 +71,60 @@ export function customHabitTemplate(title: string, unit: CustomHabitUnit): Custo
     unitLabelEn: minutes ? 'minutes' : 'time',
     start: minutes ? { far: startSuggestion('far'), near: startSuggestion('near') } : { far: 1, near: 1 },
     defaultRule: { kind: 'daily' },
-    defaultSlots: ['08:00'],
+    defaultSlots: ['10:00'],
     basis: 'organizational',
     evidence: [],
   };
+}
+
+/** A catalog entry as {@link catalogMatchesFor} reads it. */
+export interface NamedHabit {
+  key: string;
+  titleAr: string;
+  titleEn: string;
+}
+
+/** Shorter names than this are compared whole only: «صوم» would otherwise suggest every fast. */
+const SIMILAR_MIN_LENGTH = 3;
+/** The most similar habits offered under the name. */
+const SIMILAR_MAX = 3;
+
+/**
+ * A habit name as compared with the catalog: no diacritics or tatweel, one form of alef, ta marbuta as ha, alef
+ * maqsura and the hamza seats as their letters, no «ال» at the start of a word, no punctuation, lower case.
+ */
+export function foldHabitName(name: string): string {
+  return name
+    .normalize('NFC')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => (word.length > 3 && word.startsWith('\u0627\u0644') ? word.slice(2) : word))
+    .join(' ');
+}
+
+/**
+ * «إضافة أخرى» (owner round 8, W6): the catalog habits a typed name already names. `exact`: one whose Arabic or English
+ * title is the same name once both are folded ({@link foldHabitName}); the member is offered it instead of a habit of
+ * their own. `similar`: up to three others whose title holds the name or is held in it, offered beside.
+ */
+export function catalogMatchesFor<H extends NamedHabit>(name: string, habits: readonly H[]): { exact: H | null; similar: H[] } {
+  const needle = foldHabitName(name);
+  if (needle === '') return { exact: null, similar: [] };
+  const titles = (h: H) => [foldHabitName(h.titleAr), foldHabitName(h.titleEn)];
+  const exact = habits.find((h) => titles(h).includes(needle)) ?? null;
+  const similar =
+    needle.length < SIMILAR_MIN_LENGTH
+      ? []
+      : habits.filter((h) => h !== exact && titles(h).some((t) => t.includes(needle) || (t.length >= SIMILAR_MIN_LENGTH && needle.includes(t)))).slice(0, SIMILAR_MAX);
+  return { exact, similar };
 }
 
 /** True when «تخفّف» rows are covered (the default). */

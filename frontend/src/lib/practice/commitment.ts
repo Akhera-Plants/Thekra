@@ -1,7 +1,8 @@
 /**
  * The weekly commitment bars of a habit page (owner round 3, item 9), on top of practice-core `adherence`: the share of
- * a habit's target days with anything logged. «عملك المعتاد يُكتب لك» now comes from practice-core `usualDeedDue`
- * through `heartSlot` (round 5), the same rule as the app. Pure.
+ * a habit's target days with anything logged, a heavy day counted as done like «نسبة الالتزام» in «سجلّي»
+ * (practice-core `heavyDaysIn`). «عملك المعتاد يُكتب لك» now comes from practice-core `usualDeedDue` through
+ * `heartSlot` (round 5), the same rule as the app. Pure.
  */
 import {
   addDays,
@@ -21,13 +22,13 @@ export interface CommitmentBar {
 /** Bars in the commitment chart (eight weeks). */
 export const COMMITMENT_WEEKS = 8;
 
-/** The habit's weekly commitment, oldest first, the last window ending today. */
-export function weeklyCommitment(plan: Plan, today: LocalDate, weeks: number = COMMITMENT_WEEKS): CommitmentBar[] {
+/** The habit's weekly commitment, oldest first, the last window ending today. `heavyDays` count as done. */
+export function weeklyCommitment(plan: Plan, today: LocalDate, heavyDays: readonly LocalDate[] = [], weeks: number = COMMITMENT_WEEKS): CommitmentBar[] {
   const bars: CommitmentBar[] = [];
   for (let i = weeks - 1; i >= 0; i--) {
     const to = addDays(today, -7 * i);
     const from = addDays(to, -6);
-    bars.push({ from, to, ratio: to < plan.createdOn ? null : adherence(plan, from, to) });
+    bars.push({ from, to, ratio: to < plan.createdOn ? null : adherence(plan, from, to, heavyDays) });
   }
   return bars;
 }

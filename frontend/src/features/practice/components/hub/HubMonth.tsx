@@ -2,8 +2,9 @@
 
 import { useMemo, type ReactNode } from 'react';
 import { TitleRow } from '@/components/shared/kit/title-row';
+import { CloudSun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { monthSummary, presence, type DayPresence, type PlanDayOptions, type Store } from '@thekra/practice-core';
+import { heavyDaysIn, monthSummary, presence, type DayPresence, type PlanDayOptions, type Store } from '@thekra/practice-core';
 import { formatDigits } from '@/lib/format/digits';
 import { computeOccasionDates, occasionsByDate } from '@/lib/practice/calendar';
 import { firstOfMonth, lastOfMonth, type YearMonth } from '@/lib/practice/hub';
@@ -32,11 +33,12 @@ interface HubMonthProps {
 
 /**
  * The one month calendar of «سجلّي»: days present in the last 30 and the plans' kind band, then the month with a
- * presence mark per day and the occasions marked. A tapped day opens its list under the grid.
+ * presence mark per day, the occasions and the heavy days marked. A tapped day opens its list under the grid.
  */
 export function HubMonth({ store, today, selected, month, occasions, planDays, showHijri, onSelect, onMonthChange, action, weekStart }: HubMonthProps) {
   const t = useTranslations('practice.hub.month');
   const tGrid = useTranslations('practice.monthGrid');
+  const tState = useTranslations('practice.dayState.states');
   const hijriOffset = store.settings.hijriOffset;
   const first = firstOfMonth(month);
   const last = lastOfMonth(month);
@@ -46,6 +48,8 @@ export function HubMonth({ store, today, selected, month, occasions, planDays, s
     if (first > end) return new Map<string, DayPresence>();
     return new Map(presence(store, first, end, planDays).map((day) => [day.date, day]));
   }, [store, first, last, today, planDays]);
+
+  const heavyDays = useMemo(() => new Set(heavyDaysIn(store, first, last < today ? last : today)), [store, first, last, today]);
 
   const marks = useMemo(
     () => occasionsByDate(occasions ? computeOccasionDates(occasions, first, last, hijriOffset) : []),
@@ -76,6 +80,7 @@ export function HubMonth({ store, today, selected, month, occasions, planDays, s
         showHijri={showHijri}
         occasions={marks}
         presence={days}
+        heavyDays={heavyDays}
         onSelect={onSelect}
         onMonthChange={onMonthChange}
         weekStart={weekStart}
@@ -93,6 +98,12 @@ export function HubMonth({ store, today, selected, month, occasions, planDays, s
           <span aria-hidden className="size-1.5 rounded-full bg-intent-good-deed" />
           {tGrid('occasion')}
         </li>
+        {heavyDays.size > 0 ? (
+          <li className="flex items-center gap-1.5">
+            <CloudSun aria-hidden className="size-3" />
+            {tState('busy')}
+          </li>
+        ) : null}
       </ul>
     </section>
   );

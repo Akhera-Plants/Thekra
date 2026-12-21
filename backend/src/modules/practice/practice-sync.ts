@@ -157,6 +157,8 @@ export interface PlanWire {
   minimum: number | null;
   startAmount: number | null;
   restartedOn: string | null;
+  /** 2026-12-21: the minutes one unit takes (practice-core `Plan.unitMinutes`); null when not set. An older client omits it. */
+  unitMinutes: number | null;
   clientUpdatedAt: string;
   deletedAt: string | null;
 }
@@ -427,6 +429,8 @@ function parsePlan(raw: unknown): PlanChange {
   const startAmount = raw['startAmount'] ?? null;
   if (startAmount !== null && !isAmount(startAmount)) throw new ItemError(`startAmount must be null or a number above 0 and at most ${MAX_AMOUNT}`);
   const restartedOn = optionalDate(raw['restartedOn'], 'restartedOn');
+  const unitMinutes = raw['unitMinutes'] ?? null;
+  if (unitMinutes !== null && typeof unitMinutes !== 'number') throw new ItemError('unitMinutes must be null or a number');
   // The practice-core shape: `log` travels separately, `ebb`/`season`/`ceiling` are optional.
   check(
     validatePlan({
@@ -451,6 +455,7 @@ function parsePlan(raw: unknown): PlanChange {
       ...(minimum !== null ? { minimum } : {}),
       ...(startAmount !== null ? { startAmount } : {}),
       ...(restartedOn ? { restartedOn } : {}),
+      ...(unitMinutes !== null ? { unitMinutes } : {}),
     }),
   );
   const plan = raw as Record<string, unknown> & {
@@ -499,6 +504,7 @@ function parsePlan(raw: unknown): PlanChange {
       minimum: minimum as number | null,
       startAmount: startAmount as number | null,
       restartedOn,
+      unitMinutes,
       clientUpdatedAt,
       deletedAt: null,
     },
@@ -711,6 +717,7 @@ function corePlan(plan: PlanWire): Plan {
     ...(plan.minimum !== null ? { minimum: plan.minimum } : {}),
     ...(plan.startAmount !== null ? { startAmount: plan.startAmount } : {}),
     ...(plan.restartedOn ? { restartedOn: plan.restartedOn } : {}),
+    ...(plan.unitMinutes !== null ? { unitMinutes: plan.unitMinutes } : {}),
   };
 }
 
@@ -899,6 +906,7 @@ export function planToWire(row: PlanRow): PlanWire {
     minimum: row.minimum,
     startAmount: row.startAmount,
     restartedOn: optionalDay(row.restartedOn),
+    unitMinutes: row.unitMinutes,
     clientUpdatedAt: row.clientUpdatedAt.toISOString(),
     deletedAt: iso(row.deletedAt),
   };

@@ -81,9 +81,6 @@ export const queryKeys = {
     /** Words approved at «مراجعة التنبيهات» (public, both languages; persisted for offline re-plans). */
     notificationTexts: ['practice', 'notification-texts'] as const,
   },
-  quran: {
-    ayah: (surah: number, ayah: number, lang: string) => ['quran', 'ayah', surah, ayah, lang] as const,
-  },
   calendar: {
     occasions: (from: string, to: string, hijriOffset: number, lang: string) =>
       ['calendar', 'occasions', from, to, hijriOffset, lang] as const,

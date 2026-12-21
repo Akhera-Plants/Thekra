@@ -3,7 +3,8 @@
  * catalog's order (practice-core `activePeriodicActs`): «صلة الرحم والأحباب» first — its people lists (relatives,
  * parents, neighbours, friends, the sick) live INSIDE it, opened from its row; never a people page of its own — then
  * the other acts and the member's own acts. Each row follows the reference: the next date large at the reading start,
- * the name, its day and rhythm, «سجّل العمل», the «تعديل» link and a visible trash icon (confirmed). ONE add button:
+ * the name, its day (and its Hijri date: always for an act on Hijri dates such as الأيام البيض, else with «إظهار التاريخ
+ * الهجري») and rhythm, «سجّل العمل», the «تعديل» link and a visible trash icon (confirmed). ONE add button:
  * in the header when the list has acts, inside the empty state otherwise (C-25). Reminders only: no commitment here.
  *
  * The add sheet (owner 2026-12-10, periodic-suggestions.ts) no longer offers
@@ -37,6 +38,7 @@ import {
   LIMITS,
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
+import { hijriDayTitle } from '@/lib/practice/calendar-grid';
 import { pick } from '@/lib/practice/catalog-types';
 import { offeredPeriodicActs } from '@/lib/practice/periodic-suggestions';
 import { weeklyLabel } from '@/lib/practice/habits-view';
@@ -172,6 +174,8 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   const shortDate = useShortDate();
   const setStore = usePracticeStore((s) => s.setStore);
   const silent = usePracticeStore((s) => isSilentAct(plan, s.prefs.mutedActs));
+  const showHijri = usePracticeStore((s) => s.prefs.showHijri);
+  const hijriOffset = usePracticeStore((s) => s.store.settings.hijriOffset);
   const signedIn = useAuthStore((s) => Boolean(s.user));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const [confirming, setConfirming] = useState(false);
@@ -183,11 +187,13 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   const rhythm = interval ? t(interval.key, interval.count === undefined ? undefined : { count: interval.count }) : rule ? ruleWords(rule, t, locale, names.weekday) : null;
   const due = dueWords(next, today);
   const lastDone = lastDoneOn(plan, today);
+  const onHijriDates = rule?.kind.startsWith('hijri') ?? false;
+  const hijri = next !== null && next >= today && (onHijriDates || showHijri) ? hijriDayTitle(next, hijriOffset, names) : null;
   const line = silent
     ? lastDone
       ? t('homeLayout.interval.lastDone', { date: shortDate(lastDone) })
       : t('homeLayout.interval.neverDone')
-    : [next ? names.weekday(weekday(next)) : null, t(due.key, { count: due.count }), rhythm].filter(Boolean).join(' · ');
+    : [next ? names.weekday(weekday(next)) : null, hijri, t(due.key, { count: due.count }), rhythm].filter(Boolean).join(' · ');
   const edit = () => (isCustomPeriodic(plan) ? router.push({ pathname: '/practice/periodic-custom', params: { id: plan.id } }) : router.push(`/practice/plan/${plan.id}`));
 
   function log() {

@@ -41,7 +41,8 @@ const CLOSED_CIRCLE: PeopleCircle = 'sick';
  * The people of «صلة الرحم والأحباب» (round 6 §6, C-10 / C-01i): the round-5 people lists — الأقارب، الوالدان،
  * الجيران، الأصدقاء، المرضى — now live INSIDE this one periodic act on «الأعمال الدورية» (no page, menu entry or tab of
  * their own; `/practice/people` redirects here). Who is due this week (or overdue) is on top, across the lists. Each list
- * has «أضف» on its title line, opening a dialog (a toast after adding). A row logs «تواصلت» with an undo; like every
+ * has «أضف» on its title line, opening a dialog (a toast after adding). A row says «آخر تواصل» (as the app) and logs
+ * «تواصلت» with an undo; like every
  * periodic row (C-24 a) it has «تعديل» as a link and a visible trash icon (delete asks first). `#circle-<key>` (an old link to one list) scrolls to that list.
  * «المرضى» takes no new person (visiting the sick is a suggestion of «أضف عملًا دوريًا»): it shows only while it holds
  * people, who can still be edited, marked visited and deleted. The stored `sick` circle is unchanged.
@@ -201,7 +202,9 @@ function PersonRow({ entry, today, showCircle = false }: { entry: DueEntry; toda
         ? t('dueToday')
         : formatGregorian(nextDue, locale, true);
   const contactedToday = relative.history.includes(today);
-  const detail = [showCircle ? tPeople(`sections.${circle}`) : null, rhythm, when].filter(Boolean).join(' · ');
+  // The app's wording (practice-core `lastContactedOn`, the latest logged contact).
+  const last = relative.lastContactedOn ? t('lastContact', { date: formatGregorian(relative.lastContactedOn, locale) }) : t('never');
+  const detail = [showCircle ? tPeople(`sections.${circle}`) : null, rhythm, when, last].filter(Boolean).join(' · ');
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

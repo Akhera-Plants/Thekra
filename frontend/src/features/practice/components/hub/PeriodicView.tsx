@@ -31,6 +31,7 @@ import { isSuggestionKey } from '@/lib/practice/periodic-suggestions';
 import { isSilentAct, lastDoneOn, ruleIntervalWords } from '@/lib/practice/reminder-interval';
 import { habitOf } from '@/lib/practice/plans';
 import { periodicActsOnly } from '@/lib/practice/wird';
+import { useHijriLabel } from '../../hooks/useHijriLabel';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DeleteDialog } from '../habits/HabitActions';
 import { LimitSheet } from '../LimitSheet';
@@ -168,13 +169,17 @@ function PeriodicBody({ context }: { context: WirdContext }) {
 
 /**
  * One act: its next date large (reference), its name and rhythm, «سجّل العمل», «تعديل» (bordered, owner round 8: no borderless button; the periodic form for an act of
- * the member's own, else the habit page) and a trash icon. An act saved «بلا تذكير» has no date: «آخر مرة» only.
+ * the member's own, else the habit page) and a trash icon. An act saved «بلا تذكير» has no date: «آخر مرة» only. The
+ * next date's Hijri day follows on the line: always for an act on Hijri dates (الأيام البيض), else with «إظهار التاريخ
+ * الهجري» (beta notes, 2026-12-19).
  */
 export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: string | null; context: WirdContext; onDelete: () => void }) {
   const t = useTranslations('practice.periodic');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { today, habits, snapshot } = context;
-  const words = usePlanWords(plan, habitOf(plan, habits));
+  const hijriLabel = useHijriLabel();
+  const habit = habitOf(plan, habits);
+  const words = usePlanWords(plan, habit);
   const doneToday = (plan.log[today] ?? 0) > 0;
   const own = isCustomPeriodic(plan);
   const silent = isSilentAct(plan, notificationPrefsOf(snapshot.prefs));
@@ -193,11 +198,13 @@ export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: st
   const interval = own ? ruleIntervalWords(plan.rule) : null;
   const rhythm = interval ? (interval.count === undefined ? t(`interval.${interval.key}`) : t(`interval.${interval.key}`, { count: interval.count, n: formatDigits(interval.count) })) : null;
   const lastDone = silent ? lastDoneOn(plan, today) : null;
+  const onHijriDates = (plan.rule ?? habit?.defaultRule)?.kind.startsWith('hijri') ?? false;
+  const hijri = next !== null && next >= today && (onHijriDates || snapshot.prefs.showHijri === true) ? hijriLabel(next, snapshot.store.settings.hijriOffset) : null;
   const line = silent
     ? lastDone
       ? t('interval.lastDone', { date: formatGregorian(lastDone, locale, true) })
       : t('interval.neverDone')
-    : [when, rhythm].filter(Boolean).join(' · ');
+    : [when, hijri, rhythm].filter(Boolean).join(' · ');
   const month = next
     ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { month: 'long', timeZone: 'UTC' }).format(
         new Date(Date.UTC(parseDate(next).year, parseDate(next).month - 1, 15)),

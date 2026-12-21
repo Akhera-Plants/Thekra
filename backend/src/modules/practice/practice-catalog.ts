@@ -2,6 +2,7 @@ import {
   type DeedWindow,
   isSlotSuitable,
   isValidTime,
+  MAX_UNIT_MINUTES,
   PEOPLE_CIRCLES,
   type PeopleCircle,
   STAGE_MIN_DAYS,
@@ -60,6 +61,12 @@ export interface Habit {
   rakah?: RakahCount;
   start: { far: number; near: number };
   ceiling?: number;
+  /**
+   * About how many seconds one unit takes (owner 2026-12-21): a time estimate only, never a ruling. Seconds because the
+   * YAML reader knows whole numbers only; the setup offers it in minutes as the habit's time, to keep or change.
+   * Absent: the habit takes no time of its own, or its unit is minutes.
+   */
+  unitSeconds?: number;
   defaultRule: Rule;
   timeHintAr?: string;
   timeHintEn?: string;
@@ -222,6 +229,7 @@ class Fields {
     return this.has(key) ? this.integer(key, min) : undefined;
   }
 
+
   boolean(key: string): boolean {
     const value = this.map[key];
     if (typeof value !== 'boolean') this.fail(`${key} must be true or false`);
@@ -326,13 +334,18 @@ function readOccasion(value: YamlValue, where: string): Occasion {
 
 const HABIT_FIELDS = [
   'key', 'kind', 'people', 'titleAr', 'titleEn', 'deed', 'unit', 'unitLabelAr', 'unitLabelEn', 'rakah', 'start', 'ceiling', 'defaultRule',
-  'timeHintAr', 'timeHintEn', 'defaultSlots', 'window', 'basis', 'evidence',
+  'timeHintAr', 'timeHintEn', 'defaultSlots', 'window', 'basis', 'evidence', 'unitSeconds',
 ];
+
+/** practice-core's limit on a plan's minutes of one unit, in the catalog's seconds ({@link Habit.unitSeconds}). */
+const MAX_UNIT_SECONDS = MAX_UNIT_MINUTES * 60;
 
 function readHabit(value: YamlValue, where: string): Habit {
   const f = new Fields(asMap(value, where), where, HABIT_FIELDS);
   const start = new Fields(f.mapping('start'), `${where}.start`, ['far', 'near']);
   const ceiling = f.optionalInteger('ceiling', 1);
+  const unitSeconds = f.optionalInteger('unitSeconds', 1);
+  if (unitSeconds !== undefined && unitSeconds > MAX_UNIT_SECONDS) f.fail(`unitSeconds must be at most ${MAX_UNIT_SECONDS}`);
   const rakah = f.optionalString('rakah') !== undefined ? f.oneOf('rakah', RAKAH_COUNTS) : undefined;
   const timeHintAr = f.optionalString('timeHintAr');
   const timeHintEn = f.optionalString('timeHintEn');
@@ -361,6 +374,7 @@ function readHabit(value: YamlValue, where: string): Habit {
     ...(rakah !== undefined ? { rakah } : {}),
     start: { far: start.integer('far', 1), near: start.integer('near', 1) },
     ...(ceiling !== undefined ? { ceiling } : {}),
+    ...(unitSeconds !== undefined ? { unitSeconds } : {}),
     defaultRule: f.rule('defaultRule'),
     ...(timeHintAr !== undefined && timeHintEn !== undefined ? { timeHintAr, timeHintEn } : {}),
     defaultSlots: f.strings('defaultSlots'),
@@ -374,6 +388,7 @@ function readHabit(value: YamlValue, where: string): Habit {
     f.fail('a people template needs an everyNDays, everyNWeeks or weekdays defaultRule (a person\'s rhythm)');
   }
   if (rakah !== undefined && habit.unit !== 'times') f.fail('rakah needs unit: times');
+  if (unitSeconds !== undefined && habit.unit === 'minutes') f.fail('a minutes habit has no unitSeconds: its amount is its time');
   if (habit.start.far > habit.start.near) f.fail('start.far must be ≤ start.near');
   if (ceiling !== undefined && ceiling < habit.start.near) f.fail('ceiling must be ≥ start.near');
   const badSlot = habit.defaultSlots.findIndex((slot) => !isValidTime(slot));
@@ -513,8 +528,8 @@ function readMoment(value: YamlValue | undefined, where: string): MomentTools {
   return { generic: readMomentTools(raw['generic'], `${where}.generic`), sins, aliases };
 }
 
-/** The habit of a good deed's topic ({@link Habit.generic}): once a day, one time, at the web's default time. */
-function topicHabit(topic: { slug: string; ar: string; en: string }): Habit {
+/** The habit of a good deed's topic ({@link Habit.generic}): once a day, one time, at 10:00 (owner round 8, W9). */
+function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined): Habit {
   return {
     key: `deed-${topic.slug}`,
     titleAr: topic.ar,
@@ -524,8 +539,9 @@ function topicHabit(topic: { slug: string; ar: string; en: string }): Habit {
     unitLabelAr: 'مرة',
     unitLabelEn: 'time',
     start: { far: 1, near: 1 },
+    ...(unitSeconds !== undefined ? { unitSeconds } : {}),
     defaultRule: { kind: 'daily' },
-    defaultSlots: ['08:00'],
+    defaultSlots: ['10:00'],
     basis: 'organizational',
     evidence: [],
     generic: true,
@@ -547,10 +563,28 @@ function readNotHabits(value: YamlValue | undefined, written: readonly Habit[]):
   return new Set(slugs);
 }
 
+/**
+ * `topicSeconds`: the {@link Habit.unitSeconds} of a generated habit ({@link topicHabit}) by topic slug; only topics
+ * that have one. A topic left out takes no time of its own (a manner carried through the day).
+ */
+function readTopicSeconds(value: YamlValue | undefined, generated: ReadonlySet<string>): Map<string, number> {
+  const where = 'deed-schedules.yaml topicSeconds';
+  const out = new Map<string, number>();
+  if (value === undefined || value === null) return out;
+  for (const [slug, seconds] of Object.entries(asMap(value, where))) {
+    if (!generated.has(slug)) throw new Error(`${where}: "${slug}" is not the topic of a generated habit`);
+    if (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1 || seconds > MAX_UNIT_SECONDS) {
+      throw new Error(`${where}.${slug} must be a whole number of seconds from 1 to ${MAX_UNIT_SECONDS}`);
+    }
+    out.set(slug, seconds);
+  }
+  return out;
+}
+
 /** Parses and validates both files. Throws a message naming the file and entry on any problem. */
 export function buildPracticeCatalog(schedulesText: string, programsText: string): PracticeCatalog {
   const schedules = asMap(parseYaml(schedulesText, 'deed-schedules.yaml'), 'deed-schedules.yaml');
-  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits']);
+  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits', 'topicSeconds']);
   const occasions = asList(schedules['occasions'], 'deed-schedules.yaml occasions').map((item, index) =>
     readOccasion(item, `deed-schedules.yaml occasions[${index}]`),
   );
@@ -559,10 +593,9 @@ export function buildPracticeCatalog(schedulesText: string, programsText: string
   );
   const notHabits = readNotHabits(schedules['notHabits'], written);
   const writtenDeeds = new Set(written.map((habit) => habit.deed));
-  const habits = [
-    ...written,
-    ...listedDeedTopics().filter((topic) => !writtenDeeds.has(topic.slug) && !notHabits.has(topic.slug)).map(topicHabit),
-  ];
+  const generated = listedDeedTopics().filter((topic) => !writtenDeeds.has(topic.slug) && !notHabits.has(topic.slug));
+  const topicSeconds = readTopicSeconds(schedules['topicSeconds'], new Set(generated.map((topic) => topic.slug)));
+  const habits = [...written, ...generated.map((topic) => topicHabit(topic, topicSeconds.get(topic.slug)))];
   assertUniqueKeys(occasions, 'deed-schedules.yaml occasions');
   assertUniqueKeys(habits, 'deed-schedules.yaml habits');
   const circles = habits.flatMap((habit) => (habit.people ? [habit.people] : []));

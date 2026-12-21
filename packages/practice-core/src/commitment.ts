@@ -3,8 +3,11 @@
  * clients in round 5 so the web and the app decide the same way (F-35 a, A-01 a). Pure.
  *
  * - «نسبة الالتزام» per habit: the share of the habit's asked days with anything logged over the
- *   {@link COMMITMENT_DAYS} full days before a day (that day is still open, so it is left out): `adherence`. A habit
- *   younger than the window counts from its first day; a habit started that day has no rate yet.
+ *   {@link COMMITMENT_DAYS} full days before a day (that day is still open, so it is left out): `adherence`. A heavy
+ *   day («انشغالات طارئة», or an old «يومي ثقيل»; `heavyDaysIn`) counts as done even without a log (owner, 2026-12-19,
+ *   after beta notes); an excused day («عذر»: sick, travel) does not change. A habit younger than the window
+ *   counts from its first day; a habit started that day has no rate yet. Graduation and «زِد خطوة» keep plain
+ *   `adherence`: neither shows a number on screen.
  * - «عملك المعتاد يُكتب لك» (the hadith on sickness and travel): never right after «يومي ثقيل» or «عذر» is tapped. It
  *   is due the day after an excused or heavy day, and only when the member's mean commitment over the
  *   {@link COMMITMENT_DAYS} days before that excused day is above {@link USUAL_DEED_THRESHOLD} (60%).
@@ -15,6 +18,7 @@
  * the excused day; a heavy day is lightened habits).
  */
 import { addDays } from './dates.js';
+import { heavyDaysIn } from './day-state.js';
 import { adherence, isEbbOn, isPaused, type Plan } from './plan.js';
 import { isExcused, type Store } from './storage.js';
 import { withCustomPeriodic } from './periodic.js';
@@ -38,19 +42,24 @@ export interface CommitmentOptions {
   days?: number;
 }
 
-/** The rate of one plan over the `days` full days before `today` (null when the plan started today or later). */
-export function planCommitment(plan: Plan, today: LocalDate, days = COMMITMENT_DAYS): number | null {
+/**
+ * The rate of one plan over the `days` full days before `today` (null when the plan started today or later).
+ * `heavyDays` count as done ({@link commitmentRates} passes `heavyDaysIn`).
+ */
+export function planCommitment(plan: Plan, today: LocalDate, days = COMMITMENT_DAYS, heavyDays: readonly LocalDate[] = []): number | null {
   const to = addDays(today, -1);
   if (plan.createdOn > to) return null;
-  return adherence(plan, addDays(today, -days), to);
+  return adherence(plan, addDays(today, -days), to, heavyDays);
 }
 
-/** Each live habit's rate, in the store's order. Paused habits and periodic acts are left out. */
-export function commitmentRates(store: Pick<Store, 'plans'>, today: LocalDate, opts: CommitmentOptions = {}): CommitmentRate[] {
+/** Each live habit's rate, in the store's order, heavy days counted as done. Paused habits and periodic acts are left out. */
+export function commitmentRates(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate, opts: CommitmentOptions = {}): CommitmentRate[] {
+  const days = opts.days ?? COMMITMENT_DAYS;
+  const heavy = heavyDaysIn(store, addDays(today, -days), addDays(today, -1));
   const rows: CommitmentRate[] = [];
   for (const plan of store.plans) {
     if (isPaused(plan) || withCustomPeriodic(opts.isPeriodicAct)(plan)) continue;
-    const rate = planCommitment(plan, today, opts.days);
+    const rate = planCommitment(plan, today, days, heavy);
     if (rate === null) continue;
     rows.push({ planId: plan.id, rate, percent: Math.round(rate * 100) });
   }

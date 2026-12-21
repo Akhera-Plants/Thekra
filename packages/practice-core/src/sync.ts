@@ -525,8 +525,8 @@ function planFromWire(w: Record<string, unknown>, log: Record<string, number>, u
   }
   // Phase-6 prayer anchors: null or absent means none.
   if (Array.isArray(w.slotAnchors) && w.slotAnchors.some((a) => a !== null)) plan.slotAnchors = [...w.slotAnchors];
-  // Round 6: «القدر الأدنى», the start amount, the restart day; null or absent means not set.
-  for (const k of ['minimum', 'startAmount', 'restartedOn'] as const) {
+  // Round 6: «القدر الأدنى», the start amount, the restart day; 2026-12-21: the minutes of one unit. Null or absent: not set.
+  for (const k of ['minimum', 'startAmount', 'restartedOn', 'unitMinutes'] as const) {
     if (w[k] !== null && w[k] !== undefined) plan[k] = w[k];
   }
   // «حلقة العادة» (2026-11-01): null, absent (an older server) or empty means none. Kept in canonical field order.

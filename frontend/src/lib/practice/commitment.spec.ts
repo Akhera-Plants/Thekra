@@ -28,4 +28,13 @@ describe('commitment', () => {
     expect(bars[0]?.ratio).toBeNull();
     expect(bars[7]?.ratio).toBeCloseTo(5 / 7);
   });
+
+  it('counts a heavy day as done, as «نسبة الالتزام» does', () => {
+    const p = logged(plan('a', '2026-10-20'), lastDays(3));
+    const heavy = lastDays(5).slice(3);
+    expect(weeklyCommitment(p, TODAY)[7]?.ratio).toBeCloseTo(3 / 7);
+    expect(weeklyCommitment(p, TODAY, heavy)[7]?.ratio).toBeCloseTo(5 / 7);
+    // A heavy day that was also logged counts once.
+    expect(weeklyCommitment(p, TODAY, lastDays(2))[7]?.ratio).toBeCloseTo(3 / 7);
+  });
 });

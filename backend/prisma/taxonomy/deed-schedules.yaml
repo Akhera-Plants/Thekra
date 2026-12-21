@@ -95,6 +95,7 @@ habits:
     unitLabelEn: two rak'ahs
     rakah: pairs
     start: { far: 1, near: 1 }
+    unitSeconds: 300  # time estimate only: two rak'ahs
     ceiling: 4
     defaultRule: { kind: daily }
     timeHintAr: بعد ارتفاع الشمس إلى ما قبل الظهر
@@ -117,6 +118,7 @@ habits:
     unitLabelEn: at least one rak'ah
     rakah: odd
     start: { far: 1, near: 1 }
+    unitSeconds: 180  # time estimate only: a rak'ah, with the du'a
     ceiling: 6
     defaultRule: { kind: daily }
     timeHintAr: بعد العشاء إلى الفجر، وقبل النوم لمن خشي ألّا يقوم
@@ -139,6 +141,7 @@ habits:
     unitLabelEn: two rak'ahs
     rakah: pairs
     start: { far: 1, near: 1 }
+    unitSeconds: 420  # time estimate only: two rak'ahs, a longer recitation at night
     ceiling: 5
     defaultRule: { kind: weekdays, days: [5] }
     timeHintAr: بعد العشاء إلى الفجر، وأفضله الثلث الأخير
@@ -159,6 +162,7 @@ habits:
     unitLabelAr: مرة
     unitLabelEn: times
     start: { far: 10, near: 33 }
+    unitSeconds: 3  # time estimate only: about 3 seconds a time, morning and evening
     ceiling: 100
     defaultRule: { kind: daily }
     defaultSlots: ['07:00', '18:00']
@@ -177,6 +181,7 @@ habits:
     unitLabelAr: مرة لكل ذكر
     unitLabelEn: times each
     start: { far: 10, near: 33 }
+    unitSeconds: 24  # time estimate only: the three adhkar once, after each of the five prayers
     ceiling: 33
     defaultRule: { kind: daily }
     defaultSlots: ['13:00', '19:30']
@@ -255,6 +260,7 @@ habits:
     unitLabelAr: صدقة
     unitLabelEn: gift
     start: { far: 1, near: 1 }
+    unitSeconds: 300  # time estimate only
     defaultRule: { kind: weekdays, days: [5] }
     defaultSlots: ['12:00']
     basis: organizational
@@ -269,6 +275,7 @@ habits:
     unitLabelAr: تواصل
     unitLabelEn: contact
     start: { far: 1, near: 1 }
+    unitSeconds: 900  # time estimate only
     defaultRule: { kind: everyNWeeks, n: 1, weekday: 5, anchor: '2026-10-30' }
     defaultSlots: ['17:00', '20:00']
     window:
@@ -286,6 +293,7 @@ habits:
     unitLabelAr: اتصال أو زيارة
     unitLabelEn: call or visit
     start: { far: 1, near: 1 }
+    unitSeconds: 600  # time estimate only
     defaultRule: { kind: daily }
     defaultSlots: ['18:00', '21:00']
     window:
@@ -306,6 +314,7 @@ habits:
     unitLabelAr: اتصال أو زيارة
     unitLabelEn: call or visit
     start: { far: 1, near: 1 }
+    unitSeconds: 1800  # time estimate only
     defaultRule: { kind: everyNWeeks, n: 1, weekday: 5, anchor: '2026-10-30' }
     defaultSlots: ['18:00']
     window:
@@ -325,6 +334,7 @@ habits:
     unitLabelAr: زيارة أو سؤال
     unitLabelEn: visit or call
     start: { far: 1, near: 1 }
+    unitSeconds: 600  # time estimate only
     defaultRule: { kind: everyNDays, n: 30, anchor: '2026-10-31' }
     defaultSlots: ['18:00']
     window:
@@ -344,6 +354,7 @@ habits:
     unitLabelAr: سؤال
     unitLabelEn: call or message
     start: { far: 1, near: 1 }
+    unitSeconds: 600  # time estimate only
     defaultRule: { kind: everyNWeeks, n: 2, weekday: 5, anchor: '2026-10-30' }
     defaultSlots: ['18:00']
     window:
@@ -363,6 +374,7 @@ habits:
     unitLabelAr: زيارة
     unitLabelEn: visit
     start: { far: 1, near: 1 }
+    unitSeconds: 1800  # time estimate only
     defaultRule: { kind: everyNDays, n: 2, anchor: '2026-10-31' }
     defaultSlots: ['18:00']
     window:
@@ -456,6 +468,7 @@ habits:
     unitLabelAr: قراءة
     unitLabelEn: reading
     start: { far: 1, near: 1 }
+    unitSeconds: 1200  # time estimate only
     defaultRule: { kind: weekdays, days: [5] }
     defaultSlots: ['10:00']
     window:
@@ -486,6 +499,7 @@ habits:
     unitLabelAr: زيارة
     unitLabelEn: visit
     start: { far: 1, near: 1 }
+    unitSeconds: 1800  # time estimate only
     defaultRule: { kind: monthlyDay, day: 1 }
     defaultSlots: ['16:00']
     window:
@@ -509,3 +523,15 @@ notHabits:
   - silah-raqamiya  # kinship ties: the people lists of «صلة الرحم والأحباب»
   - kafalat-yatim   # monthly: the periodic act «كفالة يتيم والإحسان إليه»
   - islah-bayn-nas  # when a dispute happens: the periodic act «الإصلاح بين الناس»
+
+# The seconds of a generated habit (practice-catalog `topicHabit`), by topic: a time estimate only, never a ruling
+# (owner 2026-12-21). A topic left out takes no time of its own: a manner carried through the day.
+topicSeconds:
+  tawba: 300
+  muhasaba: 300
+  dua: 300
+  salat-ala-nabi: 180
+  salat-fi-jamaah: 1200
+  qada-hawaij: 900
+  nashr-ilm: 600
+  nashr-khayr-raqami: 600

@@ -34,6 +34,8 @@ export interface CatalogHabit {
   rakah?: RakahCount;
   start: { far: number; near: number };
   ceiling?: number;
+  /** About how many seconds one unit takes (a time estimate only); the setup offers it in minutes, to keep or change. */
+  unitSeconds?: number;
   defaultRule: Rule;
   timeHintAr?: string;
   timeHintEn?: string;
@@ -45,6 +47,8 @@ export interface CatalogHabit {
   window?: DeedWindow;
   basis: Basis;
   evidence: string[];
+  /** عادة من باب خير عام (الإخلاص، غضّ البصر…): مرة في اليوم، بلا أدلة خاصة بها. غائبة في العادات المكتوبة. */
+  generic?: true;
 }
 
 export interface StageContent {

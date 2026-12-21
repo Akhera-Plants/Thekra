@@ -987,6 +987,8 @@ model HabitPlan {
   startAmount       Float?
   /// The day progress started again after more than 3 days in the archive (round 6).
   restartedOn       DateTime?         @db.Date
+  /// The minutes one unit takes (owner 2026-12-21), for the day's load against free time; null = none of its own.
+  unitMinutes       Float?
   clientUpdatedAt   DateTime
   updatedAt         DateTime          @updatedAt
   deletedAt         DateTime?

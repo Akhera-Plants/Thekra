@@ -6,7 +6,7 @@ import type { LocalTime } from '@thekra/practice-core';
 import type { CatalogHabit } from '../lib/practice/catalog-types';
 import { activeDaysFrom } from '../lib/practice/habits-view';
 import { startingSlots } from '../lib/practice/deed-window';
-import { fixLogStep, planFromHabit } from '../lib/practice/plan-view';
+import { fixLogStep, planFromHabit, setupEstimate } from '../lib/practice/plan-view';
 
 describe('fixLogStep', () => {
   it('steps minutes by 5 from 5 up, by 1 below', () => {
@@ -71,6 +71,28 @@ describe('opening the add screen on a habit (?habit=…, «تخطَّ», «اج�
     const slots = startingSlots(habit.defaultSlots, habit.window) as LocalTime[];
     expect(slots.length).toBeGreaterThan(0);
     const plan = planFromHabit({ id: 'preview', habit, amount: 5, slots, activeDaysPerWeek: 7, rule: habit.defaultRule, today: '2026-11-07', locale: 'ar' });
-    expect(plan.slots).toEqual(['09:00']);
+    expect(plan.slots).toEqual(['10:00']);
+  });
+});
+
+describe('«وقتها المتوقع» of «أضف» (owner round 8, W2, W4, W8)', () => {
+  const base = { key: 'h', titleAr: 'عادة', titleEn: 'Habit', deed: 'h', start: { far: 2, near: 2 }, defaultRule: { kind: 'daily' }, defaultSlots: [], basis: 'text', evidence: [] };
+  const rakaat = { ...base, unit: 'rakaat', unitSeconds: 150 } as unknown as CatalogHabit;
+
+  it('asks nothing of a habit counted in minutes or with no time of its own', () => {
+    for (const habit of [{ ...base, unit: 'minutes' }, { ...base, unit: 'times' }] as unknown as CatalogHabit[]) {
+      expect(setupEstimate(habit, 2, '0')).toEqual({ estimate: 0, problem: null, unitMinutes: undefined });
+    }
+  });
+
+  it('offers the estimate filled, and takes typed minutes from 1 to 180', () => {
+    expect(setupEstimate(rakaat, 2, null)).toMatchObject({ estimate: 5, problem: null });
+    expect(setupEstimate(rakaat, 2, '١٨٠')).toMatchObject({ problem: null, unitMinutes: 90 });
+  });
+
+  it('names an empty or zero time, and a time past 180 minutes', () => {
+    expect(setupEstimate(rakaat, 2, '').problem).toBe('required');
+    expect(setupEstimate(rakaat, 2, '0').problem).toBe('required');
+    expect(setupEstimate(rakaat, 2, '181').problem).toBe('tooMuch');
   });
 });

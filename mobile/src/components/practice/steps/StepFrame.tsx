@@ -59,6 +59,8 @@ export function StepIndicator<S extends string>({ steps, step, labelOf }: IStepI
 interface IStepFrameProps<S extends string> extends IStepIndicatorProps<S> {
   eyebrow?: string;
   title: string;
+  /** One action opposite the title, on its line («إضافة أخرى» in «العادة», owner round 8, W6). */
+  titleAction?: React.ReactNode;
   lead?: string;
   example?: string;
   children: React.ReactNode;
@@ -69,7 +71,21 @@ interface IStepFrameProps<S extends string> extends IStepIndicatorProps<S> {
   secondary?: PairAction | null;
 }
 
-export function StepFrame<S extends string>({ steps, step, labelOf, eyebrow, title, lead, example, children, nextLabel, onNext, nextDisabled, secondary }: IStepFrameProps<S>) {
+export function StepFrame<S extends string>({
+  steps,
+  step,
+  labelOf,
+  eyebrow,
+  title,
+  titleAction,
+  lead,
+  example,
+  children,
+  nextLabel,
+  onNext,
+  nextDisabled,
+  secondary,
+}: IStepFrameProps<S>) {
   const styles = useStyles(makeStyles);
   const last = steps.indexOf(step) === steps.length - 1;
   return (
@@ -77,7 +93,7 @@ export function StepFrame<S extends string>({ steps, step, labelOf, eyebrow, tit
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <StepIndicator steps={steps} step={step} labelOf={labelOf} />
         <View style={styles.intro}>
-          <PageHeader eyebrow={eyebrow} title={title} lead={lead} />
+          <PageHeader eyebrow={eyebrow} title={title} lead={lead} action={titleAction} />
           {example ? (
             <Text variant="small" tone="muted">
               {example}

@@ -39,7 +39,7 @@ import { useWirdContext } from '../../hooks/useWirdContext';
 import { usePlanWords } from '../plan-words';
 import { PracticeLoading } from '../PracticeLoading';
 import { PushRemindersCard } from '../PushRemindersCard';
-import { TimeField } from '../TimeField';
+import { TimePicker } from '../TimeField';
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
@@ -119,10 +119,9 @@ function ValueRow({ label, value, children }: { label: string; value: string; ch
 }
 
 function TimeRow({ label, value, onChange }: { label: string; value: string; onChange: (time: string) => void }) {
-  const id = useId();
   return (
     <ValueRow label={label} value={formatDigits(value)}>
-      {() => <TimeField id={id} label={label} value={value} onChange={onChange} />}
+      {(close) => <TimePicker value={value} onChange={onChange} onDone={close} />}
     </ValueRow>
   );
 }

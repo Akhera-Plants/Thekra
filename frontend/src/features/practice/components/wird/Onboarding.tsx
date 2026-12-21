@@ -4,7 +4,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { BookOpen, DoorOpen, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
+import { chosenUnitMinutes, cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isTimeless, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -17,6 +17,7 @@ import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useFocusOnChange } from '../../hooks/useFocusOnChange';
 import { HabitChoices } from '../add/AddFields';
+import { OwnHabitDialog } from '../add/OwnHabitDialog';
 import { amountLabel } from '../amount-label';
 import { StepBack } from '../steps/StepFrame';
 import { TimeField } from '../TimeField';
@@ -57,7 +58,7 @@ export function useOnboardingDone(): boolean | null {
 type Goal = 'deed' | 'sin' | 'read';
 type Step = 'goal' | 'habit' | 'time';
 
-const DEFAULT_TIME = '08:00';
+const DEFAULT_TIME = '10:00';
 
 /**
  * The start after «إنشاء حساب» (round 5, F-26 a): three short steps, each skippable, the same on the app.
@@ -79,6 +80,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   const [ownTitle, setOwnTitle] = useState('');
   const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [time, setTime] = useState('');
+  // The list's search, kept here so «إضافة أخرى» beside the title opens on it.
+  const [query, setQuery] = useState('');
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const timeId = useId();
   const offered = habits.filter((h) => !isPeriodicTemplate(h));
@@ -98,10 +101,26 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
     if (message) toast.success(message);
   }
 
-  function chooseHabit() {
-    if (!chosen) return;
-    setTime(firstTime(chosen));
+  /** Opens the time step for `habit`, or saves a catalog habit with no time right away (owner notes on #56, item 5). */
+  function goOn(habit: PracticeHabit) {
+    if (habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit)) {
+      saveHabit('', habit);
+      return;
+    }
+    setTime(firstTime(habit));
     setStep('time');
+  }
+
+  function chooseHabit() {
+    if (chosen) goOn(chosen);
+  }
+
+  /** A habit of the list offered by «إضافة أخرى» for the name typed there: chosen, and the time step opens. */
+  function chooseListed(key: string) {
+    const habit = offered.find((h) => h.key === key);
+    if (!habit) return;
+    setHabitKey(key);
+    goOn(habit);
   }
 
   /** «إضافة أخرى»: the named habit is chosen and the time step opens. */
@@ -114,10 +133,11 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   }
 
   /** The smallest start («بعيد عنها») at one time a day (the chosen one, else the catalog's first); every day. */
-  function saveHabit(at: string) {
-    if (!chosen) return;
-    const slot = isValidTime(at) ? at : firstTime(chosen);
-    updateStore((s) => upsertPlan(s, planFromHabit(chosen, { distance: 'far', slots: [slot], activeDaysPerWeek: 7 }, today)));
+  function saveHabit(at: string, habit = chosen) {
+    if (!habit) return;
+    const slot = isValidTime(at) ? at : firstTime(habit);
+    const unitMinutes = chosenUnitMinutes(habit.unit, habit.unitSeconds, null, habit.start.far);
+    updateStore((s) => upsertPlan(s, planFromHabit(habit, { distance: 'far', slots: [slot], activeDaysPerWeek: 7, unitMinutes }, today)));
     finish(t('ready'));
   }
 
@@ -186,9 +206,22 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
 
       {step === 'habit' ? (
         <>
-          <h2 id="start-title" ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none">
-            {goal === 'sin' ? t('sin.title') : t('habit.title')}
-          </h2>
+          {/* «إضافة أخرى» opposite the title, always in view (owner round 8, W6). */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 id="start-title" ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none">
+              {goal === 'sin' ? t('sin.title') : t('habit.title')}
+            </h2>
+            {goal === 'sin' ? null : (
+              <OwnHabitDialog
+                initialName={query.trim() || ownTitle}
+                initialUnit={ownUnit}
+                onConfirm={confirmOwn}
+                habits={offered}
+                isTaken={() => false}
+                onChooseHabit={chooseListed}
+              />
+            )}
+          </div>
           {goal === 'sin' ? (
             <>
               <p className="text-base leading-8 text-muted-foreground">{t('sin.lead')}</p>
@@ -205,12 +238,13 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
             </>
           ) : (
             <>
-              <p className="text-base leading-8 text-muted-foreground">{t('habit.lead')}</p>
               <HabitChoices
                 habits={offered}
                 value={habitKey ?? ''}
                 onChange={setHabitKey}
-                own={{ title: ownTitle, unit: ownUnit, onConfirm: confirmOwn }}
+                query={query}
+                onQuery={setQuery}
+                own={{ title: ownTitle, unit: ownUnit }}
                 detail={(h) =>
                   // A deed's own habit always starts at once a day: the line would repeat on every card.
                   h.generic ? undefined : t('habit.amount', { amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah) })

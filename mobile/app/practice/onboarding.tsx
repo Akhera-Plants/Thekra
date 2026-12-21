@@ -14,10 +14,12 @@ import { ScrollView, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
+  chosenUnitMinutes,
   cleanCustomHabitTitle,
   CUSTOM_HABIT_KEY,
   customHabitTemplate,
   fardEnabled,
+  isTimeless,
   setFardTracking,
   startSuggestion,
   upsertPlan,
@@ -35,12 +37,12 @@ import { planFromHabit, startAmount } from '@/lib/practice/plan-view';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
-import { HabitPicker } from '@/components/practice/add/AddFields';
+import { HabitPicker, OwnHabitAdd, type IOwnHabitChoice } from '@/components/practice/add/AddFields';
 import { TimeField } from '@/components/practice/editors';
 import { GUTTER, radius, space, useStyles, type Theme } from '@/theme';
 import { ButtonPair, CheckRow, PageHeader, Screen, Skeleton, SwitchRow, Text, toast } from '@/ui';
 
-const DEFAULT_TIME: LocalTime = '08:00';
+const DEFAULT_TIME: LocalTime = '10:00';
 
 const makeStyles = (t: Theme) => ({
   frame: { paddingHorizontal: 0, paddingTop: 0 },
@@ -76,6 +78,8 @@ export default function OnboardingScreen() {
   const [ownTitle, setOwnTitle] = useState('');
   const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [time, setTime] = useState<LocalTime>(DEFAULT_TIME);
+  // The list's search, kept here so «إضافة أخرى» beside the title opens on it.
+  const [query, setQuery] = useState('');
   const habits = useMemo(() => (catalog.data?.habits ?? []).filter((h) => !h.people && h.kind !== 'periodic'), [catalog.data]);
   const habit = useMemo<CatalogHabit | undefined>(() => {
     if (habitKey !== CUSTOM_HABIT_KEY) return habits.find((h) => h.key === habitKey);
@@ -94,22 +98,27 @@ export default function OnboardingScreen() {
     router.replace(onboardingLanding(goal, created));
   }
 
-  function complete() {
-    if (goal === 'deed' && habit) {
-      const rule = habit.defaultRule;
+  /** A catalog habit with no time at all is created on choosing it, without the time step (owner notes on #56, item 5). */
+  const createsAtOnce = (h: CatalogHabit | undefined): h is CatalogHabit => h !== undefined && h.key !== CUSTOM_HABIT_KEY && isTimeless(h);
+
+  function complete(chosen = habit) {
+    if (goal === 'deed' && chosen) {
+      const rule = chosen.defaultRule;
+      const amount = startAmount(chosen, 'far', startSuggestion);
       const plan = planFromHabit({
         id: newPracticeId(),
-        habit,
-        amount: startAmount(habit, 'far', startSuggestion),
-        slots: [time],
+        habit: chosen,
+        amount,
+        slots: [createsAtOnce(chosen) ? (chosen.defaultSlots.find((s) => /^\d\d:\d\d$/.test(s)) ?? DEFAULT_TIME) : time],
         activeDaysPerWeek: activeDaysFrom(ruleToWeekdays(rule), 3),
         rule,
         today: today(),
         locale,
+        unitMinutes: chosenUnitMinutes(chosen.unit, chosen.unitSeconds, null, amount),
       });
       if (validatePlan(plan) === null) {
         setStore((s) => upsertPlan(s, plan));
-        toast(t('practice.add.addedToast', { habit: pick(habit, 'title', locale) }));
+        toast(t('practice.add.addedToast', { habit: pick(chosen, 'title', locale) }));
         finish(true);
         return;
       }
@@ -119,10 +128,31 @@ export default function OnboardingScreen() {
   }
 
   function next() {
+    if (step === 'pick' && goal === 'deed' && createsAtOnce(habit)) {
+      complete();
+      return;
+    }
     const after = onboardingNext(step, goal);
     if (after === 'done') complete();
     else setStep(after);
   }
+
+  const own: IOwnHabitChoice = {
+    title: ownTitle,
+    unit: ownUnit,
+    onConfirm: (title, unit) => {
+      setOwnTitle(title);
+      setOwnUnit(unit);
+      setHabitKey(CUSTOM_HABIT_KEY);
+      setStep('time');
+    },
+    onChooseHabit: (key) => {
+      setHabitKey(key);
+      const listed = habits.find((h) => h.key === key);
+      if (createsAtOnce(listed)) complete(listed);
+      else setStep('time');
+    },
+  };
 
   const index = goal === 'sin' && step === 'time' ? 1 : STEPS.indexOf(step);
   const total = goal === 'sin' ? 2 : goal === 'read' ? 1 : 3;
@@ -152,7 +182,11 @@ export default function OnboardingScreen() {
 
         {step === 'pick' ? (
           <>
-            <PageHeader title={t('onboarding.pick.title')} lead={t('onboarding.pick.lead')} />
+            {/* «إضافة أخرى» opposite the title, always in view (owner round 8, W6). */}
+            <PageHeader
+              title={t('onboarding.pick.title')}
+              action={<OwnHabitAdd initialName={query.trim() || ownTitle} choice={own} habits={habits} locale={locale} isTaken={() => false} />}
+            />
             {catalog.isLoading ? (
               <Skeleton height={220} />
             ) : (
@@ -162,16 +196,9 @@ export default function OnboardingScreen() {
                 selectedKey={habitKey}
                 onSelect={setHabitKey}
                 hintOf={(h) => t('onboarding.pick.start', { amount: formatAmount(startAmount(h, 'far', startSuggestion), h.unit, h, locale, unitFallback) })}
-                own={{
-                  title: ownTitle,
-                  unit: ownUnit,
-                  onConfirm: (title, unit) => {
-                    setOwnTitle(title);
-                    setOwnUnit(unit);
-                    setHabitKey(CUSTOM_HABIT_KEY);
-                    setStep('time');
-                  },
-                }}
+                own={own}
+                query={query}
+                onQuery={setQuery}
               />
             )}
           </>

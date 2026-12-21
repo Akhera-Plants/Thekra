@@ -45,7 +45,7 @@ const RELATIVE = {
   clientUpdatedAt: T(0),
   deletedAt: null,
 };
-/** What the server returns for a plan / relative an older client sent (missing phase-2/6 fields = defaults). */
+/** What the server returns for a plan / relative an older client sent (missing phase-2/6 and later fields = defaults). */
 const PHASE2_PLAN_DEFAULTS = {
   pausedOn: null,
   resumedOn: null,
@@ -55,6 +55,7 @@ const PHASE2_PLAN_DEFAULTS = {
   minimum: null,
   startAmount: null,
   restartedOn: null,
+  unitMinutes: null,
 };
 const planOut = <T extends object>(plan: T) => ({ ...PHASE2_PLAN_DEFAULTS, ...plan });
 const relativeOut = <T extends object>(relative: T) => ({ circle: 'kin', ...relative });
@@ -557,7 +558,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
       since: null,
       changes: {
         settings,
-        plans: [{ ...PLAN, id: PLAN_ID, amount: 5, minimum: 2, startAmount: 1, restartedOn: '2026-10-28' }],
+        plans: [{ ...PLAN, id: PLAN_ID, amount: 5, minimum: 2, startAmount: 1, restartedOn: '2026-10-28', unitMinutes: 2.5 }],
         reflections: [{ planId: PLAN_ID, date: '2026-10-28', helped: 'صحبة', hard: null, note: 'يوم هادئ', clientUpdatedAt: T(10) }],
         qadaLogs: [{ date: '2026-10-28', prayer: 'fajr', count: 2, clientUpdatedAt: T(10) }],
         reads: [{ quoteId: QUOTE, read: true, clientUpdatedAt: T(10) }],
@@ -567,7 +568,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     // jsonb reorders keys; the server returns the canonical order the device sent.
     expect(JSON.stringify(data.settings.qada)).toBe(JSON.stringify(qada));
     expect(data.settings).toMatchObject({ dayStates: settings.dayStates, lightenCovered: false, reciter: 'sudais', reviewDay: 4 });
-    expect(data.plans[0]).toMatchObject({ minimum: 2, startAmount: 1, restartedOn: '2026-10-28' });
+    expect(data.plans[0]).toMatchObject({ minimum: 2, startAmount: 1, restartedOn: '2026-10-28', unitMinutes: 2.5 });
     expect(data.reflections).toEqual([{ planId: PLAN_ID, date: '2026-10-28', helped: 'صحبة', hard: null, note: 'يوم هادئ', clientUpdatedAt: T(10) }]);
     expect(data.qadaLogs).toEqual([{ date: '2026-10-28', prayer: 'fajr', count: 2, clientUpdatedAt: T(10) }]);
     expect(data.reads).toEqual([{ quoteId: QUOTE, read: true, clientUpdatedAt: T(10) }]);
