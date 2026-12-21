@@ -144,6 +144,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading), expanded }}
+      aria-expanded={expanded}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
