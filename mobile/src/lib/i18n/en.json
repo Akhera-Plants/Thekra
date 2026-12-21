@@ -2562,8 +2562,12 @@
       },
       "forgive": "Go easy on yourself today, and keep to the minimum.",
       "lighten": "As for what you are lightening, hold firm in leaving it today, even on a hard day.",
-      "setToast": "Your day: {{state}}",
-      "normalToast": "Back to a normal day"
+      "messages": {
+        "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
+        "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
+        "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
+        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your run stays unbroken until you return."
+      }
     },
     "ask": {
       "title": "Did you do it?",
@@ -2801,6 +2805,7 @@
       "week": "Week",
       "month": "Month",
       "total": "Totals",
+      "gardenTab": "My garden",
       "weekTitle": "This week's log",
       "habit": "Habit",
       "legendDone": "Done",
@@ -2810,13 +2815,8 @@
       "monthHint": "Tap a day to see its details and your answers.",
       "completionTitle": "How complete your habits are",
       "keptLine": "Done on {{done}} of {{target}} days",
-      "view": {
-        "label": "View",
-        "table": "Table",
-        "garden": "Garden"
-      },
       "garden": {
-        "weekLead": "Each habit you did on its day is a flower in your garden. Tap a flower to see it.",
+        "hope": "This is what you have planted, day after day. May God grant you many times its harvest in Paradise.",
         "monthLead": "Each habit you did on a day is a flower, in the order of its days. Tap a flower to see it.",
         "monthEmpty": "No habit this month.",
         "flowers_one": "one flower",
@@ -2830,10 +2830,6 @@
           "programNamed": "A flower of steadfastness in leaving {{name}}, {{date}}"
         },
         "planted": {
-          "week_one": "You planted your first flower in your garden this week.",
-          "week_other": "You planted {{count}} flowers in your garden this week.",
-          "weekPast_one": "You planted one flower in your garden that week.",
-          "weekPast_other": "You planted {{count}} flowers in your garden that week.",
           "month_one": "You planted your first flower in your garden this month.",
           "month_other": "You planted {{count}} flowers in your garden this month.",
           "monthPast_one": "You planted one flower in your garden that month.",

@@ -76,8 +76,6 @@ export interface PracticePrefs {
   weekBranch: boolean;
   /** «إظهار التاريخ الهجري»: the Hijri date next to the Gregorian one on «ورد اليوم» and «سجلّي». Off by default. */
   showHijri: boolean;
-  /** «سجلّي» shows its week and month as the garden («بستان») instead of the table. Off by default. Kept on this device. */
-  recordGarden: boolean;
   /**
    * «مناسبة قريبة» (owner round 5, F-17): one reminder the evening before a coming occasion of the catalog (Arafah, the
    * white days…). Opt-in, off by default.
@@ -146,7 +144,6 @@ export const DEFAULT_PREFS: PracticePrefs = {
   sinLock: false,
   weekBranch: false,
   showHijri: false,
-  recordGarden: false,
   occasionReminders: DEFAULT_NOTIFICATION_PREFS.occasions,
   occasionTime: DEFAULT_NOTIFICATION_PREFS.occasionTime,
   weeklyStrategies: [],
@@ -206,7 +203,6 @@ export function parsePrefs(json: unknown): PracticePrefs {
     sinLock: bool('sinLock'),
     weekBranch: bool('weekBranch'),
     showHijri: bool('showHijri'),
-    recordGarden: bool('recordGarden'),
     occasionReminders: bool('occasionReminders'),
     occasionTime: time('occasionTime'),
     weeklyStrategies: notify.strategies,

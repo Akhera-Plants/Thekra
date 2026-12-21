@@ -8,7 +8,6 @@ import {
   DEFAULT_NOTIFICATION_PREFS,
   defaultHabitKey,
   emptyStore,
-  gratitudeAyah,
   habitTally,
   heldDaysTotal,
   isoWeek,
@@ -64,12 +63,6 @@ describe('حصيلتي', () => {
     expect(branchesInPractice([plan('a'), plan('b', { deedSlug: 'quran' })], map)).toEqual([1, 7, 14]);
     expect(branchesInPractice([plan('a', { pausedOn: '2026-10-01' })], map)).toEqual([]);
     expect(branchesInPractice([plan('a', { deedSlug: 'none' })], map)).toEqual([]);
-  });
-
-  it('rotates the gratitude ayah by day between 16:53 and 49:17', () => {
-    const a = gratitudeAyah('2026-10-28');
-    const b = gratitudeAyah('2026-10-29');
-    expect([a, b].map((x) => `${x.surah}:${x.ayah}`).sort()).toEqual(['16:53', '49:17']);
   });
 });
 

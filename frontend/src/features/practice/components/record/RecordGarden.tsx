@@ -28,21 +28,12 @@ import type { WirdContext } from '../../hooks/useWirdContext';
 import { CoveredGate } from '../lighten/CoveredGate';
 import { usePlanWords } from '../plan-words';
 
-/** How the period reads in the tapped flower's note: this week or month, or an earlier one. */
-export interface GardenPeriod {
-  kind: 'week' | 'month';
-  current: boolean;
-}
-
 interface RecordGardenProps {
   context: WirdContext;
   from: string;
   to: string;
-  period: GardenPeriod;
-  /** The week's days: each bed keeps a place per day under the header. Absent in a month: the flowers follow each other. */
-  days?: readonly string[];
-  /** The week's header row (the days), drawn on the same columns as the beds. */
-  header?: ReactNode;
+  /** The current month («هذا الشهر») or an earlier one («ذلك الشهر») in the tapped flower's note. */
+  current: boolean;
   empty: string;
 }
 
@@ -56,12 +47,26 @@ interface Picked {
 const ID_PREFIX = 'garden-flower-';
 /** The tapped flower blooms once and stays fuller than the others while its note is open. */
 const PICKED_FLOWER_CLASS = 'motion-safe:animate-garden-bloom [--flower-fill:color-mix(in_oklch,var(--primary-text)_45%,transparent)]';
+/** The drawing is 24×28: 0.84× on a phone, so a full month takes two lines, and 1.25× from `sm` up, one line. */
+const FLOWER_CLASS = 'h-[1.47rem] w-[1.26rem] sm:h-[2.1875rem] sm:w-[1.875rem]';
+
 /**
- * Flower sizes (the drawing is 24×28): a week flower 1.25× on a phone and 1.5× from `sm` up, where a day's column is far
- * wider; a month flower 0.84× on a phone, so a full month takes two lines, and 1.25× from `sm` up, one line.
+ * The flower nearest a pointer tap, when the tap falls within a flower's width of it: a tap between two petals still
+ * means that flower. Null for the keyboard (no pointer position) or a tap on bare ground.
  */
-const WEEK_FLOWER_CLASS = 'h-[2.1875rem] w-[1.875rem] sm:h-[2.625rem] sm:w-[2.25rem]';
-const MONTH_FLOWER_CLASS = 'h-[1.47rem] w-[1.26rem] sm:h-[2.1875rem] sm:w-[1.875rem]';
+function nearestFlower(event: MouseEvent<HTMLElement>): string | null {
+  if (event.detail === 0) return null;
+  let best: { date: string; distance: number } | null = null;
+  for (const flower of event.currentTarget.querySelectorAll<SVGElement>('[data-date]')) {
+    const box = flower.getBoundingClientRect();
+    const dx = Math.abs(event.clientX - (box.left + box.width / 2));
+    const dy = Math.abs(event.clientY - (box.top + box.height / 2));
+    if (dx > box.width || dy > box.height) continue;
+    const distance = dx * dx + dy * dy;
+    if (!best || distance < best.distance) best = { date: flower.dataset.date ?? '', distance };
+  }
+  return best?.date || null;
+}
 
 /** The note's date, kept on one line: a wrapped date leaves its day or year alone on the next line. */
 function noteDate(date: string, locale: 'ar' | 'en'): string {
@@ -69,12 +74,13 @@ function noteDate(date: string, locale: 'ar' | 'en'): string {
 }
 
 /**
- * «سجلّي» as a garden (owner request 2026-12-19): one bed per habit, a flower for each day it was done with any amount;
+ * «سجلّي › بستاني» (owner request 2026-12-19): the month's beds, one per habit, a flower for each day it was done with any
+ * amount, in the order of its days;
  * then «تخفَّف» behind its usual cover (CoveredGate), a flower for each day the sin was left. A missed day draws nothing.
- * A tap on a flower lifts it and opens a short note under its bed: the flower's day and what was planted in the period.
+ * A tap on a flower lifts it and opens a short note under its bed: the flower's day and what was planted in the month.
  * A program bed never shows the sin's name; its note names it only after «اعرض الاسم».
  */
-export function RecordGarden({ context, from, to, period, days, header, empty }: RecordGardenProps) {
+export function RecordGarden({ context, from, to, current, empty }: RecordGardenProps) {
   const { snapshot, today, habits, planDays } = context;
   const { store } = snapshot;
   const beds = useMemo(
@@ -89,13 +95,12 @@ export function RecordGarden({ context, from, to, period, days, header, empty }:
   const planted = flowerCount(habitBeds) + (programsShown ? flowerCount(programBeds) : 0);
   const pick = (key: string, date: string | null) =>
     setPicked((p) => (date === null ? null : { key, date, tap: (p?.tap ?? 0) + 1 }));
-  const shared = { days, picked, planted, period, onPick: pick };
+  const shared = { picked, planted, current, onPick: pick };
 
   if (habitBeds.length === 0 && programBeds.length === 0) return <p className="text-sm leading-7 text-muted-foreground">{empty}</p>;
   return (
     <div className="flex flex-col gap-6">
       <FlowerSymbols />
-      {header}
       {habitBeds.map((bed) => {
         const plan = store.plans.find((p) => p.id === bed.planId);
         return plan ? <HabitGardenBed key={bed.planId} bed={bed} plan={plan} context={context} {...shared} /> : null;
@@ -129,10 +134,9 @@ function FlowerSymbols() {
 }
 
 interface BedShared {
-  days?: readonly string[];
   picked: Picked | null;
   planted: number;
-  period: GardenPeriod;
+  current: boolean;
   onPick: (key: string, date: string | null) => void;
 }
 
@@ -214,7 +218,7 @@ interface BedProps extends BedShared {
  * One bed: its name and count, then its flowers on a ground line. The whole bed is one button (one stop for the keyboard
  * and the screen reader, a large target); a pointer tap picks the flower under it, the keyboard the latest flower.
  */
-function Bed({ bedKey, title, titleLang, flowers, kind, days, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, titleLang, flowers, kind, picked, onPick, children }: BedProps) {
   const t = useTranslations('practice.recordTab.garden');
   const count = flowers.length;
   const countWords = count > 0 ? t('flowers', { count, n: formatDigits(count) }) : '';
@@ -224,26 +228,15 @@ function Bed({ bedKey, title, titleLang, flowers, kind, days, picked, onPick, ch
       key={chosen?.date === date ? `${date}-${chosen.tap}` : date}
       data-date={date}
       aria-hidden
-      className={cn('origin-bottom overflow-visible', days ? WEEK_FLOWER_CLASS : MONTH_FLOWER_CLASS, chosen?.date === date && PICKED_FLOWER_CLASS)}
+      className={cn('origin-bottom overflow-visible', FLOWER_CLASS, chosen?.date === date && PICKED_FLOWER_CLASS)}
     >
       <use href={`#${ID_PREFIX}${kind}`} />
     </svg>
   );
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    const hit = (event.target as Element).closest('[data-date]')?.getAttribute('data-date');
-    onPick(bedKey, hit ?? flowers[flowers.length - 1] ?? null);
+    onPick(bedKey, nearestFlower(event) ?? flowers[flowers.length - 1] ?? null);
   };
-  const plot = days ? (
-    <span className="grid grid-cols-7 items-end">
-      {days.map((d) => (
-        <span key={d} className="flex h-[2.25rem] justify-center sm:h-[2.75rem]">
-          {flowers.includes(d) ? flower(d) : null}
-        </span>
-      ))}
-    </span>
-  ) : (
-    <span className="flex min-h-[1.5rem] flex-wrap items-end gap-x-0.5 gap-y-1">{flowers.map(flower)}</span>
-  );
+  const plot = <span className="flex min-h-[1.5rem] flex-wrap items-end gap-x-0.5 gap-y-1">{flowers.map(flower)}</span>;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
@@ -273,17 +266,16 @@ function Bed({ bedKey, title, titleLang, flowers, kind, days, picked, onPick, ch
 interface GardenNoteProps {
   line: ReactNode;
   planted: number;
-  period: GardenPeriod;
+  current: boolean;
   action?: { label: string; onClick: () => void } | null;
   onClose: () => void;
 }
 
-/** The tapped flower's note: its day, then what was planted in the period. Polite: read out without moving the focus. */
-function GardenNote({ line, planted, period, action, onClose }: GardenNoteProps) {
+/** The tapped flower's note: its day, then what was planted in the month. Polite: read out without moving the focus. */
+function GardenNote({ line, planted, current, action, onClose }: GardenNoteProps) {
   const t = useTranslations('practice.recordTab.garden');
   const tApp = useTranslations('app');
-  const key = `planted.${period.kind}${period.current ? '' : 'Past'}` as const;
-  const garden = t(key, { count: planted, n: formatDigits(planted) });
+  const garden = t(current ? 'planted.month' : 'planted.monthPast', { count: planted, n: formatDigits(planted) });
   return (
     <div role="status" className="flex items-start gap-2 rounded-xl bg-muted/60 px-4 py-3 motion-safe:animate-reveal-up">
       <p className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-7 text-pretty">

@@ -1,5 +1,6 @@
 /**
- * «عاداتي › سجلّي» (owner round 6, §4; C-02d, C-03d, C-27): three tabs «أسبوع · شهر · حصيلة».
+ * «عاداتي › سجلّي» (owner round 6, §4; C-02d, C-03d, C-27): four tabs «حصيلة · أسبوع · شهر · بستاني», «حصيلة» first and
+ * open by default (owner 2026-12-19).
  * - أسبوع: the reference's table — one row per habit (archived ones too, while they have days that week), one column
  *   per day from the review day; a cell is kept, part kept, «لم تتم» (calm), an excused day, or empty when the day was
  *   not one of the habit's days; future days are disabled. A day's head opens that day (`DaySheet`). A heavy day
@@ -7,7 +8,7 @@
  * - شهر: our calendar with the presence marks, the occasions and the Hijri dates (±2 days behind its icon); a tapped
  *   day opens `DaySheet` (states, answers of the two questions, «الفرائض», «قضاء», and on a slip the review and
  *   «تعلّم من الخطأ»).
- * - «جدول · بستان» beside the week and month: the same days as a garden (`RecordGarden.tsx`), kept on this device.
+ * - بستاني: a line of hope, then the month as a garden (`GardenTab.tsx`).
  * - حصيلة: the streak, each habit's commitment and completion, «الفرائض», «قضاء الفوائت», «تخفّف» (covered until the
  *   device lock), «حصيلتي».
  */
@@ -16,7 +17,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, DoorOpen, Flower2, LockKeyhole, Minus, Sparkles, Table2 } from 'lucide-react-native';
+import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, DoorOpen, LockKeyhole, Minus, Sparkles } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -63,10 +64,10 @@ import { StreakFlame } from '@/components/practice/hub/StreakFlame';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { BottomSheet, Button, Chip, HelpTip, Icon, IconButton, Section, SectionDivider, SectionHeader, SegmentTabs, Text, Wrap, toast } from '@/ui';
 import { DaySheet } from './DaySheet';
-import { GardenMonth, GardenWeek } from './GardenPeriods';
+import { GardenTab } from './GardenTab';
 import { QadaRing } from './QadaRing';
 
-type Part = 'week' | 'month' | 'total';
+type Part = 'total' | 'week' | 'month' | 'garden';
 const OFFSETS = [-2, -1, 0, 1, 2];
 const CELL = 30;
 
@@ -113,68 +114,36 @@ const makeStyles = (t: Theme) => ({
   fill: { height: 4, backgroundColor: t.colors.primary },
   qada: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.lg },
   covered: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: t.colors.muted },
-  partRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
-  shape: { flexDirection: 'row' as const, borderWidth: 1, borderColor: t.colors.border, borderRadius: radius.control, overflow: 'hidden' as const },
-  shapeActive: { backgroundColor: t.colors.primarySoft },
 });
 
 export function RecordTab() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { today } = useHubDays();
-  const [part, setPart] = useState<Part>('week');
+  const [part, setPart] = useState<Part>('total');
   const [openDay, setOpenDay] = useState<LocalDate | null>(null);
-  const garden = usePracticeStore((s) => s.prefs.recordGarden);
   return (
     <View style={styles.root}>
-      <View style={styles.partRow}>
-        <View style={styles.grow}>
-          <SegmentTabs
-            items={[
-              { key: 'week', label: t('habitsHub.record.week') },
-              { key: 'month', label: t('habitsHub.record.month') },
-              { key: 'total', label: t('habitsHub.record.total') },
-            ]}
-            value={part}
-            onChange={setPart}
-          />
-        </View>
-        {part === 'total' ? null : <ShapeToggle garden={garden} />}
-      </View>
-      {part === 'week' ? (
-        garden ? (
-          <GardenWeek today={today} onOpenDay={setOpenDay} />
-        ) : (
-          <WeekPart today={today} onOpenDay={setOpenDay} />
-        )
-      ) : part === 'month' ? (
-        garden ? (
-          <GardenMonth today={today} />
-        ) : (
-          <MonthPart onOpenDay={setOpenDay} />
-        )
-      ) : (
+      <SegmentTabs
+        items={[
+          { key: 'total', label: t('habitsHub.record.total') },
+          { key: 'week', label: t('habitsHub.record.week') },
+          { key: 'month', label: t('habitsHub.record.month') },
+          { key: 'garden', label: t('habitsHub.record.gardenTab') },
+        ]}
+        value={part}
+        onChange={setPart}
+      />
+      {part === 'total' ? (
         <TotalPart today={today} />
+      ) : part === 'week' ? (
+        <WeekPart today={today} onOpenDay={setOpenDay} />
+      ) : part === 'month' ? (
+        <MonthPart onOpenDay={setOpenDay} />
+      ) : (
+        <GardenTab today={today} />
       )}
       <DaySheet date={openDay} onClose={() => setOpenDay(null)} />
-    </View>
-  );
-}
-
-/** «جدول · بستان»: how the week and the month are shown. */
-function ShapeToggle({ garden }: { garden: boolean }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const setPrefs = usePracticeStore((s) => s.setPrefs);
-  const choose = (on: boolean) => setPrefs((p) => ({ ...p, recordGarden: on }));
-  return (
-    <View style={styles.shape} accessibilityLabel={t('habitsHub.record.view.label')}>
-      <View style={!garden && styles.shapeActive}>
-        <IconButton icon={Table2} label={t('habitsHub.record.view.table')} active={!garden} onPress={() => choose(false)} />
-      </View>
-      <View style={garden && styles.shapeActive}>
-        <IconButton icon={Flower2} label={t('habitsHub.record.view.garden')} active={garden} onPress={() => choose(true)} />
-      </View>
     </View>
   );
 }

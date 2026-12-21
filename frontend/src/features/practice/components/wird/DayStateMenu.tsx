@@ -10,11 +10,15 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { updateStore } from '@/lib/practice/local-store';
 import { cn } from '@/lib/utils';
 
+/** Long enough to read the state's message (one or two sentences). */
+const MESSAGE_MS = 6000;
+
 /**
  * «حال يومي» (round 6, C-01r; glossary `day-state`): ONE button beside the day's title that opens a list — يوم عادي ·
  * مرض شديد · انشغالات طارئة · سفر (practice-core `setDayState`; the round-5 «يوم ثقيل» / «عذر» data keeps its meaning).
  * A hard state asks each habit only its «القدر الأدنى»; the gentle line under the title says so ({@link DayStateLine}).
- * The button names the state that is on.
+ * The button names the state that is on. Choosing shows the state's own short message (owner 2026-12-21): a welcome back
+ * to a normal day, ease on a hard one.
  */
 export function DayStateMenu({ store, today }: { store: Store; today: string }) {
   const t = useTranslations('practice.dayState');
@@ -51,7 +55,7 @@ export function DayStateMenu({ store, today }: { store: Store; today: string }) 
                       setOpen(false);
                       if (on) return;
                       updateStore((s) => setDayState(s, today, state, today));
-                      toast.success(state === 'normal' ? t('savedNormal') : t('saved', { state: t(`states.${state}`) }));
+                      toast.success(t(`messages.${state}`), { duration: MESSAGE_MS });
                     }}
                     className={cn(
                       'flex min-h-11 w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start transition-colors hover:bg-muted',

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, ChevronLeft, ChevronRight, CloudSun, Flower2, Repeat, Table2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CloudSun, Repeat } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   addDays,
@@ -29,7 +29,6 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { SegmentTabs, SegmentTabsContent } from '@/components/shared/kit/segment-tabs';
 import { SectionDivider } from '@/components/shared/SectionDivider';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian, formatMonth } from '@/lib/practice/format';
 import { compareMonths, firstOfMonth, lastOfMonth, monthOf, shiftMonth, type YearMonth } from '@/lib/practice/hub';
@@ -52,18 +51,17 @@ import { usePlanWords } from '../plan-words';
 import { QadaRing } from '../wird/QadaSection';
 import { RecordGarden } from './RecordGarden';
 
-type RecordTab = 'week' | 'month' | 'tally';
-const TABS: readonly RecordTab[] = ['week', 'month', 'tally'];
-type RecordShape = 'table' | 'garden';
+type RecordTab = 'tally' | 'week' | 'month' | 'garden';
+const TABS: readonly RecordTab[] = ['tally', 'week', 'month', 'garden'];
 
 /**
- * «عاداتي › سجلّي» (round 6 §4, C-02d / C-03d; reference layout with our visuals): three tabs.
+ * «عاداتي › سجلّي» (round 6 §4, C-02d / C-03d; reference layout with our visuals): four tabs, «حصيلة» first and open
+ * by default (owner 2026-12-19).
+ * - «حصيلة»: the streak, each habit's commitment and completion, «الفرائض» and «قضاء الفوائت», and «تخفَّف» (covered).
  * - «أسبوع»: a table of the habits over the week from the review day (future days disabled); a day opens its details.
  *   A heavy day («انشغالات طارئة») carries the «حال يومي» cloud under its date (it counts as done in «نسبة الالتزام»).
  * - «شهر»: our calendar with the Hijri month and the occasions; the picked day's details beside it on a wide screen.
- * - «حصيلة»: the streak, each habit's commitment and completion, «الفرائض» and «قضاء الفوائت», and «تخفَّف» (covered).
- * The week and the month can be drawn as a table or as a garden («بستان», RecordGarden.tsx): the member's choice, kept
- * in this browser's prefs.
+ * - «بستاني»: a hopeful line, then the month as a garden (RecordGarden.tsx) with its own month arrows.
  * A day's details hold the two answers and the note; a slipped day offers its review or shows it, with «تعلّم من
  * الخطأ». The «تخفَّف» part only once the programs are open. `?tab=` opens a tab.
  */
@@ -79,7 +77,7 @@ export function RecordView() {
   }, [add, habit, router]);
   if (!context || add) return <PracticeLoading />;
   const requested = params.get('tab') as RecordTab | null;
-  return <RecordBody context={context} initial={requested && TABS.includes(requested) ? requested : 'week'} />;
+  return <RecordBody context={context} initial={requested && TABS.includes(requested) ? requested : 'tally'} />;
 }
 
 function isWeekly(occasion: PracticeOccasion): boolean {
@@ -91,7 +89,6 @@ function RecordBody({ context, initial }: { context: WirdContext; initial: Recor
   const heart = useHeart();
   const [tab, setTab] = useState<RecordTab>(initial);
   const [openDay, setOpenDay] = useState<string | null>(null);
-  const garden = context.snapshot.prefs.recordView === 'garden';
   return (
     <>
       <SegmentTabs
@@ -100,19 +97,20 @@ function RecordBody({ context, initial }: { context: WirdContext; initial: Recor
         onValueChange={(v) => setTab(v as RecordTab)}
         variant="segment"
         size="hugged"
-        className="grid grid-cols-[auto_minmax(0,1fr)] items-start"
         listClassName="mb-8"
         items={TABS.map((key) => ({ value: key, label: t(`tabs.${key}`) }))}
       >
-        {tab === 'tally' ? <span /> : <ShapeToggle shape={garden ? 'garden' : 'table'} />}
-        <SegmentTabsContent value="week" className="col-span-2 outline-none">
-          <WeekTable context={context} reviewDay={heart?.prefs.reviewDay ?? DEFAULT_REVIEW_DAY} garden={garden} onOpenDay={setOpenDay} />
-        </SegmentTabsContent>
-        <SegmentTabsContent value="month" className="col-span-2 outline-none">
-          <MonthTab context={context} garden={garden} />
-        </SegmentTabsContent>
-        <SegmentTabsContent value="tally" className="col-span-2 outline-none">
+        <SegmentTabsContent value="tally" className="outline-none">
           <TallyTab context={context} />
+        </SegmentTabsContent>
+        <SegmentTabsContent value="week" className="outline-none">
+          <WeekTable context={context} reviewDay={heart?.prefs.reviewDay ?? DEFAULT_REVIEW_DAY} onOpenDay={setOpenDay} />
+        </SegmentTabsContent>
+        <SegmentTabsContent value="month" className="outline-none">
+          <MonthTab context={context} />
+        </SegmentTabsContent>
+        <SegmentTabsContent value="garden" className="outline-none">
+          <GardenTab context={context} />
         </SegmentTabsContent>
       </SegmentTabs>
       <DayDetailsDialog context={context} heart={heart} date={openDay} onClose={() => setOpenDay(null)} />
@@ -120,30 +118,9 @@ function RecordBody({ context, initial }: { context: WirdContext; initial: Recor
   );
 }
 
-/** «جدول · بستان»: how the week and the month are drawn, kept in this browser (absent = the table). */
-function ShapeToggle({ shape }: { shape: RecordShape }) {
-  const t = useTranslations('practice.recordTab.view');
-  const handleChange = useCallback((value: string) => {
-    if (value === 'garden' || value === 'table') updatePrefs((p) => ({ ...p, recordView: value === 'garden' ? 'garden' : undefined }));
-  }, []);
-  return (
-    <ToggleGroup type="single" variant="outline" spacing={0} value={shape} onValueChange={handleChange} aria-label={t('label')} className="justify-self-end">
-      {(['table', 'garden'] as const).map((value) => {
-        const Icon = value === 'garden' ? Flower2 : Table2;
-        return (
-          <ToggleGroupItem key={value} value={value} aria-label={t(value)} className="h-11 gap-1.5 px-3 data-[state=on]:bg-primary/12 data-[state=on]:text-primary-text">
-            <Icon aria-hidden className="size-4" />
-            <span className="max-sm:sr-only">{t(value)}</span>
-          </ToggleGroupItem>
-        );
-      })}
-    </ToggleGroup>
-  );
-}
-
 // ── أسبوع ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function WeekTable({ context, reviewDay, garden, onOpenDay }: { context: WirdContext; reviewDay: number; garden: boolean; onOpenDay: (date: string) => void }) {
+function WeekTable({ context, reviewDay, onOpenDay }: { context: WirdContext; reviewDay: number; onOpenDay: (date: string) => void }) {
   const t = useTranslations('practice.recordTab');
   const tDays = useTranslations('practice.weekdaysShort');
   const tState = useTranslations('practice.dayState.states');
@@ -174,7 +151,7 @@ function WeekTable({ context, reviewDay, garden, onOpenDay }: { context: WirdCon
           <h2 id="record-week" className="text-2xl font-medium">
             {t('weekTitle')}
           </h2>
-          <p className="text-sm leading-7 text-muted-foreground">{garden ? t('garden.weekLead') : t('weekLead')}</p>
+          <p className="text-sm leading-7 text-muted-foreground">{t('weekLead')}</p>
         </div>
         <div className="flex items-center gap-1">
           <button type="button" aria-label={t('prevWeek')} onClick={() => setOffset((o) => o - 1)} className={NAV_BUTTON}>
@@ -193,27 +170,7 @@ function WeekTable({ context, reviewDay, garden, onOpenDay }: { context: WirdCon
           )}
         </div>
       </div>
-      {garden ? (
-        <RecordGarden
-          context={context}
-          from={days[0] as string}
-          to={days[6] as string}
-          days={days}
-          period={{ kind: 'week', current: offset === 0 }}
-          empty={t('weekEmpty')}
-          header={
-            <div aria-hidden className="grid grid-cols-7 text-center text-muted-foreground">
-              {days.map((d) => (
-                <span key={d} className={cn('flex flex-col items-center leading-5', d === today && 'font-semibold text-primary-text')}>
-                  <span className="text-xs">{tDays(`d${weekday(d)}`)}</span>
-                  <span className="text-sm tabular-nums">{formatDigits(parseDate(d).day)}</span>
-                  {heavy.has(d) ? <CloudSun className="size-3.5" /> : null}
-                </span>
-              ))}
-            </div>
-          }
-        />
-      ) : rows.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="text-sm leading-7 text-muted-foreground">{t('weekEmpty')}</p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border bg-card">
@@ -258,29 +215,20 @@ function WeekTable({ context, reviewDay, garden, onOpenDay }: { context: WirdCon
           </table>
         </div>
       )}
-      {garden ? (
-        heavy.size > 0 ? (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={t('legend')}>
+        {(['done', 'partial', 'notDone', 'excused', 'notAsked'] as const).map((s) => (
+          <li key={s} className="flex items-center gap-1.5">
+            <Cell state={s} />
+            {word(s)}
+          </li>
+        ))}
+        {heavy.size > 0 ? (
+          <li className="flex items-center gap-1.5">
             <CloudSun aria-hidden className="size-3.5" />
             {heavyWord}
-          </p>
-        ) : null
-      ) : (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label={t('legend')}>
-          {(['done', 'partial', 'notDone', 'excused', 'notAsked'] as const).map((s) => (
-            <li key={s} className="flex items-center gap-1.5">
-              <Cell state={s} />
-              {word(s)}
-            </li>
-          ))}
-          {heavy.size > 0 ? (
-            <li className="flex items-center gap-1.5">
-              <CloudSun aria-hidden className="size-3.5" />
-              {heavyWord}
-            </li>
-          ) : null}
-        </ul>
-      )}
+          </li>
+        ) : null}
+      </ul>
     </section>
   );
 }
@@ -359,7 +307,7 @@ function Cell({ state }: { state: DayLogState }) {
 
 // ── شهر ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function MonthTab({ context, garden }: { context: WirdContext; garden: boolean }) {
+function MonthTab({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.recordTab');
   const tRecord = useTranslations('practice.record');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
@@ -371,7 +319,6 @@ function MonthTab({ context, garden }: { context: WirdContext; garden: boolean }
   const [month, setMonth] = useState<YearMonth>(() => monthOf(today));
   const weekly = useMemo(() => (occasions ?? []).filter(isWeekly), [occasions]);
   const monthOccasions = useMemo(() => occasions?.filter((o) => !isWeekly(o)), [occasions]);
-  if (garden) return <MonthGarden context={context} month={month} onMonthChange={setMonth} />;
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
       <section aria-label={t('monthTitle')} className="flex min-w-0 flex-col gap-4">
@@ -416,14 +363,19 @@ function MonthTab({ context, garden }: { context: WirdContext; garden: boolean }
   );
 }
 
-/** The month as a garden: the month's name between its arrows (none after the current month), then its beds. */
-function MonthGarden({ context, month, onMonthChange }: { context: WirdContext; month: YearMonth; onMonthChange: (month: YearMonth) => void }) {
+/**
+ * «بستاني»: a line of hope over the garden (a prayer, not a promise of reward, and quoted from no text), then the month
+ * between its arrows (none after the current month), then its beds.
+ */
+function GardenTab({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.recordTab');
   const tGrid = useTranslations('practice.monthGrid');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
+  const [month, setMonth] = useState<YearMonth>(() => monthOf(context.today));
   const current = compareMonths(month, monthOf(context.today)) >= 0;
   return (
-    <section aria-labelledby="record-garden-month" className="flex flex-col gap-4">
+    <section aria-labelledby="record-garden-month" className="flex flex-col gap-6">
+      <p className="max-w-2xl text-lg leading-9 text-balance text-primary-text">{t('garden.hope')}</p>
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
@@ -431,7 +383,7 @@ function MonthGarden({ context, month, onMonthChange }: { context: WirdContext; 
           iconOnly
           icon={<ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />}
           aria-label={tGrid('previous')}
-          onClick={() => onMonthChange(shiftMonth(month, -1))}
+          onClick={() => setMonth((m) => shiftMonth(m, -1))}
         />
         <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center">
           <h2 id="record-garden-month" className="text-xl font-medium" aria-live="polite">
@@ -448,17 +400,12 @@ function MonthGarden({ context, month, onMonthChange }: { context: WirdContext; 
             iconOnly
             icon={<ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />}
             aria-label={tGrid('next')}
-            onClick={() => onMonthChange(shiftMonth(month, 1))}
+            onClick={() => setMonth((m) => shiftMonth(m, 1))}
           />
         )}
       </div>
-      <RecordGarden
-        context={context}
-        from={firstOfMonth(month)}
-        to={lastOfMonth(month)}
-        period={{ kind: 'month', current }}
-        empty={t('garden.monthEmpty')}
-      />
+      {/* Keyed by month: a flower picked in one month must not stay open, with its date, in another. */}
+      <RecordGarden key={firstOfMonth(month)} context={context} from={firstOfMonth(month)} to={lastOfMonth(month)} current={current} empty={t('garden.monthEmpty')} />
     </section>
   );
 }
