@@ -1295,7 +1295,8 @@
       "daysCount": "{count, plural, one {يوم واحد في الأسبوع} two {يومان في الأسبوع} few {{n} أيام في الأسبوع} many {{n} يومًا في الأسبوع} other {{n} يوم في الأسبوع}}",
       "weekStart": "sat",
       "addTime": "أضف وقتًا",
-      "removeTime": "احذف الوقت {time}"
+      "removeTime": "احذف الوقت {time}",
+      "clockTimes": "أو في ساعة محدّدة"
     },
     "today": {
       "title": "اليوم",

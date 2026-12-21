@@ -1295,7 +1295,8 @@
       "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
       "weekStart": "sun",
       "addTime": "Add a time",
-      "removeTime": "Remove the time {time}"
+      "removeTime": "Remove the time {time}",
+      "clockTimes": "Or at a set time"
     },
     "today": {
       "title": "Today",

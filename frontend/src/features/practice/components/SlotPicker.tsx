@@ -17,6 +17,7 @@ import { Button } from '@/components/shared/kit/button';
 import { ToggleChip } from './steps/Chips';
 import { TimeField } from './TimeField';
 import { formatDigits } from '@/lib/format/digits';
+import { cn } from '@/lib/utils';
 import { windowParts, type WindowPoint } from '@/lib/practice/windows';
 
 const CUSTOM = 'custom';
@@ -184,19 +185,23 @@ export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTim
           </ToggleChip>
         ))}
       </div>
-      {own.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {own.map((time, index) => (
-            // A row is a position among the member's own times (a time has no identity of its own while it is edited).
-            <OwnTimeRow key={index} index={index} time={time} invalid={Boolean(error)} describedBy={error ? errorId : undefined} onChange={replaceOwn} />
-          ))}
-        </ul>
-      ) : null}
-      {own.length < MAX_OWN_TIMES ? (
-        <Button variant="outline" tone="primary" size="sm" className="self-start" icon={<Plus aria-hidden />} onClick={() => onChange([...value, nextTime])}>
-          {tSetup('addTime')}
-        </Button>
-      ) : null}
+      {/* الأوقات بالساعة مجموعةٌ وحدها بعيدة عن الصلوات فوقها (صاحب المشروع، 2026-12-20). */}
+      <div className={cn('flex flex-col gap-3', anchors.length > 0 && 'mt-3')}>
+        {anchors.length > 0 ? <p className="text-sm font-medium">{tSetup('clockTimes')}</p> : null}
+        {own.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {own.map((time, index) => (
+              // A row is a position among the member's own times (a time has no identity of its own while it is edited).
+              <OwnTimeRow key={index} index={index} time={time} invalid={Boolean(error)} describedBy={error ? errorId : undefined} onChange={replaceOwn} />
+            ))}
+          </ul>
+        ) : null}
+        {own.length < MAX_OWN_TIMES ? (
+          <Button variant="outline" tone="primary" size="sm" className="self-start" icon={<Plus aria-hidden />} onClick={() => onChange([...value, nextTime])}>
+            {tSetup('addTime')}
+          </Button>
+        ) : null}
+      </div>
       {error ? (
         <p id={errorId} className="text-sm text-destructive" role="alert">
           {error}

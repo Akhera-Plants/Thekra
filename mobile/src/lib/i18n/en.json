@@ -530,6 +530,7 @@
       "stepOf": "Step {{step}} of {{total}}",
       "invalidPlan": "This habit could not be saved. Check the times and days, then try again.",
       "customTime": "A time I choose",
+      "clockTimes": "Or at a set time",
       "addedToast": "“{{habit}}” added to your habits"
     },
     "plan": {

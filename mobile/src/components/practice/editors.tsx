@@ -65,6 +65,10 @@ const makeStyles = (t: Theme) => ({
   /** A slot chosen before the deed's window was known that does not suit it. */
   slotOff: { backgroundColor: t.colors.card, borderColor: t.colors.destructive },
   windowLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
+  /** الأوقات بالساعة مجموعةٌ وحدها بعيدة عن الصلوات فوقها (صاحب المشروع، 2026-12-20). */
+  clockTimes: { gap: space.sm, marginTop: space.md },
+  /** بارتفاع شارات الأوقات بجانبه (48). */
+  addTime: { minHeight: 48 },
 });
 
 /** HH:MM as this device shows times: «21:00», or «9:00 م» / «9:00 PM» where the clock is 12-hour. */
@@ -145,7 +149,13 @@ export function SlotsEditor({ slots, onChange, window, reminder = false }: Slots
           ))}
         </Wrap>
       ) : null}
-      {times.length > 0 || strayAnchors.length > 0 ? (
+      {/* الأوقات المختارة بجانب «وقت أختاره» في صفّ واحد، لا فوقه. */}
+      <View style={anchors.length > 0 ? styles.clockTimes : undefined}>
+        {anchors.length > 0 ? (
+          <Text variant="small" weight="medium">
+            {t('practice.add.clockTimes')}
+          </Text>
+        ) : null}
         <Wrap>
           {strayAnchors.map((anchor) => (
             <SlotChip key={anchor} label={ANCHOR_LABELS[lang][anchor]} off onRemove={() => onChange(slots.filter((x) => x !== anchor))} />
@@ -158,14 +168,14 @@ export function SlotsEditor({ slots, onChange, window, reminder = false }: Slots
               onRemove={() => onChange(slots.filter((x) => x !== slot))}
             />
           ))}
+          <TimePicker
+            value={start}
+            title={t('practice.add.slots')}
+            onPick={handlePick}
+            renderTrigger={(open) => <Button label={t('practice.add.customTime')} icon={Plus} onPress={open} variant="outline" style={styles.addTime} />}
+          />
         </Wrap>
-      ) : null}
-      <TimePicker
-        value={start}
-        title={t('practice.add.slots')}
-        onPick={handlePick}
-        renderTrigger={(open) => <Button label={t('practice.add.customTime')} icon={Plus} onPress={open} variant="outline" />}
-      />
+      </View>
       {outside && range ? <ErrorText>{t('practice.window.outside', { from: show(range.from), to: show(range.to) })}</ErrorText> : null}
       {slots.length === 0 ? <ErrorText>{t('practice.add.noSlots')}</ErrorText> : null}
       {slots.length === 1 ? (
