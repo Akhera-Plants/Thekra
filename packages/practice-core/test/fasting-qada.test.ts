@@ -15,7 +15,6 @@ import {
   setFastingQada,
   settingsContent,
   validateFastingQada,
-  withFastingOwed,
   type SyncResponse,
 } from '../src/index.js';
 
@@ -42,11 +41,7 @@ describe('«قضاء الصيام» record', () => {
     expect(validateFastingQada('x')).toMatch(/object/);
   });
 
-  it('starts, changes the owed days and logs made-up days within 0…owed', () => {
-    expect(withFastingOwed(null, 6, TODAY)).toEqual({ owed: 6, done: 0, startedOn: TODAY });
-    const later = { owed: 8, done: 4, startedOn: '2026-01-01' };
-    expect(withFastingOwed(later, 3, TODAY)).toEqual({ owed: 3, done: 3, startedOn: '2026-01-01' });
-    expect(withFastingOwed(later, 0, TODAY)).toBeNull();
+  it('logs made-up days within 0…owed', () => {
     const plus = logFastingDays({ owed: 2, done: 1, startedOn: TODAY }, 1);
     expect(plus.done).toBe(2);
     expect(logFastingDays(plus, 1)).toBe(plus);

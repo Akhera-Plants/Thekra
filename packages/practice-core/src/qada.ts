@@ -267,13 +267,6 @@ export function cloneFastingQada(record: FastingQada): FastingQada {
   return { owed: record.owed, done: record.done, startedOn: record.startedOn };
 }
 
-/** Starts a record, or changes its owed days (what was made up stays, held at the new count). Null when out of range. */
-export function withFastingOwed(current: FastingQada | null, owed: number, today: LocalDate): FastingQada | null {
-  if (!isFastingOwed(owed)) return null;
-  if (!current) return { owed, done: 0, startedOn: today };
-  return { owed, done: Math.min(current.done, owed), startedOn: current.startedOn };
-}
-
 /** Adds (or with a negative `add` takes back) made-up days, held at 0…`owed`. */
 export function logFastingDays(current: FastingQada, add: number): FastingQada {
   const done = Math.max(0, Math.min(current.owed, current.done + Math.trunc(add)));

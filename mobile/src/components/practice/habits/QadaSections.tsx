@@ -11,7 +11,7 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus } from 'lucide-react-native';
+import { CalendarCheck, Plus } from 'lucide-react-native';
 import {
   adoptDeviceFastingQada,
   daysUntilRamadan,
@@ -19,25 +19,21 @@ import {
   isFastingOwed,
   logFastingDays,
   setFastingQada,
-  withFastingOwed,
   type FastingQada,
 } from '@thekra/practice-core';
 import { QadaPlanForm } from '@/components/practice/qada/QadaPlanForm';
 import { QadaProgressView, QadaTodayLog } from '@/components/practice/qada/QadaProgress';
-import { parseLogAmount } from '@/lib/practice/format';
+import { parseLogAmount, toWesternDigits } from '@/lib/practice/format';
 import { today, usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, type Theme } from '@/theme';
-import { Button, ButtonPair, Card, ErrorText, Field, IconButton, SectionHeader, Text, TextLink, toast } from '@/ui';
+import { BottomSheet, Button, ButtonPair, Card, ErrorText, Field, SectionHeader, Text, TextLink, toast } from '@/ui';
 import { QadaRing } from './QadaRing';
 
 const makeStyles = (t: Theme) => ({
   section: { gap: space.md },
   compact: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md },
   compactText: { flex: 1, minWidth: 0, gap: 2 },
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, minHeight: 56, borderTopWidth: 1, borderTopColor: t.colors.border },
-  name: { flex: 1, minWidth: 0 },
-  count: { minWidth: 32, textAlign: 'center' as const, fontVariant: ['tabular-nums' as const] },
   numInput: { writingDirection: 'ltr' as const, textAlign: 'center' as const },
 });
 
@@ -110,147 +106,153 @@ function DeviceFastingNotice() {
   );
 }
 
+/**
+ * «قضاء الصيام» (flow redone after round 8, as on the site): the ring, «أنجزت n من m» and what is left; the one
+ * frequent act is one tap, «سجّل يومًا قضيته» (+1, with «تراجع»); starting, changing both counts and deleting open one
+ * sheet with a clear «احفظ».
+ */
 export function FastingQadaSection() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const record = usePracticeStore((s) => s.store.settings.fastingQada ?? null);
   const setStore = usePracticeStore((s) => s.setStore);
   const hijriOffset = usePracticeStore((s) => s.store.settings.hijriOffset);
-  const [editing, setEditing] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const d = today();
   const untilRamadan = useMemo(() => daysUntilRamadan(d, hijriOffset), [d, hijriOffset]);
   const save = (next: FastingQada | null) => setStore((s) => setFastingQada(s, next));
+  const change = (add: number) => setStore((s) => (s.settings.fastingQada ? setFastingQada(s, logFastingDays(s.settings.fastingQada, add)) : s));
+  const openSheet = () => setIsSheetOpen(true);
+  const closeSheet = () => setIsSheetOpen(false);
 
-  function change(add: 1 | -1) {
-    if (!record) return;
-    save(logFastingDays(record, add));
-    toast({
-      message: t(add > 0 ? 'homeLayout.fastingQada.loggedToast' : 'homeLayout.fastingQada.removedToast'),
-      actionLabel: t('common.undo'),
-      onAction: () => setStore((s) => (s.settings.fastingQada ? setFastingQada(s, logFastingDays(s.settings.fastingQada, -add)) : s)),
-    });
+  function logDay() {
+    change(1);
+    toast({ message: t('homeLayout.fastingQada.loggedToast'), actionLabel: t('common.undo'), onAction: () => change(-1) });
   }
 
   function remove() {
     const kept = record;
     save(null);
-    setEditing(false);
+    closeSheet();
     toast({ message: t('homeLayout.fastingQada.removedAll'), actionLabel: t('common.undo'), onAction: () => save(kept) });
   }
 
-  const header = (
-    <>
-    <SectionHeader
-      title={t('homeLayout.fastingQada.title')}
-      lead={record ? undefined : t('homeLayout.fastingQada.lead')}
-      action={
-        editing ? null : record ? (
-          <TextLink label={t('homeLayout.fastingQada.edit')} onPress={() => setEditing(true)} />
-        ) : (
-          <Button label={t('homeLayout.fastingQada.begin')} icon={Plus} variant="outline" onPress={() => setEditing(true)} />
-        )
-      }
-    />
-    <DeviceFastingNotice />
-    </>
-  );
-
-  if (!record && !editing) {
-    return (
-      <View style={styles.section}>
-        {header}
-      </View>
-    );
-  }
-  if (!record || editing) {
-    return (
-      <View style={styles.section}>
-        {header}
-        <FastingOwedForm
-          initial={record}
-          onSave={(owed) => {
-            save(withFastingOwed(record, owed, d));
-            setEditing(false);
-          }}
-          onCancel={() => setEditing(false)}
-          onRemove={record ? remove : undefined}
-        />
-        </View>
-    );
-  }
-  const remaining = record.owed - record.done;
+  const remaining = record ? record.owed - record.done : 0;
   return (
     <View style={styles.section}>
-      {header}
-      <View style={styles.compact}>
-        <QadaRing done={record.done} owed={record.owed} size={64} label={t('homeLayout.fastingQada.doneOf', { done: record.done, owed: record.owed })} />
-        <View style={styles.compactText}>
-          <Text variant="body" weight="medium">
-            {t('homeLayout.fastingQada.doneOf', { done: record.done, owed: record.owed })}
-          </Text>
-          <Text variant="small" tone="muted">
-            {remaining === 0
-              ? t('habitsHub.qada.finished')
-              : untilRamadan !== null
-                ? t('homeLayout.fastingQada.untilRamadan', { count: untilRamadan })
-                : t('homeLayout.fastingQada.left', { count: remaining })}
-          </Text>
-        </View>
-      </View>
-      <View style={styles.row}>
-        <Text variant="body" style={styles.name}>
-          {t('homeLayout.fastingQada.days')}
-        </Text>
-        <IconButton icon={Minus} label={t('homeLayout.fastingQada.less')} onPress={() => change(-1)} disabled={record.done === 0} bordered />
-        <Text variant="heading" style={styles.count}>
-          {String(record.done)}
-        </Text>
-        <IconButton icon={Plus} label={t('homeLayout.fastingQada.more')} onPress={() => change(1)} disabled={remaining === 0} bordered />
-      </View>
+      <SectionHeader
+        title={t('homeLayout.fastingQada.title')}
+        lead={record ? undefined : t('homeLayout.fastingQada.lead')}
+        action={
+          record ? (
+            <TextLink label={t('homeLayout.fastingQada.edit')} onPress={openSheet} />
+          ) : (
+            <Button label={t('homeLayout.fastingQada.begin')} icon={Plus} variant="outline" onPress={openSheet} />
+          )
+        }
+      />
+      <DeviceFastingNotice />
+      {record ? (
+        <>
+          <View style={styles.compact}>
+            <QadaRing done={record.done} owed={record.owed} size={64} label={t('homeLayout.fastingQada.doneOf', { done: record.done, owed: record.owed })} />
+            <View style={styles.compactText}>
+              <Text variant="body" weight="medium" accessibilityLiveRegion="polite">
+                {t('homeLayout.fastingQada.doneOf', { done: record.done, owed: record.owed })}
+              </Text>
+              <Text variant="small" tone="muted">
+                {remaining === 0
+                  ? t('habitsHub.qada.finished')
+                  : untilRamadan !== null
+                    ? t('homeLayout.fastingQada.untilRamadan', { count: untilRamadan })
+                    : t('homeLayout.fastingQada.left', { count: remaining })}
+              </Text>
+            </View>
+          </View>
+          {remaining > 0 ? <Button label={t('homeLayout.fastingQada.logDay')} icon={CalendarCheck} variant="outline" onPress={logDay} /> : null}
+        </>
+      ) : null}
+      {isSheetOpen ? (
+        <FastingQadaSheet
+          record={record}
+          onSave={(values) => {
+            save({ ...values, startedOn: record?.startedOn ?? d });
+            closeSheet();
+          }}
+          onClose={closeSheet}
+          onRemove={record ? remove : undefined}
+        />
+      ) : null}
     </View>
   );
 }
 
-interface IFastingOwedFormProps {
-  initial: FastingQada | null;
-  onSave: (owed: number) => void;
-  onCancel: () => void;
+interface IFastingQadaSheetProps {
+  record: FastingQada | null;
+  onSave: (values: { owed: number; done: number }) => void;
+  onClose: () => void;
   onRemove?: () => void;
 }
 
-/** «كم يومًا عليك؟»: starts the record or changes its count (what was made up stays). */
-function FastingOwedForm({ initial, onSave, onCancel, onRemove }: IFastingOwedFormProps) {
+/** Starts the record or changes both counts; «احفظ» is the only way a change lands (an empty «قضيت» is 0). */
+function FastingQadaSheet({ record, onSave, onClose, onRemove }: IFastingQadaSheetProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const [value, setValue] = useState(initial ? String(initial.owed) : '');
-  const [error, setError] = useState<string | null>(null);
+  const [owed, setOwed] = useState(record ? String(record.owed) : '');
+  const [done, setDone] = useState(record ? String(record.done) : '');
+  const [owedError, setOwedError] = useState<string | null>(null);
+  const [doneError, setDoneError] = useState<string | null>(null);
 
   function submit() {
-    const owed = parseLogAmount(value) ?? 0;
-    if (!isFastingOwed(owed)) return setError(t('homeLayout.fastingQada.owedError', { max: FASTING_QADA_OWED_MAX }));
-    onSave(owed);
+    const owedN = parseLogAmount(owed) ?? 0;
+    if (!isFastingOwed(owedN)) return setOwedError(t('homeLayout.fastingQada.owedError', { max: FASTING_QADA_OWED_MAX }));
+    const doneText = toWesternDigits(done).trim();
+    const doneN = /^0*$/.test(doneText) ? 0 : parseLogAmount(doneText);
+    if (doneN === null || doneN > owedN) return setDoneError(t('homeLayout.fastingQada.doneError', { max: owedN }));
+    onSave({ owed: owedN, done: doneN });
   }
 
   return (
-    <View style={styles.section}>
-      <Field
-        label={t('homeLayout.fastingQada.owedLabel')}
-        value={value}
-        onChangeText={(v) => {
-          setValue(v);
-          setError(null);
-        }}
-        keyboardType="number-pad"
-        maxLength={4}
-        autoFocus
-        style={styles.numInput}
-      />
-      {error ? <ErrorText>{error}</ErrorText> : null}
-      <ButtonPair
-        primary={{ label: t(initial ? 'habitsHub.qada.save' : 'homeLayout.fastingQada.start'), onPress: submit }}
-        secondary={{ label: t('common.cancel'), onPress: onCancel }}
-      />
-      {onRemove ? <TextLink label={t('homeLayout.fastingQada.remove')} onPress={onRemove} muted /> : null}
-    </View>
+    <BottomSheet
+      visible
+      title={t(record ? 'homeLayout.fastingQada.editTitle' : 'homeLayout.fastingQada.begin')}
+      onClose={onClose}
+      footer={
+        <ButtonPair
+          primary={{ label: t('habitsHub.qada.save'), onPress: submit }}
+          secondary={{ label: t('common.cancel'), onPress: onClose }}
+        />
+      }
+    >
+      <View style={styles.section}>
+        <Text tone="muted">{t('homeLayout.fastingQada.dialogLead')}</Text>
+        <Field
+          label={t('homeLayout.fastingQada.owedLabel')}
+          value={owed}
+          onChangeText={(v) => {
+            setOwed(v);
+            setOwedError(null);
+          }}
+          keyboardType="number-pad"
+          maxLength={4}
+          autoFocus
+          style={styles.numInput}
+        />
+        {owedError ? <ErrorText>{owedError}</ErrorText> : null}
+        <Field
+          label={t('homeLayout.fastingQada.doneLabel')}
+          value={done}
+          onChangeText={(v) => {
+            setDone(v);
+            setDoneError(null);
+          }}
+          keyboardType="number-pad"
+          maxLength={4}
+          style={styles.numInput}
+        />
+        {doneError ? <ErrorText>{doneError}</ErrorText> : null}
+        {onRemove ? <TextLink label={t('homeLayout.fastingQada.remove')} onPress={onRemove} muted /> : null}
+      </View>
+    </BottomSheet>
   );
 }

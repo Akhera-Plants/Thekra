@@ -68,9 +68,7 @@
       }
     },
     "fard": {
-      "title": "Periodic obligations",
       "guestLine": "Your prayers and make-ups are saved on this device; signing in syncs them with your account.",
-      "ramadan": "Ramadan fasting is not added here: “Ramadan mode” shows in “Record” when the month begins.",
       "items": {
         "jumua": { "title": "Friday prayer", "rhythm": "Every Friday" }
       }
@@ -106,15 +104,15 @@
       "edit": "Edit",
       "owedLabel": "How many days do you owe?",
       "owedError": "Enter the number of days (1 to {{max}}).",
-      "start": "Start",
+      "editTitle": "Edit fasts to make up",
+      "dialogLead": "Enter how many Ramadan days you owe, and how many you have made up so far.",
+      "doneLabel": "How many have you made up?",
+      "doneError": "Enter a number from 0 to {{max}}.",
       "remove": "Delete fasting make-up",
       "removedAll": "Fasting make-up deleted",
       "doneOf": "Done {{done}} of {{owed}}",
-      "days": "Days made up",
-      "less": "One day fewer",
-      "more": "One more day",
+      "logDay": "Log a day I made up",
       "loggedToast": "Logged a make-up day",
-      "removedToast": "Removed a make-up day",
       "untilRamadan_one": "{{count}} day until Ramadan",
       "untilRamadan_other": "{{count}} days until Ramadan",
       "left_one": "{{count}} day left",
@@ -2782,7 +2780,7 @@
     },
     "fard": {
       "offLine": "Mark your five prayers each day: at the start of their time, within it, or made up. They do not count toward your three habits.",
-      "on": "Track the obligatory prayers"
+      "on": "Track your prayers"
     },
     "qada": {
       "title": "Making up missed prayers",

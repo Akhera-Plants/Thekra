@@ -2547,15 +2547,15 @@
     "fard": {
       "title": "Obligatory prayers",
       "options": "Options for the obligatory prayers",
-      "hide": "Hide the obligatory prayers",
-      "hidden": "Hidden. Bring them back from «My obligations» or «Add».",
-      "shown": "The obligatory prayers are on «All» and «My obligations».",
+      "hide": "Stop tracking the obligatory prayers",
+      "hidden": "You stopped tracking the obligatory prayers. Turn it back on from «My obligations» or «Add».",
+      "shown": "Your obligatory prayers are now tracked in «All» and «My obligations».",
       "addHint": "Mark your five prayers: at the start of their time, within it, or made up",
       "early": "Start of its time",
       "onTime": "Within its time",
       "qada": "Made up",
-      "offLine": "Hidden for now. Show them to mark your five prayers.",
-      "turnOn": "Show the obligatory prayers"
+      "offLine": "Mark your five prayers each day: at the start of their time, within it, or made up.",
+      "turnOn": "Track your prayers"
     },
     "evidenceButton": {
       "evidence": "What helps",
@@ -3145,34 +3145,26 @@
       "edit": "Edit",
       "owedLabel": "How many days do you owe?",
       "owedError": "Enter the number of days (1 to {max}).",
-      "start": "Start",
       "save": "Save",
       "cancel": "Cancel",
       "remove": "Delete fasting make-up",
       "removedAll": "Fasting make-up deleted.",
       "doneOf": "Done {done} of {owed}",
-      "days": "Days made up",
-      "less": "One day fewer",
-      "more": "One more day",
       "loggedToast": "Logged a make-up day.",
-      "removedToast": "Removed a make-up day.",
       "undo": "Undo",
       "left": "{count, plural, one {{n} day left} other {{n} days left}}",
       "untilRamadan": "{count, plural, one {{n} day until Ramadan} other {{n} days until Ramadan}}",
-      "finished": "You have completed it, by the grace of Allah. May Allah accept it from you."
+      "finished": "You have completed it, by the grace of Allah. May Allah accept it from you.",
+      "logDay": "Log a day I made up",
+      "editTitle": "Edit fasts to make up",
+      "dialogLead": "Enter how many Ramadan days you owe, and how many you have made up so far.",
+      "doneLabel": "How many have you made up?",
+      "doneError": "Enter a number from 0 to {max}."
     },
     "fardPeriodic": {
-      "title": "Periodic obligations",
-      "ramadan": "Ramadan fasting is not added here: «Ramadan mode» shows in «Record» when the month begins.",
       "jumua": {
-        "title": "Friday prayer",
-        "rhythm": "Every Friday"
-      },
-      "virtue": "Its merit",
-      "virtueNamed": "Its merit: {title}",
-      "add": "Add",
-      "addNamed": "Add: {title}",
-      "added": "Friday prayer added; it reminds you every Friday."
+        "title": "Friday prayer"
+      }
     },
     "tawba": {
       "title": "My repentances",

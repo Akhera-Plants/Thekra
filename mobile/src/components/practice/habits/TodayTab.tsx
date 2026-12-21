@@ -18,7 +18,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Eye, Leaf, Plus, Repeat } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Leaf, ListChecks, Plus, Repeat } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -490,7 +490,7 @@ export function FardGroup({ today, showQada = true }: IFardGroupProps) {
           action={
             <Button
               label={t('habitsHub.fard.on')}
-              icon={Eye}
+              icon={ListChecks}
               variant="outline"
               onPress={() => {
                 setStore((s) => setFardTracking(s, true));

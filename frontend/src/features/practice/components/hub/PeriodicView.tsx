@@ -30,7 +30,7 @@ import { notificationPrefsOf, updateStore } from '@/lib/practice/local-store';
 import { isSuggestionKey } from '@/lib/practice/periodic-suggestions';
 import { isSilentAct, lastDoneOn, ruleIntervalWords } from '@/lib/practice/reminder-interval';
 import { habitOf } from '@/lib/practice/plans';
-import { jumuaPlanOf, periodicActsOnly } from '@/lib/practice/wird';
+import { periodicActsOnly } from '@/lib/practice/wird';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DeleteDialog } from '../habits/HabitActions';
 import { LimitSheet } from '../LimitSheet';
@@ -81,12 +81,7 @@ function PeriodicBody({ context }: { context: WirdContext }) {
     return map;
   }, [store, today, planDays, habits]);
   const silat = acts.find((a) => a.key === 'silat');
-  // «صلاة الجمعة» lives in «فرائضي › فرائض دورية».
-  const jumuaId = jumuaPlanOf(store.plans)?.id;
-  const others = acts
-    .filter((a) => a.key !== 'silat')
-    .flatMap((a) => a.plans.map((plan) => ({ act: a, plan })))
-    .filter(({ plan }) => plan.id !== jumuaId);
+  const others = acts.filter((a) => a.key !== 'silat').flatMap((a) => a.plans.map((plan) => ({ act: a, plan })));
   const silatInfo = PERIODIC_ACTS[0];
 
   return (
