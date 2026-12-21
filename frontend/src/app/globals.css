@@ -7,6 +7,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Page content runs the header's full width (`.page-width`); only long reading text keeps a comfortable line of about
+   70 characters. One measure for the Tailwind side (`max-w-reading`) and the site CSS (`var(--container-reading)`). */
+@theme static {
+  --container-reading: 68ch;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-primary-text: var(--primary-text);
@@ -435,6 +441,14 @@
     transition: none;
     transform: none;
   }
+}
+
+/* Cards and list groups across the full page width: more columns as the page widens, never wider cards.
+   `--auto-grid-min` sets the narrowest column (default 20rem); below it the grid falls back to one column. Empty
+   tracks collapse (auto-fit), so two groups share the row instead of leaving a third of it blank. */
+@utility auto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--auto-grid-min, 20rem)), 1fr));
 }
 
 /* W-17: a control that looks smaller than 44px (a 36px chip, a 20px menu glyph) still takes a 44×44 touch area.

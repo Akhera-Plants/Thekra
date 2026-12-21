@@ -49,7 +49,7 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
 .moment-copy small{font-size:13px;color:var(--muted-proto)}
 
 /* ── Settings (C-03a): two groups side by side on a wide screen, one column on a phone; the danger zone last. ── */
-.settings-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:40px;max-inline-size:1140px}
+.settings-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:40px}
 .settings-danger{padding-top:4px}
 @media(min-width:1024px){.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:64px;row-gap:48px}.settings-danger{grid-column:1/-1;max-inline-size:540px}}
 
@@ -77,11 +77,11 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
    at reading measure, then its content: the home's own door cards, a sage panel for «لحظة مجاهدة», and fact lists
    (privacy, the four conditions, «منهجية المحتوى») in two columns on a wide screen. ── */
 .about-text{font-size:17px;line-height:2;color:var(--ink)}
-.about-measure{max-inline-size:760px}
+.about-measure{max-inline-size:var(--container-reading)}
 .about-section{display:flex;flex-direction:column;gap:16px;padding-block:40px;border-top:1px solid var(--line);scroll-margin-top:24px}
 .about-page .page-heading+.about-section{border-top:0;padding-top:8px}
 .about-section>.pathways,.about-section>.about-facts,.about-section>.about-verse{margin-top:8px}
-.about-panel{display:flex;flex-direction:column;gap:8px;padding:24px 28px;border-radius:12px;background:var(--sage);max-inline-size:760px}
+.about-panel{display:flex;flex-direction:column;gap:8px;padding:24px 28px;border-radius:12px;background:var(--sage);max-inline-size:var(--container-reading)}
 .about-facts{display:grid;grid-template-columns:minmax(0,1fr);column-gap:48px;list-style:none;margin:0;padding:0}
 .about-fact{display:flex;flex-direction:column;gap:2px;padding-block:16px;border-top:1px solid var(--line)}
 .about-fact__title{font-size:17px;font-weight:500;color:var(--green)}
@@ -100,8 +100,10 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
 /* ── 404 (C-22): one centred block under the page title. ── */
 .not-found-block{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-block:48px 72px}
 .not-found-block .solid-button{margin-top:8px}
-.page-heading:has(.title-line){max-width:none}
-.page-heading:has(.title-line)>:not(.title-line){max-width:800px}
+/* ── A practice tab's sections side by side from 1024px (full-width pages): two columns, the ornamental dividers
+   between stacked sections dropped, and a child with .section-columns-full spanning both columns. ── */
+.section-columns{display:flex;flex-direction:column;gap:32px}
+@media(min-width:1024px){.section-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 64px;align-items:start}.section-columns>.ornamental-divider{display:none}.section-columns>.section-columns-full{grid-column:1/-1}}
 /* ── Topic pages (owner round 7, B1): the title and «آيات وأحاديث تعينك…» sit close — 24px, not 31px + the article's 40px gap. ── */
 .topic-page .page-heading{margin-bottom:-16px}
 

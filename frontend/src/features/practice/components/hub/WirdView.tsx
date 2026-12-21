@@ -351,7 +351,7 @@ const SKELETON_ROWS = ['r1', 'r2', 'r3'];
 function WirdSkeleton() {
   const t = useTranslations('feedback');
   return (
-    <div className="flex max-w-3xl flex-col gap-4" aria-busy="true">
+    <div className="flex flex-col gap-4" aria-busy="true">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>

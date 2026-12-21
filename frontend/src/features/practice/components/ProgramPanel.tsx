@@ -233,7 +233,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
               <h3 id={`fall-${program.sinSlug}`} className="text-xl font-medium text-primary-text">
                 {english ? common.afterFall.titleEn : common.afterFall.titleAr}
               </h3>
-              <p className="max-w-3xl text-lg leading-9">{english ? common.afterFall.bodyEn : common.afterFall.bodyAr}</p>
+              <p className="max-w-reading text-lg leading-9">{english ? common.afterFall.bodyEn : common.afterFall.bodyAr}</p>
               {hopeId ? (
                 <div aria-label={tCounters('hope')} role="group">
                   <EvidenceQuotes ids={[hopeId]} quotes={quotes} />
@@ -285,7 +285,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             <h3 id={`stage-${program.sinSlug}`} className="text-xl font-medium">
               {english ? stage.titleEn : stage.titleAr}
             </h3>
-            <p className="max-w-3xl text-lg leading-9">{english ? stage.bodyEn : stage.bodyAr}</p>
+            <p className="max-w-reading text-lg leading-9">{english ? stage.bodyEn : stage.bodyAr}</p>
             {/* This week's task; in the first week it is «حلقة المعصية», filled once (F-11 a). */}
             <div className="next-step !mt-0 flex flex-col gap-2">
               <strong>{tStages('taskTitle')}</strong>

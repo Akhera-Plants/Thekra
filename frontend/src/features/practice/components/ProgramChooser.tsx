@@ -159,7 +159,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                         onChange={(event) => setQuery(event.target.value)}
                       />
                     </div>
-                    <div className="flex flex-col divide-y divide-border border-b border-border">
+                    <div className="flex flex-col divide-y divide-border border-b border-border lg:block lg:columns-2 lg:gap-x-16">
                       {groups.length === 0 ? <p className="p-2 text-muted-foreground">{t('noMatch')}</p> : null}
                       {groups.map((group) => {
                         const key = group.domain ?? 'other';
@@ -169,7 +169,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                           !titled || query.trim() !== '' || openGroups.has(key) || group.sins.some((option) => option.slug === field.value);
                         const panelId = `${searchId}-${key}`;
                         return (
-                          <div key={key} className="flex flex-col">
+                          <div key={key} className="flex break-inside-avoid flex-col">
                             {titled ? (
                               <button
                                 type="button"

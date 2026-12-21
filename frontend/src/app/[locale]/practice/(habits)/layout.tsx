@@ -21,7 +21,7 @@ export default async function HabitsLayout({ children, params }: LayoutProps<'/[
   return (
     <div className="page-width inner-page">
       <Breadcrumbs ariaLabel={tNav('breadcrumbs')} items={[{ label: tCrumbs('home'), href: '/' }, { label: tNav('menuItems.habits') }]} />
-      <header className="page-heading !mb-6 flex !max-w-none flex-col gap-5">
+      <header className="page-heading !mb-6 flex flex-col gap-5">
         <TitleRow action={<SelfMessagesButton />}>
           <h1 id="page-title" tabIndex={-1}>
             {tNav('menuItems.habits')}
