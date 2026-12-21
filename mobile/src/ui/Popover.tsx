@@ -15,6 +15,8 @@ import { GUTTER, radius, space, useStyles, useTheme, type Theme } from '@/theme'
 const MAX_WIDTH = 360;
 /** Between the control and the panel. */
 const GAP = space.xs;
+/** Below the control while at least this much room is left there (the rest scrolls); less, and it opens above. */
+const MIN_ROOM_BELOW = 240;
 
 interface Rect {
   x: number;
@@ -41,8 +43,9 @@ const makeStyles = (t: Theme) => ({
 });
 
 /**
- * Where the panel goes, in screen points: under the anchor (above it when it fits there and not below), its edge on the
- * anchor's inline-start edge, clamped to the screen's margins.
+ * Where the panel goes, in screen points: under the anchor, scrolling what does not fit (owner round 8, Q6: «تحتها
+ * مباشرة»); above it only when the room below is short and the room above larger. Its edge is on the anchor's
+ * inline-start edge, clamped to the screen's margins.
  */
 function placement(anchor: Rect, panelHeight: number, screen: { width: number; height: number; top: number; bottom: number }, rtl: boolean) {
   const width = Math.min(MAX_WIDTH, screen.width - 2 * GUTTER);
@@ -51,7 +54,7 @@ function placement(anchor: Rect, panelHeight: number, screen: { width: number; h
   const below = anchor.y + anchor.height + GAP;
   const roomBelow = screen.height - screen.bottom - GUTTER - below;
   const roomAbove = anchor.y - GAP - screen.top - GUTTER;
-  const opensAbove = panelHeight > roomBelow && roomAbove > roomBelow;
+  const opensAbove = panelHeight > roomBelow && roomBelow < MIN_ROOM_BELOW && roomAbove > roomBelow;
   const maxHeight = Math.max(opensAbove ? roomAbove : roomBelow, 0);
   const top = opensAbove ? anchor.y - GAP - Math.min(panelHeight, maxHeight) : below;
   return { width, left, top, maxHeight };
