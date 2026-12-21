@@ -3036,7 +3036,7 @@
       "leave": { "title": "تترك إضافة العادة؟", "body": "ما اخترته في الخطوات لن يُحفظ.", "confirm": "اتركها", "stay": "أكمل الإضافة" },
       "reviewTimes": "أوقاتها",
       "timeTitle": "متى تعمل {{habit}}؟",
-      "reminderTitle": "متى نذكّرك بـ«{{habit}}»؟",
+      "reminderTitle": "وقت التذكير بـ«{{habit}}»",
       "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه.",
       "reviewEditHint": "يفتح خطوته لتعدّله",
       "hardDay": {

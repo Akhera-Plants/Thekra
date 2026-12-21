@@ -79,7 +79,7 @@ function suggestedSchedule(habit: PracticeHabit | undefined): { slots: string[];
 
 /**
  * «أضف عادة»: «العادة» («اختر لي» picks one) → «الوقت» (after which prayer, or a time, and the days; a periodic act asks
- * «متى نذكّرك» instead and its window reads as the reminder's time, owner 2026-12-19 after the beta notes; the first prayer
+ * «وقت التذكير» instead (owner 2026-12-21; was «متى نذكّرك») and its window reads as the reminder's time; the first prayer
  * chosen fills the habit loop's «بعد ماذا»; «احفظ بالمقترح» goes to the review) → «القدر» (far/near → a very small
  * start, «القدر الأدنى») → «يوم صعب» (optional, not for a periodic act: «إذا منعك شيء» and a line to oneself) →
  * «المراجعة» (each row opens its step; the free minutes are asked here and saved only with the habit). Every step

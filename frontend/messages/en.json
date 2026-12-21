@@ -2958,7 +2958,7 @@
         "ok": "Your habits fit your time."
       },
       "timeTitle": "When do you do {habit}?",
-      "reminderTitle": "When should we remind you of “{habit}”?",
+      "reminderTitle": "Reminder time for “{habit}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",
       "leave": {
         "title": "Leave adding the habit?",

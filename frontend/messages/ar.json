@@ -2958,7 +2958,7 @@
         "ok": "عاداتك في حدود وقتك."
       },
       "timeTitle": "متى تعمل {habit}؟",
-      "reminderTitle": "متى نذكّرك بـ«{habit}»؟",
+      "reminderTitle": "وقت التذكير بـ«{habit}»",
       "reminderLead": "هذا وقت التذكير به، لا وقت العمل نفسه.",
       "leave": {
         "title": "تترك إضافة العادة؟",
