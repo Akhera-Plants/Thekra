@@ -83,6 +83,14 @@ export function markUnread(store: Store, quoteId: string, now: IsoTime = nowIso(
   return setRead(store, quoteId, false, now);
 }
 
+/**
+ * An athar's speaker after «من قول» (beta notes, 2026-12): the name is in the genitive there, so a leading «أبو» becomes
+ * «أبي» («من قول أبي الدرداء»). «أبيّ بن كعب» and names inside the name are left as they are.
+ */
+export function atharSpeakerGenitive(speaker: string): string {
+  return speaker.replace(/^أبو(?= )/, 'أبي');
+}
+
 // ── «تابع من حيث توقفت» ───────────────────────────────────────────────────────────────────────────────────
 
 /**

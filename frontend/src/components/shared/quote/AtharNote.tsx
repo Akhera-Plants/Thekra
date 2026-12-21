@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { atharSpeakerGenitive } from '@thekra/practice-core';
 import type { QuoteDto } from '@/lib/types/api';
 import { cn } from '@/lib/utils';
 
@@ -46,7 +47,7 @@ export function AtharNote({ quote }: AtharNoteProps) {
       {speaker ? (
         <p>
           {t.rich(speakerKey, {
-            speaker,
+            speaker: arabic && speakerKey === 'said' ? atharSpeakerGenitive(speaker) : speaker,
             // The speaker's name is Arabic in both languages: isolated, so an English line keeps its order.
             name: (chunks) => (
               <bdi lang="ar" dir="rtl" className="font-arabic-ui">

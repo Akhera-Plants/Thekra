@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  atharSpeakerGenitive,
   clearReadingSpot,
   parseReadingSpots,
   READING_SPOTS_MAX,
@@ -65,5 +66,15 @@ describe('«تابع من حيث توقفت»: the last text opened per list', (
   it('forgets one list', () => {
     const spots = setReadingSpot(setReadingSpot([], 'branch:1', A, T1), 'branch:2', B, T2);
     expect(clearReadingSpot(spots, 'branch:1')).toEqual([{ list: 'branch:2', quoteId: B, at: T2 }]);
+  });
+});
+
+describe('atharSpeakerGenitive', () => {
+  it('puts a leading «أبو» in the genitive and leaves other names', () => {
+    expect(atharSpeakerGenitive('أبو الدرداء')).toBe('أبي الدرداء');
+    expect(atharSpeakerGenitive('أبو بكر الصديق')).toBe('أبي بكر الصديق');
+    expect(atharSpeakerGenitive('أبي بن كعب')).toBe('أبي بن كعب');
+    expect(atharSpeakerGenitive('علي بن أبي طالب')).toBe('علي بن أبي طالب');
+    expect(atharSpeakerGenitive('الحسن البصري')).toBe('الحسن البصري');
   });
 });

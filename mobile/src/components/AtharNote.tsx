@@ -7,6 +7,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { atharSpeakerGenitive } from '@thekra/practice-core';
 import type { QuoteDto } from '@/lib/types/api';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Text } from '@/ui/Text';
@@ -62,7 +63,9 @@ export function AtharNote({ quote }: { quote: AtharFields }) {
       ) : null}
       {speaker ? (
         <Text variant="caption">
-          {t(quote.atharAttributionKind === 'NARRATED' ? 'quoteCard.atharNote.narrated' : 'quoteCard.atharNote.said', { speaker })}
+          {quote.atharAttributionKind === 'NARRATED'
+            ? t('quoteCard.atharNote.narrated', { speaker })
+            : t('quoteCard.atharNote.said', { speaker: arabicUI ? atharSpeakerGenitive(speaker) : speaker })}
         </Text>
       ) : null}
     </View>
