@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { LockKeyhole, Plus } from 'lucide-react';
+import { ListChecks, LockKeyhole, Plus } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { cleanOwnSinName, OWN_SIN_NAME_MAX } from '@thekra/practice-core';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
@@ -26,6 +26,10 @@ interface OwnSinStartProps {
   onName?: (name: string) => void;
   /** The field's text when the dialog opens. */
   initialName?: string;
+  /** The list's sin under the typed name (spelling folded), if any (owner, round 8: S1). */
+  findListed?: (name: string) => { slug: string; name: string } | null;
+  /** Picks that listed sin instead of starting a private program under the same name. */
+  onPick?: (slug: string) => void;
 }
 
 /**
@@ -36,9 +40,10 @@ interface OwnSinStartProps {
  * program, sealed on this device and in the account's vault.
  *
  * Inside «تخفَّف»'s own chooser (owner 2026-12-19) `onName` takes the name in place, and `initialName` (the search
- * text) fills the field.
+ * text) fills the field. With `findListed` and `onPick` (round 8: S1) a name the list already has is shown as that sin,
+ * and the main button picks it from the list instead of starting a private program.
  */
-export function OwnSinStart({ label, onName, initialName = '' }: OwnSinStartProps) {
+export function OwnSinStart({ label, onName, initialName = '', findListed, onPick }: OwnSinStartProps) {
   const t = useTranslations('sins.own');
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -47,6 +52,8 @@ export function OwnSinStart({ label, onName, initialName = '' }: OwnSinStartProp
     [t],
   );
   const form = useForm<{ name: string }>({ resolver: zodResolver(schema), defaultValues: { name: '' } });
+  const typed = useWatch({ control: form.control, name: 'name' });
+  const listed = onPick && findListed ? findListed(typed) : null;
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -62,6 +69,10 @@ export function OwnSinStart({ label, onName, initialName = '' }: OwnSinStartProp
     const cleaned = cleanOwnSinName(name);
     if (!cleaned) return;
     handleOpenChange(false);
+    if (listed && onPick) {
+      onPick(listed.slug);
+      return;
+    }
     if (onName) {
       onName(cleaned);
       return;
@@ -105,13 +116,20 @@ export function OwnSinStart({ label, onName, initialName = '' }: OwnSinStartProp
                   </FormItem>
                 )}
               />
-              <p className="flex items-start gap-2 text-sm leading-7 text-muted-foreground">
-                <LockKeyhole aria-hidden className="mt-1.5 size-4 shrink-0 text-primary-text" />
-                <span>{t('privacy')}</span>
-              </p>
+              {listed ? (
+                <p className="next-step !mt-0 flex items-start gap-2" role="status">
+                  <ListChecks aria-hidden className="mt-1.5 size-4 shrink-0 text-primary-text" />
+                  <span>{t('listed', { name: listed.name })}</span>
+                </p>
+              ) : (
+                <p className="flex items-start gap-2 text-sm leading-7 text-muted-foreground">
+                  <LockKeyhole aria-hidden className="mt-1.5 size-4 shrink-0 text-primary-text" />
+                  <span>{t('privacy')}</span>
+                </p>
+              )}
               <ActionPair>
                 <Button type="submit">
-                  {t('start')} <DirectionalArrow />
+                  {listed ? t('pickListed') : t('start')} <DirectionalArrow />
                 </Button>
                 <Button variant="outline" tone="neutral" onClick={() => handleOpenChange(false)}>
                   {t('cancel')}

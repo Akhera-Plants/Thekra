@@ -280,10 +280,10 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
   const unanswered = useMemo(() => pendingAsks(store, today, askOptions).filter(mine).length, [store, today, askOptions, mine]);
   const asks = useMemo(() => pendingAsks(store, today, { ...askOptions, keep: answered }).filter(mine), [store, today, askOptions, answered, mine]);
   const toggle = useCallback(
-    (planId: string, date: LocalDate, did: boolean, title: string) => {
+    (planId: string, date: LocalDate, did: boolean) => {
       setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, todayFn()) : answerDidNot(p, date, todayFn()))));
       setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
-      toast(did ? t('habitsHub.day.didToast', { habit: title }) : t('habitsHub.day.didNotToast'));
+      toast(did ? t('habitsHub.day.didToast') : t('habitsHub.day.didNotToast'));
     },
     [setStore, t],
   );
@@ -320,7 +320,7 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
                     checked={box === true}
                     partial={box === 'mixed'}
                     disabled={false}
-                    onPress={() => toggle(planId, date, box !== true, title)}
+                    onPress={() => toggle(planId, date, box !== true)}
                   />
                   <Text variant="body" style={styles.askText}>
                     {title}

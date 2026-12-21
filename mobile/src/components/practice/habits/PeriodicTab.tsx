@@ -194,7 +194,7 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
     if (doneToday) return;
     setStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, today, 1, todayFn())));
     toast({
-      message: t('habitsHub.periodic.loggedToast', { act: title }),
+      message: t('habitsHub.periodic.loggedToast'),
       actionLabel: t('practice.plan.undo'),
       onAction: () => setStore((s) => updatePlan(s, plan.id, (p) => correctLog(p, today, 0))),
     });

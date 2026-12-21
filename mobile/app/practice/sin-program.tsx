@@ -63,7 +63,10 @@ import {
   updateSinLoop,
   weakPattern,
   type CheckIn,
-  type CheckInValue,
+  type CheckInState,
+  CHECK_IN_STATES,
+  checkInState,
+  checkInValueOf,
   type SinProgram,
   type Triggers,
 } from '@thekra/practice-core';
@@ -85,6 +88,7 @@ import {
   notebookEntries,
   programEntry,
   sinChoices,
+  sinNamed,
   withProgramEnded,
   withProgramStarted,
 } from '@/lib/practice/sin-program-view';
@@ -101,6 +105,7 @@ import { SinProgramGuard, useLockProgram } from '@/components/practice/SinProgra
 import { FixItSheet, useLimitLabel } from '@/components/practice/sin/FixItSheet';
 import { TriggerChips } from '@/components/practice/sin/TriggerChips';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
+import { PeopleRightsRuling } from '@/components/practice/sin/PeopleRightsRuling';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import {
   ActionMenu,
@@ -127,12 +132,14 @@ import {
   toast,
 } from '@/ui';
 
-const CHECK_IN_KEYS: Record<CheckInValue, string> = {
+/** The five day states (owner, round 8), in the order practice-core lists them. */
+const CHECK_IN_KEYS: Record<CheckInState, string> = {
   held: 'sinProgram.held',
   weak: 'sinProgram.weak',
+  caught: 'sinProgram.caught',
   fell_repented: 'sinProgram.fell',
+  fell_unrepented: 'sinProgram.fellUnrepented',
 };
-const CHECK_IN_VALUES: readonly CheckInValue[] = ['held', 'weak', 'fell_repented'];
 /** «التوبة والاستغفار»: the public good-deed topic an own sin links to instead of its texts. */
 const TAWBA_TOPIC = '/good-deeds/tawba';
 
@@ -140,6 +147,8 @@ const makeStyles = (t: Theme) => ({
   flex: { flex: 1 },
   block: { gap: space.md },
   tight: { gap: space.xs },
+  tabsRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: space.sm },
+  tabsStrip: { flexShrink: 1 },
   deviceLine: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, columnGap: space.sm },
   options: { gap: space.sm },
   note: { minHeight: 96, textAlignVertical: 'top' as const },
@@ -493,7 +502,10 @@ interface ChooseProgramProps {
   preselected: string | null;
   /** «ذنب آخر»: the member's own name for a sin not in the list; the chooser then asks only the category. */
   ownName: string | null;
-  /** «إضافة أخرى» under the list (owner 2026-12-19, renamed 2026-12-21): names a sin that is not in it; the search text fills the name. */
+  /**
+   * «إضافة أخرى» on the title's line (owner, round 8: S1): names a sin that is not in the list; the search text fills the
+   * name, and a name the list already has picks that sin instead.
+   */
   onOwnName: (name: string) => void;
   onStarted: (slug: string) => void;
   /** Back to the programs being followed (only when there are some). */
@@ -544,6 +556,16 @@ function ChooseProgram({ sins, entries, following, preselected, ownName, onOwnNa
     setHard(null);
   }
 
+  function findListed(typed: string) {
+    const sin = sinNamed(sins, typed);
+    return sin ? { slug: sin.slug, name: sin.name, isFollowed: following.has(sin.slug) } : null;
+  }
+
+  function pickListed(slug: string) {
+    choose(slug);
+    setQuery('');
+  }
+
   function newProgram() {
     if (!selected || !entry) return null;
     return startProgram({
@@ -591,7 +613,14 @@ function ChooseProgram({ sins, entries, following, preselected, ownName, onOwnNa
   }
 
   return (
-    <Section title={ownName !== null ? t('sinProgram.own.chooseTitle') : t('sinProgram.choose')}>
+    <Section
+      title={ownName !== null ? t('sinProgram.own.chooseTitle') : t('sinProgram.choose')}
+      action={
+        ownName === null ? (
+          <OwnSinStart label={t('sinProgram.own.addOther')} onName={onOwnName} initialName={query} findListed={findListed} onPick={pickListed} />
+        ) : undefined
+      }
+    >
       {/* Owner 2026-12-20: a second or third program may start, with this word that focus is better. */}
       {following.size > 0 ? <Notice icon={Lightbulb}>{t('sinProgram.focusNote')}</Notice> : null}
       {ownName !== null ? (
@@ -633,12 +662,6 @@ function ChooseProgram({ sins, entries, following, preselected, ownName, onOwnNa
           {!showAll && query.trim() === '' && choices.length > CHOICES_SHOWN ? (
             <TextLink label={t('common.more')} onPress={() => setShowAll(true)} />
           ) : null}
-          <View style={styles.deviceLine}>
-            <Text variant="small" tone="muted">
-              {t('sinProgram.own.notListed')}
-            </Text>
-            <OwnSinStart label={t('sinProgram.own.addOther')} onName={onOwnName} initialName={query} />
-          </View>
         </>
       )}
       {selected && !written ? (
@@ -655,6 +678,7 @@ function ChooseProgram({ sins, entries, following, preselected, ownName, onOwnNa
           <CheckRow radio title={t('sinProgram.noCanLeave')} checked={hard === false} onPress={() => setHard(false)} />
         </View>
       ) : null}
+      {entry?.category === 'haqq_ibad' && common?.peopleRightsRuling ? <PeopleRightsRuling ruling={common.peopleRightsRuling} /> : null}
       {entry || onCancel ? (
         <ButtonPair
           size="lg"
@@ -800,7 +824,22 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
         </Text>
       </View>
 
-      <SegmentTabs items={tabs} value={tab} onChange={setTab} />
+      {/* «لحظة مجاهدة» opposite «اليوم / رحلتي», in their row (owner, round 8: S7). */}
+      <View style={styles.tabsRow}>
+        <View style={styles.tabsStrip}>
+          <SegmentTabs items={tabs} value={tab} onChange={setTab} />
+        </View>
+        <Button
+          label={t('sinProgram.moment.open')}
+          icon={Waves}
+          variant="outline"
+          size="sm"
+          onPress={() => {
+            setMomentSource(program.sinSlug);
+            router.push('/practice/moment');
+          }}
+        />
+      </View>
 
       {tab === 'today' ? (
         <>
@@ -817,18 +856,6 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
               { count: counters.daysSinceRepentance },
             )}`}
           </Text>
-
-          {/* Outlined: the check-in's «سجّل» is the area's one solid (A-08). */}
-          <Button
-            label={t('sinProgram.moment.open')}
-            icon={Waves}
-            variant="outline"
-            size="lg"
-            onPress={() => {
-              setMomentSource(program.sinSlug);
-              router.push('/practice/moment');
-            }}
-          />
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {showAfterFall ? <StoryLine moment="afterFall" /> : null}
@@ -1066,12 +1093,15 @@ function Alternatives({ keys }: { keys: string[] }) {
   );
 }
 
-/** «كيف كان يومك؟»: one of three, optional trigger chips after «ضعفت» / «وقعت ثم تبت», an optional private note. */
+/**
+ * «كيف كان يومك؟»: one of three, optional trigger chips after the two harder answers, an optional private note (it is shown
+ * again in «سجلّي», for the member alone).
+ */
 function CheckInForm({ program, onFell }: { program: SinProgram; onFell: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const setStore = usePracticeStore((s) => s.setStore);
-  const [value, setValue] = useState<CheckInValue | null>(null);
+  const [value, setValue] = useState<CheckInState | null>(null);
   const [triggers, setTriggers] = useState<Triggers | null>(null);
   const [note, setNote] = useState('');
   const d = today();
@@ -1092,24 +1122,25 @@ function CheckInForm({ program, onFell }: { program: SinProgram; onFell: () => v
     setNote('');
     setTriggers(null);
     toast(t('sinProgram.checkInSaved'));
-    if (value === 'fell_repented' && todayCheckIn?.value !== 'fell_repented') onFell();
+    if (checkInValueOf(value) === 'fell_repented' && todayCheckIn?.value !== 'fell_repented') onFell();
   }
 
   return (
     <SubSection title={t('sinProgram.checkInTitle')}>
       {todayCheckIn ? (
         <Text variant="small" tone="muted">
-          {t('sinProgram.todayValue', { value: t(CHECK_IN_KEYS[todayCheckIn.value]) })}
+          {t('sinProgram.todayValue', { value: t(CHECK_IN_KEYS[checkInState(todayCheckIn)]) })}
         </Text>
       ) : null}
       <View style={styles.options} accessibilityRole="radiogroup">
-        {CHECK_IN_VALUES.map((v) => (
+        {CHECK_IN_STATES.map((v) => (
           <CheckRow key={v} radio title={t(CHECK_IN_KEYS[v])} checked={value === v} onPress={() => setValue(v)} />
         ))}
       </View>
-      {value === 'weak' || value === 'fell_repented' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
+      {value !== null && value !== 'held' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
       <Field
         label={t('sinProgram.note')}
+        hint={t('sinProgram.noteHint')}
         value={note}
         onChangeText={setNote}
         multiline
@@ -1150,7 +1181,7 @@ function Notebook({ program }: { program: SinProgram }) {
       {entries.map((c) => (
         <View key={c.date} style={styles.noteRow}>
           <Text variant="small" tone="muted">
-            {[shortDate(c.date), t(CHECK_IN_KEYS[c.value]), triggerLine(c, t)].filter(Boolean).join(' · ')}
+            {[shortDate(c.date), t(CHECK_IN_KEYS[checkInState(c)]), triggerLine(c, t)].filter(Boolean).join(' · ')}
           </Text>
           {c.note ? <Text variant="body">{c.note}</Text> : null}
         </View>

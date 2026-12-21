@@ -242,7 +242,6 @@ export const STAGE_TASKS: Readonly<Record<Stage, string>> = {
   alternatives: 'add_alternative_habit',
   environment: 'change_one_place_or_time',
   limits: 'choose_one_limit',
-  restore_rights: 'restore_one_right',
   leave: 'keep_alternative_habits',
 };
 

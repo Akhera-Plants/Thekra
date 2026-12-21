@@ -327,6 +327,8 @@
       "required": "Write a name for it.",
       "privacy": "The name stays encrypted inside “Lighten”. It never shows in a link, a title or a notification.",
       "start": "Start",
+      "listed": "This is already in the list as “{name}”.",
+      "pickListed": "Choose it from the list",
       "cancel": "Cancel"
     }
   },
@@ -616,7 +618,7 @@
         "go": "Good luck, God help you",
         "with_you": "With you in prayer",
         "next_time": "It is fine, the next round God willing",
-        "mashallah": "Mashallah, may God accept it from you",
+        "mashallah": "Mashallah",
         "barak": "May God bless your time",
         "zadak": "May God increase your success"
       },
@@ -1540,11 +1542,6 @@
     "progress": {
       "title": "Where you are",
       "lead": "Open it any day, even a day with nothing done, to stay close to your habit.",
-      "band": {
-        "excellent": "Excellent",
-        "good": "Good, you are doing fine",
-        "gentle": "Step by step; a little, kept up, is enough"
-      },
       "doneDays": "{count, plural, =0 {No days logged yet in the last {total} days} one {{n} day in the last {total} days} other {{n} days in the last {total} days}}",
       "amountNow": "Now: {amount}",
       "holdDone": "Settling period done",
@@ -1691,7 +1688,7 @@
         "programToday": "Log how your day went",
         "programDone": "You logged your day",
         "programOpen": "Open your program",
-        "completePast": "That day was done. May Allah accept it from you.",
+        "completePast": "That day was done.",
         "logged": "Logged.",
         "unlogged": "Unmarked.",
         "missedYesterday": "Never miss it twice: today, even a little",
@@ -1779,7 +1776,7 @@
       "log": "Log it",
       "logNamed": "Log “{title}” today",
       "loggedToday": "Logged",
-      "loggedToast": "Logged «{title}». May Allah accept it from you.",
+      "loggedToast": "Logged",
       "undo": "Undo",
       "deleteNamed": "Delete «{title}»",
       "customOpen": "An act of your own",
@@ -2532,7 +2529,7 @@
       "evening": {
         "title": "Evening review",
         "line": "Evening review: a minute with yourself before the day ends.",
-        "saved": "Evening review saved. May Allah accept from you."
+        "saved": "Evening review saved."
       },
       "weekly": {
         "title": "Weekly review",
@@ -2563,7 +2560,7 @@
     },
     "start": {
       "skipAll": "Skip the start",
-      "ready": "Your day is ready under «Today». May Allah bless it for you.",
+      "ready": "Your day is ready",
       "goal": {
         "title": "What would you like now?",
         "deed": "To keep a good deed",
@@ -2597,7 +2594,7 @@
       "intentionHint": "A small pledge each morning for today's practice. Turn it on if you wish.",
       "intentionWrite": "Write your intention",
       "eveningTitle": "Evening review",
-      "eveningDone": "You reviewed this evening. May Allah accept from you.",
+      "eveningDone": "You reviewed this evening.",
       "eveningHint": "What you completed today, and whether you kept your pledge.",
       "startNow": "Start now",
       "weeklyTitle": "Weekly review",
@@ -2612,7 +2609,7 @@
       "archiveTitle": "My reviews",
       "archiveEmpty": "Every weekly review you save shows here.",
       "dialogNote": "Saved on your device and in your account, for you only.",
-      "eveningSaved": "Evening review saved. May Allah accept from you.",
+      "eveningSaved": "Evening review saved.",
       "weeklySaved": "Weekly review saved.",
       "less": "Less",
       "more": "More ({n})",
@@ -2687,7 +2684,7 @@
       "completionLine": "{n}% of the way to a made habit",
       "qadaTitle": "Making up missed prayers",
       "qadaRing": "{done} of {total} made up",
-      "qadaLine": "{done} of {total} made up. May Allah accept it from you."
+      "qadaLine": "{done} of {total} made up."
     },
     "people": {
       "lead": "The people you keep in touch with, on one page. A name or nickname only, no phone numbers.",
@@ -2730,7 +2727,7 @@
       "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
       "amount": "Amount: {amount}",
       "increase": "One step more",
-      "increased": "Raised to {amount}. May Allah bless it for you.",
+      "increased": "Raised to {amount}.",
       "commitment": "Commitment, week by week",
       "loopsTitle": "Your habit loop",
       "loopCue": "After:",
@@ -2884,9 +2881,11 @@
       "lighten": "Lighten",
       "noCheckIn": "No check-in that day.",
       "checkIn": {
-        "held": "Held firm",
-        "weak": "Felt weak, did not fall",
-        "fell_repented": "Fell and repented"
+        "held": "I stayed away from it completely",
+        "weak": "I was tempted, then held back",
+        "caught": "I started, then caught myself",
+        "fell_repented": "I slipped, then repented",
+        "fell_unrepented": "I slipped and have not repented yet"
       },
       "dialogNote": "The day's details: habits, what you wrote, and the obligatory prayers.",
       "nothingWritten": "You wrote nothing about this day."
@@ -2895,7 +2894,7 @@
       "title": "Fill in missed days",
       "question": "Not logged on its day. Did you do it?",
       "did": "I did",
-      "savedDid": "Logged. May Allah accept it from you.",
+      "savedDid": "Logged",
       "savedDidNot": "Logged: not done.",
       "yesterday": "Yesterday",
       "open": "Fill in missed days",
@@ -2971,13 +2970,13 @@
       "edit": "Edit",
       "ringLabel": "{done} of {total} made up",
       "doneOf": "{done} of {total} made up",
-      "finished": "All made up, by Allah's grace. May Allah accept it from you.",
+      "finished": "All made up, by Allah's grace.",
       "remaining": "{n} left",
       "pace": "{n} a day",
       "finishOn": "done, God willing, on {date}",
       "today": "Today: {n} of {of}",
       "anyPrayer": "Prayer not specified",
-      "logged": "Logged. May Allah accept it from you.",
+      "logged": "Logged",
       "startTitle": "Making up prayers",
       "editTitle": "Edit your make-up plan",
       "formLead": "Enter what is left of each prayer, so each prayer has its own counter. Yours alone, saved to your account.",
@@ -3153,7 +3152,7 @@
       "undo": "Undo",
       "left": "{count, plural, one {{n} day left} other {{n} days left}}",
       "untilRamadan": "{count, plural, one {{n} day until Ramadan} other {{n} days until Ramadan}}",
-      "finished": "You have completed it, by the grace of Allah. May Allah accept it from you.",
+      "finished": "You have completed it, by the grace of Allah.",
       "logDay": "Log a day I made up",
       "editTitle": "Edit fasts to make up",
       "dialogLead": "Enter how many Ramadan days you owe, and how many you have made up so far.",
@@ -3239,7 +3238,7 @@
       "unnamed": "Program",
       "veryHardYes": "Yes, very hard",
       "veryHardNo": "No, I can leave it now",
-      "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, together with restoring rights, and the program helps you with that.",
+      "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, and the program helps you not go back to it.",
       "cutOnly": "Here the program is for leaving it, helped by means and alternatives.",
       "start": "Start",
       "cancel": "Cancel",
@@ -3255,7 +3254,6 @@
       "categoryNo": "No",
       "change": "Change",
       "own": {
-        "notListed": "Not in the list?",
         "addOther": "Add another",
         "title": "A sin you named",
         "hint": "Only you see this name, here inside “Lighten”."
@@ -3265,7 +3263,7 @@
       "unnamed": "Your program",
       "pathGradual": "A gradual path: going step by step does not lift the sin, but it lessens the harm step by step until you leave it.",
       "pathCut": "Leaving path: leave it now; the program helps with means and alternatives.",
-      "pathPeople": "People’s rights: leave it or lighten it with real effort, and return rights to their owners.",
+      "pathPeople": "People’s rights: leave it or lighten it with real effort.",
       "gradualTitle": "Gradual steps",
       "stageOf": "Stage {n} of {total}",
       "stageRule": "Each stage lasts at least {days} days; you move on when you check in on most days of the week.",
@@ -3276,9 +3274,11 @@
       "notesTitle": "My private notebook",
       "textsTitle": "Verses and hadith to help you leave this sin",
       "values": {
-        "held": "I held firm",
-        "weak": "It was hard",
-        "fell_repented": "I slipped, then repented"
+        "held": "I stayed away from it completely",
+        "weak": "I was tempted, then held back",
+        "caught": "I started, then caught myself",
+        "fell_repented": "I slipped, then repented",
+        "fell_unrepented": "I slipped and have not repented yet"
       },
       "end": {
         "button": "End this program",
@@ -3312,9 +3312,10 @@
     },
     "checkIn": {
       "title": "How was your day?",
-      "note": "Private note (optional, no one but you can read it)",
+      "note": "Private note (optional)",
+      "noteHint": "It is added to your record for you to look back on, and no one but you reads it.",
       "save": "Save",
-      "saved": "Today’s check-in is saved",
+      "saved": "Logged",
       "errors": {
         "choose": "Choose one.",
         "noteLong": "The note is longer than 500 characters."
@@ -3323,7 +3324,7 @@
     "vault": {
       "title": "Encrypted «Lighten»",
       "checking": "Checking your account",
-      "warning": "If you forget the code it cannot be recovered and the data cannot be opened; you can start again.",
+      "warning": "If you forget the code, there is no way back to your data, for you or for the Thekra team; you can start again.",
       "code": "Privacy code",
       "codeConfirm": "Type the code again",
       "codeHint": "At least 8 characters; a phrase of words you will remember is best. Do not use your account password or a run of digits.",
@@ -3397,7 +3398,7 @@
         "deedsHint": "Small deeds with a great reward"
       },
       "heldTitle": "You strove against yourself, and Allah sees your effort.",
-      "heldSaved": "Today is marked «held».",
+      "heldSaved": "Logged.",
       "heldKept": "Today's check-in stays as you wrote it.",
       "heldNoProgram": "Praise be to Allah for holding firm.",
       "slipTitle": "The door of repentance is open",
@@ -3498,7 +3499,7 @@
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
-      "repented": "Today is marked «slipped, then repented».",
+      "repented": "Logged.",
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{habit}»",
       "habitLogged": "Logged in «{habit}».",
@@ -3529,7 +3530,6 @@
         "add_alternative_habit": "Add an alternative habit",
         "change_one_place_or_time": "Change one place or one time",
         "choose_one_limit": "Choose one limit",
-        "restore_one_right": "Return one right or ask to be pardoned",
         "keep_alternative_habits": "Keep your alternative habits"
       }
     },
