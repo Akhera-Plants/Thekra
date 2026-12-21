@@ -1,5 +1,5 @@
 /**
- * «شمسة اليوم»: a small manuscript shamsa for today's habits. One long pointed ray per habit, drawn like a pen stroke
+ * «دائرة تكتمل مع يومك»: a small manuscript shamsa for today's habits. One long pointed ray per habit, drawn like a pen stroke
  * (320 ms) over its faint outline as each is ticked, filling from the top; when the last one is ticked the short rays, the double ring
  * and the centre close it (about 900 ms). It is never saved: each day starts a new one. With «تقليل الحركة» the parts
  * only fade in.

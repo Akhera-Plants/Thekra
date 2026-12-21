@@ -1,8 +1,8 @@
 /**
- * The «لحظة التسجيل» trial on «عاداتي › اليوم», each part shown only while its idea is on (log-moment-store):
- * - `LogMomentHead`: «شمسة اليوم» for today's habits and «هلال الشهر» (practice-core `completeDaysInHijriMonth`);
- * - `AfterLog`: under a habit just ticked, «وصلٌ بعد انقطاع» after a gap, else «ثمرة العمل»;
- * - `LogMomentStillness`: «سكون» when a tap finishes the day.
+ * The «حين تسجّل عملًا» trial on «عاداتي › اليوم», each part shown only while its idea is on (log-moment-store):
+ * - `LogMomentHead`: «دائرة تكتمل مع يومك» for today's habits and «قمر يكبر مع الشهر» (practice-core `completeDaysInHijriMonth`);
+ * - `AfterLog`: under a habit just ticked, «ترحيب حين تعود» after a gap, else «نصّ في فضل العمل»;
+ * - `LogMomentStillness`: «هدوء عند تمام اليوم» when a tap finishes the day.
  */
 
 import React, { useMemo } from 'react';

@@ -44,7 +44,7 @@ export interface TodayHabitRowProps {
   onUndo: () => void;
   onMinimum?: (item: HabitItem) => void;
   onFix?: (item: HabitItem) => void;
-  /** «لحظة التسجيل» trial: shown under «سُجِّل · تراجع» right after a tick («ثمرة العمل», «وصلٌ بعد انقطاع»). */
+  /** «حين تسجّل عملًا» trial: shown under «سُجِّل · تراجع» right after a tick («نصّ في فضل العمل», «ترحيب حين تعود»). */
   afterLog?: React.ReactNode;
 }
 

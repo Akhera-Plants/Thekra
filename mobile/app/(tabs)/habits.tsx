@@ -2,7 +2,7 @@
  * «عاداتي» (owner round 6, §2; owner 2026-12-11): the tabs «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل»,
  * «الكل» first and open by default (the day's overview, without «صحبتك»). The tab is the `?tab=` param, so a deep link,
  * a notification or another screen can open it: the round-6 keys still open the closest tab (hub-view
- * `parseLayoutHabitsTab`: `today` and the old `wird` open «الكل», `?tab=review` opens «محاسبتي» under «السجل»). Six labels
+ * `parseLayoutHabitsTab`: `today` and the old `wird` open «الكل», `?tab=review` opens «محاسبة النفس» under «السجل»). Six labels
  * take the dense row, which scrolls sideways on a phone. The app header (wordmark and «لحظة مجاهدة») is first, then the
  * page title «عاداتي» with the «رسائلي» button on every tab. The app is local-first: a guest uses «عاداتي» with the data
  * on this device (no sign-in gate; sync runs only for a member), and a calm card asks a guest with data to sign in, at
@@ -59,7 +59,7 @@ const makeStyles = (t: Theme) => ({
 const openSelfMessages = () => router.push('/practice/self-messages');
 const signInForHabits = () => openSignIn('/habits', 'habits');
 
-/** Six tabs; «محاسبتي» has no tab but still opens from its links, under «السجل». */
+/** Six tabs; «محاسبة النفس» has no tab but still opens from its links, under «السجل». */
 export default function HabitsScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -95,7 +95,8 @@ export default function HabitsScreen() {
     );
   }
   return (
-    <Screen scrollRef={scrollRef}>
+    // فيها حقول (عدد أيام القضاء مثلًا)، فتُرفع فوق لوحة المفاتيح.
+    <Screen keyboard scrollRef={scrollRef}>
       <AppHeader />
       <PageHeader
         title={t('tabs.habits')}

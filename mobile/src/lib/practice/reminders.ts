@@ -101,7 +101,7 @@ export interface ReminderInput {
 
 /** Where a tapped weekly strategy opens: «استراتيجيات العادات». */
 export const STRATEGY_ROUTE = '/practice/strategies';
-/** Where a tapped «نية اليوم» opens: «عاداتي › محاسبتي». */
+/** Where a tapped «نية اليوم» opens: «عاداتي › محاسبة النفس». */
 export const INTENTION_ROUTE = '/habits?tab=review';
 
 /** The catalog habit of a plan (`habitKey`; plans from tests or old data may carry the key as their id). */

@@ -1,7 +1,7 @@
 /**
- * The «لحظة التسجيل» trial's examples: four habits of the catalog (their titles and reviewed texts), ticked here
- * only, never saved. They answer with the ideas that are on, as «اليوم» does: the check, «شمسة اليوم» and «هلال
- * الشهر» above, «ثمرة العمل» or «وصلٌ بعد انقطاع» (the second example) under the last tick, and «سكون» on the last one.
+ * The «حين تسجّل عملًا» trial's examples: four habits of the catalog (their titles and reviewed texts), ticked here
+ * only, never saved. They answer with the ideas that are on, as «اليوم» does: the check, «دائرة تكتمل مع يومك» and
+ * «قمر يكبر مع الشهر» above, «نصّ في فضل العمل» or «ترحيب حين تعود» (the second example) under the last tick, and «هدوء عند تمام اليوم» on the last one.
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
@@ -27,7 +27,7 @@ import { StillnessOverlay } from './StillnessOverlay';
 import { WaslLine } from './WaslLine';
 
 const SAMPLE_COUNT = 4;
-/** The example that returns after a gap («وصلٌ بعد انقطاع»). */
+/** The example that returns after a gap («ترحيب حين تعود»). */
 const RETURN_SAMPLE = 1;
 /** The example's last day with a log before the return, and the day before it. */
 const RETURN_FROM_DAYS = 4;

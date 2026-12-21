@@ -1,5 +1,5 @@
 /**
- * «ثمرة العمل»: under a habit just ticked, one line «مما ورد في هذا العمل» from the habit's own reviewed texts (its
+ * «نصّ في فضل العمل»: under a habit just ticked, one line «مما ورد في هذا العمل» from the habit's own reviewed texts (its
  * evidence ids in deed-schedules.yaml; one a day among those with a source, practice-core `rewardQuoteId`). A short
  * text shows whole; a long one is never cut: its source and «اقرأه» open it in a sheet. Nothing while the habit has no ids or the text cannot be
  * read. It opens over 260 ms; with «تقليل الحركة» it only fades in.

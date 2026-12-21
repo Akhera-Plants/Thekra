@@ -31,8 +31,7 @@ import { findIdsByNormalizedArabic, findIdsByNormalizedArabicOrdered } from '../
 import { parsePrintedReference, utcDayNumber } from '../../common/text/printed-reference.js';
 import { unfeaturableTextIds } from './text-review.js';
 import { autoLinkExclusion } from '../classification/public-taxonomy.js';
-import { ATHAR_PUBLIC_ENABLED, GradePolicy, PUBLISHABLE_GRADE_SOURCES } from '../hadith/grade-policy.js';
-import { hiddenQuoteIds } from '../hadith/hidden-quotes.js';
+import { GradePolicy } from '../hadith/grade-policy.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { EnvironmentVariables } from '../../config/env.validation.js';
 import type { AdminQuotesQueryDto } from './dto/admin-quotes-query.dto.js';
@@ -442,29 +441,9 @@ export class QuotesService {
       OR q.grade::text IN (${Prisma.join(allowedGrades)})
       ${nullGradeClause}
     )`;
-    // Publish clause mirrors GradePolicy.publishableClause: an athar answers to the athar rule alone.
-    const atharClause = ATHAR_PUBLIC_ENABLED
-      ? Prisma.sql`OR (q."isAthar" AND q."atharSpeakerKey" IS NOT NULL AND q."atharReviewDecision"::text = 'KEEP')`
-      : Prisma.sql``;
-    // Mirrors the hidden-quotes clause of GradePolicy.publishableClause (prisma/taxonomy/hidden-quotes.yaml).
-    const hidden = hiddenQuoteIds();
-    const hiddenFilter = hidden.length > 0
-      ? Prisma.sql`AND q.id NOT IN (${Prisma.join([...hidden])})`
-      : Prisma.sql``;
-    const textFilter = Prisma.sql`AND (q."textSource"::text <> 'OCR' OR q."textVerifiedAt" IS NOT NULL)
-      AND (
-        (NOT q."isAthar" AND (
-          q.type::text <> 'HADITH'
-          OR q."gradeSource"::text IN (${Prisma.join(PUBLISHABLE_GRADE_SOURCES)})
-        ))
-        ${atharClause}
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM "QuoteFlag" f
-        WHERE f."quoteId" = q.id
-          AND f.status = 'OPEN'::"FlagStatus"
-          AND f.severity = 'HIGH'::"FlagSeverity"
-      )`;
+    // Publish clause: GradePolicy.publishableSql (public text, publishable source or kept athar, no open high flag,
+    // not on hidden-quotes.yaml).
+    const textFilter = Prisma.sql`AND ${GradePolicy.publishableSql('q')}`;
 
     // ORDER BY strategy (see §4.2):
     //   Column 1 — band: high-band (score >= floor) = 0, low-band = 1.
@@ -486,7 +465,6 @@ export class QuotesService {
       ${typeFilter}
       ${gradeFilter}
       ${textFilter}
-      ${hiddenFilter}
       ORDER BY
         CASE WHEN COALESCE(sq."relevanceScore", -1) >= ${floor} THEN 0 ELSE 1 END ASC,
         CASE WHEN COALESCE(sq."relevanceScore", -1) >= ${floor}
