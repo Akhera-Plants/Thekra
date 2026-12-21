@@ -373,8 +373,8 @@ a[data-nav-pending] {
  * ring widens round the button (≈0.7 s).
  * «أول وقتها» (more than what is asked, 2026-12-19): light fills the button from the check, seven longer rays leave
  * the button, two rings widen one after the other, a light crosses the row in reading direction and the prayer's icon
- * rises (≈1.1 s); the verse under the row fades in. «قضاء»: nothing moves.
- * Everything here is opt-in under no-preference: reduced motion keeps only the chosen state and the verse. One shot
+ * rises (≈1.1 s). «قضاء»: nothing moves.
+ * Everything here is opt-in under no-preference: reduced motion keeps only the chosen state. One shot
  * each (the components remount the spans to replay), transform and opacity only.
  */
 .fard-mark__rays,
@@ -524,10 +524,6 @@ a[data-nav-pending] {
   .fard-row__icon[data-celebrate='early'] {
     animation: fard-icon 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
   }
-
-  .fard-row__verse {
-    animation: fard-verse 0.4s cubic-bezier(0.23, 1, 0.32, 1) 0.35s both;
-  }
 }
 
 @keyframes fard-check {
@@ -625,16 +621,5 @@ a[data-nav-pending] {
   }
   100% {
     transform: scale(1);
-  }
-}
-
-@keyframes fard-verse {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

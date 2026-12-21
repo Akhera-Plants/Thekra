@@ -933,7 +933,8 @@
       "linkConcerns": "Unrelated links",
       "reportsOpen": "{count} reports waiting",
       "betaNotes": "Tester notes",
-      "users": "Users"
+      "users": "Users",
+      "notifications": "Notification review"
     },
     "command": {
       "title": "Command palette",
@@ -1120,6 +1121,117 @@
       "saveError": "Could not save the set",
       "deleteSuccess": "Set deleted",
       "deleteError": "Could not delete the set"
+    },
+    "notifications": {
+      "title": "Notification review",
+      "helper": "Every notification the app and the site send, as a phone shows it. A new or edited text is not sent until you approve it; the previous one keeps going out until then. A change reaches the app when it is opened, and browser notifications at their next sync.",
+      "waitingCount": "{count, plural, one {1 text waits for you} other {# texts wait for you}}",
+      "appName": "{locale, select, en {Thekra} other {ذكرى}}",
+      "now": "{locale, select, en {now} other {الآن}}",
+      "sendsToAll": "Sent to everyone",
+      "stopped": "Stopped for everyone",
+      "builtInUnreviewed": "Built-in text, not reviewed yet",
+      "approved": "Approved and sent",
+      "waiting": "Waiting for your approval",
+      "approve": "Approve",
+      "approveBuiltIn": "Approve as it is",
+      "editBuiltIn": "Edit it",
+      "discardEdit": "Discard the edit",
+      "discardNew": "Delete the draft",
+      "edit": "Edit",
+      "delete": "Delete",
+      "actions": "Text actions",
+      "deleteTitle": "Delete this text?",
+      "deleteBody": "It stops going out at once. With no approved text left, «{kind}» goes back to the built-in text.",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "addText": "Add another text",
+      "rotateNote": "Several approved texts take turns; one notification keeps the same text.",
+      "suggestions": "Suggestions from the library",
+      "useSuggestion": "Write a text from it",
+      "quoteGone": "The quoted text is no longer published, so this text is not sent. Edit or delete it.",
+      "loadError": "The notifications could not be loaded.",
+      "retry": "Try again",
+      "saveError": "Could not save. Check the text and try again.",
+      "savedToast": "Saved; it waits for your approval",
+      "approvedToast": "Approved; it goes out from now on",
+      "deletedToast": "Text deleted",
+      "stoppedToast": "«{kind}» stopped for everyone",
+      "resumedToast": "«{kind}» goes out to everyone again",
+      "editor": {
+        "newTitle": "New text: {kind}",
+        "editTitle": "Edit text: {kind}",
+        "ar": "Arabic",
+        "en": "English",
+        "title": "Title",
+        "body": "Text",
+        "fixedField": "{field} is not edited here; the app writes it, for example: {sample}",
+        "preview": "As a phone shows it",
+        "saveDraft": "Save for approval",
+        "quote": "An excerpt of a verse or hadith",
+        "quoteId": "Library text id",
+        "loadQuote": "Show its words",
+        "pickWords": "Press the first word of the excerpt, then its last word.",
+        "removeQuote": "Remove the excerpt",
+        "quoteNotFound": "No text with this id.",
+        "vars": {
+          "prayer": "the prayer's name",
+          "amount": "today's amount",
+          "title": "the occasion's name",
+          "quote": "the chosen excerpt with its source"
+        }
+      },
+      "problems": {
+        "empty": "It cannot be empty.",
+        "tooLong": "Longer than a phone shows.",
+        "unknownPlaceholder": "It has a placeholder this notification does not know.",
+        "missingPlaceholder": "It must keep the required placeholder.",
+        "quoteNotAllowed": "'{quote}' cannot be used here, or no excerpt is chosen.",
+        "quoteUnused": "Put '{quote}' in the Arabic text where the excerpt goes.",
+        "fieldNotEditable": "This field is not edited."
+      },
+      "kinds": {
+        "fardEarly": {
+          "name": "Start of the prayer time",
+          "when": "At the call to a prayer the member marked «on time» or «made up» the last three times. One «at its start» mark stops it."
+        },
+        "habit": {
+          "name": "Habit reminder",
+          "when": "At each habit's times. Its title is the habit's name."
+        },
+        "private": {
+          "name": "«Lighten» moment",
+          "when": "In the app only, at the member's time. Its title is fixed and names nothing private."
+        },
+        "periodic": {
+          "name": "Kinship and loved ones",
+          "when": "On a day someone on the list is due. The text counts the people."
+        },
+        "occasion": {
+          "name": "Coming occasion",
+          "when": "The evening before an occasion, for those who turned it on."
+        },
+        "intention": {
+          "name": "Today's intention",
+          "when": "In the morning at the member's time, unless the intention is written."
+        },
+        "evening": {
+          "name": "Evening reminder",
+          "when": "In the evening while an act of the day is left, for those who turned it on."
+        },
+        "friday": {
+          "name": "Weekly review",
+          "when": "On the review day and time, unless it is saved."
+        },
+        "strategy": {
+          "name": "Strategy of the week",
+          "when": "Once a week. The text is the strategy's name."
+        },
+        "digest": {
+          "name": "Day digest",
+          "when": "When the day has more than four reminders, the rest become one with the number of acts."
+        }
+      }
     },
     "betaNotes": {
       "title": "Tester notes",

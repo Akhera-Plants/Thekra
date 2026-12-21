@@ -14,9 +14,7 @@ import {
   parseFardMarks,
   setFard,
   DEFAULT_NOTIFICATION_PREFS,
-  FARD_EARLY_VERSES,
   FARD_EVIDENCE,
-  fardEarlyVerseOf,
   isQuietTime,
   missesEarly,
   notificationPlan,
@@ -148,11 +146,9 @@ describe('«أول وقتها»: التذكير في وقت الصلاة وال�
     expect(parseNotificationPrefs({ fardEarly: false }).fardEarly).toBe(false);
   });
 
-  it('has words without blame, and the two verses take turns', () => {
+  it('has words without blame, and Taha 20:84 stays in «المعينات»', () => {
     expect(NOTIFY_TEXTS.ar.fardEarlyBody('dhuhr')).toBe('دخل وقت الظهر. بادِر إليها في أول وقتها.');
     expect(NOTIFY_TEXTS.ar.fardEarlyTitle('fajr')).toBe('الفجر: أول وقتها');
-    const verses = new Set(FIVE.map((p) => fardEarlyVerseOf(p, today)));
-    expect([...verses].sort()).toEqual([...FARD_EARLY_VERSES].sort());
-    expect(FARD_EVIDENCE).toContain(FARD_EARLY_VERSES[0]);
+    expect(FARD_EVIDENCE).toContain('d3f5db60-59e3-4bd9-abc0-6dd385e9abaf');
   });
 });

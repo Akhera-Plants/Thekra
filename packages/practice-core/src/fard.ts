@@ -34,20 +34,12 @@ export function isWithinTime(status: FardStatus | null): boolean {
 export const FARD_STATS_DAYS = 30;
 
 /**
- * Hastening to the start of the time (owner, 2026-12-19): Taha 20:84 «وَعَجِلْتُ إِلَيْكَ رَبِّ لِتَرْضَىٰ», which the
- * salaf took as proof that the prayer at the start of its time is better (Ibn al-Qayyim, مدارج السالكين, منزلة القلق, from
- * Ibn Taymiyya), and al-Mu'minun 23:61 «أُولَٰئِكَ يُسَارِعُونَ فِي الْخَيْرَاتِ وَهُمْ لَهَا سَابِقُونَ». Public Quote ids
- * read through the API; the celebration of «أول وقتها» shows one of them in turn.
+ * Taha 20:84 «وَعَجِلْتُ إِلَيْكَ رَبِّ لِتَرْضَىٰ» (owner, 2026-12-19): the salaf took it as proof that the prayer at the
+ * start of its time is better (Ibn al-Qayyim, مدارج السالكين, منزلة القلق, from Ibn Taymiyya). Public Quote id. Since
+ * 2026-12-21 it is not shown under the prayer row: the verses of hastening are words of the «أول وقتها» reminder,
+ * reviewed at /admin/notifications.
  */
 const TAHA_20_84 = 'd3f5db60-59e3-4bd9-abc0-6dd385e9abaf';
-export const FARD_EARLY_VERSES: readonly string[] = [TAHA_20_84, 'ba6f99f9-4830-4644-ba9b-cba006d3cd1a'];
-
-/** The verse shown when this prayer of this day is marked «أول وقتها»: the two verses take turns by prayer and day. */
-export function fardEarlyVerseOf(prayer: FardPrayer, date: LocalDate): string {
-  const day = Number(date.slice(8, 10));
-  const index = (FARD_PRAYERS.indexOf(prayer) + day) % FARD_EARLY_VERSES.length;
-  return FARD_EARLY_VERSES[index] as string;
-}
 
 /**
  * Evidence for «الفرائض» (round 5, F-05 a): public Quote ids checked on production 2026-11-07, read through the API.

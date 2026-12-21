@@ -301,6 +301,15 @@ describe('«أول وقتها» at the prayer time', () => {
     expect(planReminders(input(tracked, { habitReminders: false })).some((r) => r.kind === 'fardEarly')).toBe(false);
     expect(planReminders(input(tracked, { habitReminders: false, prayer, prayerCache, fardEarly: false })).some((r) => r.kind === 'fardEarly')).toBe(false);
   });
+
+  it('says the words approved at «مراجعة التنبيهات», and nothing once the kind is stopped for everyone', () => {
+    const verse = '﴿وَعَجِلْتُ إِلَيْكَ رَبِّ لِتَرْضَىٰ﴾ [طه: 84]';
+    const copy = { disabled: [], texts: { fardEarly: [{ id: 'v', ar: { title: '{prayer}: أول وقتها', body: verse }, en: { body: 'Hasten' } }] } };
+    const list = planReminders(input(tracked, { habitReminders: false, prayer, prayerCache }, { copy })).filter((r) => r.kind === 'fardEarly');
+    expect(list.map((r) => [r.title, r.body])).toEqual([['العصر: أول وقتها', verse]]);
+    const stopped = { disabled: ['fardEarly' as const], texts: {} };
+    expect(planReminders(input(tracked, { habitReminders: false, prayer, prayerCache }, { copy: stopped })).some((r) => r.kind === 'fardEarly')).toBe(false);
+  });
 });
 
 describe('the policy words match practice-core (one wording on every client)', () => {
