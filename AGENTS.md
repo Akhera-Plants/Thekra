@@ -4,6 +4,17 @@
 
 Applies to the whole monorepo (`backend/`, `frontend/`, `mobile/`, root tooling). Package rules still apply on top of these: `frontend/AGENTS.md` (Next.js 16 docs-first rule), `frontend/.cursorrules`, `backend/.cursorrules`, and `.cursor/rules/`.
 
+## Branches: `dev` first, then `main` once
+
+Every Vercel deploy comes from `main` (Hobby has a daily deploy limit), so work does not go to `main` directly.
+
+- Branch from `dev` (`git fetch origin && git checkout -b <branch> origin/dev`) and open every PR with base `dev`.
+- After the owner approves a PR, merge it into `dev`. Pushing to `dev` deploys nothing (`vercel.json` deploys `main` only);
+  CI still runs on every PR.
+- `dev` is merged into `main` in one PR, only when the owner asks, so a batch of work costs one deploy.
+- Android test builds for the phone are taken from `dev` (`android-apk.yml` → Run workflow → branch `dev`) unless the
+  owner asks for `main`.
+
 ## Before using a library API
 
 - Check the installed version (`pnpm ls <pkg>`), then read the docs that ship with that version: the package's `README`, `docs/`, and `.d.ts` files. For Next.js, read `frontend/node_modules/next/dist/docs/`.
