@@ -17,6 +17,7 @@ import {
   endProgram,
   hasTriggers,
   hopeTextFor,
+  isHelpOnlySin,
   isOwnSin,
   shortestTextId,
   limitForToday,
@@ -53,6 +54,7 @@ import { EvidenceQuotes } from './EvidenceQuotes';
 import { FixItSheet } from './FixItSheet';
 import { SinLoops } from './LoopBuilder';
 import { RowMenu } from './RowMenu';
+import { SinHelpNote } from './SinHelpNote';
 import { ProgramPrivacyDialog } from './lighten/ProgramPrivacy';
 import { StoryLine } from './hub/KnowledgeCards';
 import { TriggerChips } from './TriggerChips';
@@ -143,36 +145,51 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
     onEnded();
   }
 
+  const titleMenu = (
+    <RowMenu
+      label={t('menu')}
+      edit={{ label: tPrivacy('menu'), onSelect: () => setPrivacyOpen(true) }}
+      remove={{
+        label: t('end.button'),
+        confirmTitle: t('end.confirmTitle'),
+        note: t('end.confirmBody'),
+        confirm: t('end.confirm'),
+        keep: t('end.cancel'),
+        onConfirm: handleEnd,
+      }}
+    />
+  );
+  const switchButton = (
+    <button
+      type="button"
+      onClick={onSwitch}
+      aria-haspopup="dialog"
+      aria-label={t('switchLabel', { name: shownName })}
+      className="touch-44 flex max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <span className="min-w-0">{shownName}</span>
+      <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />
+    </button>
+  );
+
+  // A help-only sin started before (practice-core `isHelpOnlySin`): its data stays, the help pointer replaces the stages,
+  // and «⋯» still ends it.
+  if (isHelpOnlySin(program.sinSlug)) {
+    return (
+      <article className="flex flex-col gap-6" aria-label={shownName}>
+        <TitleRow action={titleMenu}>{switchButton}</TitleRow>
+        <ProgramPrivacyDialog open={privacyOpen} onOpenChange={setPrivacyOpen} />
+        <SinHelpNote />
+      </article>
+    );
+  }
+
   return (
     <article className="flex flex-col gap-6" aria-label={shownName}>
       {/* The name is page content only (never a heading of the page title): a tap switches programs (A-21 a). */}
-      <TitleRow
-        action={
-          <RowMenu
-            label={t('menu')}
-            edit={{ label: tPrivacy('menu'), onSelect: () => setPrivacyOpen(true) }}
-            remove={{
-              label: t('end.button'),
-              confirmTitle: t('end.confirmTitle'),
-              note: t('end.confirmBody'),
-              confirm: t('end.confirm'),
-              keep: t('end.cancel'),
-              onConfirm: handleEnd,
-            }}
-          />
-        }
-      >
+      <TitleRow action={titleMenu}>
         <div className="flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={onSwitch}
-            aria-haspopup="dialog"
-            aria-label={t('switchLabel', { name: shownName })}
-            className="touch-44 flex max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <span className="min-w-0">{shownName}</span>
-            <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />
-          </button>
+          {switchButton}
           <p className="flex flex-wrap items-center gap-x-1 text-sm leading-7 text-muted-foreground">
             <span>
               {program.path === 'gradual' ? t('pathGradualShort') : t('pathCutShort')} ·{' '}

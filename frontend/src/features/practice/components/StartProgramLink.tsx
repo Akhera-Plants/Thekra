@@ -2,7 +2,7 @@
 
 import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { activePrograms } from '@thekra/practice-core';
+import { activePrograms, isHelpOnlySin } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { setPendingProgram } from '@/lib/practice/local-store';
@@ -36,6 +36,8 @@ export function StartProgramLink({ slug }: StartProgramLinkProps) {
       </Button>
     );
   }
+  // A help-only sin offers no program: its page shows the help pointer instead (SinHelpNote).
+  if (isHelpOnlySin(slug)) return null;
   return (
     <Button asChild variant="solid" tone="primary" size="md">
       <Link href="/practice/leave-sin" onClick={() => setPendingProgram(slug)}>
