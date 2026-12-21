@@ -1,6 +1,6 @@
 /**
- * «المعرفة والقلب» on the app (redesign §4.5), mirroring the website's KnowledgeCards and HabitCards: «حصيلتي» with its
- * gratitude line and «والقبول من الله», the brief «تقبّل الله منك» after a tick, «تمّ وردك اليوم» with one reward text,
+ * «المعرفة والقلب» on the app (redesign §4.5), mirroring the website's KnowledgeCards and HabitCards: «حصيلتي» with
+ * «والقبول من الله» (no verse under it, owner 2026-12-19), the brief «تقبّل الله منك» after a tick, «تمّ وردك اليوم» with one reward text,
  * the stories at moments (by Quote id only; hidden while an id is not filled), «شعبة الأسبوع», and the educational
  * cards («حلقة العادة», how a sin grows, «الاستمرار: ثلاث حقائق»). Rules are practice-core; texts come from the API.
  */
@@ -14,7 +14,6 @@ import {
   branchOfWeek,
   CONSISTENCY_FACTS,
   dayCompletion,
-  gratitudeAyah,
   HABIT_LOOP_STEPS,
   SIN_STEPS,
   storyQuoteId,
@@ -24,8 +23,6 @@ import {
 } from '@thekra/practice-core';
 import { useBranch } from '@/lib/api/branches';
 import { useEvidence, usePracticeCatalog } from '@/lib/api/practice';
-import { QuoteLine } from '@/components/QuoteLine';
-import { useAyah } from '@/lib/api/quran';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
@@ -81,8 +78,8 @@ const makeStyles = (t: Theme) => ({
 
 /**
  * «حصيلتي» in «سجلّي»: each habit's total this month and since the start in its unit (practice-core `formatPlanAmount`
- * with correct Arabic plurals), «أنت تعمل على N شعب» when the habits' deeds map to branches, one rotating line (Quran
- * 16:53 / 49:17 by ayah) and «والقبول من الله». «تخفَّف» days stay inside its locked page.
+ * with correct Arabic plurals), «أنت تعمل على N شعب» when the habits' deeds map to branches, and «والقبول من الله».
+ * «تخفَّف» days stay inside its locked page.
  */
 export function TallySection({ today }: { today: LocalDate }) {
   const { t } = useTranslation();
@@ -133,21 +130,11 @@ export function TallySection({ today }: { today: LocalDate }) {
         </>
       )}
       {branches.length > 0 ? <Text variant="body">{t('practice.tally.branches', { count: branches.length })}</Text> : null}
-      <GratitudeLine today={today} />
       <Text variant="body" tone="link">
         {t('practice.tally.acceptance')}
       </Text>
     </View>
   );
-}
-
-/** Quran 16:53 or 49:17 by day, the stored text only; hidden while it cannot be read. */
-function GratitudeLine({ today }: { today: LocalDate }) {
-  const locale = useUiLocale();
-  const { surah, ayah } = gratitudeAyah(today);
-  const verse = useAyah(surah, ayah, locale);
-  if (!verse.data) return null;
-  return <QuoteLine quote={verse.data} />;
 }
 
 // ── Celebration ─────────────────────────────────────────────────────────────────────────────────────────────

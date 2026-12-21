@@ -2503,9 +2503,10 @@
       "fardCountNote": "The number under each prayer: how often you prayed it on time.",
       "tabsLabel": "My record sections",
       "tabs": {
+        "tally": "Summary",
         "week": "Week",
         "month": "Month",
-        "tally": "Summary"
+        "garden": "My garden"
       },
       "weekTitle": "This week's log",
       "weekLead": "From your review day. Tap a day to see its details.",
@@ -2522,13 +2523,8 @@
       "qadaTitle": "Making up missed prayers",
       "qadaRing": "{done} of {total} made up",
       "qadaLine": "{done} of {total} made up. May Allah accept it from you.",
-      "view": {
-        "label": "View",
-        "table": "Table",
-        "garden": "Garden"
-      },
       "garden": {
-        "weekLead": "Each habit you did on its day is a flower in your garden. Tap a flower to see it.",
+        "hope": "This is what you have planted, day after day. May God grant you many times its harvest in Paradise.",
         "monthLead": "Each habit you did on a day is a flower, in the order of its days. Tap a flower to see it.",
         "monthEmpty": "No habit this month.",
         "flowers": "{count, plural, one {one flower} other {{n} flowers}}",
@@ -2542,8 +2538,6 @@
           "programNamed": "A flower of steadfastness in leaving <bdi>{name}</bdi>, {date}"
         },
         "planted": {
-          "week": "{count, plural, one {You planted your first flower in your garden this week.} other {You planted {n} flowers in your garden this week.}}",
-          "weekPast": "{count, plural, one {You planted one flower in your garden that week.} other {You planted {n} flowers in your garden that week.}}",
           "month": "{count, plural, one {You planted your first flower in your garden this month.} other {You planted {n} flowers in your garden this month.}}",
           "monthPast": "{count, plural, one {You planted one flower in your garden that month.} other {You planted {n} flowers in your garden that month.}}"
         }

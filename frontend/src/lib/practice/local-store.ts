@@ -50,8 +50,6 @@ export interface PracticePrefs {
   kinshipNamesInCalendar?: boolean;
   /** «إظهار التاريخ الهجري»: the Hijri date beside the Gregorian one on «ورد اليوم» and «سجلّي». Off by default. Not synced. */
   showHijri?: boolean;
-  /** «سجلّي» shows its week and month as the garden («بستان») instead of the table; absent = the table. Not synced. */
-  recordView?: 'garden';
   /** «شعبة الأسبوع» on «ورد اليوم»: shown only when the member chose to study the branches of faith (Settings). Not synced. */
   weekBranch?: boolean;
   /** The account this device's copy was last synced with; another account must confirm before merging. */
@@ -168,7 +166,6 @@ export function parsePrefs(raw: string | null | undefined): { prefs: PracticePre
     const prefs: PracticePrefs = {};
     if (record.kinshipNamesInCalendar === true) prefs.kinshipNamesInCalendar = true;
     if (record.showHijri === true) prefs.showHijri = true;
-    if (record.recordView === 'garden') prefs.recordView = 'garden';
     if (record.weekBranch === true) prefs.weekBranch = true;
     if (record.strategyReminders === false) prefs.strategyReminders = false;
     if (typeof record.syncedUserId === 'string' && record.syncedUserId.length > 0) prefs.syncedUserId = record.syncedUserId;
