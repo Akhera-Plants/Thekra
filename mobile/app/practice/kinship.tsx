@@ -196,7 +196,8 @@ export default function SilatScreen() {
             onCancel={() => setEditing(null)}
           />
         ) : adding ? (
-          <RelativeForm title={t('kinship.privacy')} noRhythm={adding === 'sick'} onSave={(values) => saveNew(adding, values)} onCancel={() => setAdding(null)} />
+          // عنوان اللوح «أضف إلى …» يكفي، وتلميح الخصوصية تحت حقل الاسم.
+          <RelativeForm noRhythm={adding === 'sick'} onSave={(values) => saveNew(adding, values)} onCancel={() => setAdding(null)} />
         ) : null}
       </BottomSheet>
 
