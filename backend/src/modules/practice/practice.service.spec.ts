@@ -22,7 +22,7 @@ describe('PracticeService', () => {
     it('returns occasions, habits, sinPrograms { review, common, programs }, deedBranches, stories and mujahada', () => {
       const catalog = makeService().service.catalog();
       expect(Object.keys(catalog)).toEqual(['occasions', 'habits', 'sinPrograms', 'deedBranches', 'stories', 'mujahada']);
-      expect(Object.keys(catalog.sinPrograms)).toEqual(['review', 'common', 'programs', 'moment']);
+      expect(Object.keys(catalog.sinPrograms)).toEqual(['review', 'common', 'tracks', 'programs', 'moment']);
     });
   });
 

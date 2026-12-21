@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   AFTER_PRAYER_MINUTES,
   DEFAULT_NOTIFICATION_PREFS,
+  isTimeless,
   shiftTime,
   diffDays,
   formatPlanAmount,
@@ -179,6 +180,7 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule,
     },
     defaultSlotsOf: (plan) => habitFor(plan, habits)?.defaultSlots,
+    habitOf: (plan) => habitFor(plan, habits),
     prayerTimesOn: (date) => anchorPrayerTimes(input.anchorTimes?.[date]),
     occasions: (input.occasions ?? []).map((o) => ({ key: o.key, titleAr: o.titleAr, titleEn: o.titleEn, deed: o.deed, rule: o.rule })),
     kinds: PUSH_KINDS.filter((kind) => kindEnabled(input.copy, kind)),
@@ -198,7 +200,8 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       if (!plan) continue;
       const habit = habitFor(plan, habits);
       const title = habit ? (locale === 'ar' ? habit.titleAr : habit.titleEn) : plan.title;
-      if (plan.unit === 'slips') {
+      // A slips habit and one with no time (`isTimeless`, reminded in the evening) ask for the day, not «المطلوب اليوم».
+      if (plan.unit === 'slips' || (habit?.track !== undefined && isTimeless(habit))) {
         out.push({ key: entry.key, fireAt, title, body: texts.slipsBody, url: practice, tag: `habit-${plan.id}` });
         continue;
       }

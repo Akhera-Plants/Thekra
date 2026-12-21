@@ -119,6 +119,20 @@ common:
     sourceAr: النووي، «رياض الصالحين»، باب التوبة
     sourceEn: An-Nawawi, Riyad as-Salihin, the chapter on repentance (translation of the meaning)
 
+# How each sin is managed in «تخفّف» (owner 2026-12-22, catalog review «مراجعة كتالوج العادات والذنوب»;
+# practice-core `SinTrack`). The placement of each sin is the researcher's reading for organisation, not a ruling: it
+# awaits the sheikh. `daily`: slips counted each evening. `heart`: the act a heart sin shows is counted, not the thought.
+# `repentance`: a repentance program with no daily count. `duty`: the duty is built rather than its leaving counted.
+# `knowledge` (belief) and `addiction` (waits for the deep program) are not offered as programs; a program already
+# running keeps going. A sin left out (intihar, handled on its own) keeps the common program.
+tracks:
+  daily: [hilf-bighayr-allah, ghibah, namimah, kadhib, sabb-lan, dhul-wajhayn, jidal, sukhriya, intiqad, adha-jar, adha-muslimin, tajassus, israf, nazar-muharram, malahi, idaat-al-waqt, waqt-tawasul, alab-mulhiya, ishaat, tanammur, tashhir, ghibah-raqamiya]
+  heart: [riya, kibr, hasad, ghadab, tul-amal, istihana-saghair, su-dhann, baghy-fakhr, bukhl, kitman-ilm, istirad]
+  repentance: [shahadat-zur, yamin-ghamus, qadhf, uquq, nushuz, zulm-zawja, intisab, dayyuth, zulm, hijran, ghadr, khiyana, mann, tadhib-hayawan, niyaha, riba, akl-mal-yatim, ghish, sariqa, rishwa, akl-haram, man-ajr, ihtikar, masala, zina, liwat, tashabbuh, isbal-harir, qatl, zulm-raiyya]
+  duty: [qat-al-rahim, mutl, man-zakah, tabarruj, tark-as-salah, iftar-ramadan, tark-hajj, tanazzuh-bawl, hajr-quran, qawl-bila-amal]
+  knowledge: [shirk, sihr-kahana, tatayyur, takdhib-qadar, amn-makr, bida, sabb-sahaba]
+  addiction: [qimar, khamr, murahanat, nazar-shashat]
+
 programs:
   - sin: waqt-tawasul
     category: haqq_allah
