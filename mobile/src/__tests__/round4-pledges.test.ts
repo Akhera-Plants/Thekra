@@ -1,12 +1,13 @@
 /**
  * Owner round 4: «التزام شخصي» per habit (each habit its own make-up deed, added, replaced and removed one habit at a
- * time) and the reminders' wiring for the reviews (the evening review's time, the weekly review's day from the heart).
+ * time) and the reminders' wiring for the reviews (the evening review's time, the weekly review's day from the synced
+ * settings since the beta notes of 2026-12).
  */
 
-import { createPlan, emptyHeart, emptyStore, PLEDGE_DEED_INFO, setHeartPrefs, type Plan, type Store } from '@thekra/practice-core';
+import { createPlan, emptyHeart, emptyStore, PLEDGE_DEED_INFO, reviewDayOf, setReviewDay, type Plan, type Store } from '@thekra/practice-core';
 import { draftReady, pledgeDeedWords, pledgeOfPlan, removePlanPledge, savePlanPledge } from '../lib/practice/pledges';
 import { DEFAULT_PREFS, parsePrefs, type PracticePrefs } from '../lib/practice/prefs';
-import { notificationPrefsOf, planReminders, type ReminderInput, type ReminderTexts } from '../lib/practice/reminders';
+import { notificationPrefsOf, planReminders, WEEKLY_REVIEW_ROUTE, type ReminderInput, type ReminderTexts } from '../lib/practice/reminders';
 
 const TODAY = '2026-10-28'; // a Wednesday
 let n = 0;
@@ -107,11 +108,11 @@ function input(prefs: Partial<PracticePrefs>, extra: Partial<ReminderInput> = {}
 }
 
 describe('reminders: the reviews’ day and time', () => {
-  it('the weekly review rings on the heart’s review day (Friday by default)', () => {
+  it('the weekly review rings on the synced review day (Friday by default) and opens its week', () => {
     const friday = planReminders(input({ fridayReminder: true }));
-    expect(friday.map((r) => [r.kind, r.date])).toEqual([['friday', '2026-10-30']]);
-    const heart = setHeartPrefs(emptyHeart(), { reviewDay: 0 }); // Sunday
-    const sunday = planReminders(input({ fridayReminder: true, fridayTime: '20:15' }, { reviewDay: heart.prefs.reviewDay }));
+    expect(friday.map((r) => [r.kind, r.date, r.route])).toEqual([['friday', '2026-10-30', WEEKLY_REVIEW_ROUTE]]);
+    const store = setReviewDay(emptyStore(), 0); // Sunday
+    const sunday = planReminders(input({ fridayReminder: true, fridayTime: '20:15' }, { reviewDay: reviewDayOf(store) }));
     expect(sunday.map((r) => [r.kind, r.date, r.time])).toEqual([['friday', '2026-11-01', '20:15']]);
     expect(notificationPrefsOf(DEFAULT_PREFS).reviewDay).toBe(5);
     expect(notificationPrefsOf(DEFAULT_PREFS, 3).reviewDay).toBe(3);

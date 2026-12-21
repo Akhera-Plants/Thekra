@@ -4,7 +4,8 @@
  * a notification or another screen can open it: the round-6 keys still open the closest tab (hub-view
  * `parseLayoutHabitsTab`: `today` and the old `wird` open «الكل», `?tab=review` opens «محاسبة النفس» under «السجل»). Six labels
  * take the dense row, which scrolls sideways on a phone. The app header (wordmark and «لحظة مجاهدة») is first, then the
- * page title «عاداتي» with the «رسائلي» button on every tab. The app is local-first: a guest uses «عاداتي» with the data
+ * page title «عاداتي» with the «محاسبة النفس» (beta notes 2026-12: testers did not find it under «السجل») and «رسائلي» buttons
+ * on every tab. The app is local-first: a guest uses «عاداتي» with the data
  * on this device (no sign-in gate; sync runs only for a member), and a calm card asks a guest with data to sign in, at
  * most weekly. A copy linked to an account is not a guest's: without a session it is not shown, and the tab asks for the
  * sign-in in its place.
@@ -14,7 +15,7 @@ import React, { useCallback, useRef } from 'react';
 import { View, type ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { LogIn, Mail } from 'lucide-react-native';
+import { ClipboardCheck, LogIn, Mail } from 'lucide-react-native';
 import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { LAYOUT_HABITS_TABS, parseHabitsTab, parseLayoutHabitsTab, type LayoutHabitsTab } from '@/lib/practice/hub-view';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -54,15 +55,18 @@ const makeStyles = (t: Theme) => ({
     borderBottomColor: t.colors.border,
   },
   skeletonTexts: { flex: 1, gap: space.sm },
+  headerActions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
 });
 
 const openSelfMessages = () => router.push('/practice/self-messages');
+const openReview = () => router.setParams({ tab: 'review' });
 const signInForHabits = () => openSignIn('/habits', 'habits');
 
 /** Six tabs; «محاسبة النفس» has no tab but still opens from its links, under «السجل». */
 export default function HabitsScreen() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ tab?: string }>();
+  const styles = useStyles(makeStyles);
+  const params = useLocalSearchParams<{ tab?: string; part?: string }>();
   const hydrated = usePracticeStore((s) => s.hydrated);
   const access = usePracticeAccess();
   const tab = parseLayoutHabitsTab(params.tab);
@@ -98,14 +102,15 @@ export default function HabitsScreen() {
     // فيها حقول (عدد أيام القضاء مثلًا)، فتُرفع فوق لوحة المفاتيح.
     <Screen keyboard scrollRef={scrollRef}>
       <AppHeader />
-      <PageHeader
-        title={t('tabs.habits')}
-        action={
+      <PageHeader title={t('tabs.habits')}>
+        {/* Under the title, not on its line: the title's line gives an action half the width, too narrow for both. */}
+        <View style={styles.headerActions}>
+          <Button label={t('habitsTab.tabs.review')} icon={ClipboardCheck} variant="outline" size="sm" onPress={openReview} />
           <TourTarget step="messages">
-            <Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />
+            <Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" size="sm" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />
           </TourTarget>
-        }
-      />
+        </View>
+      </PageHeader>
       <GuestSignInReminder />
       <TourTarget step="tabs">
         <UnderlineTabs dense items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
@@ -121,7 +126,7 @@ export default function HabitsScreen() {
       ) : tab === 'periodic' ? (
         <PeriodicTab today={today} />
       ) : showsReview ? (
-        <ReviewTab today={today} />
+        <ReviewTab today={today} weekFirst={params.part === 'week'} />
       ) : (
         <RecordTab />
       )}

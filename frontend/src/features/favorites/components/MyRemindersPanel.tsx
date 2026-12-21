@@ -56,7 +56,7 @@ export function MyRemindersPanel() {
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <p className="text-sm leading-7 text-muted-foreground">{t('lead')}</p>
       <form
         className="flex flex-col gap-2"
@@ -96,9 +96,9 @@ export function MyRemindersPanel() {
       {list.length === 0 ? (
         <p className="text-muted-foreground">{t('empty')}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="auto-grid gap-x-10 [--auto-grid-min:22rem]">
           {list.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 py-3">
+            <li key={item.id} className="flex items-center justify-between gap-3 border-b border-border py-3">
               <p className="min-w-0 text-base leading-8 break-words">{item.text}</p>
               <RowMenu
                 label={t('optionsOf', { text: item.text })}

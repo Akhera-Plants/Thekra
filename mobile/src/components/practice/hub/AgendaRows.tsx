@@ -16,8 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { Check, NotebookPen, Sparkles, type LucideIcon } from 'lucide-react-native';
 import type { HabitItem, RelativeItem } from '@thekra/practice-core';
 import { setMomentSource } from '@/lib/practice/practice-store';
-import { useLogMomentIdea } from '@/lib/stores/log-moment-store';
-import { InkTick } from '@/components/practice/log-moment/InkTick';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { Button, ForwardArrow, Icon, Text } from '@/ui';
 
@@ -66,7 +64,6 @@ const makeStyles = (t: Theme) => ({
   checkHalf: { position: 'absolute' as const, start: 0, end: 0, bottom: 0, height: CHECK / 2 - 2, backgroundColor: t.colors.link },
   checkPartial: { borderColor: t.colors.link },
   checkOn: { borderColor: t.colors.primary, backgroundColor: t.colors.primary },
-  checkInkOn: { borderColor: t.colors.primary },
   checkLocked: { borderColor: t.colors.border },
   checkLockedState: { opacity: 0.6 },
   checkPressed: { transform: [{ scale: 0.9 }] },
@@ -76,17 +73,14 @@ const makeStyles = (t: Theme) => ({
   meta: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
 });
 
-/**
- * The tick settles with a short spring: the one moment on the page that answers the hand. Off while the «علامة بالقلم»
- * trial draws the tick instead.
- */
-function useTickSpring(checked: boolean, isEnabled: boolean) {
+/** The tick settles with a short spring: the one moment on the page that answers the hand. */
+function useTickSpring(checked: boolean) {
   const scale = useRef(new Animated.Value(1)).current;
   const wasChecked = useRef(checked);
   useEffect(() => {
     const was = wasChecked.current;
     wasChecked.current = checked;
-    if (!checked || was || !isEnabled) return;
+    if (!checked || was) return;
     let cancelled = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
       if (cancelled || reduced) return;
@@ -96,7 +90,7 @@ function useTickSpring(checked: boolean, isEnabled: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [checked, isEnabled, scale]);
+  }, [checked, scale]);
   return scale;
 }
 
@@ -112,8 +106,7 @@ interface CheckControlProps {
 export function CheckControl({ label, checked, partial, disabled, onPress }: CheckControlProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const isInk = useLogMomentIdea('ink');
-  const scale = useTickSpring(checked, !isInk);
+  const scale = useTickSpring(checked);
   const half = !checked && Boolean(partial);
   return (
     <Pressable
@@ -131,14 +124,14 @@ export function CheckControl({ label, checked, partial, disabled, onPress }: Che
             style={[
               styles.check,
               half && styles.checkPartial,
-              checked && (isInk ? styles.checkInkOn : styles.checkOn),
+              checked && styles.checkOn,
               disabled && !checked && !half && styles.checkLocked,
               disabled && (checked || half) && styles.checkLockedState,
               { transform: [{ scale }] },
             ]}
           >
             {half ? <View style={styles.checkHalf} /> : null}
-            {isInk ? <InkTick checked={checked} /> : checked ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.6} /> : null}
+            {checked ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.6} /> : null}
           </Animated.View>
         </View>
       )}

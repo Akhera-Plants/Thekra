@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_NOTIFICATION_PREFS, makeIntention, setHeartPrefs } from '@thekra/practice-core';
-import { HEART_KEY, getHeartSnapshot, resetHeartForTests, updateHeart } from './heart-store';
-import { notificationPrefsOf, parsePrefs } from './local-store';
+import { DEFAULT_NOTIFICATION_PREFS, makeIntention, reviewDayOf, setHeartPrefs } from '@thekra/practice-core';
+import { HEART_KEY, adoptDeviceReviewDay, getHeartSnapshot, resetHeartForTests, updateHeart } from './heart-store';
+import { getPracticeSnapshot, notificationPrefsOf, parsePrefs, resetPracticeSnapshotForTests } from './local-store';
 
 class MemoryStorage {
   data = new Map<string, string>();
@@ -30,6 +30,7 @@ function installWindow(storage: unknown): void {
 afterEach(() => {
   delete (globalThis as { window?: unknown }).window;
   resetHeartForTests();
+  resetPracticeSnapshotForTests();
 });
 
 describe('heart store (device-local «المقامات»)', () => {
@@ -40,6 +41,17 @@ describe('heart store (device-local «المقامات»)', () => {
     expect(JSON.parse(storage.getItem(HEART_KEY) ?? '{}').intentions[0].pledge).toBe('سطر');
     resetHeartForTests();
     expect(getHeartSnapshot().prefs.intention).toBe(true);
+  });
+
+  it('moves the old device review day into the synced settings once (beta notes 2026-12)', () => {
+    installWindow(new MemoryStorage());
+    updateHeart((h) => setHeartPrefs(h, { reviewDay: 4 }));
+    adoptDeviceReviewDay();
+    expect(reviewDayOf(getPracticeSnapshot().store)).toBe(4);
+    expect(getHeartSnapshot().prefs.reviewDay).toBe(5);
+    const settings = getPracticeSnapshot().store.settings;
+    adoptDeviceReviewDay();
+    expect(getPracticeSnapshot().store.settings).toBe(settings);
   });
 
   it('keeps working in memory when storage throws', () => {

@@ -477,6 +477,12 @@
     "reportPaused": "Thank you. Reports are paused for the rest of today; please send it tomorrow.",
     "reportTooLong": "The note is too long to send. Shorten it a little, then send it.",
     "sourcesToggle": ", show its sources",
+    "atharToggle": ", show who said it and its sources",
+    "atharNote": {
+      "title": "What is an athar?",
+      "said": "Said by <name>{speaker}</name>",
+      "narrated": "Narrated by <name>{speaker}</name>"
+    },
     "sourcesTitle": "Sources"
   },
   "share": {
@@ -1685,7 +1691,6 @@
         "programToday": "Log how your day went",
         "programDone": "You logged your day",
         "programOpen": "Open your program",
-        "complete": "Your day is done. May Allah accept it from you and bless the rest of it.",
         "completePast": "That day was done. May Allah accept it from you.",
         "logged": "Logged.",
         "unlogged": "Unmarked.",
@@ -2103,17 +2108,13 @@
       "acceptance": "And acceptance is from Allah",
       "empty": "Your tally appears here after your first log."
     },
-    "celebrate": {
-      "dayDone": "Your wird is complete today",
-      "accepted": "May Allah accept it from you",
-      "lines": {
-        "l1": "You completed another day of deeds Allah loves.",
-        "l2": "You drew closer to Allah today.",
-        "l3": "A steady step; a little kept up grows.",
-        "l4": "You kept your wird today; praise Allah for the help.",
-        "l5": "Another day written in your record, by Allah's will.",
-        "l6": "You kept at it today; the deeds Allah loves most are the lasting ones."
-      }
+    "afterLog": {
+      "title": "From what came about this deed",
+      "where": "A text about this deed is in {source}.",
+      "read": "Read the text",
+      "welcome": "You came back to it. Returning is praiseworthy.",
+      "lighten": "Make it lighter until it holds?",
+      "days": "Your last days with this habit"
     },
     "story": {
       "afterFall": "Do not despair: the door of repentance is open",
@@ -2494,7 +2495,8 @@
       "prayers": "My obligations",
       "tawba": "My repentance",
       "periodic": "Periodic acts",
-      "record": "Record"
+      "record": "Record",
+      "review": "Self-review"
     },
     "dayState": {
       "label": "My day",
@@ -2642,7 +2644,21 @@
       "archiveChange": "To change",
       "archiveTomorrow": "Step for tomorrow",
       "archiveHeart": "Heart: {feeling}",
-      "nextChange": "To change: {text}"
+      "nextChange": "To change: {text}",
+      "invite": {
+        "label": "Weekly review",
+        "text": "Today is your weekly review: a few minutes to look back on your week.",
+        "start": "Start the review"
+      },
+      "prompts": {
+        "lead": "Questions that may help you reflect this week; none needs an answer:",
+        "blessing": "What blessing did you feel this week?",
+        "helpedByAllah": "What did Allah help you with this week?",
+        "rights": "Do you owe anyone a right you need to fulfil?",
+        "betterDone": "Which moment do you wish you had handled better?",
+        "obedience": "What helped you obey, and what held you back?",
+        "nextStep": "What small step will you start next week with?"
+      }
     },
     "recordTab": {
       "monthTitle": "The month",
@@ -2797,7 +2813,6 @@
       "lead": "Words you write to yourself and come back to when you need them. Up to {max} messages, on this device only.",
       "add": "Add a message",
       "field": "Your message",
-      "placeholder": "For example: remember why you started.",
       "save": "Save",
       "cancel": "Cancel",
       "edit": "Edit the message",
@@ -2815,7 +2830,26 @@
         "full": "You have {max} messages, the limit.",
         "unknown": "This message was not found."
       },
-      "buttonLabelCount": "My messages to myself, {n}"
+      "buttonLabelCount": "My messages to myself, {n}",
+      "prompts": {
+        "whyStarted": "Why did you start this habit?",
+        "remember": "What would you like to remember when your energy fades?",
+        "ifSlipped": "What do you need to hear from yourself if you slip?",
+        "return": "What helps you come back after a break?"
+      },
+      "showOnTitle": "When should it show again?",
+      "showOn": {
+        "moment": "In a moment of striving",
+        "slip": "When I slip in a habit",
+        "hardDay": "On a hard day"
+      },
+      "showOnHint": "It shows on the page, for you alone, never as a notification.",
+      "showOnList": "Shows: {places}",
+      "showOnNone": "In the list only",
+      "dayCard": {
+        "hardDay": "You wrote this for a day like this",
+        "slip": "You wrote this for when you slip"
+      }
     },
     "covered": {
       "title": "Lighten",
@@ -3571,6 +3605,7 @@
   },
   "reads": {
     "filterLabel": "By reading",
+    "resume": "Continue where you left off",
     "all": "All",
     "unread": "Unread",
     "read": "Read",

@@ -35,7 +35,7 @@ function TawbaBody({ context, hasVault }: { context: WirdContext; hasVault: bool
   const programs = activePrograms(store.programs);
   if (!hasVault && programs.length === 0) return <TawbaStart />;
   return (
-    <section aria-labelledby="tawba-title" className="flex max-w-3xl flex-col gap-3">
+    <section aria-labelledby="tawba-title" className="flex flex-col gap-3">
       <TitleRow
         action={
           <Link href={SINS_LIST} className="text-link inline-flex min-h-11 items-center px-2 text-sm">
@@ -66,11 +66,11 @@ function TawbaBody({ context, hasVault }: { context: WirdContext; hasVault: bool
 function TawbaStart() {
   const t = useTranslations('practice.tawba');
   return (
-    <section aria-labelledby="tawba-title" className="flex max-w-3xl flex-col items-start gap-3">
+    <section aria-labelledby="tawba-title" className="flex flex-col items-start gap-3">
       <h2 id="tawba-title" className="text-2xl font-medium">
         {t('title')}
       </h2>
-      <p className="text-base leading-7 text-muted-foreground">{t('lead')}</p>
+      <p className="max-w-reading text-base leading-7 text-muted-foreground">{t('lead')}</p>
       <Button asChild>
         <Link href={SINS_LIST}>
           <Sprout aria-hidden />

@@ -35,11 +35,12 @@ import { habitsTabRoute } from '../tabs/habits-tabs';
 import { WeekStrip } from '../today/WeekStrip';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
 import { DayStateLine, DayStateMenu } from '../wird/DayStateMenu';
+import { DayMessageCard } from '../messages/DayMessageCard';
 import { FardSection } from '../wird/FardSection';
 import { HeartSlotCard } from '../wird/HeartSlotCard';
 import { Onboarding, useOnboardingDone } from '../wird/Onboarding';
 import { AddMenu } from './AddMenu';
-import { DayDoneCard, TallySection, WeekCard } from './KnowledgeCards';
+import { TallySection, WeekCard } from './KnowledgeCards';
 import { TodayList } from './TodayList';
 
 /**
@@ -139,7 +140,6 @@ function TodayBody({ context }: { context: WirdContext }) {
         heart={heart}
         planDays={planDays}
         dayParts
-        completeCard={<DayDoneCard store={store} today={today} planDays={planDays} />}
       />
       {/* Today's rows first; the recent days still waiting for «هل فعلتها؟» right under them. */}
       <AsksCard context={context} />
@@ -164,9 +164,10 @@ function TodayBody({ context }: { context: WirdContext }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_21rem]">
       <div className="flex min-w-0 flex-col gap-6">
-        <WeekStrip context={context} heart={heart} onOpenDay={setOpenDay} />
+        <WeekStrip context={context} onOpenDay={setOpenDay} />
         <DayTitleRow context={context} />
         <DayStateLine store={store} today={today} />
+        {heart ? <DayMessageCard store={store} heart={heart} today={today} habits={habits} planDays={planDays} /> : null}
         {catalog.isError ? (
           <QueryErrorState error={catalog.error} onRetry={() => void catalog.refetch()} message={tToday('catalogError')} className="py-4" />
         ) : null}
@@ -353,7 +354,7 @@ const SKELETON_ROWS = ['r1', 'r2', 'r3'];
 function WirdSkeleton() {
   const t = useTranslations('feedback');
   return (
-    <div className="flex max-w-3xl flex-col gap-4" aria-busy="true">
+    <div className="flex flex-col gap-4" aria-busy="true">
       <span className="sr-only" role="status">
         {t('loading')}
       </span>

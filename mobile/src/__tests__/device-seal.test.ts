@@ -2,7 +2,7 @@
  * «تخفَّف» on the device (owner round 8, Q1): sealed at rest with a device key from the keystore, wiped at sign-out, and
  * never inherited or uploaded by the next account.
  */
-import { addSelfMessage, checkIn, startProgram, upsertPlan, createPlan, type SinProgram } from '@thekra/practice-core';
+import { addSelfMessage, checkIn, emptyHeart, reviewDayOf, serializeHeart, setHeartPrefs, startProgram, upsertPlan, createPlan, type SinProgram } from '@thekra/practice-core';
 
 const mockStorage = new Map<string, string>();
 const mockSecure = new Map<string, string>();
@@ -35,6 +35,7 @@ import { postPracticeSync } from '../lib/api/practice';
 import { DEVICE_KEY_STORE } from '../lib/practice/device-key';
 import { HEART_KEY, SIN_KEY, STORE_KEY, SYNC_META_KEY, usePracticeStore } from '../lib/practice/practice-store';
 import { clearSyncMeta, syncPractice } from '../lib/practice/sync-runner';
+import { READING_SPOTS_KEY, useReadingSpotsStore } from '../lib/stores/reading-spots-store';
 
 const AT = '2026-10-03T20:00:00.000Z';
 function aPlan() {
@@ -148,6 +149,16 @@ describe('sign-out wipe and the next account', () => {
     expect(JSON.parse(mockStorage.get(SYNC_META_KEY) ?? '{}').userId).toBe('user-d');
   });
 
+  it("another account's reading spots («تابع من حيث توقفت») are wiped at the switch", async () => {
+    mockStorage.set(SYNC_META_KEY, JSON.stringify({ userId: 'user-c' }));
+    useReadingSpotsStore.getState().remember('branch:12', '22222222-2222-4222-8222-222222222222');
+    await flush();
+    expect(mockStorage.get(READING_SPOTS_KEY)).toContain('branch:12');
+    await syncPractice('user-d');
+    expect(mockStorage.has(READING_SPOTS_KEY)).toBe(false);
+    expect(useReadingSpotsStore.getState().spots).toEqual([]);
+  });
+
   it("the same account's own data is kept and pushed", async () => {
     mockStorage.set(SYNC_META_KEY, JSON.stringify({ userId: 'user-c' }));
     usePracticeStore.getState().setStore((s) => upsertPlan(s, aPlan()));
@@ -175,5 +186,27 @@ describe('whose copy this is (the store owner)', () => {
     await clearSyncMeta();
     expect(usePracticeStore.getState().owner).toBeNull();
     expect(mockStorage.has(SYNC_META_KEY)).toBe(false);
+  });
+});
+
+describe('the old device review day (beta notes 2026-12)', () => {
+  const thursdayHeart = serializeHeart(setHeartPrefs(emptyHeart(), { reviewDay: 4 }));
+
+  it('a guest’s copy moves it into the synced settings at start, once', async () => {
+    mockStorage.set(HEART_KEY, thursdayHeart);
+    await freshStart();
+    const { store, heart } = usePracticeStore.getState();
+    expect(reviewDayOf(store)).toBe(4);
+    expect(heart.prefs.reviewDay).toBe(5);
+  });
+
+  it('an account’s copy waits for a sync (the account may hold newer settings), then moves it', async () => {
+    mockStorage.set(HEART_KEY, thursdayHeart);
+    mockStorage.set(SYNC_META_KEY, JSON.stringify({ userId: 'user-r' }));
+    await freshStart();
+    expect(reviewDayOf(usePracticeStore.getState().store)).toBe(5);
+    usePracticeStore.getState().adoptReviewDay();
+    expect(reviewDayOf(usePracticeStore.getState().store)).toBe(4);
+    expect(usePracticeStore.getState().heart.prefs.reviewDay).toBe(5);
   });
 });

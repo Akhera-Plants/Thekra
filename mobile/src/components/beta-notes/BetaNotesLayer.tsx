@@ -31,7 +31,7 @@ import { MarkingOverlay } from './MarkingOverlay';
 
 /** Above the tab bar (68 + the safe area, app/(tabs)/_layout.tsx). */
 const ABOVE_TAB_BAR = 68 + space.md;
-const SHOT_WIDTH = 720;
+const SHOT_WIDTH = 540;
 const QUERY_PARAM = 'beta-notes';
 
 type Mode = 'idle' | 'marking' | 'capturing';
@@ -62,7 +62,7 @@ async function takeScreenshot(screen: { width: number; height: number }): Promis
   try {
     const shot = await captureScreen({
       format: 'jpg',
-      quality: 0.5,
+      quality: 0.4,
       result: 'base64',
       width: SHOT_WIDTH,
       height: Math.round((SHOT_WIDTH * screen.height) / screen.width),
@@ -115,7 +115,10 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
     queryFn: () => getMyBetaNotes(deviceKey, path),
     staleTime: 60_000,
   });
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: queryKeys.betaNotes(path) });
+  // Refreshed in the background: the sheet closes as soon as the note itself is saved.
+  const onSuccess = () => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.betaNotes(path) });
+  };
   const save = useMutation({
     mutationFn: async (draft: BetaNoteDraft) => {
       if (sheet?.kind === 'edit') return updateBetaNote(sheet.note.id, deviceKey, draft);
@@ -128,19 +131,31 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
         viewport: { width: Math.round(screen.width), height: Math.round(screen.height) },
         appVersion: Constants.expoConfig?.version,
       });
-      // The note is kept even when its picture does not reach the server.
-      if (screenshot) await uploadBetaNoteScreenshot(note.id, deviceKey, screenshot).catch(() => undefined);
+      // Sent after the note, without waiting: the note is kept even when its picture does not reach the server.
+      if (screenshot) void uploadBetaNoteScreenshot(note.id, deviceKey, screenshot).catch(() => undefined);
       return note;
     },
     onSuccess,
   });
   const remove = useMutation({ mutationFn: (id: string) => deleteBetaNote(id, deviceKey), onSuccess });
 
+  const failure = save.error ?? remove.error;
+  // Notes closed by the team (BETA_NOTES_OPEN) say so; any other failure asks to check the connection.
+  const saveErrorKey = failure
+    ? failure instanceof ApiError && failure.code === 'NOTES_CLOSED'
+      ? 'betaNotes.closed'
+      : 'betaNotes.saveError'
+    : null;
+  const { reset: resetSave } = save;
+  const { reset: resetRemove } = remove;
+  // A failure said in the sheet belongs to that sheet: the next note opens clean.
   const handleClose = useCallback(() => {
     setSheet(null);
     setPoints([]);
     setScreenshot(null);
-  }, []);
+    resetSave();
+    resetRemove();
+  }, [resetSave, resetRemove]);
   const handleStart = useCallback(() => setMode('marking'), []);
   const handleMark = useCallback((point: BetaNotePoint) => setPoints((current) => [...current, point]), []);
   const handleCancel = useCallback(() => {
@@ -161,8 +176,6 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
           toast(t('betaNotes.saved'));
           handleClose();
         },
-        onError: (error) =>
-          toast(t(error instanceof ApiError && error.code === 'NOTES_CLOSED' ? 'betaNotes.closed' : 'betaNotes.saveError')),
       });
     },
     [save, t, handleClose],
@@ -174,7 +187,6 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
         toast(t('betaNotes.deleted'));
         handleClose();
       },
-      onError: () => toast(t('betaNotes.saveError')),
     });
   }, [sheet, remove, t, handleClose]);
 
@@ -233,6 +245,7 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
         visible={sheet?.kind === 'new' || sheet?.kind === 'edit'}
         initialDraft={editDraft}
         isSaving={save.isPending || remove.isPending}
+        errorMessage={saveErrorKey ? t(saveErrorKey) : null}
         onSave={handleSave}
         onDelete={sheet?.kind === 'edit' ? handleDelete : undefined}
         onClose={handleClose}

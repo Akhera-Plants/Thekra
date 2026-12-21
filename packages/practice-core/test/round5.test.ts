@@ -129,10 +129,11 @@ describe('nav-map', () => {
 // ── Home sections ───────────────────────────────────────────────────────────────────────────────────────────────
 
 describe('home sections', () => {
-  it('has the seven sections of the plan, in order, with shared names (round 6: no «نص اليوم», doors after the wird)', () => {
-    expect(HOME_SECTION_KEYS).toEqual(['wird', 'doors', 'week-branch', 'occasion', 'moments', 'featured', 'sources']);
+  it('has the eight sections of the plan, in order, with shared names (round 6: no «نص اليوم», doors after the wird; beta notes: the weekly review card)', () => {
+    expect(HOME_SECTION_KEYS).toEqual(['wird', 'weekly-review', 'doors', 'week-branch', 'occasion', 'moments', 'featured', 'sources']);
     expect(HOME_SECTIONS.map((s) => s.ar)).toEqual([
       'ورد اليوم',
+      'محاسبة الأسبوع',
       'أبواب الخير',
       'شعبة الأسبوع',
       'مناسبة قريبة',
@@ -143,8 +144,8 @@ describe('home sections', () => {
   });
 
   it('visitor: fixed order without members-only sections; member: defaults until customised', () => {
-    expect(visibleHomeSections(null, false)).toEqual(['doors', 'occasion', 'moments', 'featured', 'sources']);
-    expect(visibleHomeSections(undefined, true)).toEqual(['wird', 'doors', 'occasion', 'moments', 'featured', 'sources']);
+    expect(visibleHomeSections(null, false)).toEqual(['weekly-review', 'doors', 'occasion', 'moments', 'featured', 'sources']);
+    expect(visibleHomeSections(undefined, true)).toEqual(['wird', 'weekly-review', 'doors', 'occasion', 'moments', 'featured', 'sources']);
   });
 
   it('accepts and drops the retired «نص اليوم» key of an older stored order', () => {
@@ -178,7 +179,7 @@ describe('home sections', () => {
       { key: 'wird', visible: false },
     ]);
     const full = resolveHomeSections(stored);
-    expect(full.map((s) => s.key)).toEqual(['sources', 'wird', 'doors', 'week-branch', 'occasion', 'moments', 'featured']);
+    expect(full.map((s) => s.key)).toEqual(['sources', 'wird', 'weekly-review', 'doors', 'week-branch', 'occasion', 'moments', 'featured']);
     expect(full.find((s) => s.key === 'week-branch')?.visible).toBe(false);
     expect(JSON.parse(serializeHomeSections(stored))).toEqual(full);
   });

@@ -85,7 +85,7 @@ export function ReaderExplanations({ quoteId, linkId, isHadith }: { quoteId: str
             <p
               lang={data.reminderAngle.languageCode}
               dir={data.reminderAngle.languageCode === 'ar' ? 'rtl' : 'ltr'}
-              className="max-w-[68ch] text-lg leading-9"
+              className="max-w-reading text-lg leading-9"
             >
               {data.reminderAngle.text}
             </p>

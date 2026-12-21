@@ -161,9 +161,11 @@ interface HabitRowProps {
   makeUp?: MakeUpOffer | null;
   /** Round 6 (reference): a counted habit (pages, times…) logs one more from the row: «2 / 4 +». */
   onAddOne?: () => void;
+  /** Under «سُجِّل · تراجع» right after a tick: «ترحيب حين تعود» or «نصّ في فضل العمل». */
+  afterLog?: ReactNode;
 }
 
-export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, makeUp = null, onAddOne }: HabitRowProps) {
+export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, makeUp = null, onAddOne, afterLog }: HabitRowProps) {
   const t = useTranslations('practice.hub.day');
   const tToday = useTranslations('practice.today');
   const tHeart = useTranslations('practice.heart');
@@ -183,7 +185,10 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
   );
   const chosen = makeUp?.chosen && today && makeUp.chosen.date === today ? makeUp.chosen : null;
   const secondary = undo ? (
-    <InlineUndo kind={undo} onUndo={onUndo} />
+    <>
+      <InlineUndo kind={undo} onUndo={onUndo} />
+      {undo === 'logged' && afterLog ? <div className="ps-[3.25rem]">{afterLog}</div> : null}
+    </>
   ) : chosen ? (
     <ChosenMakeUp deed={chosen} />
   ) : (makeUp || item.missedYesterday) && !item.complete && isEnabled && today ? (

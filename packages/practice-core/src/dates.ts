@@ -77,6 +77,14 @@ export function diffDays(from: LocalDate, to: LocalDate): number {
   return toDayNumber(to) - toDayNumber(from);
 }
 
+/** The weekly review's default day (0 = Sunday … 6 = Saturday): Friday. */
+export const DEFAULT_REVIEW_DAY = 5;
+
+/** 0 (Sunday) … 6 (Saturday). */
+export function isWeekday(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 6;
+}
+
 /** Day of the week: 0 = Sunday … 6 = Saturday. */
 export function weekday(date: LocalDate): number {
   // 1970-01-01 was a Thursday (4).
