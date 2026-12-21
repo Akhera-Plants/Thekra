@@ -438,6 +438,10 @@
     "BOOK_EXCERPT": "مقتبس"
   },
   "common": {
+    "showPassword": "أظهر كلمة المرور",
+    "hidePassword": "أخفِ كلمة المرور",
+    "showCode": "أظهر الرمز",
+    "hideCode": "أخفِ الرمز",
     "loading": "جارٍ التحميل...",
     "error": "حدث خطأ",
     "retry": "حاول مجددًا",

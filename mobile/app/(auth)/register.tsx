@@ -112,6 +112,7 @@ export default function RegisterScreen() {
               setPasswordError(null);
             }}
             secureTextEntry
+            reveal="password"
             textContentType="newPassword"
             autoComplete="new-password"
             autoCapitalize="none"

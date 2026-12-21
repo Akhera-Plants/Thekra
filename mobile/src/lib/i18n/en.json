@@ -410,6 +410,10 @@
     "BOOK_EXCERPT": "Book excerpt"
   },
   "common": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "showCode": "Show code",
+    "hideCode": "Hide code",
     "loading": "Loading...",
     "error": "An error occurred",
     "retry": "Try again",

@@ -74,6 +74,7 @@ export default function LoginScreen() {
               setFailure(null);
             }}
             secureTextEntry
+            reveal="password"
             textContentType="password"
             autoComplete="current-password"
             autoCapitalize="none"
