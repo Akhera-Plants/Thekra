@@ -1201,6 +1201,43 @@
     "themesGroup": "Themes inside a topic",
     "textCount": "{count, plural, =0 {No texts} one {1 text} other {{n} texts}}"
   },
+  "search": {
+    "open": "Search",
+    "openLabel": "Search Thekra",
+    "title": "Search Thekra",
+    "description": "Search verses, hadith and sayings, good deeds, sins and topics.",
+    "placeholder": "A verse, hadith, deed or sin…",
+    "filters": "Result type",
+    "chips": {
+      "all": "All",
+      "texts": "Texts",
+      "goodDeeds": "Good deeds",
+      "sins": "Sins",
+      "topics": "Topics"
+    },
+    "more": "Show all ({count})",
+    "idleTitle": "Search verses, hadith and sayings, good deeds and sins",
+    "idleHint": "Arabic words match with or without vowel marks, whatever hamza you type.",
+    "searching": "Searching…",
+    "noResults": "No results for “{query}”",
+    "noResultsHint": "Try a shorter word, or another word with the same meaning.",
+    "noResultsInChip": "Nothing here for “{query}”; {chip} has {count}.",
+    "clear": "Clear search",
+    "oneLetter": "Type two letters or more to search the texts too.",
+    "loadingMore": "Loading more texts",
+    "error": "Search is not available right now.",
+    "retry": "Try again",
+    "status": "Results: {count}",
+    "kinds": {
+      "sin": "Sin",
+      "good-deed": "Good deed",
+      "branch": "Branch of faith",
+      "theme": "Topic"
+    },
+    "athar": "Athar",
+    "shortcut": "Press {key} to search",
+    "keys": "↑↓ to move · Enter to open · Esc to close"
+  },
   "breadcrumbs": {
     "home": "Home",
     "sins": "Lighten a sin",
