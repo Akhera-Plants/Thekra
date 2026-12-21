@@ -92,7 +92,8 @@ export default function HabitsScreen() {
     );
   }
   return (
-    <Screen>
+    // فيها حقول (عدد أيام القضاء مثلًا)، فتُرفع فوق لوحة المفاتيح.
+    <Screen keyboard>
       <AppHeader />
       <PageHeader
         title={t('tabs.habits')}
