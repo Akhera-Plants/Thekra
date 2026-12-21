@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { addDays, DEFAULT_REVIEW_DAY, parseDate, weekday, weekStart, weekStrip, type HeartData, type WeekStripDay } from '@thekra/practice-core';
+import { addDays, parseDate, reviewDayOf, weekday, weekStart, weekStrip, type WeekStripDay } from '@thekra/practice-core';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { limitOptions } from '@/lib/practice/limits';
@@ -17,12 +17,12 @@ import type { WirdContext } from '../../hooks/useWirdContext';
  * «هل فعلتها؟» while it can still be answered); future days are shown, never logged. The previous weeks can be
  * browsed; the week after this one is not (nothing to see there yet).
  */
-export function WeekStrip({ context, heart, onOpenDay }: { context: WirdContext; heart: HeartData | null; onOpenDay: (date: string) => void }) {
+export function WeekStrip({ context, onOpenDay }: { context: WirdContext; onOpenDay: (date: string) => void }) {
   const t = useTranslations('practice.weekStrip');
   const tDays = useTranslations('practice.weekdaysShort');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { snapshot, today, habits, planDays } = context;
-  const reviewDay = heart?.prefs.reviewDay ?? DEFAULT_REVIEW_DAY;
+  const reviewDay = reviewDayOf(snapshot.store);
   const [offset, setOffset] = useState(0);
   const anchor = addDays(weekStart(today, reviewDay), offset * 7);
   const days = useMemo(

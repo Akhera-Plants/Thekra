@@ -5,6 +5,7 @@ import { Moments } from '@/components/home/Moments';
 import { OrnamentalDivider } from '@/components/home/OrnamentalDivider';
 import { Pathways } from '@/components/home/Pathways';
 import { SourceStrip } from '@/components/home/SourceStrip';
+import { HomeReviewInvite } from '@/features/practice/components/review/HomeReviewInvite';
 import { getHomeMoments } from '@/lib/api/home-moments';
 import { getReminderOfTheDay } from '@/lib/api/quotes';
 import { getSourceStripNames } from '@/lib/api/source-strip';
@@ -29,7 +30,8 @@ export const revalidate = 300;
  * The home (owner, 2026-12): one fixed page for visitors and members alike — the doors («أعنّي على فعل طاعة» ·
  * «تخفَّف من ذنب» · «شُعَب الإيمان», each opening its list page), the reminder of the day under them,
  * «في لحظاتٍ مثل هذه», and the drifting source names at the foot.
- * No habit sections: the member's habits live in «عاداتي».
+ * No habit sections: the member's habits live in «عاداتي». One exception (beta notes 2026-12): on the review day, a
+ * quiet line inviting the weekly «محاسبة», drawn in the browser only (`HomeReviewInvite`), so the page stays cached.
  */
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = await params;
@@ -58,6 +60,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   return (
     <div className="page-width flex flex-1 flex-col pb-10">
       <h1 className="sr-only">{tApp('name')}</h1>
+      <HomeReviewInvite />
       <Pathways />
       {reminder ? (
         <>

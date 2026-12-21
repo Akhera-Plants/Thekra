@@ -12,6 +12,7 @@
  * - Under a hairline in the same panel: a small outlined «ابدأ عشر دقائق» (C-16: small, under the act). The timer never
  *   starts by itself (C-01c); once started, the ring counts down.
  * - Two buttons: «نصوص تذكّرها» (this sin's texts, in a sheet) and «حلقة المعصية» (the program's loop, in a sheet).
+ * - «رسائلي إلى نفسي»: the member's own messages chosen for this moment, one at a time (beta notes 2026-12, web parity).
  * - «أدوات تعينك» (the tasbih counter, «وردٌ أقصر», «أعمال سهلة») and «اركب الموجة» in its moment (F-12);
  *   one verse passage on patience, rotating; then «كيف كانت مجاهدتك؟». Healthy words only: a slip is a slip.
  *
@@ -50,6 +51,7 @@ import { EasyDeeds } from '@/components/practice/mujahada/EasyDeeds';
 import { MinimumWirdSheet } from '@/components/practice/mujahada/MinimumWirdSheet';
 import { TasbihSheet } from '@/components/practice/mujahada/TasbihSheet';
 import { LoopsPanel } from '@/components/practice/loops/LoopsPanel';
+import { MomentMessages } from '@/components/practice/hub/SelfMessageCards';
 import { useEvidence, usePracticeCatalog, useSinProgramEvidence } from '@/lib/api/practice';
 import { sinLoopInput, sinLoops } from '@/lib/practice/loops';
 import { pick, type MomentTool } from '@/lib/practice/catalog-types';
@@ -339,6 +341,9 @@ function MujahadaContent() {
       </View>
 
       {pairFirst ? <ButtonPair primary={pairFirst} secondary={pairSecond} /> : null}
+
+      {/* The member's own words right after the first act (web parity, owner round 7), never above it. */}
+      <MomentMessages />
 
       <Section title={t('sinProgram.moment.toolsTitle')}>
         <View style={styles.tools}>

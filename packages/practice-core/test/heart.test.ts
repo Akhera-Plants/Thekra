@@ -85,13 +85,13 @@ describe('المحاسبة', () => {
 
   it('Friday review: due on Friday, and Saturday morning when skipped; never once saved or when off', () => {
     const data = emptyHeart();
-    expect(weeklyReviewDue(data, FRIDAY, '08:00')).toBe(FRIDAY);
-    expect(weeklyReviewDue(data, '2026-10-31', '09:00')).toBe(FRIDAY);
-    expect(weeklyReviewDue(data, '2026-10-31', '13:00')).toBeNull();
-    expect(weeklyReviewDue(data, '2026-10-29', '08:00')).toBeNull();
+    expect(weeklyReviewDue(data, FRIDAY, '08:00', 5)).toBe(FRIDAY);
+    expect(weeklyReviewDue(data, '2026-10-31', '09:00', 5)).toBe(FRIDAY);
+    expect(weeklyReviewDue(data, '2026-10-31', '13:00', 5)).toBeNull();
+    expect(weeklyReviewDue(data, '2026-10-29', '08:00', 5)).toBeNull();
     const saved = saveWeeklyReview(data, { weekOf: FRIDAY, steady: [], weak: [] }, NOW);
-    expect(weeklyReviewDue(saved, '2026-10-31', '09:00')).toBeNull();
-    expect(weeklyReviewDue(setHeartPrefs(data, { fridayReview: false }), FRIDAY, '08:00')).toBeNull();
+    expect(weeklyReviewDue(saved, '2026-10-31', '09:00', 5)).toBeNull();
+    expect(weeklyReviewDue(setHeartPrefs(data, { fridayReview: false }), FRIDAY, '08:00', 5)).toBeNull();
   });
 
   it('the user chooses the evening time and the weekly review day', () => {
@@ -99,13 +99,11 @@ describe('المحاسبة', () => {
     expect(eveningCardVisible(data, '2026-10-28', '21:00')).toBe(false);
     expect(eveningCardVisible(data, '2026-10-28', '21:30')).toBe(true);
     // Thursday (4): due on Thursday, and Friday morning when skipped; not on Friday itself any more.
-    data = setHeartPrefs(data, { reviewDay: 4 });
-    expect(weeklyReviewDue(data, '2026-10-29', '08:00')).toBe('2026-10-29');
-    expect(weeklyReviewDue(data, FRIDAY, '09:00')).toBe('2026-10-29');
-    expect(weeklyReviewDue(data, FRIDAY, '13:00')).toBeNull();
+    expect(weeklyReviewDue(data, '2026-10-29', '08:00', 4)).toBe('2026-10-29');
+    expect(weeklyReviewDue(data, FRIDAY, '09:00', 4)).toBe('2026-10-29');
+    expect(weeklyReviewDue(data, FRIDAY, '13:00', 4)).toBeNull();
     // Saturday (6) wraps to Sunday morning.
-    data = setHeartPrefs(data, { reviewDay: 6 });
-    expect(weeklyReviewDue(data, '2026-11-01', '09:00')).toBe('2026-10-31');
+    expect(weeklyReviewDue(data, '2026-11-01', '09:00', 6)).toBe('2026-10-31');
   });
 
   it('keeps a valid chosen time and day, drops invalid ones', () => {
@@ -144,10 +142,10 @@ describe('المحاسبة', () => {
   it('«رسالة إلى نفسي» shows first the next Friday until read; history newest first', () => {
     let data = saveWeeklyReview(emptyHeart(), { weekOf: '2026-10-23', steady: [], weak: [], message: 'لا تؤجّل الورد', heart: 'middle' }, NOW);
     data = saveWeeklyReview(data, { weekOf: '2026-10-16', steady: [], weak: [] }, NOW);
-    expect(selfMessageDue(data, '2026-10-29')).toBeNull();
-    expect(selfMessageDue(data, FRIDAY)?.message).toBe('لا تؤجّل الورد');
+    expect(selfMessageDue(data, '2026-10-29', 5)).toBeNull();
+    expect(selfMessageDue(data, FRIDAY, 5)?.message).toBe('لا تؤجّل الورد');
     data = markMessageSeen(data, '2026-10-23');
-    expect(selfMessageDue(data, FRIDAY)).toBeNull();
+    expect(selfMessageDue(data, FRIDAY, 5)).toBeNull();
     expect(reviewHistory(data).map((r) => r.weekOf)).toEqual(['2026-10-23', '2026-10-16']);
   });
 });
