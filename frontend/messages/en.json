@@ -327,6 +327,8 @@
       "required": "Write a name for it.",
       "privacy": "The name stays encrypted inside “Lighten”. It never shows in a link, a title or a notification.",
       "start": "Start",
+      "listed": "This is already in the list as “{name}”.",
+      "pickListed": "Choose it from the list",
       "cancel": "Cancel"
     }
   },
@@ -2852,8 +2854,8 @@
       "noCheckIn": "No check-in that day.",
       "checkIn": {
         "held": "Held firm",
-        "weak": "Felt weak, did not fall",
-        "fell_repented": "Fell and repented"
+        "weak": "My soul pulled at me, and I held it back",
+        "fell_repented": "My soul won, and I came back repenting"
       },
       "dialogNote": "The day's details: habits, what you wrote, and the obligatory prayers.",
       "nothingWritten": "You wrote nothing about this day."
@@ -3230,7 +3232,6 @@
       "categoryNo": "No",
       "change": "Change",
       "own": {
-        "notListed": "Not in the list?",
         "addOther": "Add another",
         "title": "A sin you named",
         "hint": "Only you see this name, here inside “Lighten”."
@@ -3252,8 +3253,8 @@
       "textsTitle": "Verses and hadith to help you leave this sin",
       "values": {
         "held": "I held firm",
-        "weak": "It was hard",
-        "fell_repented": "I slipped, then repented"
+        "weak": "My soul pulled at me, and I held it back",
+        "fell_repented": "My soul won, and I came back repenting"
       },
       "end": {
         "button": "End this program",
@@ -3287,7 +3288,8 @@
     },
     "checkIn": {
       "title": "How was your day?",
-      "note": "Private note (optional, no one but you can read it)",
+      "note": "Private note (optional)",
+      "noteHint": "It is added to your record for you to look back on, and no one but you reads it.",
       "save": "Save",
       "saved": "Today’s check-in is saved",
       "errors": {
@@ -3298,7 +3300,7 @@
     "vault": {
       "title": "Encrypted «Lighten»",
       "checking": "Checking your account",
-      "warning": "If you forget the code it cannot be recovered and the data cannot be opened; you can start again.",
+      "warning": "If you forget the code, there is no way back to your data, for you or for the Thekra team; you can start again.",
       "code": "Privacy code",
       "codeConfirm": "Type the code again",
       "codeHint": "At least 8 characters; a phrase of words you will remember is best. Do not use your account password or a run of digits.",
@@ -3359,7 +3361,7 @@
       "textLabel": "A reminder",
       "question": "How did your striving go?",
       "yes": "I held firm, by Allah's grace",
-      "no": "I slipped",
+      "no": "My soul won",
       "answerEarly": "Answer now",
       "back": "Back to «Lighten»",
       "verseCitation": "{surah} {chapter}:{ayah}",
@@ -3473,7 +3475,7 @@
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
-      "repented": "Today is marked «slipped, then repented».",
+      "repented": "Today is marked «My soul won, and I came back repenting».",
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{habit}»",
       "habitLogged": "Logged in «{habit}».",

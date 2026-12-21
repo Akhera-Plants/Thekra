@@ -34,7 +34,7 @@ import { Button } from '@/components/shared/kit/button';
 import { TitleRow } from '@/components/shared/kit/title-row';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
@@ -51,6 +51,7 @@ import { EvidenceQuotes } from './EvidenceQuotes';
 import { FixItSheet } from './FixItSheet';
 import { SinLoops } from './LoopBuilder';
 import { RowMenu } from './RowMenu';
+import { PeopleRightsRuling } from './PeopleRightsRuling';
 import { ProgramPrivacyDialog } from './lighten/ProgramPrivacy';
 import { StoryLine } from './hub/KnowledgeCards';
 import { TriggerChips } from './TriggerChips';
@@ -79,9 +80,9 @@ interface ProgramPanelProps {
 /**
  * One running program (owner round 5, F-11 a / A-21 a), the same screen as the app (mobile/app/practice/sin-program.tsx):
  * the program's name is a selectable title (it switches programs), «⋯» beside it holds «أنهِ هذا البرنامج» behind a
- * confirmation, then ONE tab bar:
- * - «اليوم»: the day's limit, ONE counter line, «لحظة مجاهدة», the evening check-in with its optional note (that note
- *   is the notebook), and after a slip the gentle after-fall content and «صلّحها»;
+ * confirmation, then ONE tab bar with «لحظة مجاهدة» on its line:
+ * - «اليوم»: the day's limit, ONE counter line, the evening check-in with its optional note (that note is the
+ *   notebook), and after a slip the gentle after-fall content and «صلّحها»;
  * - «رحلتي»: the gradual steps, the stages with this week's task («حلقة المعصية» is the first week's task, filled
  *   once), «متى تضعف؟», the texts («آيات وأحاديث تعينك على ترك هذه المعصية», O-05), practical steps, good habits in its
  *   place, help, and the notebook's past days (folded).
@@ -199,6 +200,16 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
         value={tab}
         onValueChange={(value) => setTab(value === 'journey' ? 'journey' : 'today')}
         className="gap-6"
+        end={
+          // Owner, round 8 (S7): «لحظة مجاهدة» on the tabs' own line, opposite them, reachable from either tab.
+          // Outlined: the check-in's «احفظ» is the area's one solid (A-08).
+          <Button asChild variant="outline" tone="primary" size="md">
+            <Link href="/practice/leave-sin/moment" onClick={() => setMomentSource(program.sinSlug)}>
+              <Waves aria-hidden />
+              {tMoment('open')}
+            </Link>
+          </Button>
+        }
       >
         <SegmentTabsContent value="today" className="flex flex-col gap-6">
           {todayLimitText ? <p className="next-step !mt-0">{tLimits('today', { limit: todayLimitText })}</p> : null}
@@ -214,14 +225,6 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             </span>
             <InfoTip>{tCounters('note')}</InfoTip>
           </p>
-
-          {/* Outlined: the check-in's «احفظ» is the area's one solid (A-08). */}
-          <Button asChild variant="outline" tone="primary" size="lg" className="self-start">
-            <Link href="/practice/leave-sin/moment" onClick={() => setMomentSource(program.sinSlug)}>
-              <Waves aria-hidden />
-              {tMoment('open')}
-            </Link>
-          </Button>
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {fell ? <StoryLine moment="afterFall" /> : null}
@@ -247,6 +250,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
         </SegmentTabsContent>
 
         <SegmentTabsContent value="journey" className="flex flex-col gap-6">
+          {program.category === 'haqq_ibad' && common.peopleRightsRuling ? <PeopleRightsRuling ruling={common.peopleRightsRuling} /> : null}
           {program.path === 'gradual' && steps && steps.length > 0 ? (
             <div className="next-step !mt-0 flex flex-col gap-1">
               <strong>{t('gradualTitle')}</strong>
@@ -514,11 +518,11 @@ function TriggerLine({ triggers }: { triggers: Triggers }) {
 interface CheckInFormProps {
   program: SinProgram;
   today: string;
-  /** After «زلّت قدمي ثم تبت» is saved: the page opens «صلّحها». */
+  /** After «غلبتني نفسي، فرجعتُ تائبًا» (fell_repented) is saved: the page opens «صلّحها». */
   onFell: () => void;
 }
 
-/** «كيف كان يومك؟»: one of three, optional trigger chips after «ضعفت» / «زلّت قدمي», an optional private note. */
+/** «كيف كان يومك؟»: one of three, optional trigger chips after either slip answer, an optional private note. */
 function CheckInForm({ program, today, onFell }: CheckInFormProps) {
   const t = useTranslations('leaveSin.checkIn');
   const tValues = useTranslations('leaveSin.program.values');
@@ -592,6 +596,8 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t('note')}</FormLabel>
+              {/* Owner, round 8 (S5): where the note goes, and that it is his alone (it shows in «السجل», under the day). */}
+              <FormDescription>{t('noteHint')}</FormDescription>
               <FormControl>
                 <Textarea rows={3} maxLength={MAX_NOTE} {...field} />
               </FormControl>

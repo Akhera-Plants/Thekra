@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupSinsForChooser, type SinOption } from './sin-choice';
+import { groupSinsForChooser, sinNamed, type SinOption } from './sin-choice';
 
 const sins: SinOption[] = [
   { slug: 'ghiba', nameAr: 'الغيبة', name: 'Backbiting', domainKey: 'lisan', taxonomyOrder: 2 },
@@ -21,5 +21,20 @@ describe('groupSinsForChooser', () => {
     expect(groupSinsForChooser(sins, 'اطلاق', []).flatMap((g) => g.sins.map((s) => s.slug))).toEqual(['nazar']);
     expect(groupSinsForChooser(sins, 'usury', ['mal'])).toEqual([{ domain: 'mal', sins: [sins[2]] }]);
     expect(groupSinsForChooser(sins, 'nothing', [])).toEqual([]);
+  });
+});
+
+describe('sinNamed', () => {
+  it('finds the listed sin under the typed name, spelling and «ال» folded', () => {
+    expect(sinNamed(sins, 'غيبه')?.slug).toBe('ghiba');
+    expect(sinNamed(sins, ' الكَذِب ')?.slug).toBe('kadhib');
+    expect(sinNamed(sins, 'اطلاق البصر')?.slug).toBe('nazar');
+    expect(sinNamed(sins, 'lying')?.slug).toBe('kadhib');
+  });
+
+  it('gives null for a part of a name, another name or nothing', () => {
+    expect(sinNamed(sins, 'الغي')).toBeNull();
+    expect(sinNamed(sins, 'السهر على الهاتف')).toBeNull();
+    expect(sinNamed(sins, '  ')).toBeNull();
   });
 });

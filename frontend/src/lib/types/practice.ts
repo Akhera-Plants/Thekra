@@ -53,6 +53,20 @@ export interface SinStageContent {
   evidence?: string[];
 }
 
+/** A scholar's statement quoted word for word (`textAr`), with its source, between our own intro and closing. */
+export interface QuotedRuling {
+  titleAr: string;
+  titleEn: string;
+  introAr: string;
+  introEn: string;
+  textAr: string;
+  textEn: string;
+  sourceAr: string;
+  sourceEn: string;
+  closingAr: string;
+  closingEn: string;
+}
+
 export interface SinProgramCommon {
   willQuestionAr: string;
   willQuestionEn: string;
@@ -61,6 +75,8 @@ export interface SinProgramCommon {
   afterFall: SinStageContent;
   helpAr: string;
   helpEn: string;
+  /** How repentance from a sin in people's rights is made (owner, round 8: S2). Absent from an older API: hidden. */
+  peopleRightsRuling?: QuotedRuling;
 }
 
 /** One act of «لحظة مجاهدة» (owner round 5, F-09): a short command tied to public texts (read by id). */
