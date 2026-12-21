@@ -2,8 +2,10 @@
  * «رسائلي إلى نفسي» (owner round 6, C-02c): the member's own short lines, opened from the top of «العادات» (no longer
  * inside «محاسبة النفس»). A list, newest first, with «أضف» (at most 10, the count on the title line), and each line's
  * «تعديل» opening a sheet where it is edited or deleted (deletion is confirmed in that sheet; owner rule: destructive
- * only inside an edit sheet). A line written in «أضف عادة» names its habit. Device-local like the rest of the heart
- * data (practice-core heart.ts): private words, never sent. Every save toasts.
+ * only inside an edit sheet). A line written in «أضف عادة» names its habit. The sheet asks where the message shows
+ * again by itself (beta notes 2026-12: «لحظة مجاهدة», a slip, a hard day; several allowed; never a notification), and
+ * its empty field suggests a question that changes from day to day. Device-local like the rest of the heart data
+ * (practice-core heart.ts): private words, never sent. Every save toasts.
  */
 
 import React, { useState } from 'react';
@@ -12,21 +14,28 @@ import { useTranslation } from 'react-i18next';
 import { Mail, Plus, Trash2 } from 'lucide-react-native';
 import {
   addSelfMessage,
+  DEFAULT_SELF_MESSAGE_MOMENTS,
   editSelfMessage,
+  messageMoments,
   removeSelfMessage,
   SELF_MESSAGE_MAX_LENGTH,
+  SELF_MESSAGE_MOMENTS,
   SELF_MESSAGES_MAX,
   selfMessageError,
+  selfMessagePrompt,
   selfMessages,
+  setSelfMessageMoments,
+  toDayNumber,
   type SelfMessage,
+  type SelfMessageMoment,
 } from '@thekra/practice-core';
 import { useShortDate } from '@/lib/practice/use-habits-hub';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { newPracticeId, usePracticeStore } from '@/lib/practice/practice-store';
+import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { planTitleOf } from '@/components/practice/hub/HeartCards';
 import { space, useStyles, type Theme } from '@/theme';
-import { BottomSheet, Button, ButtonPair, EmptyState, ErrorText, Field, Loading, PageHeader, Screen, Text, toast } from '@/ui';
+import { BottomSheet, Button, ButtonPair, Chip, EmptyState, ErrorText, Field, Loading, PageHeader, Screen, Text, toast, Wrap } from '@/ui';
 
 const makeStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: t.colors.border },
@@ -34,6 +43,7 @@ const makeStyles = (t: Theme) => ({
   texts: { flex: 1, minWidth: 0, gap: 4 },
   stack: { gap: space.md },
   input: { minHeight: 96, textAlignVertical: 'top' as const, paddingTop: space.sm },
+  moments: { gap: space.sm },
 });
 
 type Editing = { kind: 'new' } | { kind: 'edit'; message: SelfMessage } | null;
@@ -80,6 +90,9 @@ export default function SelfMessagesScreen() {
                   <Text variant="caption" tone="muted">
                     {[habit, shortDate(m.updatedAt.slice(0, 10))].filter(Boolean).join(' · ')}
                   </Text>
+                  <Text variant="caption" tone="muted">
+                    {momentsLine(messageMoments(m), t)}
+                  </Text>
                 </View>
                 <Button label={t('habitsHub.periodic.edit')} variant="ghost" size="sm" onPress={() => setEditing({ kind: 'edit', message: m })} accessibilityLabel={`${t('habitsHub.periodic.edit')}: ${m.text.slice(0, 40)}`} />
               </View>
@@ -97,21 +110,35 @@ export default function SelfMessagesScreen() {
   );
 }
 
+type T = ReturnType<typeof useTranslation>['t'];
+
+/** «تظهر: في لحظة مجاهدة · في اليوم الصعب», or «في القائمة فقط». */
+function momentsLine(moments: readonly SelfMessageMoment[], t: T): string {
+  if (moments.length === 0) return t('habitsHub.messages.showOnNone');
+  return t('habitsHub.messages.showOnList', { places: moments.map((m) => t(`habitsHub.messages.showOn.${m}`)).join(' · ') });
+}
+
 function MessageSheet({ editing, onClose }: { editing: Editing; onClose: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const heart = usePracticeStore((s) => s.heart);
   const setHeart = usePracticeStore((s) => s.setHeart);
   const [text, setText] = useState('');
+  const [showOn, setShowOn] = useState<readonly SelfMessageMoment[]>(DEFAULT_SELF_MESSAGE_MOMENTS);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [opened, setOpened] = useState<Editing>(null);
   if (editing !== opened) {
     setOpened(editing);
     setText(editing?.kind === 'edit' ? editing.message.text : '');
+    setShowOn(editing?.kind === 'edit' ? messageMoments(editing.message) : DEFAULT_SELF_MESSAGE_MOMENTS);
     setAsking(false);
     setError(null);
   }
+  // A new question each day and after each message written.
+  const prompt = selfMessagePrompt(toDayNumber(today()) + (heart.messages?.length ?? 0));
+  const toggleMoment = (moment: SelfMessageMoment) =>
+    setShowOn((list) => SELF_MESSAGE_MOMENTS.filter((m) => (m === moment ? !list.includes(m) : list.includes(m))));
   function save() {
     const id = editing?.kind === 'edit' ? editing.message.id : undefined;
     const problem = selfMessageError(heart, text, id);
@@ -119,8 +146,8 @@ function MessageSheet({ editing, onClose }: { editing: Editing; onClose: () => v
       setError(t(problem === 'full' ? 'habitsHub.messages.full' : 'habitsHub.messages.emptyError'));
       return;
     }
-    if (id) setHeart((h) => editSelfMessage(h, id, text));
-    else setHeart((h) => addSelfMessage(h, { id: newPracticeId(), text }));
+    if (id) setHeart((h) => setSelfMessageMoments(editSelfMessage(h, id, text), id, showOn));
+    else setHeart((h) => addSelfMessage(h, { id: newPracticeId(), text, showOn }));
     toast(t(id ? 'habitsHub.messages.savedToast' : 'habitsHub.messages.addedToast'));
     onClose();
   }
@@ -146,7 +173,7 @@ function MessageSheet({ editing, onClose }: { editing: Editing; onClose: () => v
         <View style={styles.stack}>
           <Field
             label={t('habitsHub.add.messageLabel')}
-            placeholder={t('habitsHub.add.messagePlaceholder')}
+            placeholder={t(`habitsHub.messages.prompts.${prompt}`)}
             value={text}
             onChangeText={(v) => {
               setText(v);
@@ -157,6 +184,19 @@ function MessageSheet({ editing, onClose }: { editing: Editing; onClose: () => v
             style={styles.input}
           />
           {error ? <ErrorText>{error}</ErrorText> : null}
+          <View style={styles.moments}>
+            <Text variant="small" weight="medium">
+              {t('habitsHub.messages.showOnTitle')}
+            </Text>
+            <Wrap>
+              {SELF_MESSAGE_MOMENTS.map((moment) => (
+                <Chip key={moment} label={t(`habitsHub.messages.showOn.${moment}`)} selected={showOn.includes(moment)} onPress={() => toggleMoment(moment)} />
+              ))}
+            </Wrap>
+            <Text variant="caption" tone="muted">
+              {t('habitsHub.messages.showOnHint')}
+            </Text>
+          </View>
           <ButtonPair primary={{ label: t('habitsHub.messages.save'), onPress: save }} secondary={{ label: t('common.cancel'), onPress: onClose }} />
           {editing?.kind === 'edit' ? <Button label={t('habitsHub.messages.delete')} icon={Trash2} variant="destructive" onPress={() => setAsking(true)} /> : null}
         </View>

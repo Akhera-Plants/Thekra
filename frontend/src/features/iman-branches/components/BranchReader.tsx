@@ -3,7 +3,6 @@
 import { useState, useMemo, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { readingListKey } from '@thekra/practice-core';
 import { ReminderReader, type ReaderHighlight, type ReaderItem, type TypeFilter } from '@/components/shared/editorial/ReminderReader';
 import { ReaderStatus } from '@/components/shared/feedback/ReaderStatus';
 import { getBranchQuotes } from '@/lib/api/branches';
@@ -124,7 +123,6 @@ export function BranchReader({ number, lang, items: initialItems, total, countsB
       items={displayItems}
       total={total}
       intent="iman-branch"
-      resumeList={readingListKey('branch', number)}
       countsByKind={countsByKind}
       onKindChange={(kind) => setActiveKind(kind)}
       loadingNextPage={isFiltered ? isFetchingNextPage : continuation.isFetching}

@@ -16,7 +16,8 @@
 import type { LocalDate, LocalTime } from './dates.js';
 import { excuseOfYesterday, usualDeedDue, type CommitmentOptions } from './commitment.js';
 import { eveningCardVisible, INTENTION_UNTIL, intentionState, weeklyReviewDue, type HeartData } from './heart.js';
-import type { Store } from './storage.js';
+import { visibleHomeSections } from './home.js';
+import { reviewDayOf, type Store } from './storage.js';
 
 /** «عملك المعتاد يُكتب لك» shows in the morning only (F-35 a: «صباح اليوم التالي للعذر فقط»). */
 export const USUAL_DEED_UNTIL: LocalTime = INTENTION_UNTIL;
@@ -41,7 +42,7 @@ export function heartSlot(
   const intention = intentionState(heart, today, time);
   if (intention === 'offer' || intention === 'card') return { kind: 'intention', state: intention };
   if (eveningCardVisible(heart, today, time)) return { kind: 'evening' };
-  const weekOf = weeklyReviewDue(heart, today, time);
+  const weekOf = weeklyReviewDue(heart, today, time, reviewDayOf(store));
   if (weekOf) return { kind: 'weekly', weekOf };
   if (time < USUAL_DEED_UNTIL && usualDeedDue(store, today, opts)) {
     const reason = excuseOfYesterday(store, today);
@@ -49,4 +50,15 @@ export function heartSlot(
   }
   if (intention === 'made') return { kind: 'intention', state: 'made' };
   return null;
+}
+
+/**
+ * The home's quiet «محاسبة الأسبوع» card (beta notes 2026-12): true on the review day itself (not the next morning)
+ * while that week's review is not saved, for someone with habits, when the weekly review is on and the home section
+ * `weekly-review` is shown (`member`: a signed-in member's own order counts; a visitor gets the defaults).
+ */
+export function homeReviewInvite(heart: HeartData, store: Pick<Store, 'plans' | 'settings'>, today: LocalDate, time: LocalTime, member: boolean): boolean {
+  if (store.plans.length === 0) return false;
+  if (!visibleHomeSections(store.settings.homeSections, member).includes('weekly-review')) return false;
+  return weeklyReviewDue(heart, today, time, reviewDayOf(store)) === today;
 }

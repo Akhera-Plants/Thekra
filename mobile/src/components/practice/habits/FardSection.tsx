@@ -95,10 +95,8 @@ export function FardSection({ today }: { today: LocalDate }) {
               label={t('habitsTab.fard.evidence')}
               tone="link"
               onPress={() => setEvidenceOpen(true)}
-              labelOnLongPress
             />
             <ActionMenu
-              labelOnLongPress
               items={[
                 {
                   label: t('habitsTab.fard.off'),

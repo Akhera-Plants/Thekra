@@ -11,7 +11,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { addDays, weekday as weekdayOf, weekStart, weekStrip, type LocalDate, type WeekStripDay } from '@thekra/practice-core';
+import { addDays, reviewDayOf, weekday as weekdayOf, weekStart, weekStrip, type LocalDate, type WeekStripDay } from '@thekra/practice-core';
 import { STRIP_WEEKS_BACK, stripDayOpens, stripMark } from '@/lib/practice/hub-view';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -51,7 +51,7 @@ export function WeekStrip({ today, onOpenDay }: { today: LocalDate; onOpenDay: (
   const names = useDateNames();
   const locale = useUiLocale();
   const store = usePracticeStore((s) => s.store);
-  const reviewDay = usePracticeStore((s) => s.heart.prefs.reviewDay);
+  const reviewDay = usePracticeStore((s) => reviewDayOf(s.store));
   const habits = usePracticeCatalog(locale).data?.habits;
   const planDays = usePlanDays();
   const [offset, setOffset] = useState(0);

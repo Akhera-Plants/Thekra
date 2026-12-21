@@ -23,6 +23,7 @@ import {
 import { useBranch } from '@/lib/api/branches';
 import { useEvidence, usePracticeCatalog } from '@/lib/api/practice';
 import { QuoteLine } from '@/components/QuoteLine';
+import { VerseRecitation } from '@/components/VerseAudioButton';
 import { useAyah } from '@/lib/api/quran';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
@@ -253,6 +254,7 @@ export function QuoteTextBlock({ quote }: { quote: QuoteDto }) {
           ) : null}
         </View>
       ) : null}
+      <VerseRecitation quote={quote} />
     </>
   );
 }

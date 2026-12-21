@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useLocale } from 'next-intl';
 import { useSession } from '@/features/auth/hooks/useSession';
+import { adoptDeviceReviewDay } from '@/lib/practice/heart-store';
 import { refreshPushSubscription } from '@/lib/push/web-push';
 import {
   getServerSyncStatus,
@@ -25,6 +26,19 @@ export function usePracticeSyncRunner(): void {
     setSyncAccount(account);
     return () => setSyncAccount(null);
   }, [account]);
+}
+
+/**
+ * Moves this browser's old review day into the synced settings once the device copy is current: for a visitor as soon
+ * as the session is known, for a member after a sync (so the account's newer settings are in first).
+ */
+export function useAdoptDeviceReviewDay(): void {
+  const { isAuthenticated, isLoading } = useSession();
+  const phase = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getServerSyncStatus).phase;
+  const current = !isLoading && (isAuthenticated ? phase === 'synced' : true);
+  useEffect(() => {
+    if (current) adoptDeviceReviewDay();
+  }, [current]);
 }
 
 /**

@@ -36,7 +36,7 @@ import {
   wipeLocalPractice,
 } from './local-store';
 import { wipeAllLocalPractice } from './local-wipe';
-import { MY_REMINDERS_KEY, myRemindersStore, READING_SPOTS_KEY, readingSpotsStore } from './screen-stores';
+import { LEGACY_READING_SPOTS_KEY, MY_REMINDERS_KEY, myRemindersStore } from './screen-stores';
 import { addSelfMessage } from '@thekra/practice-core';
 
 class MemoryStorage {
@@ -154,7 +154,7 @@ describe('sin programs at rest', () => {
 });
 
 describe('sign-out wipe', () => {
-  it('removes habits, programs, the sealed copy, its key, the hand-off, heart data, reminders, reading spots and the account link', async () => {
+  it('removes habits, programs, the sealed copy, its key, the hand-off, heart data, reminders, the old reading spots and the account link', async () => {
     const storage = new MemoryStorage();
     installWindow(storage);
     updateStore((store) => ({ ...store, programs: [program('ghibah')], settings: { hijriOffset: 2 } }));
@@ -162,9 +162,8 @@ describe('sign-out wipe', () => {
     setPendingProgram('kadhib');
     updateHeart((heart) => addSelfMessage(heart, { id: '11111111-1111-4111-8111-111111111111', text: 'رسالة سرية' }));
     myRemindersStore.update(() => [{ id: 'r1', text: 'تذكير سري', createdAt: '2026-10-28T10:00:00.000Z' }]);
-    readingSpotsStore.update(() => [{ list: 'branch:12', quoteId: '22222222-2222-4222-8222-222222222222', at: '2026-12-01T10:00:00.000Z' }]);
+    storage.setItem(LEGACY_READING_SPOTS_KEY, JSON.stringify([{ list: 'branch:12', quoteId: '22222222-2222-4222-8222-222222222222' }]));
     await settle();
-    expect(storage.getItem(READING_SPOTS_KEY)).toContain('branch:12');
     expect(storage.getItem(SIN_KEY)).not.toBeNull();
     expect(fake.hasKey).toBe(true);
     expect(storage.getItem(MY_REMINDERS_KEY)).toContain('تذكير سري');
@@ -176,8 +175,7 @@ describe('sign-out wipe', () => {
     expect(storage.getItem(PENDING_PROGRAM_KEY)).toBeNull();
     expect(storage.getItem(HEART_KEY)).toBeNull();
     expect(storage.getItem(MY_REMINDERS_KEY)).toBeNull();
-    expect(storage.getItem(READING_SPOTS_KEY)).toBeNull();
-    expect(readingSpotsStore.get()).toEqual([]);
+    expect(storage.getItem(LEGACY_READING_SPOTS_KEY)).toBeNull();
     expect(storage.dump()).not.toContain('ghibah');
     expect(storage.dump()).not.toContain('kadhib');
     expect(storage.dump()).not.toContain('رسالة سرية');

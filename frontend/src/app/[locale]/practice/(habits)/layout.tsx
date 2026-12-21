@@ -3,10 +3,11 @@ import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { TitleRow } from '@/components/shared/kit/title-row';
 import { GuestSignInReminder } from '@/features/practice/components/GuestSignInReminder';
 import { SelfMessagesButton } from '@/features/practice/components/messages/SelfMessages';
-import { HabitsTabBar } from '@/features/practice/components/tabs/HabitsTabBar';
+import { HabitsTabBar, ReviewEntryLink } from '@/features/practice/components/tabs/HabitsTabBar';
 
 /**
- * «عاداتي» (owner 2026-12-11): one title with the pill «رسائلي» («رسائلي إلى نفسي») opposite it on every tab, then the
+ * «عاداتي» (owner 2026-12-11): one title with the pills «محاسبة النفس» (beta notes 2026-12) and «رسائلي» («رسائلي إلى نفسي»)
+ * opposite it on every tab, then the
  * underline tabs «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل» over six routes (`/practice`,
  * `/practice/habits`, `/practice/prayers`, `/practice/tawba`, `/practice/periodic`, `/practice/record`; «محاسبة النفس» at
  * `/practice/review` sits under «السجل»). Each tab is a page of its own, so a link, a reload or a notification opens it
@@ -22,7 +23,14 @@ export default async function HabitsLayout({ children, params }: LayoutProps<'/[
     <div className="page-width inner-page">
       <Breadcrumbs ariaLabel={tNav('breadcrumbs')} items={[{ label: tCrumbs('home'), href: '/' }, { label: tNav('menuItems.habits') }]} />
       <header className="page-heading !mb-6 flex flex-col gap-5">
-        <TitleRow action={<SelfMessagesButton />}>
+        <TitleRow
+          action={
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <ReviewEntryLink />
+              <SelfMessagesButton />
+            </div>
+          }
+        >
           <h1 id="page-title" tabIndex={-1}>
             {tNav('menuItems.habits')}
           </h1>

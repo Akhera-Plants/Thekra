@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { clearReadingSpot, isQuoteId, markRead, readingSpotOf, readSet, setRead, setReadingSpot } from '@thekra/practice-core';
+import { useMemo, useSyncExternalStore } from 'react';
+import { isQuoteId, markRead, readSet, setRead } from '@thekra/practice-core';
 import { useShownPracticeStore } from '@/features/practice/hooks/usePracticeStore';
 import { updateStore } from '@/lib/practice/local-store';
-import { readingSpotsStore } from '@/lib/practice/screen-stores';
 
 const noSubscribe = () => () => {};
 
@@ -15,6 +14,8 @@ export interface ReadMarks {
    * Marks linked to an account are not shown or changed without its sign-in (`useShownPracticeStore`).
    */
   enabled: boolean;
+  /** The lower-case ids of the texts marked read (empty until `enabled`). */
+  ids: ReadonlySet<string>;
   isRead: (quoteId: string) => boolean;
   setRead: (quoteId: string, read: boolean) => void;
 }
@@ -31,6 +32,7 @@ export function useReadMarks(): ReadMarks {
   const read = useMemo(() => (snapshot ? readSet(snapshot.store) : new Set<string>()), [snapshot]);
   return {
     enabled,
+    ids: read,
     isRead: (quoteId) => read.has(quoteId.toLowerCase()),
     setRead: (quoteId, value) => {
       if (!isQuoteId(quoteId)) return;
@@ -43,29 +45,4 @@ export function useReadMarks(): ReadMarks {
 export function markReadOnOpen(quoteId: string): void {
   if (!isQuoteId(quoteId)) return;
   updateStore((store) => markRead(store, quoteId));
-}
-
-export interface ReadingSpotState {
-  /** The text last opened in the list (lower-case id), or null (none yet, or before the browser store is read). */
-  quoteId: string | null;
-  remember: (quoteId: string) => void;
-  forget: () => void;
-}
-
-/**
- * «تابع من حيث توقفت» (beta notes, 2026-12): the last text opened in one list (practice-core `readingListKey`), kept
- * in this browser only. Without a list nothing is read or kept.
- */
-export function useReadingSpot(list: string | undefined): ReadingSpotState {
-  const spots = useSyncExternalStore(readingSpotsStore.subscribe, readingSpotsStore.get, readingSpotsStore.getServer);
-  const remember = useCallback(
-    (quoteId: string) => {
-      if (list) readingSpotsStore.update((current) => setReadingSpot(current, list, quoteId));
-    },
-    [list],
-  );
-  const forget = useCallback(() => {
-    if (list) readingSpotsStore.update((current) => clearReadingSpot(current, list));
-  }, [list]);
-  return { quoteId: list && spots ? readingSpotOf(spots, list) : null, remember, forget };
 }

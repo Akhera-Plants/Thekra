@@ -6,7 +6,7 @@ import { Trash2 } from 'lucide-react-native';
 import { BETA_NOTE_KINDS } from '@/lib/api/beta-notes';
 import type { BetaNoteDraft } from '@/lib/types/beta-notes';
 import { space } from '@/theme';
-import { BottomSheet, Button, Chip, Field, Text } from '@/ui';
+import { BottomSheet, Button, Chip, ErrorText, Field, Text } from '@/ui';
 
 const EMPTY_DRAFT: BetaNoteDraft = { kind: 'LOOK', body: '' };
 
@@ -14,6 +14,7 @@ export function BetaNoteSheet({
   visible,
   initialDraft,
   isSaving,
+  errorMessage,
   onSave,
   onDelete,
   onClose,
@@ -22,6 +23,11 @@ export function BetaNoteSheet({
   /** Set when an existing note is open. */
   initialDraft?: BetaNoteDraft;
   isSaving: boolean;
+  /**
+   * Why the last save or delete failed. Said here, above the buttons: a toast sits under the sheet's modal, so the
+   * tester would not see it.
+   */
+  errorMessage?: string | null;
   onSave: (draft: BetaNoteDraft) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -52,6 +58,7 @@ export function BetaNoteSheet({
       onClose={onClose}
       footer={
         <>
+          {errorMessage ? <ErrorText>{errorMessage}</ErrorText> : null}
           <Button label={initialDraft ? t('betaNotes.saveEdit') : t('betaNotes.save')} size="lg" loading={isSaving} onPress={handleSave} />
           {onDelete ? <Button label={t('betaNotes.delete')} variant="destructive" icon={Trash2} disabled={isSaving} onPress={onDelete} /> : null}
         </>

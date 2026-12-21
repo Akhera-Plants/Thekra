@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useId, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { BookOpen, MessageSquareQuote } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -8,7 +8,7 @@ import { FormattedNumber } from '@/components/shared/FormattedNumber';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
-import { AtharNote } from '@/components/shared/quote/AtharNote';
+import { AtharNote, hasAtharNote } from '@/components/shared/quote/AtharNote';
 import { GradeBadge } from '@/components/shared/quote/GradeBadge';
 import { QuoteSources, QuoteTypeChip } from '@/components/shared/quote/QuoteTypeChip';
 import { QuoteBody } from '@/components/shared/quote/QuoteBody';
@@ -39,9 +39,6 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
   const tDetail = useTranslations('quoteDetail');
   const arabic = useLocale() === 'ar';
   const reads = useReadMarks();
-  const sourcesId = useId();
-  const [sourcesOpen, setSourcesOpen] = useState(false);
-  const handleToggleSources = useCallback(() => setSourcesOpen((open) => !open), []);
   // Opening the reader marks the text read (this browser; a member's marks sync with the account).
   useEffect(() => {
     if (reads.enabled) markReadOnOpen(quote.id);
@@ -56,7 +53,7 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
   // An athar's chip also says what an athar is and whose saying it is (beta notes, 2026-12).
   const isAthar = Boolean(quote.isAthar);
-  const hasSourcesPanel = sources.length > 0 || isAthar;
+  const hasSourcesPanel = sources.length > 0 || hasAtharNote(quote, arabic);
   const typeKey = quote.isAthar
     ? 'athar'
     : quote.type === 'QURAN_VERSE'
@@ -84,18 +81,19 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
 
   return (
     <article className="flex flex-col gap-6">
-      {/* The type and its grade; pressing the type opens the hadith's sources (owner round 8). */}
+      {/* The type and its grade; pressing the type opens the hadith's sources over the page (owner round 8; Q2). */}
       <header className="flex flex-wrap items-start justify-between gap-x-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <QuoteTypeChip
             label={t(`type.${typeKey}`)}
             Icon={isHadith ? MessageSquareQuote : BookOpen}
             muted={isAthar}
-            sourcesId={sourcesId}
-            sourcesOpen={sourcesOpen}
-            onToggleSources={hasSourcesPanel ? handleToggleSources : undefined}
             toggleLabel={isAthar ? t('atharToggle') : undefined}
-          />
+          >
+            {hasSourcesPanel ? (
+              <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : null}</QuoteSources>
+            ) : null}
+          </QuoteTypeChip>
           {grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
             <GradeBadge grade={grade} label={t(`grade.${grade.toLowerCase()}`)} />
           ) : null}
@@ -111,11 +109,6 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
         ) : null}
         {quote.type === 'QURAN_VERSE' && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
           <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
-        ) : null}
-        {hasSourcesPanel ? (
-          <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full">
-            {isAthar ? <AtharNote quote={quote} /> : null}
-          </QuoteSources>
         ) : null}
       </header>
 

@@ -1,16 +1,19 @@
 /**
- * «أبواب الخير» on the home page (owner round 6, C-06; docs/plan/2026-11-09-owner-round-6.md §8): the reference's
+ * «أبواب الخير» on the «الأبواب» tab (owner round 6, C-06; docs/plan/2026-11-09-owner-round-6.md §8): the reference's
  * three doors and their drawings — a leaf for «أعنّي على فعل طاعة», an arched doorway for «تخفَّف من ذنب», an open
  * book for «شُعَب الإيمان» — redrawn here as react-native-svg line art (the same paths as the reference, viewBox
- * 240 × 260), behind the words in the card's inline-end corner and cut by its edge; mirrored in English.
+ * 240 × 260), behind the words in the card's inline-end corner and cut by its edge; mirrored in English. A fourth door,
+ * «تذكّر الآخرة», follows «شُعَب الإيمان» with an hourglass drawn in the same style (owner round 8, Q1: its own page, as
+ * the website's header link, opened from «الأبواب» and no longer from «الطاعات»).
  *
  * The cards keep our kit (type, radius, padding, hairline). The fills and the action's text, background and border are
  * the WEBSITE's exactly (frontend/src/app/site-public.css, last `.pathway-*` rules; globals.css tokens):
  * - the filled door: `--primary` fill and border, `--primary-foreground` ink, the action transparent with
  *   `--pathway-return-cta` (#ffffff) text and `--pathway-return-cta-border` (#bdd4c7) border;
- * - «تخفَّف» and «شُعَب الإيمان»: `--sage` (= `--secondary`) fill (owner round 8, #52: one fill for every door after the
- *   first), both with `--line` borders and the action transparent with `--green` text (`--primary`; dark: `--ring`) and a `--brand` (`--ring`) border.
- * One column on a phone (the reference's phone layout), three side by side on a wide screen.
+ * - «تخفَّف», «تذكّر الآخرة» and «شُعَب الإيمان»: `--sage` (= `--secondary`) fill (owner round 8, #52: one fill for every door
+ *   after the first), all with `--line` borders and the action transparent with `--green` text (`--primary`; dark:
+ *   `--ring`) and a `--brand` (`--ring`) border.
+ * One column on a phone (the reference's phone layout), two rows of two on a wide screen.
  */
 
 import React from 'react';
@@ -18,13 +21,14 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { G, Path } from 'react-native-svg';
-import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
+import { AKHIRA_TOPIC } from '@thekra/practice-core';
+import { WIDE_MIN_WIDTH, radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { ForwardArrow, Text } from '@/ui';
 
 /** The website's fixed pathway colours (globals.css `--pathway-return-*`, the same in light and dark). */
 export const DOOR_CTA_ON_PRIMARY = { text: '#ffffff', border: '#bdd4c7' } as const;
 
-type DoorKind = 'deeds' | 'sins' | 'faith';
+type DoorKind = 'deeds' | 'sins' | 'faith' | 'akhira';
 
 /** The reference drawings (Thekra-Claude-Handoff `refinement.js`: botanicalArt, doorwayArt, faithArt). */
 const ART: Record<DoorKind, { main: string; soft: string; stroke: number }> = {
@@ -41,6 +45,12 @@ const ART: Record<DoorKind, { main: string; soft: string; stroke: number }> = {
   faith: {
     main: 'M39 185c24-11 53-6 79 11 26-17 55-22 81-11V73c-26-8-53-1-81 16-28-17-55-24-79-16v112ZM118 89v107M27 81v116c31-8 60-2 91 16 31-18 60-24 93-16V81M53 90q24-4 49 11m-49 2q24-4 49 11m-49 2q24-4 49 11m-49 2q24-4 49 11m-49 2q24-4 49 11m-49 2q24-4 49 11m33-66q26-15 50-11m-50 24q26-15 50-11m-50 24q26-15 50-11m-50 24q26-15 50-11m-50 24q26-15 50-11',
     soft: 'M118 54V26m-14 14h28M60 44l6-13m109 13-6-13M47 228q70-13 142 0',
+    stroke: 1.1,
+  },
+  // Drawn for this door in the same line style: an hourglass, its frame and glass, and the falling sand.
+  akhira: {
+    main: 'M58 36h124M58 244h124M66 36v208M174 36v208M80 36c0 58 40 76 40 104 0-28 40-46 40-104M80 244c0-58 40-76 40-104 0 28 40 46 40 104',
+    soft: 'M92 70q28 14 56 0M120 140v62M90 236q30-40 60 0M54 30h132M54 250h132',
     stroke: 1.1,
   },
 };
@@ -71,6 +81,7 @@ export function DoorArt({ kind, color, opacity, width = ART_W, height = ART_H }:
 
 const makeStyles = (t: Theme) => ({
   doors: { gap: 15 },
+  doorsGrid: { gap: 20 },
   doorsRow: { flexDirection: 'row' as const, alignItems: 'stretch' as const, gap: 20 },
   door: {
     minHeight: 205,
@@ -86,6 +97,7 @@ const makeStyles = (t: Theme) => ({
   deeds: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
   sins: { backgroundColor: t.colors.muted, borderColor: t.colors.border },
   faith: { backgroundColor: t.colors.muted, borderColor: t.colors.border },
+  akhira: { backgroundColor: t.colors.muted, borderColor: t.colors.border },
   /** A layer over the card whose row ends at the inline end in either direction; the drawing sits there and bleeds out. */
   artLayer: {
     position: 'absolute' as const,
@@ -171,44 +183,39 @@ function Door({ kind, overline, title, body, action, href, titleSize, titleLine,
   );
 }
 
-/** The three doors, in the owner's order. */
+/** The four doors, in the owner's order. */
 export function HomeDoors() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { width } = useWindowDimensions();
-  const wide = width >= 900;
+  const wide = width >= WIDE_MIN_WIDTH;
   const titleSize = width < 360 ? 23 : 26;
   const titleLine = Math.round(titleSize * 1.55);
   const common = { titleSize, titleLine, wide };
+  const doors: Omit<DoorProps, keyof typeof common>[] = [
+    { kind: 'deeds', overline: t('home.deedOverline'), title: t('home.deedEntryLabel'), body: t('home.deedEntryDescription'), action: t('home.deedCta'), href: '/good-deeds' },
+    { kind: 'sins', overline: t('home.sinOverline'), title: t('home.sinEntryLabel'), body: t('home.sinEntryDescription'), action: t('home.sinCta'), href: '/sins' },
+    { kind: 'faith', overline: t('home.branchOverline'), title: t('home.branchEntryLabel'), body: t('home.branchEntryDescription'), action: t('home.branchCta'), href: '/branches' },
+    { kind: 'akhira', overline: t('home.akhiraOverline'), title: t('home.akhiraEntryLabel'), body: t('home.akhiraEntryDescription'), action: t('home.akhiraCta'), href: `/good-deeds/${AKHIRA_TOPIC}` },
+  ];
+  if (!wide) {
+    return (
+      <View style={styles.doors}>
+        {doors.map((door) => (
+          <Door key={door.kind} {...door} {...common} />
+        ))}
+      </View>
+    );
+  }
   return (
-    <View style={wide ? styles.doorsRow : styles.doors}>
-      <Door
-        kind="deeds"
-        overline={t('home.deedOverline')}
-        title={t('home.deedEntryLabel')}
-        body={t('home.deedEntryDescription')}
-        action={t('home.deedCta')}
-        href="/good-deeds"
-        {...common}
-      />
-      <Door
-        kind="sins"
-        overline={t('home.sinOverline')}
-        title={t('home.sinEntryLabel')}
-        body={t('home.sinEntryDescription')}
-        action={t('home.sinCta')}
-        href="/sins"
-        {...common}
-      />
-      <Door
-        kind="faith"
-        overline={t('home.branchOverline')}
-        title={t('home.branchEntryLabel')}
-        body={t('home.branchEntryDescription')}
-        action={t('home.branchCta')}
-        href="/branches"
-        {...common}
-      />
+    <View style={styles.doorsGrid}>
+      {[doors.slice(0, 2), doors.slice(2)].map((row) => (
+        <View key={row[0].kind} style={styles.doorsRow}>
+          {row.map((door) => (
+            <Door key={door.kind} {...door} {...common} />
+          ))}
+        </View>
+      ))}
     </View>
   );
 }

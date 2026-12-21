@@ -8,6 +8,8 @@ import { RECITERS, reciterOf, setReciter, type Reciter } from '@thekra/practice-
 import { Button } from '@/components/shared/kit/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { recitationUrl } from '@/lib/quran/recitation';
+import type { QuoteDto } from '@/lib/types/api';
+import { QuoteType } from '@/lib/types/enums';
 import { usePracticeStore } from '@/features/practice/hooks/usePracticeStore';
 import { updateStore } from '@/lib/practice/local-store';
 import { cn } from '@/lib/utils';
@@ -245,5 +247,21 @@ export function RecitationReciter({ surah, ayah, className }: { surah: number; a
         </PopoverContent>
       </Popover>
     </p>
+  );
+}
+
+/**
+ * A verse shown outside its card (the verse page, «ورد اليوم»'s lines, «مما ورد في هذا العمل»): its listen button and,
+ * once it plays, the reciter with «تغيير» beside it (round 8, V1). Nothing for a hadith or any other text.
+ */
+export function VerseRecitation({ quote, className }: { quote: QuoteDto; className?: string }) {
+  const surah = quote.type === QuoteType.QURAN_VERSE ? quote.quran?.surahNumber : null;
+  const ayah = quote.quran?.ayahNumber;
+  if (!surah || !ayah) return null;
+  return (
+    <div className={cn('-ms-2 flex flex-wrap items-center gap-x-1', className)}>
+      <RecitationButton surah={surah} ayah={ayah} />
+      <RecitationReciter surah={surah} ayah={ayah} />
+    </div>
   );
 }
