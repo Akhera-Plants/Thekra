@@ -41,7 +41,7 @@
 import { addDays, isValidTime, timeToMinutes, weekday, type LocalDate, type LocalTime } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
 import { circleOf, isRelativeOpen, nextDue, SICK_VISIT_EVERY_DAYS } from './kinship.js';
-import { isPaused, reminderSlots, requiredOn, type Plan } from './plan.js';
+import { isDayAnswered, isPaused, reminderSlots, type Plan } from './plan.js';
 import { activePrograms } from './sin-program.js';
 import { isExcused, type Store } from './storage.js';
 import { isPeriodicPlan } from './wird.js';
@@ -264,7 +264,7 @@ function habitEntries(input: NotificationPlanInput, dates: readonly LocalDate[])
       if (isExcused(store, date) || !planAsksOn(plan, date, dayOptions)) continue;
       let slots = reminderSlots(plan, input.prayerTimesOn?.(date));
       if (periodic) slots = slots.slice(0, 1);
-      if (date === today && (plan.log[today] ?? 0) >= requiredOn(plan, today)) continue;
+      if (date === today && isDayAnswered(plan, today)) continue;
       for (const time of slots) {
         if (date === today && time <= now) continue;
         if (isQuietTime(time) && !quietExempt(plan, time, input.defaultSlotsOf)) continue;
@@ -311,7 +311,7 @@ function eveningEntries(input: NotificationPlanInput, dates: readonly LocalDate[
     const asked = store.plans.filter((p) => planAsksOn(p, date, dayOptions));
     if (asked.length === 0) continue;
     // Today the log is known; a later day is planned and re-planned away once it is done.
-    if (date === today && asked.every((p) => (p.log[today] ?? 0) >= requiredOn(p, today))) continue;
+    if (date === today && asked.every((p) => isDayAnswered(p, today))) continue;
     out.push({ kind: 'evening', key: `evening:${date}`, date, time });
   }
   return out;
