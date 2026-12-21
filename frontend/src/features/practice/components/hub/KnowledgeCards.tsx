@@ -1,18 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   branchesInPractice,
   branchOfWeek,
-  dayCompletion,
   gratitudeAyah,
   storyQuoteId,
   tallies,
   type HabitTally,
   type Plan,
-  type PlanDayOptions,
   type Store,
   type StoryMoment,
 } from '@thekra/practice-core';
@@ -27,7 +25,6 @@ import { TextSourceLine } from '@/components/shared/quote/TextSourceLine';
 import { getBranch } from '@/lib/api/branches';
 import { getAyah } from '@/lib/api/quran';
 import { formatDigits } from '@/lib/format/digits';
-import { dayDoneLine } from '@/lib/practice/commitment';
 import { habitOf } from '@/lib/practice/plans';
 import { queryKeys } from '@/lib/query-keys';
 import type { PracticeHabit } from '@/lib/types/practice';
@@ -36,8 +33,6 @@ import { usePracticeEvidence } from '../../hooks/usePracticeEvidence';
 import { usePlanWords } from '../plan-words';
 
 const TEXT_STALE_MS = 60 * 60 * 1000;
-/** How long «تقبّل الله منك» stays after a tick. */
-export const CHEER_MS = 2500;
 
 // ── «حصيلتي» ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -122,49 +117,6 @@ function GratitudeLine({ today }: { today: string }) {
   );
 }
 
-// ── Celebration ─────────────────────────────────────────────────────────────────────────────────────────────
-
-/**
- * «تقبّل الله منك» for a moment after a tick (`at` changes on each tick). A polite status: screen readers hear it once;
- * the fade is skipped under reduced motion.
- */
-export function Cheer({ at }: { at: number | null }) {
-  const t = useTranslations('practice.celebrate');
-  // The tick whose cheer has run its time; a new tick (`at`) shows it again.
-  const [expiredAt, setExpiredAt] = useState<number | null>(null);
-  useEffect(() => {
-    if (at === null) return;
-    const timer = window.setTimeout(() => setExpiredAt(at), CHEER_MS);
-    return () => window.clearTimeout(timer);
-  }, [at]);
-  const shownAt = at !== null && expiredAt !== at ? at : null;
-  return (
-    <p
-      role="status"
-      aria-live="polite"
-      className="text-base leading-8 text-primary-text motion-safe:transition-opacity motion-safe:duration-300 empty:hidden"
-    >
-      {shownAt !== null ? t('accepted') : null}
-    </p>
-  );
-}
-
-/**
- * «تمّ وردك اليوم» (owner round 3, item 4): one line once every habit asked today has something logged, and one short
- * achievement line that changes each day. Plain words, no attributed text.
- */
-export function DayDoneCard({ store, today, planDays }: { store: Store; today: string; planDays: PlanDayOptions }) {
-  const t = useTranslations('practice.celebrate');
-  const { complete } = useMemo(() => dayCompletion(store, today, planDays), [store, today, planDays]);
-  if (!complete) return null;
-  return (
-    <div className="next-step !mt-0 flex flex-col gap-1" role="status">
-      <p className="text-lg font-medium">{t('dayDone')}</p>
-      <p className="text-base leading-8 text-primary-text">{t(`lines.l${dayDoneLine(today)}`)}</p>
-    </div>
-  );
-}
-
 // ── Stories at moments ──────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -188,13 +140,16 @@ export function StoryLine({ moment, compact = false, label }: { moment: StoryMom
 }
 
 /** The text's source in one short line: the surah and verse, or the book and number. */
-function shortSource(quote: QuoteDto, english: boolean): string {
+export function shortSource(quote: QuoteDto, english: boolean): string {
   if (quote.quran?.ayahNumber) {
     const surah = english ? (quote.quran.surahName ?? quote.quran.surahNameAr) : quote.quran.surahNameAr;
     return `${surah ?? ''} ${formatDigits(quote.quran.ayahNumber)}`.trim();
   }
   const book = english ? quote.source.name || quote.source.nameAr : quote.source.nameAr;
-  return [book, quote.hadith?.reference ? formatDigits(quote.hadith.reference) : null].filter(Boolean).join(' ');
+  const reference = quote.hadith?.reference?.trim();
+  // A full reference already names its book («صحيح البخاري، رقم 1981»): never «صحيح البخاري صحيح البخاري، رقم 1981».
+  if (reference && book && reference.includes(book)) return formatDigits(reference);
+  return [book, reference ? formatDigits(reference) : null].filter(Boolean).join(' ');
 }
 
 /**

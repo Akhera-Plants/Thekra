@@ -948,16 +948,7 @@
       "heldTotal_other": "You held firm {{count}} days since the start"
     },
     "celebrate": {
-      "accepted": "May Allah accept it from you",
-      "dayDone": "Your wird is complete today",
-      "lines": {
-        "0": "Another day of a deed Allah loves.",
-        "1": "You drew closer to Allah today.",
-        "2": "A day of constancy, and constant deeds are dearest to Allah.",
-        "3": "Your wird is complete today; praise Allah for it.",
-        "4": "One more step on the way; hold to it.",
-        "5": "You did what you intended today, praise be to Allah."
-      }
+      "dayDone": "Your wird is complete today"
     },
     "story": {
       "afterFall": "Do not despair: the door of repentance is open",
@@ -3020,49 +3011,11 @@
     }
   },
   "logMoment": {
-    "title": "When you log a deed (trial)",
-    "intro": "Six ways the page can respond when you log a deed. Try them on the examples first; the ones you turn on show in «Today».",
-    "previewTitle": "Try them on examples",
-    "sampleNote": "Examples only, not saved to your record.",
-    "sampleEmpty": "The examples show once the app is online.",
-    "reset": "Try again",
-    "ideasTitle": "Choose what shows in «Today»",
-    "ideas": {
-      "ink": {
-        "label": "A gently drawn tick",
-        "hint": "The tick is drawn lightly, with no bounce."
-      },
-      "shamsa": {
-        "label": "A circle that fills with your day",
-        "hint": "Each habit adds a line to the circle; it closes when your day's habits are done. Not with «A quiet moment when the day is done»."
-      },
-      "still": {
-        "label": "A quiet moment when the day is done",
-        "hint": "When your day is done the page dims for a moment, leaves one sentence, then returns. Not with «A circle that fills with your day»."
-      },
-      "fruit": {
-        "label": "A text on the deed's merit",
-        "hint": "After you log, a text about this deed shows, with its grade and source."
-      },
-      "wasl": {
-        "label": "A welcome when you return",
-        "hint": "When you return to a habit after two or more days, you see your days with it and a line welcoming you back, with no blame."
-      },
-      "moon": {
-        "label": "A moon that grows through the month",
-        "hint": "The moon grows with each day you complete in the Hijri month, and never shrinks if you miss one."
-      }
-    },
-    "shamsaLabel": "{{done}} of {{total}} done today",
-    "moonLabel": "{{month}}",
-    "moonA11y": "The moon grows with your complete days in {{month}}",
     "fruitTitle": "From what came about this deed",
     "fruitWhere": "A text about this deed is in {{source}}.",
     "fruitRead": "Read the text",
     "waslLine": "You came back to it. Returning is praiseworthy.",
     "waslLighten": "Make it lighter until it holds?",
-    "waslDays": "Your last days with this habit",
-    "stillHint": "Touch the screen to go on",
-    "sampleReturn": "Example: a habit you were away from for days"
+    "waslDays": "Your last days with this habit"
   }
 }

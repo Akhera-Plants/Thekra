@@ -20,7 +20,6 @@ import {
   rewardQuoteId,
   startProgram,
   checkIn,
-  completeDaysInHijriMonth,
   returnAfterGap,
   storyQuoteId,
   STRATEGIES,
@@ -90,7 +89,7 @@ describe('تمّ وردك اليوم', () => {
   });
 });
 
-describe('لحظة التسجيل', () => {
+describe('ترحيب حين تعود', () => {
   it('counts a return after two or more asked days without a log, from the last day with one', () => {
     const p = plan('a', { log: { '2026-10-20': 10 } });
     const store = storeOf(p);
@@ -106,12 +105,6 @@ describe('لحظة التسجيل', () => {
     expect(returnAfterGap(store, p, '2026-10-24')).toBe('2026-10-20');
     const fresh = plan('b');
     expect(returnAfterGap(storeOf(fresh), fresh, '2026-10-28')).toBeNull();
-  });
-
-  it('counts the complete days of the Hijri month up to today only', () => {
-    // 2026-12-19 is 10 Rajab 1448 (Umm al-Qura); 1 Rajab is 2026-12-10.
-    const p = plan('a', { createdOn: '2026-11-01', log: { '2026-12-09': 1, '2026-12-10': 1, '2026-12-15': 1, '2026-12-19': 1, '2026-12-20': 1 } });
-    expect(completeDaysInHijriMonth(storeOf(p), '2026-12-19')).toBe(3);
   });
 });
 
