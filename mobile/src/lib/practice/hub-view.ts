@@ -214,7 +214,8 @@ export function reviewWeekOf(date: LocalDate, reviewDay: number): LocalDate {
 /** The gentle line under the day's title on a hard day (the habits; «تخفّف» has its own line), or null. */
 export function dayStateLineKey(view: DayStateView): string | null {
   if (view.state === 'normal') return null;
-  return 'habitsHub.dayState.forgive';
+  // A legal bar asks nothing of what it bars: no «القدر الأدنى» line on it.
+  return view.state === 'shari' ? 'habitsHub.dayState.forgiveShari' : 'habitsHub.dayState.forgive';
 }
 
 /**

@@ -8,6 +8,7 @@
  * | `sick` | مرض شديد | yes | yes |
  * | `busy` | انشغالات طارئة | no (anything logged completes the day, like «يومي ثقيل») | yes |
  * | `travel` | سفر | yes | yes |
+ * | `shari` | مانع شرعي (كالحيض) | yes | yes |
  *
  * Data (synced with the settings record, sync contract «Round 6»):
  * - `settings.dayStates`: the hard days and their state, ascending, at most {@link MAX_EXCUSED_DAYS}.
@@ -33,11 +34,12 @@ import {
   type Store,
 } from './storage.js';
 
-export const DAY_STATES = ['normal', 'sick', 'busy', 'travel'] as const;
+/** `shari` (owner 2026-12-21, «منهجية الزلّات»): a legal bar such as menstruation, excused like illness and travel. */
+export const DAY_STATES = ['normal', 'sick', 'busy', 'travel', 'shari'] as const;
 export type DayState = (typeof DAY_STATES)[number];
 /** A state that is stored (every state but `normal`). */
 export type HardDayState = Exclude<DayState, 'normal'>;
-export const HARD_DAY_STATES: readonly HardDayState[] = ['sick', 'busy', 'travel'];
+export const HARD_DAY_STATES: readonly HardDayState[] = ['sick', 'busy', 'travel', 'shari'];
 
 export interface DayStateEntry {
   date: LocalDate;
@@ -50,6 +52,7 @@ export const DAY_STATE_INFO: Readonly<Record<DayState, { excused: boolean; minim
   sick: { excused: true, minimum: true },
   busy: { excused: false, minimum: true },
   travel: { excused: true, minimum: true },
+  shari: { excused: true, minimum: true },
 };
 
 export function isDayState(value: unknown): value is DayState {

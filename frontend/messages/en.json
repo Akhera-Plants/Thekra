@@ -571,6 +571,36 @@
     "notFound": "Page not found"
   },
   "admin": {
+    "practiceMethod": {
+      "title": "Slips method numbers",
+      "description": "Every number here reaches the site and the app without a new release. They are checked together on save.",
+      "loading": "Loading…",
+      "loadError": "Could not load the numbers.",
+      "default": "Default: {value}",
+      "save": "Save",
+      "useDefaults": "Fill with defaults",
+      "saved": "The numbers were saved.",
+      "saveError": "Not saved; some numbers do not fit together.",
+      "errors": {
+        "whole": "Enter a whole number.",
+        "milestones": "Enter the days separated by commas, like 30, 70, 90."
+      },
+      "fields": {
+        "milestones": "Milestones (performed days)",
+        "windowDays": "Slip window length (days)",
+        "firstWindowSlips": "Slip days allowed in the first window",
+        "windowSlips": "Slip days allowed in each later window",
+        "consecutiveSlips": "Slip days in a row that make a relapse",
+        "graceDays": "Days to fill past days",
+        "minimumDaysNotice": "Minimum days in a window before the notice",
+        "worshipLimit": "Acts of worship at once",
+        "worshipLimitRaised": "Acts of worship once one reaches the first milestone",
+        "sinLimit": "Sins at once",
+        "sinLimitRaised": "Sins once all reach the first milestone",
+        "reduceMin": "Smallest cut offered after a relapse (%)",
+        "reduceMax": "Largest cut offered after a relapse (%)"
+      }
+    },
     "circleReports": {
       "title": "Circle reports",
       "description": "What members reported in their circle. Nothing is removed and nobody is blocked automatically; the decision is yours.",
@@ -937,6 +967,7 @@
       "goodDeeds": "Good deeds",
       "sources": "Sources",
       "tags": "Tags",
+      "practiceMethod": "Method numbers",
       "sync": "Sync",
       "highOpen": "{count} open high flags",
       "backToSite": "Back to the site",
@@ -1416,6 +1447,39 @@
     "home": "Home"
   },
   "practice": {
+    "method": {
+      "relapse": {
+        "consecutive": "{n} slip days in a row; let's start a new count that suits you.",
+        "window": "Slip days were many in these thirty days; let's start a new count that suits you.",
+        "open": "Start a new count",
+        "title": "A new count in {title}",
+        "lead": "No penalty in this. Your past days stay in your garden, and a new count starts today.",
+        "reason": "What made it heavy for you?",
+        "reasons": {
+          "busy": "I was busy",
+          "forgot": "I forgot",
+          "weak": "My self was weak",
+          "heavy": "The amount was heavy",
+          "other": "Something else"
+        },
+        "lighterAmount": "At what amount will you go on?",
+        "lighterTarget": "What is your near target now?",
+        "keepAmount": "Keep {amount}",
+        "keepTarget": "Keep {n} a day",
+        "targetOption": "{n} a day or fewer",
+        "later": "Later",
+        "start": "Start",
+        "started": "A new count has started. May Allah help you."
+      },
+      "milestone": {
+        "first": "Thirty days in which the behaviour takes shape.",
+        "middle": "{n} days; this deed is becoming a habit for you, by Allah's will.",
+        "last": "You have passed ninety; may your heart have settled on it.",
+        "programMiddle": "{n} days: leaving it is becoming a habit for you, God willing.",
+        "programLast": "You are past ninety: may your heart now be firm in leaving it."
+      },
+      "manyMinimum": "You kept only the minimum on {n} days of these thirty; perhaps you can do your full amount."
+    },
     "title": "My habits",
     "lead": "Start small, keep at it, and add only once it is steady.",
     "storage": {
@@ -1689,6 +1753,16 @@
         "habitFull": "{count} · archive one to start another"
       },
       "day": {
+        "slips": {
+          "target": "Your target: {n} or fewer a day",
+          "targetZero": "Your target: no slip in it",
+          "none": "No slip today",
+          "count": "{n} slips · target {target}",
+          "entered": "Your day is entered in {title}",
+          "noSlip": "No slip today in {title}",
+          "add": "A slip in {title}",
+          "remove": "One less"
+        },
         "empty": "Nothing is asked of this day.",
         "future": "A day to come: you can see it here and log it when it arrives.",
         "tooOld": "From here you can log today and the six days before it. This day stays as it was saved.",
@@ -1944,6 +2018,12 @@
       "pauseAction": "Archive",
       "back": "Back",
       "establishAndStart": "Establish «{title}» and start the new one",
+      "sin": {
+        "title": "One sin left steadily is better than many crowding",
+        "hint": "Keep going with what you have, or archive a habit to start another.",
+        "pause": "Archive a habit",
+        "delete": "Delete a habit"
+      },
       "sapling": {
         "title": "A little kept up beats a lot left off",
         "hint": "Keep up what you have, or archive a habit to start another.",
@@ -1964,7 +2044,9 @@
       },
       "unlocksOn": "You can add one on {date} if you keep going.",
       "why": {
-        "habits_young": "You have {count} habits that have not reached three months yet. When one reaches three months you can add another, or archive one.",
+        "sins_young": "You are leaving {count} sins, which is the limit. Once all reach {days} days the limit rises to {raisedMax}, or archive one.",
+        "sins_young_raised": "You are leaving {count} sins, which is the limit. Once one reaches {days} days you can add another, or archive one.",
+        "habits_young": "You have {count} habits, none of them at {days} days yet. Once one reaches it you can add another, or archive one.",
         "periodic_full": "You have {count} periodic acts, which is the limit. Archive or delete one to add another.",
         "periodic_full_archive_full": "You have {count} periodic acts, which is the limit, and the archive is full. Delete one to add another.",
         "programs_full": "You are working on {count} programs, which is the limit. End one to start another."
@@ -2525,20 +2607,24 @@
         "sick": "Seriously ill",
         "busy": "Sudden demands",
         "travel": "Travelling",
+        "shari": "A legal bar",
         "legacySick": "Ill or travelling"
       },
       "hints": {
         "normal": "Every habit at its usual amount.",
         "sick": "Your run is not broken and no reminders ring today. Do the minimum if you can.",
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
-        "travel": "Your run is not broken and no reminders ring today. Do the minimum if you can."
+        "travel": "Your run is not broken and no reminders ring today. Do the minimum if you can.",
+        "shari": "Your run is kept, no reminders ring today, and nothing you are barred from is asked of you."
       },
       "messages": {
         "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
         "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
-        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your run stays unbroken until you return."
+        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your run stays unbroken until you return.",
+        "shari": "No blame on you on a day of a legal bar; may what you used to do before it be written for you."
       },
+      "gentleShari": "Your day is kept; rest in it without blame.",
       "gentle": "Go easy on yourself today, and keep to the minimum.",
       "gentleLighten": "As for what you are lightening, hold firm in leaving it today; steadiness on a hard day weighs more."
     },
@@ -2714,15 +2800,22 @@
         "hope": "This is what you have planted, day after day. May God grant you many times its harvest in Paradise.",
         "monthLead": "Each habit you did on a day is a flower, in the order of its days. Tap a flower to see it.",
         "monthEmpty": "No habit this month.",
+        "slipDays": "{count, plural, one {one slip day} other {{n} slip days}}",
+        "run": {
+          "past": "Past count: {count, plural, one {one kept day} other {{n} kept days}}",
+          "current": "New count"
+        },
         "flowers": "{count, plural, one {one flower} other {{n} flowers}}",
         "bedLabel": "{title}, {flowers}",
         "programTitle": "Lighten",
         "programTitleNumbered": "Lighten {n}",
         "showName": "Show the name",
         "note": {
+          "slip": "A slip day in «<bdi>{title}</bdi>», {date}",
           "habit": "A flower of «<bdi>{title}</bdi>», {date}",
           "program": "A flower of steadfastness in «Lighten», {date}",
-          "programNamed": "A flower of steadfastness in leaving <bdi>{name}</bdi>, {date}"
+          "programNamed": "A flower of steadfastness in leaving <bdi>{name}</bdi>, {date}",
+          "programSlip": "A slip day in Lighten, {date}"
         },
         "planted": {
           "month": "{count, plural, one {You planted your first flower in your garden this month.} other {You planted {n} flowers in your garden this month.}}",
@@ -2944,6 +3037,8 @@
     "asks": {
       "title": "Fill in missed days",
       "question": "Not logged on its day. Did you do it?",
+      "entered": "Day entered",
+      "noSlip": "No slip",
       "did": "I did",
       "savedDid": "Logged",
       "savedDidNot": "Logged: not done.",
@@ -3194,6 +3289,8 @@
       "timeTitle": "When do you do {habit}?",
       "reminderTitle": "Reminder time for “{habit}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",
+      "beforePrayerTitle": "Which prayers do you pray in congregation?",
+      "beforePrayerLead": "We remind you a quarter of an hour before each prayer you choose.",
       "leave": {
         "title": "Leave adding the habit?",
         "body": "What you chose in the steps won’t be saved.",
@@ -3205,6 +3302,22 @@
         "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time."
       },
       "startAmountSame": "{amount}, whether you are far from it or close.",
+      "method": {
+        "worshipTitle": "How much of it each day?",
+        "currentWorship": "How much do you do now in a day?",
+        "none": "I don't do it now",
+        "targetWorship": "Your daily target",
+        "targetWorshipHint": "Choose an amount you can keep every day, even if it is small.",
+        "slipsTitle": "How often do you slip in it now?",
+        "goal": "The goal is to leave it entirely; we start with a near target you can reach.",
+        "slipIs": "A slip here: {slip}.",
+        "currentSlips": "How many in a day now",
+        "actsNotThoughts": "Count what you said or did, not what crossed your mind and you pushed away.",
+        "targetSlips": "Your near target for a day",
+        "targetSlipsHint": "We suggested half your count; you can change it.",
+        "currentRequired": "Enter how many in a day now.",
+        "targetBelow": "Make your target lower than your count now."
+      },
       "sameStartTitle": "The starting amount",
       "estimate": {
         "label": "Expected time, in minutes",
@@ -3636,7 +3749,10 @@
     "makeHabit": "Add to your plan",
     "habitAdded": "Added to your plan",
     "makePeriodic": "Make it a periodic act",
-    "periodicAdded": "In your periodic acts"
+    "periodicAdded": "In your periodic acts",
+    "chapterSee": "Its habits:",
+    "chapterEvening": "You will find it in:",
+    "eveningReview": "Evening review"
   },
   "infoTip": {
     "label": "More information"

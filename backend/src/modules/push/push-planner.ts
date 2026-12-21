@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   AFTER_PRAYER_MINUTES,
   DEFAULT_NOTIFICATION_PREFS,
+  isTimeless,
   shiftTime,
   diffDays,
   formatPlanAmount,
@@ -77,19 +78,22 @@ export interface PlannedPush {
 export const TEXTS = {
   ar: {
     habitBody: (amount: string) => `المطلوب اليوم: ${amount}`,
+    /** A habit of leaving a sin («منهجية الزلّات»): asked once at the end of the day; the lock screen names no slip. */
+    slipsBody: 'سجّل يومك فيها قبل أن تنام',
     kinshipTitle: 'صلة الرحم والأحباب',
     kinshipBody: (n: number) => `حان وقت التواصل مع ${n} من أقاربك`,
     peopleTitle: 'صلة الرحم والأحباب',
     peopleBody: (n: number) => `حان وقت التواصل مع ${n} من أحبابك`,
-    units: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' } as Record<PlanUnit, string>,
+    units: { minutes: 'دقيقة', count: 'مرة', times: 'مرة', slips: 'مرة' } as Record<PlanUnit, string>,
   },
   en: {
     habitBody: (amount: string) => `Today: ${amount}`,
+    slipsBody: 'Note your day in it before you sleep',
     kinshipTitle: 'Ties of kinship and loved ones',
     kinshipBody: (n: number) => `Time to get in touch with ${n} of your relatives`,
     peopleTitle: 'Ties of kinship and loved ones',
     peopleBody: (n: number) => `Time to get in touch with ${n} of your loved ones`,
-    units: { minutes: 'minutes', count: 'times', times: 'times' } as Record<PlanUnit, string>,
+    units: { minutes: 'minutes', count: 'times', times: 'times', slips: 'times' } as Record<PlanUnit, string>,
   },
 } as const;
 
@@ -176,6 +180,7 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule,
     },
     defaultSlotsOf: (plan) => habitFor(plan, habits)?.defaultSlots,
+    habitOf: (plan) => habitFor(plan, habits),
     prayerTimesOn: (date) => anchorPrayerTimes(input.anchorTimes?.[date]),
     occasions: (input.occasions ?? []).map((o) => ({ key: o.key, titleAr: o.titleAr, titleEn: o.titleEn, deed: o.deed, rule: o.rule })),
     kinds: PUSH_KINDS.filter((kind) => kindEnabled(input.copy, kind)),
@@ -195,6 +200,11 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       if (!plan) continue;
       const habit = habitFor(plan, habits);
       const title = habit ? (locale === 'ar' ? habit.titleAr : habit.titleEn) : plan.title;
+      // A slips habit and one with no time (`isTimeless`, reminded in the evening) ask for the day, not «المطلوب اليوم».
+      if (plan.unit === 'slips' || (habit?.track !== undefined && isTimeless(habit))) {
+        out.push({ key: entry.key, fireAt, title, body: texts.slipsBody, url: practice, tag: `habit-${plan.id}` });
+        continue;
+      }
       const amount = formatAmount(requiredOn(plan, entry.date), plan.unit, habit, locale);
       const body = approved(entry, { amount }).body ?? texts.habitBody(amount);
       out.push({ key: entry.key, fireAt, title, body, url: practice, tag: `habit-${plan.id}` });

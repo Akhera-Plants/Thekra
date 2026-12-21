@@ -13,7 +13,9 @@ import {
   settingsVersion,
   wins,
   type PlanChange,
+  type PlanWire,
 } from './practice-sync.js';
+import { keepStoredMethod } from './practice-sync.service.js';
 
 const NOW = new Date('2026-10-28T18:00:00.000Z');
 const PLAN_ID = '11111111-1111-4111-8111-111111111111';
@@ -43,6 +45,7 @@ const PLAN = {
   startAmount: null,
   restartedOn: null,
   unitMinutes: null,
+  method: null,
   clientUpdatedAt: '2026-10-28T10:00:00.000Z',
   deletedAt: null,
 };
@@ -57,6 +60,7 @@ const {
   startAmount: _s,
   restartedOn: _ro,
   unitMinutes: _um,
+  method: _me,
   ...OLD_PLAN
 } = PLAN;
 const LOOP = { id: 'loop-1', cue: 'بعد الفجر', craving: 'السكينة', routine: 'أذكار الصباح', reward: 'طمأنينة', updatedAt: '2026-10-28T10:00:00Z' };
@@ -623,5 +627,42 @@ describe('round 8: «قضاء الصيام» (R7)', () => {
     for (const bad of [{ ...record, done: 11 }, { ...record, owed: 0 }, { ...record, startedOn: 'x' }, 'ten']) {
       expect(() => parseSyncRequest(settings({ fastingQada: bad }))).toThrow(BadRequestException);
     }
+  });
+
+  describe('«منهجية الزلّات» (owner 2026-12-21)', () => {
+    const METHOD = { from: '2026-12-22', runFrom: '2026-10-28', current: 6, target: 2 };
+    const SLIPS_PLAN = { ...PLAN, unit: 'slips', amount: 1, rule: null, method: METHOD };
+
+    it('takes a slips plan with its method, and a log with its slips', () => {
+      const request = parse({
+        plans: [SLIPS_PLAN],
+        logs: [{ planId: PLAN.id, date: '2026-12-22', amount: 0, correctedAt: '2026-12-22T20:00:00.000Z', slips: 3 }],
+      });
+      const change = request.plans[0] as Extract<PlanChange, { kind: 'live' }>;
+      expect(change.plan).toMatchObject({ unit: 'slips', method: METHOD });
+      expect(planVersion(change).content).toMatch(/"method":\{"from":"2026-12-22","runFrom":"2026-10-28","current":6,"target":2\}\}$/);
+      expect(request.logs[0]).toMatchObject({ amount: 0, slips: 3 });
+    });
+
+    it('refuses a slips plan without a near target, and slips without a correction time', () => {
+      expect(errorOf(() => parse({ plans: [{ ...SLIPS_PLAN, method: { from: '2026-12-22', runFrom: '2026-12-22' } }] })).body.details).toMatchObject({ kind: 'plans', index: 0 });
+      expect(errorOf(() => parse({ logs: [{ planId: PLAN.id, date: '2026-12-22', amount: 1, slips: 1 }] })).body.details).toMatchObject({ kind: 'logs', index: 0 });
+    });
+
+    it('keeps the stored method when an older client sends the plan without it', () => {
+      const stored = { ...PLAN, method: METHOD } as PlanWire;
+      const old = parse({ plans: [{ ...OLD_PLAN, clientUpdatedAt: '2026-12-23T10:00:00.000Z' }] }).plans[0] as PlanChange;
+      const kept = keepStoredMethod(old, stored) as Extract<PlanChange, { kind: 'live' }>;
+      expect(kept.plan.method).toEqual(METHOD);
+      expect(kept.plan.clientUpdatedAt).toBe('2026-12-23T10:00:00.000Z');
+      const fresh = parse({ plans: [{ ...PLAN, method: { ...METHOD, target: 1 } }] }).plans[0] as PlanChange;
+      expect((keepStoredMethod(fresh, stored) as Extract<PlanChange, { kind: 'live' }>).plan.method).toMatchObject({ target: 1 });
+    });
+
+    it('planToWire sends a stored method and drops a broken one', () => {
+      const row = { ...PLAN, userId: 'u', rule: { kind: 'daily' }, createdOn: new Date('2026-10-28T00:00:00.000Z'), amountChangedOn: new Date('2026-10-28T00:00:00.000Z'), ebbSince: null, pausedOn: null, resumedOn: null, establishedOn: null, restartedOn: null, clientUpdatedAt: new Date('2026-10-28T10:00:00.000Z'), updatedAt: NOW, deletedAt: null };
+      expect(planToWire({ ...row, method: METHOD }).method).toEqual(METHOD);
+      expect(planToWire({ ...row, method: { from: 'x' } }).method).toBeNull();
+    });
   });
 });

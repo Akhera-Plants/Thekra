@@ -1,5 +1,8 @@
 import {
   type DeedWindow,
+  HABIT_TRACKS,
+  type HabitTrack,
+  isOfferedSin,
   isSlotSuitable,
   isValidTime,
   MAX_UNIT_MINUTES,
@@ -13,6 +16,9 @@ import {
   type RakahCount,
   type Rule,
   type SinCategory,
+  SIN_TRACKS,
+  sinTrackOf,
+  type SinTrack,
   type Stage,
 } from '@thekra/practice-core';
 import { readTaxonomyFile } from '../taxonomy/taxonomy-files.js';
@@ -51,6 +57,16 @@ export interface Habit {
   kind?: 'periodic';
   /** A people list: the user adds people with this circle; `defaultRule` is each person's rhythm. */
   people?: PeopleCircle;
+  /**
+   * How the habit is managed (practice-core `HabitTrack`, owner 2026-12-22, catalog review): «أضف», the edit screens
+   * and the reminders read it. A written habit says it in the file (`timed` unless `kind: periodic`); a generated one
+   * takes it from `topicTracks` or `chapters`.
+   */
+  track: HabitTrack;
+  /** A chapter (`track: chapter`): the habits its page points to, by key, or {@link SEE_EVENING_REVIEW}. */
+  see?: string[];
+  /** Reminded before its prayer, not after it (صلاة الجماعة; practice-core `BEFORE_PRAYER_MINUTES`). */
+  beforePrayer?: true;
   titleAr: string;
   titleEn: string;
   deed: string;
@@ -67,6 +83,11 @@ export interface Habit {
    * Absent: the habit takes no time of its own, or its unit is minutes.
    */
   unitSeconds?: number;
+  /**
+   * «منهجية الزلّات» (owner 2026-12-21): a habit of leaving a sin, counted by slips at the end of the day (a plan of unit
+   * `slips`); what one slip is. Absent on every other habit.
+   */
+  slips?: { ar: string; en: string };
   defaultRule: Rule;
   timeHintAr?: string;
   timeHintEn?: string;
@@ -155,6 +176,8 @@ export interface MomentTools {
 export interface SinProgramsCatalog {
   review: string;
   common: SinProgramsCommon;
+  /** How each sin is managed (practice-core `SinTrack`): sin slugs by track, as written; a sin left out has none. */
+  tracks: Partial<Record<SinTrack, string[]>>;
   programs: SinProgramEntry[];
   moment: MomentTools;
 }
@@ -334,8 +357,13 @@ function readOccasion(value: YamlValue, where: string): Occasion {
 
 const HABIT_FIELDS = [
   'key', 'kind', 'people', 'titleAr', 'titleEn', 'deed', 'unit', 'unitLabelAr', 'unitLabelEn', 'rakah', 'start', 'ceiling', 'defaultRule',
-  'timeHintAr', 'timeHintEn', 'defaultSlots', 'window', 'basis', 'evidence', 'unitSeconds',
+  'timeHintAr', 'timeHintEn', 'defaultSlots', 'window', 'basis', 'evidence', 'unitSeconds', 'track',
 ];
+
+/** A chapter's pointer to «محاسبة المساء» instead of a habit (محاسبة النفس). */
+export const SEE_EVENING_REVIEW = 'evening-review';
+/** The tracks a written habit may name (a chapter is never written: it is a generated topic's). */
+const WRITTEN_TRACKS: readonly HabitTrack[] = ['timed', 'counted', 'heart'];
 
 /** practice-core's limit on a plan's minutes of one unit, in the catalog's seconds ({@link Habit.unitSeconds}). */
 const MAX_UNIT_SECONDS = MAX_UNIT_MINUTES * 60;
@@ -353,6 +381,9 @@ function readHabit(value: YamlValue, where: string): Habit {
   const kind = f.optionalString('kind') !== undefined ? f.oneOf('kind', ['periodic'] as const) : undefined;
   const people = f.optionalString('people') !== undefined ? f.oneOf('people', PEOPLE_CIRCLES) : undefined;
   if (people !== undefined && kind !== 'periodic') f.fail('people needs kind: periodic');
+  const writtenTrack = f.optionalString('track') !== undefined ? f.oneOf('track', WRITTEN_TRACKS) : undefined;
+  if (kind === 'periodic' && writtenTrack !== undefined) f.fail('a periodic template takes track: periodic from its kind');
+  const track: HabitTrack = kind === 'periodic' ? 'periodic' : (writtenTrack ?? 'timed');
   const rawWindow = (asMap(value, where) as Record<string, YamlValue>)['window'];
   let window: DeedWindow | undefined;
   if (rawWindow !== undefined && rawWindow !== null) {
@@ -365,6 +396,7 @@ function readHabit(value: YamlValue, where: string): Habit {
     key: f.string('key'),
     ...(kind !== undefined ? { kind } : {}),
     ...(people !== undefined ? { people } : {}),
+    track,
     titleAr: f.string('titleAr'),
     titleEn: f.string('titleEn'),
     deed: f.string('deed'),
@@ -388,6 +420,7 @@ function readHabit(value: YamlValue, where: string): Habit {
     f.fail('a people template needs an everyNDays, everyNWeeks or weekdays defaultRule (a person\'s rhythm)');
   }
   if (rakah !== undefined && habit.unit !== 'times') f.fail('rakah needs unit: times');
+  if ((track === 'counted' || track === 'heart') && window !== undefined) f.fail(`a ${track} habit has no time, so no window`);
   if (unitSeconds !== undefined && habit.unit === 'minutes') f.fail('a minutes habit has no unitSeconds: its amount is its time');
   if (habit.start.far > habit.start.near) f.fail('start.far must be ≤ start.near');
   if (ceiling !== undefined && ceiling < habit.start.near) f.fail('ceiling must be ≥ start.near');
@@ -529,19 +562,46 @@ function readMoment(value: YamlValue | undefined, where: string): MomentTools {
 }
 
 /** The habit of a good deed's topic ({@link Habit.generic}): once a day, one time, at 10:00 (owner round 8, W9). */
-function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined): Habit {
+/** «بعد الفجر» … «بعد العشاء»: the anchors of a habit tied to the five prayers (صلاة الجماعة). */
+const FIVE_PRAYER_WINDOW: DeedWindow = {
+  from: 'fajr',
+  to: 'isha',
+  toMinutes: 60,
+  anchors: ['after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha'],
+};
+
+/** A generated habit's shape: its track and, from `topicUnits`, a measure other than «مرة» (owner 2026-12-22). */
+interface TopicShape {
+  track: HabitTrack;
+  see?: string[];
+  unit?: TopicUnit;
+}
+
+/**
+ * A generated habit. Once a day it is «مرة» with a ceiling of one (no «زِد خطوة» on the sincerity of a day); a habit
+ * with no time (`counted`, `heart`) and one counted by slips are reminded at the end of the day, never at 10:00.
+ */
+function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined, slips: { ar: string; en: string } | undefined, shape: TopicShape): Habit {
+  const measure = shape.unit;
+  const timeless = shape.track === 'counted' || shape.track === 'heart';
   return {
     key: `deed-${topic.slug}`,
+    track: shape.track,
+    ...(shape.see !== undefined ? { see: shape.see } : {}),
+    ...(measure?.beforePrayer ? { beforePrayer: true as const } : {}),
     titleAr: topic.ar,
     titleEn: topic.en,
     deed: topic.slug,
-    unit: 'times',
-    unitLabelAr: 'مرة',
-    unitLabelEn: 'time',
-    start: { far: 1, near: 1 },
+    unit: measure?.unit ?? 'times',
+    unitLabelAr: measure?.ar ?? 'مرة',
+    unitLabelEn: measure?.en ?? 'time',
+    start: { far: measure?.far ?? 1, near: measure?.near ?? 1 },
+    ...(measure === undefined ? { ceiling: 1 } : measure.ceiling !== undefined ? { ceiling: measure.ceiling } : {}),
     ...(unitSeconds !== undefined ? { unitSeconds } : {}),
+    ...(slips ? { slips } : {}),
     defaultRule: { kind: 'daily' },
-    defaultSlots: ['10:00'],
+    defaultSlots: [measure?.beforePrayer ? '12:00' : slips || timeless ? '21:00' : '10:00'],
+    ...(measure?.beforePrayer ? { window: FIVE_PRAYER_WINDOW } : {}),
     basis: 'organizational',
     evidence: [],
     generic: true,
@@ -581,10 +641,119 @@ function readTopicSeconds(value: YamlValue | undefined, generated: ReadonlySet<s
   return out;
 }
 
+/** `topicUnits`: a generated habit measured otherwise than «مرة» (owner 2026-12-22, catalog review). */
+interface TopicUnit {
+  unit: PlanUnit;
+  ar: string;
+  en: string;
+  far: number;
+  near: number;
+  ceiling?: number;
+  beforePrayer?: true;
+}
+
+function readTopicUnits(value: YamlValue | undefined, generated: ReadonlySet<string>): Map<string, TopicUnit> {
+  const where = 'deed-schedules.yaml topicUnits';
+  const out = new Map<string, TopicUnit>();
+  if (value === undefined || value === null) return out;
+  for (const [slug, raw] of Object.entries(asMap(value, where))) {
+    if (!generated.has(slug)) throw new Error(`${where}: "${slug}" is not the topic of a generated habit`);
+    const f = new Fields(asMap(raw, `${where}.${slug}`), `${where}.${slug}`, ['unit', 'ar', 'en', 'far', 'near', 'ceiling', 'beforePrayer']);
+    const ceiling = f.optionalInteger('ceiling', 1);
+    const beforePrayer = (asMap(raw, `${where}.${slug}`) as Record<string, YamlValue>)['beforePrayer'] !== undefined && f.boolean('beforePrayer');
+    const unit: TopicUnit = {
+      unit: f.oneOf('unit', UNITS),
+      ar: f.string('ar'),
+      en: f.string('en'),
+      far: f.integer('far', 1),
+      near: f.integer('near', 1),
+      ...(ceiling !== undefined ? { ceiling } : {}),
+      ...(beforePrayer ? { beforePrayer: true as const } : {}),
+    };
+    if (unit.far > unit.near) f.fail('far must be ≤ near');
+    if (ceiling !== undefined && ceiling < unit.near) f.fail('ceiling must be ≥ near');
+    out.set(slug, unit);
+  }
+  return out;
+}
+
+/**
+ * `topicTracks` and `chapters`: the track of every generated habit (practice-core `HabitTrack`). Each generated topic is
+ * named once, so a new good deed cannot become a habit before its kind is decided. A chapter lists the habit keys its
+ * page points to (or {@link SEE_EVENING_REVIEW}); the keys are checked once all habits are known.
+ */
+function readTopicTracks(tracksValue: YamlValue | undefined, chaptersValue: YamlValue | undefined, generated: ReadonlySet<string>): Map<string, TopicShape> {
+  const out = new Map<string, TopicShape>();
+  const name = (slug: string, shape: TopicShape, where: string) => {
+    if (!generated.has(slug)) throw new Error(`${where}: "${slug}" is not the topic of a generated habit`);
+    if (out.has(slug)) throw new Error(`${where}: "${slug}" is named twice`);
+    out.set(slug, shape);
+  };
+  const where = 'deed-schedules.yaml topicTracks';
+  for (const [track, list] of Object.entries(asMap(tracksValue, where))) {
+    if (!(['timed', 'counted', 'heart'] as readonly string[]).includes(track)) throw new Error(`${where}: "${track}" is not timed, counted or heart`);
+    for (const slug of asList(list, `${where}.${track}`)) {
+      if (typeof slug !== 'string') throw new Error(`${where}.${track} must list topic slugs`);
+      name(slug, { track: track as HabitTrack }, `${where}.${track}`);
+    }
+  }
+  const chaptersWhere = 'deed-schedules.yaml chapters';
+  for (const [slug, see] of Object.entries(asMap(chaptersValue, chaptersWhere))) {
+    const keys = see === null || (Array.isArray(see) && see.length === 0) ? [] : asList(see, `${chaptersWhere}.${slug}`);
+    if (!keys.every((key): key is string => typeof key === 'string')) throw new Error(`${chaptersWhere}.${slug} must list habit keys`);
+    name(slug, { track: 'chapter', see: keys }, chaptersWhere);
+  }
+  const unnamed = [...generated].filter((slug) => !out.has(slug));
+  if (unnamed.length > 0) throw new Error(`${where}: no track for ${unnamed.join(', ')}`);
+  return out;
+}
+
+/** `topicSlips`: the generated habits counted by slips ({@link Habit.slips}), by topic slug. */
+function readTopicSlips(value: YamlValue | undefined, generated: ReadonlySet<string>): Map<string, { ar: string; en: string }> {
+  const where = 'deed-schedules.yaml topicSlips';
+  const out = new Map<string, { ar: string; en: string }>();
+  if (value === undefined || value === null) return out;
+  for (const [slug, raw] of Object.entries(asMap(value, where))) {
+    if (!generated.has(slug)) throw new Error(`${where}: "${slug}" is not the topic of a generated habit`);
+    const names = asMap(raw, `${where}.${slug}`);
+    const { ar, en } = names;
+    if (typeof ar !== 'string' || ar.length === 0 || typeof en !== 'string' || en.length === 0) throw new Error(`${where}.${slug} needs ar and en`);
+    out.set(slug, { ar, en });
+  }
+  return out;
+}
+
+/** `tracks` of sin-programs.yaml: AVOID topics, each named once, under a practice-core `SinTrack`. */
+function readSinTracks(value: YamlValue | undefined): Partial<Record<SinTrack, string[]>> {
+  const where = 'sin-programs.yaml tracks';
+  const out: Partial<Record<SinTrack, string[]>> = {};
+  const seen = new Set<string>();
+  for (const [track, list] of Object.entries(asMap(value, where))) {
+    if (!(SIN_TRACKS as readonly string[]).includes(track)) throw new Error(`${where}: "${track}" is not one of ${SIN_TRACKS.join(', ')}`);
+    const slugs = asList(list, `${where}.${track}`).map((slug) => {
+      if (typeof slug !== 'string' || topicSide(slug) !== 'AVOID') throw new Error(`${where}.${track}: "${String(slug)}" is not an AVOID topic`);
+      if (seen.has(slug)) throw new Error(`${where}: "${slug}" is named twice`);
+      seen.add(slug);
+      return slug;
+    });
+    out[track as SinTrack] = slugs;
+  }
+  return out;
+}
+
+/** A chapter points to habits that exist and may be added (never to another chapter). */
+function assertChapterPointers(habits: readonly Habit[]): void {
+  const offered = new Set(habits.filter((habit) => habit.track !== 'chapter').map((habit) => habit.key));
+  for (const habit of habits) {
+    const bad = habit.see?.find((key) => key !== SEE_EVENING_REVIEW && !offered.has(key));
+    if (bad !== undefined) throw new Error(`deed-schedules.yaml chapters.${habit.deed}: "${bad}" is not a habit that can be added`);
+  }
+}
+
 /** Parses and validates both files. Throws a message naming the file and entry on any problem. */
 export function buildPracticeCatalog(schedulesText: string, programsText: string): PracticeCatalog {
   const schedules = asMap(parseYaml(schedulesText, 'deed-schedules.yaml'), 'deed-schedules.yaml');
-  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits', 'topicSeconds']);
+  assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits', 'topicSeconds', 'topicSlips', 'topicTracks', 'chapters', 'topicUnits']);
   const occasions = asList(schedules['occasions'], 'deed-schedules.yaml occasions').map((item, index) =>
     readOccasion(item, `deed-schedules.yaml occasions[${index}]`),
   );
@@ -594,16 +763,28 @@ export function buildPracticeCatalog(schedulesText: string, programsText: string
   const notHabits = readNotHabits(schedules['notHabits'], written);
   const writtenDeeds = new Set(written.map((habit) => habit.deed));
   const generated = listedDeedTopics().filter((topic) => !writtenDeeds.has(topic.slug) && !notHabits.has(topic.slug));
-  const topicSeconds = readTopicSeconds(schedules['topicSeconds'], new Set(generated.map((topic) => topic.slug)));
-  const habits = [...written, ...generated.map((topic) => topicHabit(topic, topicSeconds.get(topic.slug)))];
+  const generatedSlugs = new Set(generated.map((topic) => topic.slug));
+  const topicSeconds = readTopicSeconds(schedules['topicSeconds'], generatedSlugs);
+  const topicSlips = readTopicSlips(schedules['topicSlips'], generatedSlugs);
+  const topicUnits = readTopicUnits(schedules['topicUnits'], generatedSlugs);
+  const shapes = readTopicTracks(schedules['topicTracks'], schedules['chapters'], generatedSlugs);
+  const habits = [
+    ...written,
+    ...generated.map((topic) => {
+      const shape = shapes.get(topic.slug) as TopicShape;
+      const unit = topicUnits.get(topic.slug);
+      return topicHabit(topic, topicSeconds.get(topic.slug), topicSlips.get(topic.slug), unit ? { ...shape, unit } : shape);
+    }),
+  ];
   assertUniqueKeys(occasions, 'deed-schedules.yaml occasions');
   assertUniqueKeys(habits, 'deed-schedules.yaml habits');
+  assertChapterPointers(habits);
   const circles = habits.flatMap((habit) => (habit.people ? [habit.people] : []));
   const twice = circles.find((circle, index) => circles.indexOf(circle) !== index);
   if (twice) throw new Error(`deed-schedules.yaml habits: two people templates for circle "${twice}"`);
 
   const programsFile = asMap(parseYaml(programsText, 'sin-programs.yaml'), 'sin-programs.yaml');
-  const top = new Fields(programsFile, 'sin-programs.yaml', ['review', 'common', 'programs', 'moment']);
+  const top = new Fields(programsFile, 'sin-programs.yaml', ['review', 'common', 'tracks', 'programs', 'moment']);
   const habitKeys = new Set(habits.map((habit) => habit.key));
   const programs = asList(programsFile['programs'], 'sin-programs.yaml programs').map((item, index) =>
     readProgram(item, `sin-programs.yaml programs[${index}]`, habitKeys),
@@ -622,6 +803,7 @@ export function buildPracticeCatalog(schedulesText: string, programsText: string
     sinPrograms: {
       review: top.string('review'),
       common: readCommon(programsFile['common'], 'sin-programs.yaml common'),
+      tracks: readSinTracks(programsFile['tracks']),
       programs,
       moment: readMoment(programsFile['moment'], 'sin-programs.yaml moment'),
     },
@@ -660,11 +842,13 @@ export function scheduleForDeed(slug: string): { habits: Habit[]; occasions: Occ
 
 /** Whether a sin has a leaving program, and its category. Nothing else about the program is exposed here. */
 /**
- * «تخفَّف من ذنب» (owner, 2026-11-01): every sin can start a program. A sin with a written program keeps its category
+ * «تخفَّف من ذنب» (owner, 2026-11-01): every sin can start a program, but a matter of belief or an addiction (2026-12-22). A sin with a written program keeps its category
  * and details; any other sin starts the common five stages, and `category: null` means the visitor answers «هل فيها حقٌّ
  * لأحد من الناس؟» when choosing (practice-core `genericProgramEntry`). Callers pass AVOID topics only.
  */
 export function programForSin(slug: string): { available: boolean; category: SinCategory | null } {
-  const program = practiceCatalog().sinPrograms.programs.find((entry) => entry.sin === slug);
-  return { available: true, category: program ? program.category : null };
+  const { programs, tracks } = practiceCatalog().sinPrograms;
+  const program = programs.find((entry) => entry.sin === slug);
+  // A matter of belief or an addiction is not offered as a program (catalog review, owner 2026-12-22).
+  return { available: isOfferedSin(sinTrackOf(tracks, slug)), category: program ? program.category : null };
 }

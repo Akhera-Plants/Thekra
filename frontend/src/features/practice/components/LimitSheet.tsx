@@ -7,7 +7,10 @@ import {
   ARCHIVE_RESET_DAYS,
   canArchive,
   establishPlan,
+  firstMilestone,
+  lastMilestone,
   limitBlock,
+  methodConfig,
   updatePlan,
   type LimitKind,
   type Limits,
@@ -55,15 +58,24 @@ export function LimitSheet({ kind, open, onOpenChange, limits, store, habits, to
   const block = open ? limitBlock(store, today, kind, limitOptions(habits)) : null;
   // With a full archive (10) only deleting frees a place: the periodic line says so.
   const reason = block?.reason === 'periodic_full' && !canArchive(store) ? 'periodic_full_archive_full' : block?.reason;
+  // «منهجية الزلّات»: before the raise a place opens at the first milestone, after it when a habit settles.
+  const config = methodConfig();
+  const raised = block ? block.max >= (block.kind === 'sin' ? config.sinLimitRaised : config.worshipLimitRaised) : false;
+  const days = formatDigits(raised ? lastMilestone(config) : firstMilestone(config));
   const why = block && reason
-    ? t(`why.${reason}`, { count: formatDigits(block.count), max: formatDigits(block.max) })
+    ? t(`why.${reason === 'sins_young' && raised ? 'sins_young_raised' : reason}`, {
+        count: formatDigits(block.count),
+        max: formatDigits(block.max),
+        days,
+        raisedMax: formatDigits(config.sinLimitRaised),
+      })
     : t(`${kind}.hint`);
   const [step, setStep] = useState<Step>({ kind: 'menu' });
   const [picked, setPicked] = useState<string | null>(null);
   /** The plan whose archive / delete confirmation is open (the sheet steps aside meanwhile). */
   const [confirming, setConfirming] = useState<{ plan: Plan; action: 'archive' | 'delete' } | null>(null);
   const room = canArchive(store);
-  const candidates = kind === 'sapling' ? limits.saplings : kind === 'periodic' ? limits.periodicPlans : [];
+  const candidates = kind === 'sapling' ? limits.saplings : kind === 'periodic' ? limits.periodicPlans : kind === 'sin' ? limits.sinPlans : [];
   const ready = kind === 'sapling' ? limits.graduationReady : [];
 
   function reset() {

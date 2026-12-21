@@ -116,13 +116,8 @@ export function periodicActsOnly(
   opts: PlanDayOptions,
   habits: ReadonlyMap<string, PracticeHabit>,
 ): PeriodicAct[] {
-  const { isPeriodicAct } = limitOptions(habits);
-  const plans = new Map(store.plans.map((p) => [p.id, p]));
-  return periodicActs(store, today, opts).filter((act) => {
-    if (act.kind === 'relative') return true;
-    const plan = plans.get(act.id);
-    return plan !== undefined && (isPeriodicAct?.(plan) ?? false);
-  });
+  // «الدوري», one definition (practice-core `isPeriodicPlan`): the catalog's periodic templates and own acts.
+  return periodicActs(store, today, { ...opts, isPeriodicAct: limitOptions(habits).isPeriodicAct });
 }
 
 // ── «صلاة الجمعة» ──────────────────────────────────────────────────────────────────────────────────

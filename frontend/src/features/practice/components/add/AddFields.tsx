@@ -4,9 +4,10 @@ import { useId } from 'react';
 import { ChevronRight, CircleAlert, CircleCheck, Lightbulb, Search, TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  ANCHOR_LABELS,
+  anchorLabel,
   cleanCustomHabitTitle,
   CUSTOM_HABIT_KEY,
+  LADDER,
   isPrayerAnchor,
   MAX_LOOP_TEXT,
   orderedSlots,
@@ -194,7 +195,6 @@ interface AmountFieldsProps {
 export function AmountFields({ distance, onDistance, startLabel, amountLabel, startAmount, minimum, onMinimum, sameStart }: AmountFieldsProps) {
   const tSetup = useTranslations('practice.setup');
   const tAdd = useTranslations('practice.addFlow');
-  const minimumId = useId();
   return (
     <>
       {sameStart ? null : (
@@ -204,28 +204,177 @@ export function AmountFields({ distance, onDistance, startLabel, amountLabel, st
         {tAdd(sameStart ? 'startAmountSame' : distance === 'near' ? 'startAmountNear' : 'startAmount', { amount: startLabel })}
       </p>
       {/* قدرٌ لا ينقص عن واحد لا يُسأل عن أدناه. */}
-      {startAmount > 1 ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={minimumId} className="text-base font-medium">
-            {tAdd('minimum')}
-          </label>
-          <Select value={String(minimum)} onValueChange={(v) => onMinimum(Number(v))}>
-            <SelectTrigger id={minimumId} className="h-11 w-52" aria-describedby={`${minimumId}-hint`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Array.from({ length: startAmount }, (_, i) => i + 1).map((n) => (
-                <SelectItem key={n} value={String(n)}>
-                  {amountLabel(n)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p id={`${minimumId}-hint`} className="text-sm leading-7 text-muted-foreground">
-            {tAdd('minimumHint')}
-          </p>
-        </div>
+      {startAmount > 1 ? <MinimumSelect amount={startAmount} amountLabel={amountLabel} minimum={minimum} onMinimum={onMinimum} /> : null}
+    </>
+  );
+}
+
+interface MinimumSelectProps {
+  amount: number;
+  amountLabel: (n: number) => string;
+  minimum: number;
+  onMinimum: (n: number) => void;
+}
+
+/** «القدر الأدنى»: from one up to the daily amount. */
+function MinimumSelect({ amount, amountLabel, minimum, onMinimum }: MinimumSelectProps) {
+  const tAdd = useTranslations('practice.addFlow');
+  const minimumId = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={minimumId} className="text-base font-medium">
+        {tAdd('minimum')}
+      </label>
+      <Select value={String(minimum)} onValueChange={(v) => onMinimum(Number(v))}>
+        <SelectTrigger id={minimumId} className="h-11 w-52" aria-describedby={`${minimumId}-hint`}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Array.from({ length: amount }, (_, i) => i + 1).map((n) => (
+            <SelectItem key={n} value={String(n)}>
+              {amountLabel(n)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p id={`${minimumId}-hint`} className="text-sm leading-7 text-muted-foreground">
+        {tAdd('minimumHint')}
+      </p>
+    </div>
+  );
+}
+
+/** «لا أفعلها الآن» and the ladder's steps up to `cap`: what «عددك الآن» and «هدفك» offer for an act of worship. */
+function ladderUpTo(cap: number, withZero: boolean): number[] {
+  const steps = LADDER.filter((n) => n <= cap);
+  return withZero ? [0, ...steps] : steps;
+}
+
+interface WorshipTargetFieldsProps {
+  current: number;
+  onCurrent: (n: number) => void;
+  target: number;
+  onTarget: (n: number) => void;
+  /** The habit's ceiling, when it has one. */
+  cap: number;
+  amountLabel: (n: number) => string;
+  minimum: number;
+  onMinimum: (n: number) => void;
+}
+
+/** «منهجية الزلّات» for an act of worship: «عددك الآن» and «هدفك» (his own choice), then «القدر الأدنى». */
+export function WorshipTargetFields({ current, onCurrent, target, onTarget, cap, amountLabel, minimum, onMinimum }: WorshipTargetFieldsProps) {
+  const t = useTranslations('practice.addFlow.method');
+  const currentId = useId();
+  const targetId = useId();
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={currentId} className="text-base font-medium">
+          {t('currentWorship')}
+        </label>
+        <Select value={String(current)} onValueChange={(v) => onCurrent(Number(v))}>
+          <SelectTrigger id={currentId} className="h-11 w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ladderUpTo(cap, true).map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {n === 0 ? t('none') : amountLabel(n)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={targetId} className="text-base font-medium">
+          {t('targetWorship')}
+        </label>
+        <Select value={String(target)} onValueChange={(v) => onTarget(Number(v))}>
+          <SelectTrigger id={targetId} className="h-11 w-52" aria-describedby={`${targetId}-hint`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ladderUpTo(cap, false).map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {amountLabel(n)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p id={`${targetId}-hint`} className="text-sm leading-7 text-muted-foreground">
+          {t('targetWorshipHint')}
+        </p>
+      </div>
+      {target > 1 ? <MinimumSelect amount={target} amountLabel={amountLabel} minimum={minimum} onMinimum={onMinimum} /> : null}
+    </>
+  );
+}
+
+interface CountFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  hint?: string;
+  error?: string;
+}
+
+/** A whole number typed in either digits (Arabic digits are read as Western). */
+function CountField({ label, value, onChange, hint, error }: CountFieldProps) {
+  const id = useId();
+  const described = [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ');
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-base font-medium">
+        {label}
+      </label>
+      <Input
+        id={id}
+        inputMode="numeric"
+        maxLength={3}
+        value={value}
+        className="h-11 w-28"
+        aria-describedby={described || undefined}
+        aria-invalid={error ? true : undefined}
+        onChange={(e) => onChange(formatDigits(e.target.value).replace(/\D/g, ''))}
+      />
+      {hint ? (
+        <p id={`${id}-hint`} className="text-sm leading-7 text-muted-foreground">
+          {hint}
+        </p>
       ) : null}
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+interface SlipTargetFieldsProps {
+  /** What one slip is in this habit («كذبة»). */
+  slip: string;
+  current: string;
+  onCurrent: (value: string) => void;
+  target: string;
+  onTarget: (value: string) => void;
+  currentError?: string;
+  targetError?: string;
+}
+
+/**
+ * «منهجية الزلّات» for leaving a sin: how many times a day now, and the near target; the final goal is none at all and is
+ * not asked. One line says that what is counted is what he did, not what crossed his mind.
+ */
+export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, currentError, targetError }: SlipTargetFieldsProps) {
+  const t = useTranslations('practice.addFlow.method');
+  return (
+    <>
+      <p className="next-step !mt-0">{t('goal')}</p>
+      <p className="text-base leading-7">{t('slipIs', { slip })}</p>
+      <CountField label={t('currentSlips')} value={current} onChange={onCurrent} hint={t('actsNotThoughts')} error={currentError} />
+      <CountField label={t('targetSlips')} value={target} onChange={onTarget} hint={t('targetSlipsHint')} error={targetError} />
     </>
   );
 }
@@ -284,12 +433,12 @@ export function HardDayFields({ ifThen, onIfThen, message, onMessage, messagesFu
 }
 
 /** The reminder times in words: «بعد الفجر، 21:00». */
-export function useSlotsText(): (slots: readonly string[]) => string {
+export function useSlotsText(): (slots: readonly string[], beforePrayer?: boolean) => string {
   const locale = useLocale() === 'en' ? 'en' : 'ar';
-  // In the order they ring (as they are saved).
-  return (slots) =>
+  // In the order they ring (as they are saved); «قبل الفجر» for a habit reminded before its prayer.
+  return (slots, beforePrayer) =>
     slotChoices(orderedSlots(slots))
-      .map((s) => (isPrayerAnchor(s) ? ANCHOR_LABELS[locale][s] : formatDigits(s)))
+      .map((s) => (isPrayerAnchor(s) ? anchorLabel(s, locale, beforePrayer) : formatDigits(s)))
       .join(locale === 'ar' ? '، ' : ', ');
 }
 

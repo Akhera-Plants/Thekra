@@ -16,7 +16,12 @@ import {
   diffDays,
   endEbb,
   estimatedMinutes,
+  isDailyPlan,
+  LADDER,
+  MAX_DAY_SLIPS,
+  suggestedTarget,
   isEbbOn,
+  newMethod,
   isHijriSupported,
   hasOwnTime,
   MAX_HABIT_MINUTES,
@@ -40,7 +45,7 @@ import {
 } from '@thekra/practice-core';
 import type { CatalogHabit, UiLocale } from './catalog-types';
 import { pick } from './catalog-types';
-import { parseEstimateMinutes } from './format';
+import { parseEstimateMinutes, toWesternDigits } from './format';
 import { planDueOn } from './reminders';
 
 /** «A month» for the adherence band: the last 30 days including today. */
@@ -78,7 +83,8 @@ export function planView(stored: Plan, today: LocalDate): PlanView {
   const inc = canIncrease(plan, today);
   const next = nextStep(plan.amount);
   const base = baseAmount(plan);
-  const relapse = status(plan, today) === 'relapse';
+  // A method habit's relapse is practice-core `runStatus` (the relapse sheet); the old 7-day rule is for the others.
+  const relapse = !plan.method && status(plan, today) === 'relapse';
   const relapseAmount = relapseSuggestion(base);
   return {
     required,
@@ -178,9 +184,26 @@ export function planFromHabit(args: {
   locale: UiLocale;
   /** The minutes one unit takes (practice-core `chosenUnitMinutes`), when the habit takes time of its own. */
   unitMinutes?: number;
+  /** «منهجية الزلّات»: «عددك الآن», and for a habit of slips the near target. */
+  current?: number;
+  target?: number;
 }): Plan {
   const { habit } = args;
-  return createPlan({
+  if (habit.slips) {
+    return createPlan({
+      id: args.id,
+      habitKey: habit.key,
+      deedSlug: habit.deed,
+      title: pick(habit, 'title', args.locale),
+      unit: 'slips',
+      amount: 1,
+      activeDaysPerWeek: 7,
+      ...orderedSlots(args.slots),
+      createdOn: args.today,
+      method: newMethod(args.today, { current: args.current ?? 0, target: args.target ?? 0 }),
+    });
+  }
+  const plan = createPlan({
     id: args.id,
     habitKey: habit.key,
     rule: args.rule,
@@ -194,6 +217,42 @@ export function planFromHabit(args: {
     ...(args.unitMinutes !== undefined ? { unitMinutes: args.unitMinutes } : {}),
     createdOn: args.today,
   });
+  if (habit.kind === 'periodic' || !isDailyPlan(plan, habit.defaultRule)) return plan;
+  return { ...plan, method: newMethod(args.today, args.current !== undefined ? { current: args.current } : {}) };
+}
+
+/**
+ * «منهجية الزلّات»: a habit the method applies to once added: not a periodic act, and asked every day by default (a
+ * habit of slips always). «أضف» asks it «عددك الآن» and «هدفك» instead of far / near.
+ */
+export function isMethodHabit(habit: CatalogHabit | undefined): boolean {
+  if (!habit || habit.kind === 'periodic') return false;
+  return habit.slips !== undefined || habit.defaultRule.kind === 'daily';
+}
+
+/** What «القدر» of «أضف» has to say about the method's numbers (see {@link methodDraft}). */
+export interface MethodDraft {
+  /** A daily act of worship that asks «عددك الآن» and «هدفك». */
+  worship: boolean;
+  /** For `planFromHabit`. */
+  counts: { current?: number; target?: number };
+  /** The near target as shown: typed, or half the count (practice-core `suggestedTarget`). */
+  shownTarget: string;
+  problem: 'currentRequired' | 'targetBelow' | null;
+}
+
+/**
+ * «منهجية الزلّات» in «أضف»: `current` and `target` as typed or chosen (null: left as offered). A sin needs its count now,
+ * and a near target below it; an act of worship's target is the plan's amount, and its count may be «لا أفعلها».
+ */
+export function methodDraft(habit: CatalogHabit | undefined, current: string | null, target: string | null): MethodDraft {
+  const worship = isMethodHabit(habit) && !habit?.slips && !habit?.generic && (habit?.ceiling ?? LADDER.at(-1) ?? 1) > 1;
+  const whole = (text: string) => (/^\d+$/.test(toWesternDigits(text).trim()) ? Number(toWesternDigits(text).trim()) : undefined);
+  const count = current === null ? undefined : whole(current);
+  if (!habit?.slips) return { worship, counts: count !== undefined ? { current: count } : {}, shownTarget: '', problem: null };
+  const near = target === null ? (count !== undefined ? suggestedTarget(count) : undefined) : whole(target);
+  const problem = count === undefined || count > MAX_DAY_SLIPS ? 'currentRequired' : count > 0 && (near === undefined || near >= count) ? 'targetBelow' : null;
+  return { worship, counts: { current: count ?? 0, target: near ?? 0 }, shownTarget: target ?? (near !== undefined ? String(near) : ''), problem };
 }
 
 /**

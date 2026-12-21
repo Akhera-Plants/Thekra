@@ -506,6 +506,7 @@
     "evidenceError": "Could not load the texts.",
     "catalogError": "Could not load the habit list.",
     "notify": {
+      "slipsBody": "Note your day in it before you sleep",
       "habitBody": "Today: {{amount}}",
       "kinshipTitle": "Ties of kinship and loved ones",
       "kinshipBodyGeneric_one": "Time to get in touch with one of the people you keep ties with",
@@ -777,6 +778,12 @@
         "pause": "Archive an act",
         "delete": "Delete an act"
       },
+      "sin": {
+        "title": "{{max}} sins to leave at a time",
+        "hint": "Keep going with what you have, or archive a habit to start another.",
+        "pause": "Archive a habit",
+        "delete": "Delete a habit"
+      },
       "program": {
         "title": "Step by step",
         "hint": "Complete your program, then start another.",
@@ -784,6 +791,8 @@
         "delete": "Delete"
       },
       "why": {
+        "sins_young": "You can start leaving another sin from {{date}}.",
+        "sins_youngNoDate": "Keep going until leaving it holds.",
         "habits_young": "You can add a new habit from {{date}}.",
         "habits_youngNoDate": "Keep up what you have until it holds.",
         "programs_fullNoDate": "{{count}} programs is the limit, so end one first.",
@@ -1952,6 +1961,9 @@
     "unlock": "Unlock",
     "addToPlan": "Add to your plan",
     "inPlan": "In your plan",
+    "chapterSee": "Its habits:",
+    "chapterEvening": "You will find it in:",
+    "eveningReview": "Evening review",
     "themeAll": "All",
     "themesLabel": "Themes on this page"
   },
@@ -2550,7 +2562,50 @@
     }
   },
   "habitsHub": {
+    "method": {
+      "relapse": {
+        "consecutive": "{{n}} slip days in a row; let's start a new count that suits you.",
+        "window": "Slip days were many in these thirty days; let's start a new count that suits you.",
+        "open": "Start a new count",
+        "title": "A new count in {{title}}",
+        "lead": "No penalty in this. Your past days stay in your garden, and a new count starts today.",
+        "reason": "What made it heavy for you?",
+        "reasons": {
+          "busy": "I was busy",
+          "forgot": "I forgot",
+          "weak": "My self was weak",
+          "heavy": "The amount was heavy",
+          "other": "Something else"
+        },
+        "lighterAmount": "At what amount will you go on?",
+        "lighterTarget": "What is your near target now?",
+        "keepAmount": "Keep {{amount}}",
+        "keepTarget": "Keep {{n}} a day",
+        "targetOption": "{{n}} a day or fewer",
+        "later": "Later",
+        "start": "Start",
+        "started": "A new count has started. May Allah help you."
+      },
+      "milestone": {
+        "first": "Thirty days in which the behaviour takes shape.",
+        "middle": "{{n}} days; this deed is becoming a habit for you, by Allah's will.",
+        "last": "You have passed ninety; may your heart have settled on it.",
+        "programMiddle": "{{n}} days: leaving it is becoming a habit for you, God willing.",
+        "programLast": "You are past ninety: may your heart now be firm in leaving it."
+      },
+      "manyMinimum": "You kept only the minimum on {{n}} days of these thirty; perhaps you can do your full amount."
+    },
     "today": {
+      "slips": {
+        "target": "Your target: {{n}} or fewer a day",
+        "targetZero": "Your target: no slip in it",
+        "none": "No slip today",
+        "count": "{{n}} slips · target {{target}}",
+        "entered": "Your day is entered in {{habit}}",
+        "noSlip": "No slip today in {{habit}}",
+        "add": "A slip in {{habit}}",
+        "remove": "One less"
+      },
       "groups": {
         "fard": "Prayers",
         "habits": "Habits",
@@ -2581,20 +2636,24 @@
       "button": "My day",
       "lead": "Choose what describes your day. On a hard day every habit asks only its minimum.",
       "states": {
+        "shari": "Legal bar (e.g. menstruation)",
         "normal": "A normal day",
         "sick": "Seriously ill",
         "busy": "Sudden demands",
         "travel": "Travelling"
       },
       "hints": {
+        "shari": "Your streak is kept, no reminders today, and nothing barred is asked of you.",
         "normal": "Every habit at its usual amount.",
         "sick": "Your run is not broken and no reminders ring today. Do the minimum if you can.",
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
         "travel": "Your run is not broken and no reminders ring today. Do the minimum if you can."
       },
+      "forgiveShari": "Your day is kept; rest in it without blame.",
       "forgive": "Go easy on yourself today, and keep to the minimum.",
       "lighten": "As for what you are lightening, hold firm in leaving it today, even on a hard day.",
       "messages": {
+        "shari": "No blame on you on such a day; what you used to do before may still be written for you.",
         "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
         "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
@@ -2602,6 +2661,8 @@
       }
     },
     "ask": {
+      "entered": "Day entered",
+      "noSlip": "No slip",
       "title": "Fill in missed days",
       "open": "Fill in missed days",
       "openCount": "Fill in missed days ({{n}})",
@@ -2870,6 +2931,13 @@
       "completionTitle": "How complete your habits are",
       "keptLine": "Done on {{done}} of {{target}} days",
       "garden": {
+        "slipDays_one": "one slip day",
+        "slipDays_other": "{{count}} slip days",
+        "run": {
+          "past_one": "Earlier count: one day kept",
+          "past_other": "Earlier count: {{count}} days kept",
+          "current": "New count"
+        },
         "hope": "This is what you have planted, day after day. May God grant you many times its harvest in Paradise.",
         "monthLead": "Each habit you did on a day is a flower, in the order of its days. Tap a flower to see it.",
         "monthEmpty": "No habit this month.",
@@ -2879,9 +2947,11 @@
         "programTitleNumbered": "Lighten {{n}}",
         "showName": "Show the name",
         "note": {
+          "slip": "A slip day in “{{title}}”, {{date}}",
           "habit": "A flower of «{{title}}», {{date}}",
           "program": "A flower of steadfastness in «Lighten», {{date}}",
-          "programNamed": "A flower of steadfastness in leaving {{name}}, {{date}}"
+          "programNamed": "A flower of steadfastness in leaving {{name}}, {{date}}",
+          "programSlip": "A slip day in Lighten, {{date}}"
         },
         "planted": {
           "month_one": "You planted your first flower in your garden this month.",
@@ -2957,6 +3027,22 @@
       "gapTwice": "Two days missed. Mend it with one good deed today."
     },
     "add": {
+      "method": {
+        "worshipTitle": "How much of it each day?",
+        "currentWorship": "How much do you do now in a day?",
+        "none": "I don't do it now",
+        "targetWorship": "Your daily target",
+        "targetWorshipHint": "Choose an amount you can keep every day, even if it is small.",
+        "slipsTitle": "How often do you slip in it now?",
+        "goal": "The goal is to leave it entirely; we start with a near target you can reach.",
+        "slipIs": "A slip here: {{slip}}.",
+        "currentSlips": "How many in a day now",
+        "actsNotThoughts": "Count what you said or did, not what crossed your mind and you pushed away.",
+        "targetSlips": "Your near target for a day",
+        "targetSlipsHint": "We suggested half your count; you can change it.",
+        "currentRequired": "Enter how many in a day now.",
+        "targetBelow": "Make your target lower than your count now."
+      },
       "stepOf": "Step {{n}} of {{total}}",
       "minimumTitle": "Minimum (optional)",
       "minimumHint": "The least you do on a hard day. You can change it later on the habit page.",
@@ -2982,6 +3068,8 @@
       "timeTitle": "When do you do {{habit}}?",
       "reminderTitle": "Reminder time for “{{habit}}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",
+      "beforePrayerTitle": "Which prayers do you pray in congregation?",
+      "beforePrayerLead": "We remind you a quarter of an hour before each prayer you choose.",
       "reviewEditHint": "Opens its step to change it",
       "hardDay": {
         "title": "A hard day (optional)",

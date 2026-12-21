@@ -69,7 +69,9 @@ describe('practice catalog — the real reviewer files', () => {
   it('is exactly the parsed files: nothing renamed, added or dropped', () => {
     const schedules = parseYaml(schedulesText) as YamlMap;
     expect(JSON.parse(JSON.stringify(occasions))).toEqual(schedules['occasions']);
-    expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic)))).toEqual(schedules['habits']);
+    // `track` is derived for a written habit that does not say it (`timed`, or `periodic` from its kind).
+    const written = (schedules['habits'] as YamlMap[]).map((h) => ({ ...h, track: h['track'] ?? (h['kind'] === 'periodic' ? 'periodic' : 'timed') }));
+    expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic)))).toEqual(written);
     expect(JSON.parse(JSON.stringify(sinPrograms))).toEqual(parseYaml(programsText));
     expect(Object.keys(sinPrograms.common.stages)).toEqual(Object.keys((parseYaml(programsText) as { common: { stages: YamlMap } }).common.stages));
   });
@@ -105,6 +107,7 @@ describe('practice catalog — the real reviewer files', () => {
     expect(habits.findIndex((h) => h.generic)).toBe(habits.length - generic.length);
     expect(generic.find((h) => h.deed === 'sidq')).toEqual({
       key: 'deed-sidq',
+      track: 'heart',
       titleAr: 'الصدق',
       titleEn: 'Truthfulness',
       deed: 'sidq',
@@ -112,17 +115,79 @@ describe('practice catalog — the real reviewer files', () => {
       unitLabelAr: 'مرة',
       unitLabelEn: 'time',
       start: { far: 1, near: 1 },
+      ceiling: 1,
+      // «منهجية الزلّات» (topicSlips): counted by slips once, at the end of the day.
+      slips: { ar: 'كذبة', en: 'a lie' },
       defaultRule: { kind: 'daily' },
-      defaultSlots: ['10:00'],
+      defaultSlots: ['21:00'],
       basis: 'organizational',
       evidence: [],
       generic: true,
     });
+    expect(generic.filter((h) => h.slips)).toHaveLength(26);
+    expect(generic.find((h) => h.deed === 'shukr')?.slips).toBeUndefined();
     // Hidden or unlisted topics, the excluded deeds and the Hereafter page are never habits.
     for (const slug of ['jihad', 'kaffarat', 'tark-lillah', 'hajj', 'dhikr-akhira', 'salah']) {
       expect(habits.some((h) => h.deed === slug), slug).toBe(false);
     }
     expect(scheduleForDeed('dua').habits.map((h) => h.key)).toEqual(['deed-dua']);
+  });
+
+  it('catalog review (owner 2026-12-22): every habit has a track; chapters point to habits; no time means no window', () => {
+    expect(habits.every((h) => h.track !== undefined)).toBe(true);
+    const chapters = habits.filter((h) => h.track === 'chapter');
+    // The 23 chapters of the review, and «محاسبة النفس» sent to «محاسبة المساء».
+    expect(chapters).toHaveLength(24);
+    expect(chapters.map((h) => h.deed)).toEqual(expect.arrayContaining(['mahabbat-allah', 'sunna', 'husn-khuluq', 'muhasaba']));
+    expect(habits.find((h) => h.deed === 'mahabbat-allah')?.see).toEqual(['deed-salat-ala-nabi', 'adhkar-sabah-masa']);
+    expect(habits.find((h) => h.deed === 'muhasaba')?.see).toEqual(['evening-review']);
+    expect(habits.filter((h) => h.track === 'heart')).toHaveLength(14);
+    for (const h of habits.filter((x) => x.track === 'counted' || x.track === 'heart')) {
+      expect(h.window, h.key).toBeUndefined();
+      expect(h.defaultSlots, h.key).toEqual(['21:00']);
+    }
+    expect(habits.filter((h) => h.kind === 'periodic').every((h) => h.track === 'periodic')).toBe(true);
+    // Once a day is «مرة» with a ceiling of one: no «زِد خطوة» on a deed done once.
+    expect(habits.filter((h) => h.generic && h.unit === 'times').every((h) => h.ceiling === 1)).toBe(true);
+  });
+
+  it('catalog review: the measure of صلاة الجماعة, الصلاة على النبي ﷺ and الاستغفار', () => {
+    expect(habits.find((h) => h.deed === 'salat-fi-jamaah')).toMatchObject({
+      track: 'timed',
+      unit: 'count',
+      unitLabelAr: 'صلاة',
+      start: { far: 1, near: 1 },
+      ceiling: 5,
+      beforePrayer: true,
+      window: { anchors: ['after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha'] },
+    });
+    for (const deed of ['salat-ala-nabi', 'tawba']) {
+      const habit = habits.find((h) => h.deed === deed);
+      expect(habit).toMatchObject({ track: 'counted', unit: 'count' });
+      expect(habit?.ceiling).toBeUndefined();
+      expect(habit?.unitSeconds).toBeUndefined();
+    }
+  });
+
+  it('rejects a generated topic without a track, a chapter pointing to a chapter, and a window on a counted habit', () => {
+    const withoutTrack = schedulesText.replace('  timed: [dua, salat-fi-jamaah]', '  timed: [dua]');
+    expect(() => buildPracticeCatalog(withoutTrack, programsText)).toThrow(/no track for salat-fi-jamaah/);
+    const toChapter = schedulesText.replace('  wara: []', '  wara: [deed-sunna]');
+    expect(() => buildPracticeCatalog(toChapter, programsText)).toThrow(/"deed-sunna" is not a habit that can be added/);
+    const timedSmile = schedulesText.replace("    track: counted\n    defaultSlots: ['21:00']\n    basis: organizational\n    evidence: [09208c21", "    track: counted\n    defaultSlots: ['21:00']\n    window: { from: fajr, to: isha, anchors: [after-fajr] }\n    basis: organizational\n    evidence: [09208c21");
+    expect(timedSmile).not.toBe(schedulesText);
+    expect(() => buildPracticeCatalog(timedSmile, programsText)).toThrow(/a counted habit has no time, so no window/);
+  });
+
+  it('catalog review: every listed sin but intihar has a «تخفّف» track (intihar is handled on its own)', () => {
+    const named = Object.values(sinPrograms.tracks).flat();
+    const taxonomy = readFileSync(taxonomyFilePath('taxonomy.yaml'), 'utf8');
+    const avoid = [...taxonomy.matchAll(/\{ slug: ([a-z0-9-]+),[^\n]*side: AVOID(?![^\n]*hidden: true)/g)].map((m) => m[1] as string).filter((slug) => slug !== 'intihar');
+    expect(avoid.length).toBeGreaterThan(80);
+    expect([...named].sort()).toEqual([...avoid].sort());
+    expect(sinPrograms.tracks.knowledge).toContain('shirk');
+    expect(sinPrograms.tracks.addiction).toContain('nazar-shashat');
+    expect(sinPrograms.tracks.daily).toContain('ghibah');
   });
 
   it('scheduleForDeed filters by deed slug', () => {
@@ -241,7 +306,10 @@ describe('practice catalog — the real reviewer files', () => {
     expect(programForSin('ghibah')).toEqual({ available: true, category: 'haqq_ibad' });
     expect(programForSin('waqt-tawasul')).toEqual({ available: true, category: 'haqq_allah' });
     // Every sin can start the common program (owner, 2026-11-01); without a written one the visitor picks the category.
-    expect(programForSin('shirk')).toEqual({ available: true, category: null });
+    expect(programForSin('zulm')).toEqual({ available: true, category: null });
+    // But a matter of belief or an addiction is not offered (catalog review, owner 2026-12-22).
+    expect(programForSin('shirk')).toEqual({ available: false, category: null });
+    expect(programForSin('nazar-shashat')).toEqual({ available: false, category: 'haqq_allah' });
   });
 });
 

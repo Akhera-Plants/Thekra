@@ -200,7 +200,7 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   // Habits only: a periodic act (catalog or custom) is listed in its own tab.
   // Archived habits send nothing, so they are not listed (only the active ones, C-19).
-  const rows = plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule }));
+  const rows = plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { isPeriodicAct: (plan) => habitFor(plan, habits)?.kind === 'periodic' }));
   const timeLabel = t('practice.notifyPrefs.time');
   const showPrivate = hasProgram || prefs.sinReminders;
 

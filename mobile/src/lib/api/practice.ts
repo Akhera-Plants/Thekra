@@ -30,6 +30,11 @@ export async function fetchPracticeCatalog() {
   return apiGet<PracticeCatalog>('/practice/catalog');
 }
 
+/** The numbers of «منهجية الزلّات» in force (practice-core `MethodConfig`; parsed field by field, never trusted whole). */
+export async function fetchPracticeMethod() {
+  return apiGet<unknown>('/practice/method');
+}
+
 export async function fetchNotificationTexts() {
   return apiGet<unknown>('/notification-texts');
 }
@@ -105,6 +110,18 @@ export function usePracticeCatalog(lang: string) {
     queryFn: fetchPracticeCatalog,
     select: (r) => r.data,
     staleTime: DAY,
+  });
+}
+
+/** The owner may change the numbers at any time; an open app picks them up within this window. */
+const METHOD_STALE = 10 * 60 * 1000;
+
+export function usePracticeMethod() {
+  return useQuery({
+    queryKey: queryKeys.practice.method,
+    queryFn: fetchPracticeMethod,
+    select: (r) => r.data,
+    staleTime: METHOD_STALE,
   });
 }
 

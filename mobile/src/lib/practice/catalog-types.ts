@@ -4,7 +4,7 @@
  * sin-programs.yaml (reviewed content; the app never writes religious text of its own).
  */
 
-import type { DeedWindow, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, Stage, VaultPayload } from '@thekra/practice-core';
+import type { DeedWindow, HabitTrack, SinTrack, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, Stage, VaultPayload } from '@thekra/practice-core';
 
 export type Basis = 'text' | 'organizational';
 
@@ -24,6 +24,15 @@ export interface CatalogHabit {
   kind?: 'periodic';
   /** A people list: people are added on the kinship screen with this circle. */
   people?: PeopleCircle;
+  /**
+   * How the habit is managed (practice-core `HabitTrack`, owner 2026-12-22): «بلا وقت» for `counted` and `heart`, never
+   * offered when `chapter`. Absent in a catalog served before it.
+   */
+  track?: HabitTrack;
+  /** A chapter: the habits its page points to (keys), or `evening-review` for «محاسبة المساء». */
+  see?: string[];
+  /** Reminded before its prayer, not after it (صلاة الجماعة). */
+  beforePrayer?: true;
   titleAr: string;
   titleEn: string;
   deed: string;
@@ -49,6 +58,8 @@ export interface CatalogHabit {
   evidence: string[];
   /** عادة من باب خير عام (الإخلاص، غضّ البصر…): مرة في اليوم، بلا أدلة خاصة بها. غائبة في العادات المكتوبة. */
   generic?: true;
+  /** «منهجية الزلّات»: a habit of leaving a sin, counted by slips at the end of the day; what one slip is. */
+  slips?: { ar: string; en: string };
 }
 
 export interface StageContent {
@@ -116,6 +127,8 @@ export interface MomentTools {
 export interface SinProgramsCatalog {
   review: string;
   common: SinProgramsCommon;
+  /** How each sin is managed (practice-core `SinTrack`, sin slugs by track). Absent in a catalog served before it. */
+  tracks?: Partial<Record<SinTrack, string[]>>;
   programs: CatalogSinProgram[];
   /** Optional until every API deploy sends it; the moment screen then shows its other tools only. */
   moment?: MomentTools;

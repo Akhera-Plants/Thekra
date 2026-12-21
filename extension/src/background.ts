@@ -189,7 +189,8 @@ async function showReminder(planId: string, date: string): Promise<void> {
   const { store, prefs } = await loadState();
   const stored = store.plans.find((p) => p.id === planId);
   const now = new Date();
-  if (!stored || !shouldNotify(stored, date, now)) return;
+  // «منهجية الزلّات»: a habit of leaving a sin is counted on the website and in the app, never ticked from here.
+  if (!stored || stored.unit === 'slips' || !shouldNotify(stored, date, now)) return;
   const today = todayFrom(now);
   const plan = normalize(stored, today);
   const habit = findHabit(await getCatalog(), plan);
@@ -237,7 +238,7 @@ async function markDone(planId: string): Promise<void> {
   const store = await loadStore();
   const today = todayFrom(new Date());
   const plan = store.plans.find((p) => p.id === planId);
-  if (!plan) return;
+  if (!plan || plan.unit === 'slips') return;
   const remaining = remainingOn(normalize(plan, today), today);
   if (remaining <= 0) return;
   // practice-core store helper: a log change keeps the plan's version, logs sync per day.

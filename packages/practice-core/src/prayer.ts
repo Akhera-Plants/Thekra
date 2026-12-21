@@ -483,6 +483,26 @@ export const ANCHOR_LABELS: Record<'ar' | 'en', Record<PrayerAnchor, string>> = 
   },
 };
 
+/** «قبل الفجر» …: the anchors of a habit reminded before its prayer (صلاة الجماعة, catalog `beforePrayer`). */
+const BEFORE_PRAYER_LABELS: Record<'ar' | 'en', Partial<Record<PrayerAnchor, string>>> = {
+  ar: { 'after-fajr': 'قبل الفجر', 'after-dhuhr': 'قبل الظهر', 'after-asr': 'قبل العصر', 'after-maghrib': 'قبل المغرب', 'after-isha': 'قبل العشاء' },
+  en: { 'after-fajr': 'Before Fajr', 'after-dhuhr': 'Before Dhuhr', 'after-asr': 'Before Asr', 'after-maghrib': 'Before Maghrib', 'after-isha': 'Before Isha' },
+};
+
+/** «قبل الصلاة»: a habit reminded before its prayer (صلاة الجماعة) rings this long before the adhan time. */
+export const BEFORE_PRAYER_MINUTES = 15;
+
+/** When an anchor rings: {@link resolveAnchor}, or {@link BEFORE_PRAYER_MINUTES} before the prayer for `beforePrayer`. */
+export function anchorRingTime(anchor: PrayerAnchor, times: PrayerTimes | undefined, beforePrayer = false): LocalTime {
+  const after = resolveAnchor(anchor, times);
+  return beforePrayer && anchor !== 'before-sleep' ? shiftTime(after, -(AFTER_PRAYER_MINUTES + BEFORE_PRAYER_MINUTES)) : after;
+}
+
+/** An anchor's name in the pickers: «بعد الفجر», or «قبل الفجر» for a habit reminded before its prayer. */
+export function anchorLabel(anchor: PrayerAnchor, lang: 'ar' | 'en', beforePrayer = false): string {
+  return (beforePrayer ? BEFORE_PRAYER_LABELS[lang][anchor] : undefined) ?? ANCHOR_LABELS[lang][anchor];
+}
+
 // ── Deed time windows (owner, 2026-11-01: «لا تطرح أوقاتًا غير مناسبة») ─────────────────────────────────────────────
 
 /**
@@ -551,11 +571,12 @@ export function anchorsFor(window: DeedWindow | undefined): readonly PrayerAncho
 
 /**
  * سؤال خطوة «الوقت» بحسب طبيعة العادة (مراجعة العادات، 2026-12-21): العمل الدوري وعادات أبواب الخير العامة
- * (الإخلاص، غضّ البصر…) لا تُعمل في ساعة، فيُسأل عن وقت التذكير بها؛ وما له صلوات تناسبه يُربط بصلاة؛ وما ليس له
+ * التي لا تُعمل في ساعة يُسأل عن وقت التذكير بها (وما لا وقت له أصلًا لا يصل إلى هذا السؤال: `isTimeless`)؛ وما له صلوات تناسبه يُربط بصلاة؛ وما ليس له
  * صلاة تناسبه (الضحى، قيام الليل) يُسأل عن وقته.
  */
-export function timeQuestionFor(habit: { kind?: 'periodic'; generic?: true; window?: DeedWindow }): 'reminder' | 'afterPrayer' | 'when' {
-  if (habit.kind === 'periodic' || habit.generic) return 'reminder';
+export function timeQuestionFor(habit: { kind?: 'periodic'; generic?: true; track?: string; window?: DeedWindow }): 'reminder' | 'afterPrayer' | 'when' {
+  // A generated habit with a time of its own (الدعاء، صلاة الجماعة; catalog `track: timed`) is tied to a prayer.
+  if (habit.kind === 'periodic' || (habit.generic && habit.track !== 'timed')) return 'reminder';
   return anchorsFor(habit.window).length > 0 ? 'afterPrayer' : 'when';
 }
 

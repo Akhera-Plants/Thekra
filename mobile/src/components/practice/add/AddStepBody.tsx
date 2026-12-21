@@ -8,18 +8,18 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react-native';
-import { ANCHOR_LABELS, estimatedMinutes, isPrayerAnchor, startEbb, timeQuestionFor, weekPeakLoad, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
+import { anchorLabel, estimatedMinutes, LADDER, isPrayerAnchor, startEbb, timeQuestionFor, weekPeakLoad, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
 import { useDisplayTime } from '@/components/practice/editors';
 import { StepFrame } from '@/components/practice/steps/StepFrame';
 import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
 import { weekdaysToRule } from '@/lib/practice/format';
 import { activeDaysFrom, type AddStep, type LoopAnswers } from '@/lib/practice/habits-view';
-import { heavyDayOn, planFromHabit, setupEstimate, type Distance } from '@/lib/practice/plan-view';
+import { heavyDayOn, planFromHabit, setupEstimate, type Distance, type MethodDraft } from '@/lib/practice/plan-view';
 import { today } from '@/lib/practice/practice-store';
 import { formatAmount } from '@/lib/practice/reminders';
 import { space, useStyles } from '@/theme';
 import { Notice, SwitchRow } from '@/ui';
-import { AmountFields, AmountTips, EstimateField, HardDayFields, LoadCheck, ReviewRows, ScheduleFields, StrategyLine, type IReviewRow } from './AddFields';
+import { AmountFields, AmountTips, EstimateField, HardDayFields, LoadCheck, ReviewRows, ScheduleFields, SlipTargetFields, StrategyLine, WorshipTargetFields, type IReviewRow } from './AddFields';
 
 const makeStyles = () => ({
   group: { gap: space.md },
@@ -47,6 +47,9 @@ interface IAddDraft {
   freeAsked: boolean;
   /** «وقتها المتوقع» as typed; null while the estimate is left as offered. */
   minutes: string | null;
+  /** «منهجية الزلّات»: «عددك الآن» and «هدفك» as typed or chosen; null while left as offered. */
+  current: string | null;
+  target: string | null;
 }
 
 interface IAddDraftSetters {
@@ -60,6 +63,8 @@ interface IAddDraftSetters {
   evening: (v: boolean) => void;
   free: (minutes: number) => void;
   minutes: (text: string) => void;
+  current: (text: string) => void;
+  target: (text: string) => void;
 }
 
 interface IAddStepBodyProps {
@@ -72,6 +77,8 @@ interface IAddStepBodyProps {
   amount: number;
   floors: readonly number[];
   draft: IAddDraft;
+  /** «منهجية الزلّات»: what «القدر» asks and whether it holds (plan-view `methodDraft`). */
+  method: MethodDraft;
   on: IAddDraftSetters;
   showFirstHabitSwitches: boolean;
   messagesFull: boolean;
@@ -132,7 +139,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
     />
   );
   const scheduleFields = (
-    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={reminder} />
+    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={reminder} beforePrayer={habit.beforePrayer} />
   );
   const estimateField = ownTime ? (
     <EstimateField
@@ -153,18 +160,53 @@ export function AddStepBody(props: IAddStepBodyProps) {
   );
 
   if (step === 'time') {
+    // صلاة الجماعة (catalog `beforePrayer`): the prayers themselves are chosen, and it is reminded before them.
+    const beforePrayer = habit.beforePrayer === true;
     return (
       <StepFrame
         {...frame}
-        title={t(TIME_TITLES[timeQuestion], { habit: title })}
-        lead={reminder ? t('habitsHub.add.reminderLead') : undefined}
+        title={beforePrayer ? t('habitsHub.add.beforePrayerTitle') : t(TIME_TITLES[timeQuestion], { habit: title })}
+        lead={beforePrayer ? t('habitsHub.add.beforePrayerLead') : reminder ? t('habitsHub.add.reminderLead') : undefined}
         example={reminder ? undefined : whenExample}
         nextDisabled={scheduleIncomplete}
         secondary={{ label: t('habitsHub.add.saveSuggested'), onPress: () => props.onStep('review'), disabled: scheduleIncomplete }}
       >
-        {timeQuestion === 'afterPrayer' ? <StrategyLine strategy="anchor-prayer" /> : null}
+        {timeQuestion === 'afterPrayer' && !beforePrayer ? <StrategyLine strategy="anchor-prayer" /> : null}
         {scheduleFields}
         {errorNotice}
+      </StepFrame>
+    );
+  }
+  if (step === 'amount' && habit.slips) {
+    return (
+      <StepFrame {...frame} title={t('habitsHub.add.method.slipsTitle')} nextDisabled={props.method.problem === 'currentRequired'}>
+        <SlipTargetFields
+          slip={locale === 'en' ? habit.slips.en : habit.slips.ar}
+          current={draft.current ?? ''}
+          onCurrent={on.current}
+          target={props.method.shownTarget}
+          onTarget={on.target}
+          targetError={props.method.problem === 'targetBelow' ? t('habitsHub.add.method.targetBelow') : null}
+        />
+      </StepFrame>
+    );
+  }
+  if (step === 'amount' && props.method.worship) {
+    const current = props.method.counts.current ?? 0;
+    return (
+      <StepFrame {...frame} title={t('habitsHub.add.method.worshipTitle')} nextDisabled={minutesProblem !== null}>
+        <AmountTips near={current > 0} />
+        <WorshipTargetFields
+          current={current}
+          onCurrent={(n) => on.current(String(n))}
+          target={amount}
+          onTarget={(n) => on.target(String(n))}
+          cap={habit.ceiling ?? LADDER[LADDER.length - 1] ?? 1}
+          minimum={draft.minimum}
+          onMinimum={on.minimum}
+          amountLabel={amountLabel}
+        />
+        {estimateField}
       </StepFrame>
     );
   }
@@ -198,13 +240,28 @@ export function AddStepBody(props: IAddStepBodyProps) {
   }
   // step === 'review'
   const lang = locale === 'en' ? 'en' : 'ar';
-  const slotsText = draft.slots.map((s) => (isPrayerAnchor(s) ? ANCHOR_LABELS[lang][s] : show(s))).join(lang === 'ar' ? '، ' : ', ');
+  const slotsText = draft.slots.map((s) => (isPrayerAnchor(s) ? anchorLabel(s, lang, habit.beforePrayer) : show(s))).join(lang === 'ar' ? '، ' : ', ');
   const days = draft.weekdays ? t('habitsTab.plan.daysPerWeek', { days: t('practice.add.daysCount', { count: draft.weekdays.length }) }) : t('habitsHub.add.reviewDefaultDays');
   const message = draft.message.trim();
+  /** «عددك الآن» and, for a sin, «هدفك القريب». */
+  function methodRows(): IReviewRow<AddStep>[] {
+    const counts = props.method.counts;
+    if (habit.slips) {
+      return [
+        { label: t('habitsHub.add.method.currentSlips'), value: String(counts.current ?? 0), step: 'amount' },
+        { label: t('habitsHub.add.method.targetSlips'), value: String(counts.target ?? 0), step: 'amount' },
+      ];
+    }
+    if (!props.method.worship) return [];
+    const current = counts.current ?? 0;
+    return [{ label: t('habitsHub.add.method.currentWorship'), value: current > 0 ? amountLabel(current) : t('habitsHub.add.method.none'), step: amountStep }];
+  }
   const rows: (IReviewRow<AddStep> | null)[] = [
     { label: t('habitsHub.add.reviewHabit'), value: title, step: 'what' },
-    { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: timeStep },
-    { label: t('habitsHub.add.reviewStart'), value: amountLabel(amount), step: amountStep },
+    // «بلا وقت» (owner 2026-12-22): no row for a time it does not have.
+    timeStep === undefined && !reminder ? null : { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: timeStep },
+    ...methodRows(),
+    habit.slips ? null : { label: t(props.method.worship ? 'habitsHub.add.method.targetWorship' : 'habitsHub.add.reviewStart'), value: amountLabel(amount), step: amountStep },
     draft.minimum !== null ? { label: t('habitsHub.minimum.title'), value: amountLabel(draft.minimum), step: amountStep } : null,
     ownTime ? { label: t('habitsHub.add.reviewTime'), value: t('practice.duties.minutes', { count: ownMinutes }), step: amountStep } : null,
     { label: t('habitsHub.add.reviewDays'), value: days, step: timeStep },
@@ -214,7 +271,8 @@ export function AddStepBody(props: IAddStepBodyProps) {
   return (
     <StepFrame {...frame} title={t('habitsHub.add.reviewTitle')} lead={t('habitsHub.add.reviewLead')} nextLabel={t('habitsHub.add.save')} onNext={props.onSave}>
       <ReviewRows rows={rows.filter((r): r is IReviewRow<AddStep> => r !== null)} onJump={props.onStep} />
-      {loadCheck}
+      {/* A habit of leaving a sin takes no time: the free minutes mean nothing for it. */}
+      {habit.slips ? null : loadCheck}
       {props.showFirstHabitSwitches ? (
         <View style={styles.group}>
           <SwitchRow label={t('practice.onboarding.intention')} hint={t('practice.onboarding.intentionHint')} value={draft.intention} onValueChange={on.intention} />
