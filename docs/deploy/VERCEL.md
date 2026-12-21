@@ -29,6 +29,8 @@ Create **two** Vercel projects from the same GitHub repo:
 
 Enable **Include source files outside of the Root Directory** on both (pnpm workspace).
 
+**Only `main` deploys** (owner, 2026-12-21): both `vercel.json` files set `"git": { "deploymentEnabled": { "main": true, "**": false } }`, so no other branch gets a preview build. Why: the API build runs `prisma migrate deploy` against the production database, so a preview of an unmerged branch applied that branch's migrations to production; the previews also used up the Hobby daily build limit. `ignoreCommand` is not used, because a build it cancels still counts toward that limit. A branch still on an older `vercel.json` (without this key) keeps deploying until it merges `main`.
+
 Node: set **Node.js 24.x** (matches root `engines`) in each project’s Settings → General.
 
 ## 3. Environment variables

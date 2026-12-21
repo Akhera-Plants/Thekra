@@ -17,6 +17,8 @@ import { GUTTER, space, useStyles, useTheme } from '@/theme';
 import { useIsOffline } from '@/lib/query-client';
 import { EmptyState, ErrorState, Notice, PageHeader, QuoteCardSkeleton, Screen, Skeleton } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const LOADING_CARDS = ['q1', 'q2', 'q3'];
 const keyExtractor = (item: QuoteDto) => item.id;
 

@@ -63,7 +63,16 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+/** `secondaryAction`: a quieter second way out under «حاول مجددًا» (the route error boundary's «العودة إلى الرئيسية»). */
+export function ErrorState({
+  message,
+  onRetry,
+  secondaryAction,
+}: {
+  message?: string;
+  onRetry?: () => void;
+  secondaryAction?: { label: string; onPress: () => void };
+}) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   return (
@@ -80,6 +89,7 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
         </Text>
       ) : null}
       {onRetry ? <Button label={t('common.retry')} onPress={onRetry} variant="outline" style={styles.action} /> : null}
+      {secondaryAction ? <Button label={secondaryAction.label} onPress={secondaryAction.onPress} variant="ghost" style={styles.action} /> : null}
     </View>
   );
 }

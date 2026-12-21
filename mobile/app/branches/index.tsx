@@ -21,6 +21,8 @@ import type { BranchesQuery, ImanBranchDto } from '@/lib/types/api';
 import { GUTTER, space, useStyles, useTheme, type Theme } from '@/theme';
 import { Button, EmptyState, ErrorState, Field, ListRow, Notice, PageHeader, Screen, Skeleton, toast } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const SKELETON_ROWS = ['s1', 's2', 's3', 's4', 's5', 's6'];
 /** All 77 in one page (the API allows 100). */
 const BRANCHES_QUERY: BranchesQuery = { limit: 100 };

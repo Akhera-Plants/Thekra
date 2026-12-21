@@ -19,6 +19,8 @@ import { useTheme } from '@/theme';
 import { TopicCatalog } from '@/components/TopicCatalog';
 import { Button } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const openDeed = (slug: string) => router.push(`/good-deeds/${slug}`);
 const openAkhira = () => openDeed(AKHIRA_TOPIC);
 

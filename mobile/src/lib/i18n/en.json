@@ -417,7 +417,8 @@
     "unauthorized": "Please sign in first",
     "notFound": "Content not found",
     "unknown": "An unexpected error occurred",
-    "title": "This couldn't load right now"
+    "title": "This couldn't load right now",
+    "screen": "Something went wrong on this screen. Try again, or go back to home."
   },
   "practice": {
     "title": "My habits",
