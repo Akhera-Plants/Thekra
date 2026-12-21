@@ -16,6 +16,8 @@ import type { CatalogOptions } from '@/lib/topic-catalog';
 import { useTheme } from '@/theme';
 import { TopicCatalog } from '@/components/TopicCatalog';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const openDeed = (slug: string) => router.push(`/good-deeds/${slug}`);
 
 export default function GoodDeedPickerScreen() {

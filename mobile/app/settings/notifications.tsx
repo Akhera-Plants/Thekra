@@ -10,6 +10,8 @@ import { useRequireSignIn } from '@/lib/auth/require-sign-in';
 import { NotificationsSettings } from '@/components/settings/NotificationsSettings';
 import { PageHeader, Screen } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 export default function NotificationSettingsScreen() {
   const { t } = useTranslation();
   const signedIn = useRequireSignIn('/settings/notifications');

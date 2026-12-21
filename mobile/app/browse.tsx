@@ -6,6 +6,8 @@
 import React from 'react';
 import { Redirect } from 'expo-router';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 export default function BrowseRedirect() {
   return <Redirect href="/" />;
 }

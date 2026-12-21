@@ -10,6 +10,8 @@ import { LOG_MOMENT_IDEAS, useLogMomentStore } from '@/lib/stores/log-moment-sto
 import { LogMomentPreview } from '@/components/practice/log-moment/LogMomentPreview';
 import { PageHeader, Screen, SectionDivider, SectionHeader, SwitchRow, Text } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 export default function LogMomentScreen() {
   const { t } = useTranslation();
   const ideas = useLogMomentStore((s) => s.ideas);

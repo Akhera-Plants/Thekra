@@ -15,6 +15,8 @@ import { SITE_ABOUT_PATH, SITE_PRIVACY_PATH, sitePageUrl } from '@/lib/site';
 import { space } from '@/theme';
 import { Icon, ListRow, PageHeader, Screen, SectionDivider, SectionHeader, Text } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 const CONDITIONS = ['remembrance', 'heart', 'listening', 'presence'] as const;
 
 function Part({ title, children }: { title: string; children: React.ReactNode }) {

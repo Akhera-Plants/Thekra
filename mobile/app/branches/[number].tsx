@@ -19,6 +19,8 @@ import { BranchRelatedLinks } from '@/components/TopicTemplate';
 import { space, useStyles, useTheme } from '@/theme';
 import { BackChevron, Card, EmptyState, ForwardChevron, Icon, Row, Screen, Section, Text } from '@/ui';
 
+export { RouteErrorBoundary as ErrorBoundary } from '@/components/RouteErrorBoundary';
+
 type Translate = ReturnType<typeof useTranslation>['t'];
 
 const makeStyles = () => ({
