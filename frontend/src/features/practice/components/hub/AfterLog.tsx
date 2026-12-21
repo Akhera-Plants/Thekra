@@ -69,7 +69,11 @@ function DeedText({ evidenceIds, date }: { evidenceIds: readonly string[]; date:
                 {t('read')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-96 max-w-[calc(100vw-2rem)] gap-3 p-4">
+            <PopoverContent
+              align="start"
+              collisionPadding={16}
+              className="max-h-(--radix-popover-content-available-height) w-96 max-w-[calc(100vw-2rem)] gap-3 overflow-y-auto overscroll-contain p-4"
+            >
               <DeedQuote quote={quote} />
             </PopoverContent>
           </Popover>
