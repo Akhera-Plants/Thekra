@@ -52,7 +52,8 @@ export function GardenTab({ today }: { today: LocalDate }) {
           <IconButton icon={locale === 'ar' ? ChevronLeft : ChevronRight} label={t('practice.hub.nextMonth')} onPress={() => setMonth((m) => addMonths(m, 1))} />
         )}
       </View>
-      <RecordGarden from={month} to={monthEnd(month)} today={today} current={isCurrent} empty={t('habitsHub.record.garden.monthEmpty')} />
+      {/* Keyed by month: a flower picked in one month must not stay open, with its date, in another. */}
+      <RecordGarden key={month} from={month} to={monthEnd(month)} today={today} current={isCurrent} empty={t('habitsHub.record.garden.monthEmpty')} />
     </View>
   );
 }

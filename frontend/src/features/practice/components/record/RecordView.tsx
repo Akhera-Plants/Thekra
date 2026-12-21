@@ -404,7 +404,8 @@ function GardenTab({ context }: { context: WirdContext }) {
           />
         )}
       </div>
-      <RecordGarden context={context} from={firstOfMonth(month)} to={lastOfMonth(month)} current={current} empty={t('garden.monthEmpty')} />
+      {/* Keyed by month: a flower picked in one month must not stay open, with its date, in another. */}
+      <RecordGarden key={firstOfMonth(month)} context={context} from={firstOfMonth(month)} to={lastOfMonth(month)} current={current} empty={t('garden.monthEmpty')} />
     </section>
   );
 }
