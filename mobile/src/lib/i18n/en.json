@@ -2497,7 +2497,6 @@
     "ask": {
       "title": "Did you do it?",
       "did": "I did it",
-      "didNot": "I didn't",
       "yesterday": "Yesterday",
       "note": "Until you answer, the day counts as “not done”; you can answer within three days."
     },

@@ -5,6 +5,7 @@ import {
   addSelfMessage,
   answerDidIt,
   answerDidNot,
+  didItBox,
   APP_MORE,
   APP_TABS,
   applyServerChanges,
@@ -283,6 +284,20 @@ describe('unlogged days and the week (round 6 §2)', () => {
     const yes = answerDidIt(s, p, '2026-11-07', TODAY, undefined, at(2));
     expect(yes.log['2026-11-07']).toBe(10);
     expect(() => answerDidNot(p, '2026-11-10', TODAY)).toThrow();
+  });
+
+  it('one «فعلتها» box toggles a past day inside the window; none on today, the future or older days', () => {
+    expect(didItBox('ask', '2026-11-08', TODAY)).toBe(false);
+    expect(didItBox('markedNotDone', '2026-11-08', TODAY)).toBe(false);
+    expect(didItBox('done', '2026-11-07', TODAY)).toBe(true);
+    expect(didItBox('partial', '2026-11-06', TODAY)).toBe('mixed');
+    expect(didItBox('done', '2026-11-05', TODAY)).toBeNull();
+    expect(didItBox('open', TODAY, TODAY)).toBeNull();
+    expect(didItBox('excused', '2026-11-08', TODAY)).toBeNull();
+    expect(didItBox('notAsked', '2026-11-08', TODAY)).toBeNull();
+    const s = storeOf(plan('a', { log: { '2026-11-01': 10, '2026-11-07': 10 } }));
+    expect(pendingAsks(s, TODAY).map((x) => x.date)).toEqual(['2026-11-08', '2026-11-06']);
+    expect(pendingAsks(s, TODAY, { keep: [{ planId: 'a', date: '2026-11-07' }] }).map((x) => x.date)).toEqual(['2026-11-08', '2026-11-07', '2026-11-06']);
   });
 
   it('the week starts on the review day (Friday by default)', () => {
