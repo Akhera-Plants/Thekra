@@ -40,7 +40,7 @@ export function QuoteBody({ quote, size = 'xl', className, children }: QuoteBody
         dir="ltr"
         lang="en"
         className={cn(
-          'max-w-[68ch] border-none ps-0 text-start font-english font-normal text-foreground leading-[1.75]',
+          'max-w-reading border-none ps-0 text-start font-english font-normal text-foreground leading-[1.75]',
           size === 'hero'
             ? 'text-[18px] md:text-[21px]'
             : 'text-[16.5px] md:text-[18px]',

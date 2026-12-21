@@ -104,7 +104,7 @@ function GratitudeLine({ today }: { today: string }) {
   if (!verse.data) return null;
   // Its source under it, as every text shown anywhere (W-06): «النحل · 16:53».
   return (
-    <figure className="flex max-w-3xl flex-col gap-1">
+    <figure className="flex max-w-reading flex-col gap-1">
       <p className="text-base leading-8 text-muted-foreground">
         <Link href={`/quotes/${verse.data.id}`} lang="ar" dir="rtl" className="font-quran hover:text-foreground">
           {verse.data.textAr}

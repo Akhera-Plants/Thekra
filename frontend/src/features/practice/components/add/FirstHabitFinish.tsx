@@ -17,17 +17,17 @@ export function FirstHabitFinish({ onDone }: { onDone: () => void }) {
   const heart = useHeart();
   const headingRef = useFocusOnChange<HTMLHeadingElement>('finish');
   return (
-    <section className="flex max-w-3xl flex-col gap-6" aria-labelledby="setup-finish-title">
+    <section className="flex flex-col gap-6" aria-labelledby="setup-finish-title">
       <h2 id="setup-finish-title" ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none">
         {t('finishTitle')}
       </h2>
       <p className="text-muted-foreground">{t('finishLead')}</p>
-      <ul className="flex flex-col divide-y divide-border border-b border-border">
+      <ul className="auto-grid divide-y divide-border border-b border-border lg:gap-x-10 lg:divide-y-0">
         <Switch label={t('intention')} hint={t('intentionHint')} checked={heart?.prefs.intention ?? false} onChange={(on) => updateHeart((h) => setHeartPrefs(h, { intention: on }))} />
         <Switch label={t('evening')} hint={t('eveningHint')} checked={heart?.prefs.eveningReview ?? false} onChange={(on) => updateHeart((h) => setHeartPrefs(h, { eveningReview: on }))} />
       </ul>
       {heart && !heart.prefs.cardsSeen ? (
-        <div className="flex flex-col gap-4">
+        <div className="auto-grid gap-4 [--auto-grid-min:24rem]">
           <HabitLoopCard />
           <ConsistencyCard />
         </div>
