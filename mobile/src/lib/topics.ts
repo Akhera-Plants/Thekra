@@ -140,19 +140,6 @@ export function filterSectionsByRead(sections: readonly TopicSection[], filter: 
   return sections.map((s) => ({ ...s, data: s.data.filter((q) => keep(q.id)) })).filter((s) => s.data.length > 0);
 }
 
-/**
- * Where a text sits in the sections, as `SectionList.scrollToLocation` takes it: its `itemIndex` counts the section's
- * header as 0, so the first text is 1. Null when the text is not loaded. The id is compared in lower case.
- */
-export function sectionLocation(sections: readonly TopicSection[], quoteId: string): { sectionIndex: number; itemIndex: number } | null {
-  const id = quoteId.toLowerCase();
-  for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
-    const index = sections[sectionIndex].data.findIndex((q) => q.id.toLowerCase() === id);
-    if (index >= 0) return { sectionIndex, itemIndex: index + 1 };
-  }
-  return null;
-}
-
 /** «المقروء» (on «الأبواب»): the ids of every text marked read, the latest mark first. */
 export function readQuoteIds(reads: readonly ReadMark[] | undefined): string[] {
   return [...(reads ?? [])]

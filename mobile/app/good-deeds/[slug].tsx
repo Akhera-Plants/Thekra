@@ -14,7 +14,7 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Feather } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { AKHIRA_TOPIC, readingListKey } from '@thekra/practice-core';
+import { AKHIRA_TOPIC } from '@thekra/practice-core';
 import { useGoodDeed, useGoodDeedQuotesInfinite } from '@/lib/api/good-deeds';
 import { buildTopicSections } from '@/lib/topics';
 import type { GoodDeedQuotesMeta, TopicGroup } from '@/lib/types/api';
@@ -85,7 +85,6 @@ export default function MotivationsScreen() {
         ) : null
       }
       emptyMessage={t('motivations.empty')}
-      resumeList={slug ? readingListKey('deed', slug) : undefined}
       titleAction={deed ? <DeedHabitAction deed={deed.slug} /> : null}
       // Under the tabs: the reward → texts → شعب الإيمان → the opposite.
       intro={

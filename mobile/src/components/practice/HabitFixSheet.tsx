@@ -210,7 +210,7 @@ function MakeUpPart({ plan, on, today, onEvidence }: { plan: Plan; on: LocalDate
               <CheckRow radio title={deedTitle(action)} checked={picked === action} onPress={() => setPicked(action)} />
             </View>
             {hasEvidence ? (
-              <IconButton icon={BookOpenText} label={`${t('habitsTab.mend.evidence')}: ${deedTitle(action)}`} tone="link" onPress={() => onEvidence(action)} labelOnLongPress />
+              <IconButton icon={BookOpenText} label={`${t('habitsTab.mend.evidence')}: ${deedTitle(action)}`} tone="link" onPress={() => onEvidence(action)} />
             ) : (
               <View style={{ width: 48 }} />
             )}

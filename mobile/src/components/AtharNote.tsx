@@ -1,7 +1,7 @@
 /**
- * What the «أثر» pill of a quote card opens (beta notes, 2026-12; the website's `AtharNote`): what an athar is, in
- * the words of a book on the science of hadith, then whose saying this one is. Athar carry no grade in our data, so none
- * is shown.
+ * What the «أثر» pill of a quote card opens, in a panel over the card (beta notes, 2026-12; owner round 8, Q2; the
+ * website's `AtharNote`): what an athar is, in the words of a book on the science of hadith, then whose saying this one
+ * is. Athar carry no grade in our data, so none is shown.
  */
 
 import React from 'react';
@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { atharSpeakerGenitive } from '@thekra/practice-core';
 import type { QuoteDto } from '@/lib/types/api';
-import { radius, space, useStyles, type Theme } from '@/theme';
+import { space, useStyles } from '@/theme';
 import { Text } from '@/ui/Text';
 
 /**
@@ -25,16 +25,8 @@ const ATHAR_DEFINITION = {
 
 type AtharFields = Pick<QuoteDto, 'isAthar' | 'atharSpeakerAr' | 'atharAttributionKind'>;
 
-const makeStyles = (t: Theme) => ({
-  note: {
-    gap: space.sm,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderRadius: radius.panel,
-    borderWidth: 1,
-    borderColor: t.colors.border,
-    backgroundColor: t.colors.muted,
-  },
+const makeStyles = () => ({
+  note: { gap: space.sm },
   definition: { gap: 2 },
 });
 
