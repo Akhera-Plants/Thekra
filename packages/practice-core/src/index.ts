@@ -18,6 +18,7 @@ export * from './streak.js';
 export * from './wird.js';
 export * from './limits.js';
 export * from './notify.js';
+export * from './notify-copy.js';
 export * from './heart.js';
 export * from './pledge-deeds.js';
 export * from './vault.js';

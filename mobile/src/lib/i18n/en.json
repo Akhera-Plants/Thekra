@@ -909,6 +909,8 @@
       "groupVault": "Lighten",
       "groupStrategies": "Strategies",
       "habitsHint": "The second reminder skips once it is done",
+      "fardEarly": "Start-of-time prayer reminder",
+      "fardEarlyHint": "Arrives at the time of a prayer you have not prayed at its start the last three times. Needs your city in Prayer times.",
       "reviewDay": "Day",
       "privateHint": "Arrives with a generic title that reveals nothing",
       "strategyWeekly": "Remind me of a strategy every week",

@@ -98,6 +98,7 @@ export const queryKeys = {
   adminTags: {
     all: ['admin', 'tags'] as const,
   },
+  adminNotificationTexts: ['admin', 'notification-texts'] as const,
   adminReminderSets: {
     all: ['admin', 'reminder-sets'] as const,
     detail: (id: string) => ['admin', 'reminder-sets', id] as const,

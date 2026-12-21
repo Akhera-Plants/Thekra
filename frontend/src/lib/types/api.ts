@@ -13,7 +13,15 @@ import type {
   TagCategory,
 } from './enums';
 import type { PracticeHabit, PracticeOccasion } from './practice';
-import type { SearchCounts, SearchRow, SearchTopicRoute, SearchType } from '@thekra/practice-core';
+import type {
+  NotificationKind,
+  NotificationTextField,
+  NotificationTextRule,
+  SearchCounts,
+  SearchRow,
+  SearchTopicRoute,
+  SearchType,
+} from '@thekra/practice-core';
 
 export interface PageMeta {
   page: number;
@@ -464,6 +472,50 @@ export interface AdminReminderSetDto extends Omit<ReminderSetDto, 'items'> {
   quoteIds: string[];
   /** Only on the single-set read: the texts that pass the reader gate today. */
   items?: QuoteDto[];
+}
+
+// ── «مراجعة التنبيهات» (owner, 2026-12-21): /v1/admin/notification-texts ─────
+
+/** The words of one text as stored: only the fields its kind allows; `quote` is a library excerpt for `{quote}`. */
+export interface NotificationWordsDto {
+  titleAr?: string;
+  bodyAr?: string;
+  titleEn?: string;
+  bodyEn?: string;
+  quote?: { id: string; excerpt: string };
+}
+
+export interface AdminNotificationTextDto {
+  id: string;
+  /** Served to everyone; null until first approved. */
+  live: NotificationWordsDto | null;
+  /** Waits for approval; never served. */
+  draft: NotificationWordsDto | null;
+  /** `{quote}` written out, or null when the quote is gone or no longer holds the excerpt. */
+  liveQuote: string | null;
+  draftQuote: string | null;
+  approvedAt: string | null;
+  updatedAt: string;
+}
+
+export interface AdminNotificationKindDto {
+  kind: NotificationKind;
+  enabled: boolean;
+  rule: NotificationTextRule;
+  /** The senders' built-in words as templates (`{prayer}`…). */
+  defaults: Record<'ar' | 'en', Record<NotificationTextField, string>>;
+  texts: AdminNotificationTextDto[];
+}
+
+export interface NotificationExcerptSuggestionDto {
+  kind: NotificationKind;
+  quote: { id: string; excerpt: string };
+  rendered: string;
+}
+
+export interface AdminNotificationOverviewDto {
+  kinds: AdminNotificationKindDto[];
+  suggestions: NotificationExcerptSuggestionDto[];
 }
 
 // ── Global search (GET /v1/search, backend src/modules/search) ───────────────

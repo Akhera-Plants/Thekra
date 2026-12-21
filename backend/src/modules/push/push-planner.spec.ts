@@ -187,6 +187,21 @@ describe('planPushes', () => {
 });
 
 describe('planPushes with prayer anchors', () => {
+  it('«أول وقتها»: rings at the prayer time when the last three marks of that prayer are not at its start', () => {
+    const marks = ['2026-10-25', '2026-10-26', '2026-10-27'].map((date) => ({ date, prayer: 'dhuhr' as const, status: 'onTime' as const, updatedAt: '2026-10-28T10:00:00.000Z' }));
+    const tracked: Store = { ...emptyStore(), settings: { hijriOffset: 0, fardTracking: true }, fard: marks };
+    const anchorTimes = {
+      '2026-10-29': { 'after-fajr': '05:07', 'after-dhuhr': '12:05', 'after-asr': '15:05', 'after-maghrib': '17:35', 'after-isha': '19:05', 'before-sleep': '21:30' },
+    };
+    const out = run(tracked, { anchorTimes });
+    expect(out.map((p) => [p.key, p.title, p.body, p.url, p.tag])).toEqual([
+      ['fardEarly:2026-10-29:dhuhr', 'الظهر: أول وقتها', 'دخل وقت الظهر. بادِر إليها في أول وقتها.', '/practice', 'fard-early-dhuhr'],
+    ]);
+    expect(out[0]?.fireAt.toISOString()).toBe('2026-10-29T08:45:00.000Z');
+    expect(run(tracked)).toEqual([]);
+    expect(run(tracked, { anchorTimes, prefs: { ...QUIET_PREFS, fardEarly: false } })).toEqual([]);
+  });
+
   it('uses the anchor times the browser sent, and the default times on days without them', () => {
     const anchored = plan({ slots: ['05:20', '11:00'], slotAnchors: ['after-fajr', null] });
     const anchorTimes = {
@@ -212,5 +227,20 @@ describe('sitePath', () => {
   it('Arabic has no prefix (the site default), English is under /en', () => {
     expect(sitePath('ar', '/practice')).toBe('/practice');
     expect(sitePath('en', '/practice/kinship')).toBe('/en/practice/kinship');
+  });
+});
+
+describe('planPushes with the words of «مراجعة التنبيهات» (owner, 2026-12-21)', () => {
+  it('uses the approved words, fills the amount, and skips a kind stopped for everyone', () => {
+    const s = store([plan()]);
+    const copy = {
+      disabled: [],
+      texts: { habit: [{ id: 't', ar: { body: 'اليوم: {amount}، بارك الله فيك' }, en: { body: 'Today: {amount}' } }] },
+    };
+    const words = run(s, { copy });
+    expect(words.length).toBeGreaterThan(0);
+    for (const p of words) expect(p.body).toMatch(/^اليوم: .+، بارك الله فيك$/);
+    expect(words[0]!.title).toBe(run(s)[0]!.title);
+    expect(run(s, { copy: { disabled: ['habit'], texts: {} } })).toEqual([]);
   });
 });
