@@ -126,9 +126,12 @@ export function methodDay(store: Pick<Store, 'settings'>, plan: Plan, date: Loca
     if (amount >= minimumOf(plan)) return 'minimum';
     return excusedFor(store, plan, date) ? 'excuse' : 'slip';
   }
+  // A habit of slips is entered by its count: a day whose count was taken back waits like one never entered.
+  const slipsPlan = isSlipsPlan(plan);
+  if (slipsPlan && plan.slips?.[date] !== undefined) return 'slip';
   if (excusedFor(store, plan, date)) return 'excuse';
   if (!judged) return 'none';
-  if (marked) return 'slip';
+  if (marked && !slipsPlan) return 'slip';
   return diffDays(date, today) <= cfg.graceDays ? 'open' : 'slip';
 }
 
@@ -264,6 +267,16 @@ export function logSlips(plan: Plan, date: LocalDate, slips: number, today: Loca
   return { ...next, slips: { ...plan.slips, [date]: slips } };
 }
 
+/** Takes back a day's count of slips: the day waits again like one never entered (within the grace days). */
+export function clearSlips(plan: Plan, date: LocalDate, now: IsoTime = nowIso()): Plan {
+  if (!isSlipsPlan(plan)) throw new RangeError('Not a slips plan');
+  const { [date]: _taken, ...slips } = plan.slips ?? {};
+  const next = correctLog(plan, date, 0, now);
+  if (Object.keys(slips).length > 0) return { ...next, slips };
+  const { slips: _none, ...rest } = next;
+  return rest;
+}
+
 /**
  * The amounts offered after a relapse: whole numbers from a cut of {@link MethodConfig.reduceMax} to one of
  * {@link MethodConfig.reduceMin} of `value`, at least `floor`, at most four spread over the range, highest first. Empty
@@ -306,13 +319,12 @@ export interface RestartInput {
  * Archives the current run (kept, with its performed days) and starts a new one on `today`, with the new amount or
  * near target when given. A run that started today is replaced, not archived. Throws when the result is invalid.
  */
-export function restartRun(store: Pick<Store, 'settings'>, plan: Plan, today: LocalDate, input: RestartInput, now: IsoTime = nowIso(), opts: MethodOptions = {}): Plan {
+export function restartRun(plan: Plan, today: LocalDate, input: RestartInput, now: IsoTime = nowIso()): Plan {
   const m = plan.method;
   if (!m) throw new RangeError('Not a method plan');
   const runs = [...(m.runs ?? [])];
   if (m.runFrom < today) {
-    const status = runStatus(store, plan, addDays(today, -1), opts);
-    const run: MethodRun = { from: m.runFrom, to: addDays(today, -1), performed: status?.performed ?? 0, cause: input.cause };
+    const run: MethodRun = { from: m.runFrom, to: addDays(today, -1), performed: runPerformed(plan, addDays(today, -1)), cause: input.cause };
     if (input.reason !== undefined) run.reason = input.reason;
     if (m.from > m.runFrom) run.judgedFrom = m.from;
     runs.push(run);

@@ -65,9 +65,11 @@ export function dayLogState(store: Pick<Store, 'settings' | 'plans'>, plan: Plan
   const done = plan.log[date] ?? 0;
   if (done > 0) return done >= requiredOnDay(store, plan, date) ? 'done' : 'partial';
   if (!planAsksOn(plan, date, opts)) return 'notAsked';
-  if (isExcused(store, date)) return 'excused';
+  // «منهجية الزلّات»: a sin has no excuse, and its day is answered by its count (a count taken back asks again).
+  const slipsPlan = plan.unit === 'slips';
+  if (!slipsPlan && isExcused(store, date)) return 'excused';
   if (date === today) return 'open';
-  if (plan.logCorrectedAt?.[date] !== undefined) return 'markedNotDone';
+  if (slipsPlan ? plan.slips?.[date] !== undefined : plan.logCorrectedAt?.[date] !== undefined) return 'markedNotDone';
   return diffDays(date, today) <= UNLOGGED_ASK_DAYS ? 'ask' : 'notDone';
 }
 

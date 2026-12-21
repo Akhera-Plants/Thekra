@@ -7,6 +7,8 @@ import {
   gardenBeds,
   addDays,
   canIncrease,
+  clearSlips,
+  dayLogState,
   limitBlock,
   limits,
   logDone,
@@ -180,6 +182,24 @@ describe('milestones', () => {
     expect(runStatus(s, p, '2026-10-03')?.performed).toBe(1);
     expect(validatePlan(p)).toBeNull();
   });
+
+  it('a count taken back waits again like a day never entered, and is asked again', () => {
+    let p = logSlips(sin(), '2026-10-02', 3, '2026-10-03', NOW);
+    p = clearSlips(p, '2026-10-02', NOW);
+    const s = store([p]);
+    expect(p.slips).toBeUndefined();
+    expect(methodDay(s, p, '2026-10-02', '2026-10-03')).toBe('open');
+    expect(dayLogState(s, p, '2026-10-02', '2026-10-03')).toBe('ask');
+    expect(validatePlan(p)).toBeNull();
+  });
+
+  it('a sin has no excuse day', () => {
+    let p = logSlips(sin(), START, 0, START, NOW);
+    const s = setDayState(store([p]), '2026-10-02', 'shari', '2026-10-02', NOW);
+    p = s.plans[0] as Plan;
+    expect(dayLogState(s, p, '2026-10-02', '2026-10-03')).toBe('ask');
+    expect(methodDay(s, p, '2026-10-02', '2026-10-03')).toBe('open');
+  });
 });
 
 describe('after a relapse', () => {
@@ -189,7 +209,7 @@ describe('after a relapse', () => {
     expect(reductionChoices(40, 1)).toEqual([20, 16, 12, 8]);
     let p = logDays(worship('w', START, 10, 2), START, 12, 10);
     const s = store([p]);
-    p = restartRun(s, p, '2026-10-20', { cause: 'relapse', reason: 'busy', amount: 4 }, NOW);
+    p = restartRun(p, '2026-10-20', { cause: 'relapse', reason: 'busy', amount: 4 }, NOW);
     expect(p.amount).toBe(4);
     expect(p.method?.runFrom).toBe('2026-10-20');
     expect(p.method?.runs).toEqual([{ from: START, to: '2026-10-19', performed: 12, cause: 'relapse', reason: 'busy' }]);
@@ -245,7 +265,7 @@ describe('garden', () => {
     const beds = gardenBeds({ ...s, plans: [p] }, START, '2026-10-16', '2026-10-16');
     expect(beds).toHaveLength(1);
     expect(beds[0]).toMatchObject({ flowers: [START, '2026-10-02', '2026-10-03', '2026-10-04'], slipDays: ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08'] });
-    p = restartRun(s, p, '2026-10-16', { cause: 'relapse', reason: 'forgot' }, NOW);
+    p = restartRun(p, '2026-10-16', { cause: 'relapse', reason: 'forgot' }, NOW);
     const after = gardenBeds({ ...s, plans: [p] }, START, '2026-10-16', '2026-10-16');
     expect(after.map((b) => (b.kind === 'habit' ? b.run : null))).toEqual([
       { from: START, to: '2026-10-15', performed: 3, archived: true },
