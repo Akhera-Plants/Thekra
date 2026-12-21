@@ -3,7 +3,8 @@
  * `thekra.practice.prefs.v1`). Never synced: reminder switches and times («التنبيهات»: practice-core `NotificationPrefs`), the «فروضي وأدواري» roles, the
  * sin-program lock and «إظهار التاريخ الهجري».
  * The reminder rule of a plan now lives on the plan (`plan.rule`, synced) and the free minutes in the Store
- * settings (`settings.freeMinutesPerDay`, synced); `legacyPrefs` reads the old fields once to migrate them.
+ * settings (`settings.freeMinutesPerDay`, synced), «قضاء الصيام» in `settings.fastingQada` (synced); `legacyPrefs`
+ * reads the old fields once to migrate them.
  * Parsing is defensive and never throws.
  */
 
@@ -24,7 +25,6 @@ import {
   type Rule,
   type TodayTextSource,
 } from '@thekra/practice-core';
-import { parseFastingQada, type FastingQada } from './fasting-qada';
 import { parseFardPeriodicPlans, type FardPeriodicPlans } from './periodic-suggestions';
 
 export const PREFS_KEY = 'thekra.practice.prefs.v1';
@@ -120,11 +120,6 @@ export interface PracticePrefs {
    * lists them and «الأعمال الدورية» leaves them out; an id whose plan is gone is dropped.
    */
   fardPeriodicPlans: FardPeriodicPlans;
-  /**
-   * «قضاء الصيام» of «فرائضي» (fasting-qada.ts), null = not started. On this device only: it does
-   * not sync yet.
-   */
-  fastingQada: FastingQada | null;
 }
 
 export const DEFAULT_PREFS: PracticePrefs = {
@@ -160,7 +155,6 @@ export const DEFAULT_PREFS: PracticePrefs = {
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
   signInReminderAt: null,
   fardPeriodicPlans: {},
-  fastingQada: null,
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -219,7 +213,6 @@ export function parsePrefs(json: unknown): PracticePrefs {
     todayText: parseTodayTextSource(raw.todayText),
     signInReminderAt: typeof raw.signInReminderAt === 'string' && !Number.isNaN(Date.parse(raw.signInReminderAt)) ? raw.signInReminderAt : null,
     fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
-    fastingQada: parseFastingQada(raw.fastingQada),
     roles: Array.isArray(raw.roles)
       ? (raw.roles.filter((r) => (ROLE_KEYS as readonly string[]).includes(r as string)) as RoleKey[])
       : [],
@@ -272,7 +265,7 @@ export function practiceAccess(owner: string | null | undefined, account: string
 }
 
 /** Fields of the first prefs version that moved into the synced Store (migrated once by practice-store). */
-export function legacyPrefs(json: unknown): { planRules: Record<string, Rule>; freeMinutesPerDay: number | null } {
+export function legacyPrefs(json: unknown): { planRules: Record<string, Rule>; freeMinutesPerDay: number | null; fastingQada: unknown } {
   let raw: unknown = json;
   if (typeof json === 'string') {
     try {
@@ -282,7 +275,7 @@ export function legacyPrefs(json: unknown): { planRules: Record<string, Rule>; f
     }
   }
   const planRules: Record<string, Rule> = {};
-  if (!isRecord(raw)) return { planRules, freeMinutesPerDay: null };
+  if (!isRecord(raw)) return { planRules, freeMinutesPerDay: null, fastingQada: null };
   if (isRecord(raw.planRules)) {
     for (const [id, rule] of Object.entries(raw.planRules)) if (validateRule(rule) === null) planRules[id] = rule as Rule;
   }
@@ -290,5 +283,7 @@ export function legacyPrefs(json: unknown): { planRules: Record<string, Rule>; f
   return {
     planRules,
     freeMinutesPerDay: typeof free === 'number' && Number.isInteger(free) && free >= 0 && free <= 1440 ? free : null,
+    // «قضاء الصيام» kept on this device only before it synced (owner round 8, R7): practice-core adopts it.
+    fastingQada: raw.fastingQada ?? null,
   };
 }

@@ -20,6 +20,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   VaultLockedError,
+  adoptDeviceFastingQada,
   emptyHeart,
   emptyStore,
   openFromDevice,
@@ -85,7 +86,10 @@ export function migrateLegacy(store: Store, rawPrefs: unknown, newId: () => stri
     next = updateSettings(next, { freeMinutesPerDay: legacy.freeMinutesPerDay });
     changed = true;
   }
-  return { store: next, changed };
+  const adopted = adoptDeviceFastingQada(next, legacy.fastingQada);
+  // Rewritten whenever the old field is there, so the prefs drop it (parsePrefs no longer reads it).
+  if (adopted !== next || legacy.fastingQada !== null) changed = true;
+  return { store: adopted, changed };
 }
 
 interface PracticeState {

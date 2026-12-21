@@ -11,9 +11,12 @@ import { TitleRow } from '@/components/shared/kit/title-row';
 import { SectionDivider } from '@/components/shared/SectionDivider';
 import { newUuid } from '@/lib/practice/ids';
 import { limitOptions } from '@/lib/practice/limits';
+import { useSession } from '@/features/auth/hooks/useSession';
 import { updateStore } from '@/lib/practice/local-store';
+import { useHydrated } from '@/lib/practice/screen-stores';
 import { JUMUA_ICON } from '@/lib/practice/row-icons';
 import { JUMUA_REMINDER, JUMUA_RULE, jumuaPlanOf, periodicActsOnly } from '@/lib/practice/wird';
+import { useSignInHrefs } from '../../hooks/useSignInHref';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DeleteDialog } from '../habits/HabitActions';
 import { ActRow } from '../hub/PeriodicView';
@@ -29,8 +32,9 @@ const JUMUA_TOPIC = '/good-deeds/jumua';
 /**
  * «عاداتي › فرائضي» (owner 2026-12-11, the app's trial «فرائضي»). Owner round 8 (R6, R8): four sections of one shape
  * (title, its one action opposite it, a short line), ordered by weight and use: the five prayers of each day, then
- * «فرائض دورية» («صلاة الجمعة», each week), then what is made up: «قضاء الصلوات» (synced) and «قضاء الصيام» (this
- * browser only for now). No prayer times here (they stay in the settings).
+ * «فرائض دورية» («صلاة الجمعة», each week), then what is made up: «قضاء الصلوات» and «قضاء الصيام», all synced with
+ * the account. A guest reads one line at the top (R7): kept in this browser, and signing in syncs it. No prayer times
+ * here (they stay in the settings).
  */
 export function PrayersView() {
   const context = useWirdContext();
@@ -43,14 +47,35 @@ function PrayersBody({ context }: { context: WirdContext }) {
   const { store } = snapshot;
   return (
     <div className="section-columns">
+      <GuestLine />
       {fardEnabled(store) ? <FardSection store={store} today={today} showQada={false} /> : <FardOff />}
       <SectionDivider />
       <FardPeriodicSection context={context} />
       <SectionDivider />
       <QadaSection store={store} today={today} headingLevel={2} />
       <SectionDivider />
-      <FastingQadaSection today={today} hijriOffset={store.settings.hijriOffset} />
+      <FastingQadaSection store={store} today={today} />
     </div>
+  );
+}
+
+/** For a guest only: what this page holds is in this browser, and signing in syncs it with the account. */
+function GuestLine() {
+  const t = useTranslations('practice.fard');
+  const hydrated = useHydrated();
+  const { isAuthenticated, isLoading } = useSession();
+  const hrefs = useSignInHrefs();
+  if (!hydrated || isLoading || isAuthenticated) return null;
+  return (
+    <p className="section-columns-full text-sm leading-7 text-muted-foreground">
+      {t.rich('guestLine', {
+        link: (chunks) => (
+          <Link href={hrefs.login} className="font-medium text-primary-text underline-offset-4 hover:underline">
+            {chunks}
+          </Link>
+        ),
+      })}
+    </p>
   );
 }
 

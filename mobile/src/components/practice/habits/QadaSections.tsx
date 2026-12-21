@@ -2,9 +2,9 @@
  * The two qada sections of «فرائضي» (reports/القضاء ونماذج الإضافة.md):
  * - «قضاء الصلوات»: the existing prayer qada in place (practice-core qada.ts, synced): with a plan, the ring, today
  *   against the pace, the days left and the finish date, and today's − / + per prayer (with «تراجع»); «الخطة» opens
- *   its screen to edit or delete it. Without one, «أدخل ما عليك» opens the plan form here.
- * - «قضاء الصيام»: the days owed and the days made up (fasting-qada.ts), «أنجزت n من m», a neutral line with the days
- *   left before Ramadan, and «محفوظ على هذا الجهاز» (device prefs, not synced yet). No streak and no «behind» words.
+ *   its screen to edit or delete it. Without one, «ابدأ قضاء الصلوات» opposite the title opens the plan form here.
+ * - «قضاء الصيام»: the days owed and the days made up (practice-core qada.ts, synced in the settings since owner round
+ *   8, R7), «أنجزت n من m» and a neutral line with the days left before Ramadan. No streak and no «behind» words.
  */
 
 import React, { useMemo, useState } from 'react';
@@ -12,9 +12,17 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus } from 'lucide-react-native';
+import {
+  daysUntilRamadan,
+  FASTING_QADA_OWED_MAX,
+  isFastingOwed,
+  logFastingDays,
+  setFastingQada,
+  withFastingOwed,
+  type FastingQada,
+} from '@thekra/practice-core';
 import { QadaPlanForm } from '@/components/practice/qada/QadaPlanForm';
 import { QadaProgressView, QadaTodayLog } from '@/components/practice/qada/QadaProgress';
-import { daysUntilRamadan, FASTING_QADA_OWED_MAX, isFastingOwed, logFastingDays, withFastingOwed, type FastingQada } from '@/lib/practice/fasting-qada';
 import { parseLogAmount } from '@/lib/practice/format';
 import { today, usePracticeStore } from '@/lib/practice/practice-store';
 import { space, useStyles, type Theme } from '@/theme';
@@ -72,13 +80,13 @@ export function PrayerQadaSection() {
 export function FastingQadaSection() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const record = usePracticeStore((s) => s.prefs.fastingQada);
-  const setPrefs = usePracticeStore((s) => s.setPrefs);
+  const record = usePracticeStore((s) => s.store.settings.fastingQada ?? null);
+  const setStore = usePracticeStore((s) => s.setStore);
   const hijriOffset = usePracticeStore((s) => s.store.settings.hijriOffset);
   const [editing, setEditing] = useState(false);
   const d = today();
   const untilRamadan = useMemo(() => daysUntilRamadan(d, hijriOffset), [d, hijriOffset]);
-  const save = (next: FastingQada | null) => setPrefs((p) => ({ ...p, fastingQada: next }));
+  const save = (next: FastingQada | null) => setStore((s) => setFastingQada(s, next));
 
   function change(add: 1 | -1) {
     if (!record) return;
@@ -86,7 +94,7 @@ export function FastingQadaSection() {
     toast({
       message: t(add > 0 ? 'homeLayout.fastingQada.loggedToast' : 'homeLayout.fastingQada.removedToast'),
       actionLabel: t('common.undo'),
-      onAction: () => setPrefs((p) => ({ ...p, fastingQada: p.fastingQada ? logFastingDays(p.fastingQada, -add) : p.fastingQada })),
+      onAction: () => setStore((s) => (s.settings.fastingQada ? setFastingQada(s, logFastingDays(s.settings.fastingQada, -add)) : s)),
     });
   }
 
@@ -110,17 +118,11 @@ export function FastingQadaSection() {
       }
     />
   );
-  const deviceNote = (
-    <Text variant="small" tone="muted">
-      {t('homeLayout.fastingQada.deviceOnly')}
-    </Text>
-  );
 
   if (!record && !editing) {
     return (
       <View style={styles.section}>
         {header}
-        {deviceNote}
       </View>
     );
   }
@@ -137,8 +139,7 @@ export function FastingQadaSection() {
           onCancel={() => setEditing(false)}
           onRemove={record ? remove : undefined}
         />
-        {deviceNote}
-      </View>
+        </View>
     );
   }
   const remaining = record.owed - record.done;
@@ -170,7 +171,6 @@ export function FastingQadaSection() {
         </Text>
         <IconButton icon={Plus} label={t('homeLayout.fastingQada.more')} onPress={() => change(1)} disabled={remaining === 0} bordered />
       </View>
-      {deviceNote}
     </View>
   );
 }

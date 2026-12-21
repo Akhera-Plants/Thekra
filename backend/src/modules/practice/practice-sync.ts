@@ -12,14 +12,17 @@ import {
   isReciterKey,
   RETIRED_RECITER_KEYS,
   parseDayStates,
+  parseFastingQada,
   parseQadaPlan,
   QADA_DAY_MAX,
   READS_MAX,
   REFLECTION_FIELDS,
   validateDayStates,
+  validateFastingQada,
   validateQadaPlan,
   validateReflectionTexts,
   type DayStateEntry,
+  type FastingQada,
   type QadaKey,
   type QadaPlan,
   type Reflection,
@@ -105,6 +108,11 @@ export interface SettingsWire {
   qada: QadaPlan | null;
   lightenCovered: boolean;
   reciter: string | null;
+  /**
+   * «قضاء الصيام» (owner round 8, R7): null = none. `undefined` = the client does not know the field (an older app
+   * build): the stored record is kept, never cleared by it.
+   */
+  fastingQada?: FastingQada | null;
   /** The device time of the edit (last-writer-wins key). */
   clientUpdatedAt: string;
   /** The server time of the last write. */
@@ -359,6 +367,8 @@ function parseSettings(raw: unknown): SettingsChange {
   const reciter = typeof rawReciter === 'string' && RETIRED_RECITER_KEYS.includes(rawReciter) ? null : rawReciter;
   if (reciter !== null && !isReciterKey(reciter)) throw new ItemError('reciter must be null or a known reciter key');
   const dayStates = rawStates === null ? [] : parseDayStates(rawStates);
+  const rawFasting = raw['fastingQada'];
+  if (rawFasting !== undefined && rawFasting !== null) check(validateFastingQada(rawFasting));
   return {
     hijriOffset,
     reminderTimes: [...reminderTimes],
@@ -371,6 +381,7 @@ function parseSettings(raw: unknown): SettingsChange {
     qada: rawQada === null ? null : parseQadaPlan(rawQada),
     lightenCovered,
     reciter: reciter as string | null,
+    ...(rawFasting === undefined ? {} : { fastingQada: rawFasting === null ? null : parseFastingQada(rawFasting) }),
     clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt'),
   };
 }
@@ -984,6 +995,7 @@ export async function readPracticeChanges(
           qada: settings.qada === null ? null : parseQadaPlan(settings.qada),
           lightenCovered: settings.lightenCovered,
           reciter: isReciterKey(settings.reciter) ? settings.reciter : null,
+          fastingQada: parseFastingQada(settings.fastingQada),
           clientUpdatedAt: settings.clientUpdatedAt.toISOString(),
           updatedAt: settings.updatedAt.toISOString(),
         }

@@ -11,8 +11,10 @@ import {
   createRelative,
   deletePlan,
   emptyStore,
+  localChanges,
   logDone,
   parseStore,
+  setFastingQada,
   startProgram,
   updatePlan,
   updateSettings,
@@ -33,6 +35,7 @@ jest.mock('../lib/api/practice', () => ({ getPracticeChanges: jest.fn(), postPra
 
 import { migrateLegacy } from '../lib/practice/practice-store';
 import { assertNoPrograms } from '../lib/practice/sync-runner';
+import { parsePrefs } from '../lib/practice/prefs';
 
 const NOW = '2026-10-28T10:00:00.000Z';
 const PLAN_ID = '7b0c1d9e-3f43-4a7e-9c55-0d6f1b2a3c4d';
@@ -155,5 +158,27 @@ describe('migration of the first app version', () => {
     const body = buildSyncRequest(s);
     expect(body.changes.plans.map((p) => p.id)).toEqual([PLAN_ID]); // the habit key is never sent as an id
     expect(JSON.stringify(body)).not.toContain('rel-abc-123');
+  });
+});
+
+describe('fasting qada kept on this device by an older version (owner round 8, R7)', () => {
+  const record = { owed: 6, done: 2, startedOn: '2026-12-11' };
+
+  it('joins the synced settings once, and the prefs no longer carry it', () => {
+    const { store, changed } = migrateLegacy(emptyStore(), JSON.stringify({ v: 1, fastingQada: record }), () => 'x');
+    expect(changed).toBe(true);
+    expect(store.settings.fastingQada).toEqual(record);
+    expect(localChanges(store).settings?.fastingQada).toEqual(record);
+    expect(parsePrefs({ v: 1, fastingQada: record })).not.toHaveProperty('fastingQada');
+  });
+
+  it('never replaces the synced record, and an unreadable one is dropped', () => {
+    const synced = setFastingQada(emptyStore(), { owed: 3, done: 1, startedOn: '2026-12-11' });
+    const kept = migrateLegacy(synced, { v: 1, fastingQada: record }, () => 'x');
+    expect(kept.store.settings.fastingQada).toEqual({ owed: 3, done: 1, startedOn: '2026-12-11' });
+    expect(kept.changed).toBe(true);
+    const bad = migrateLegacy(emptyStore(), { v: 1, fastingQada: { owed: 'ten' } }, () => 'x');
+    expect(bad.store.settings.fastingQada).toBeUndefined();
+    expect(migrateLegacy(emptyStore(), { v: 1 }, () => 'x').changed).toBe(false);
   });
 });

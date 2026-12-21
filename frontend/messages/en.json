@@ -2554,6 +2554,7 @@
       "onTime": "Within its time",
       "qada": "Made up",
       "offLine": "Hidden for now. Show them to mark your five prayers.",
+      "guestLine": "Your prayers and make-ups are saved in this browser; <link>signing in</link> syncs them with your account.",
       "turnOn": "Show the obligatory prayers"
     },
     "evidenceButton": {
@@ -3126,8 +3127,7 @@
       "undo": "Undo",
       "left": "{count, plural, one {{n} day left} other {{n} days left}}",
       "untilRamadan": "{count, plural, one {{n} day until Ramadan} other {{n} days until Ramadan}}",
-      "finished": "You have completed it, by the grace of Allah. May Allah accept it from you.",
-      "deviceOnly": "Saved in this browser only"
+      "finished": "You have completed it, by the grace of Allah. May Allah accept it from you."
     },
     "fardPeriodic": {
       "title": "Periodic obligations",

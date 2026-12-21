@@ -25,7 +25,20 @@ import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { compareFardMarks, FARD_PRAYERS, fardKey, isFardPrayer, isFardStatus, type FardMark, type FardPrayer, type FardStatus } from './fard.js';
 import { cloneHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
 import { cloneDayStates, parseDayStates, validateDayStates, type DayStateEntry } from './day-state.js';
-import { cloneQadaPlan, compareQadaLogs, isQadaKey, parseQadaPlan, qadaLogKey, QADA_KEYS, type QadaKey, type QadaLog, type QadaPlan } from './qada.js';
+import {
+  cloneFastingQada,
+  cloneQadaPlan,
+  compareQadaLogs,
+  isQadaKey,
+  parseFastingQada,
+  parseQadaPlan,
+  qadaLogKey,
+  QADA_KEYS,
+  type FastingQada,
+  type QadaKey,
+  type QadaLog,
+  type QadaPlan,
+} from './qada.js';
 import { cloneReflection, compareReflections, reflectionContent, REFLECTION_FIELDS, reflectionKey, validateReflectionTexts, type Reflection } from './reflection.js';
 import { compareReadMarks, isQuoteId, parseReadMarks, type ReadMark } from './reads.js';
 import { isReciterKey } from './reciters.js';
@@ -101,6 +114,8 @@ export interface WireSettings {
   lightenCovered?: boolean;
   /** Reciter key (round 6): null or absent = the default. */
   reciter?: string | null;
+  /** «قضاء الصيام» (owner round 8, R7): null = none. Absent (an older client or server) = not sent. */
+  fastingQada?: FastingQada | null;
   clientUpdatedAt: IsoTime;
 }
 
@@ -169,6 +184,7 @@ export interface ServerSettings {
   qada?: QadaPlan | null;
   lightenCovered?: boolean;
   reciter?: string | null;
+  fastingQada?: FastingQada | null;
   clientUpdatedAt?: IsoTime;
   updatedAt?: IsoTime;
 }
@@ -250,6 +266,7 @@ const tombVersion = (t: Tombstone): Version => ({ time: isoMillis(t.deletedAt), 
  * The canonical settings content. `excusedDays` is added only when not empty, `homeSections` only when set and
  * `fardTracking` only when on, so settings without them keep the content older clients and acks know. Round 6 adds, in
  * this order and each only when set: `dayStates` (not empty), `qada`, `lightenCovered` (only when `false`), `reciter`.
+ * Round 8 adds `fastingQada` last, only when set.
  */
 export function settingsContent(s: {
   hijriOffset: number;
@@ -262,6 +279,7 @@ export function settingsContent(s: {
   qada?: QadaPlan | null;
   lightenCovered?: boolean;
   reciter?: string | null;
+  fastingQada?: FastingQada | null;
 }): string {
   const out: Record<string, unknown> = {
     hijriOffset: s.hijriOffset,
@@ -275,6 +293,7 @@ export function settingsContent(s: {
   if (s.qada) out.qada = cloneQadaPlan(s.qada);
   if (s.lightenCovered === false) out.lightenCovered = false;
   if (s.reciter) out.reciter = s.reciter;
+  if (s.fastingQada) out.fastingQada = cloneFastingQada(s.fastingQada);
   return JSON.stringify(out);
 }
 const settingsVersion = (s: Settings): Version => ({ time: isoMillis(s.updatedAt), deleted: false, content: settingsContent(s) });
@@ -364,6 +383,7 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
       qada: s.qada ? cloneQadaPlan(s.qada) : null,
       lightenCovered: s.lightenCovered !== false,
       reciter: s.reciter ?? null,
+      fastingQada: s.fastingQada ? cloneFastingQada(s.fastingQada) : null,
       clientUpdatedAt: toIso(isoMillis(s.updatedAt)),
     };
     budget--;
@@ -584,7 +604,9 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const reciter = w.reciter;
     // A reciter this build does not know (added by a newer client) reads as the default; the rest of the record applies.
     const reciterValid = reciter === undefined || reciter === null || typeof reciter === 'string';
-    if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid) {
+    const fasting = w.fastingQada === null || w.fastingQada === undefined ? null : parseFastingQada(w.fastingQada);
+    const fastingValid = w.fastingQada === null || w.fastingQada === undefined || fasting !== null;
+    if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid && fastingValid) {
       const incoming: Settings = { hijriOffset: off, updatedAt: time };
       if ((w.reminderTimes as LocalTime[]).length > 0) incoming.reminderTimes = [...(w.reminderTimes as LocalTime[])];
       if (typeof free === 'number') incoming.freeMinutesPerDay = free;
@@ -597,6 +619,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (qada) incoming.qada = qada;
       if (covered === false) incoming.lightenCovered = false;
       if (isReciterKey(reciter)) incoming.reciter = reciter;
+      if (fasting) incoming.fastingQada = fasting;
       const vIn = settingsVersion(incoming);
       if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);

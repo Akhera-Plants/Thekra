@@ -65,6 +65,7 @@
     },
     "fard": {
       "title": "Periodic obligations",
+      "guestLine": "Your prayers and make-ups are saved on this device; signing in syncs them with your account.",
       "ramadan": "Ramadan fasting is not added here: “Ramadan mode” shows in “Record” when the month begins.",
       "items": {
         "jumua": { "title": "Friday prayer", "rhythm": "Every Friday" }
@@ -109,8 +110,7 @@
       "untilRamadan_one": "{{count}} day until Ramadan",
       "untilRamadan_other": "{{count}} days until Ramadan",
       "left_one": "{{count}} day left",
-      "left_other": "{{count}} days left",
-      "deviceOnly": "Saved on this device only; it does not sync with your account yet."
+      "left_other": "{{count}} days left"
     },
     "interval": {
       "steps": { "act": "Deed", "reminder": "Reminder" },

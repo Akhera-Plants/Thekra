@@ -14,31 +14,34 @@ import {
   FASTING_QADA_OWED_MAX,
   isFastingOwed,
   logFastingDays,
+  setFastingQada,
   withFastingOwed,
   type FastingQada,
-} from '@/lib/practice/qada';
-import { fastingQadaStore, useFastingQada } from '@/lib/practice/screen-stores';
+  type Store,
+} from '@thekra/practice-core';
+import { updateStore } from '@/lib/practice/local-store';
 import { QadaRing } from '../wird/QadaSection';
 
 interface IFastingQadaSectionProps {
+  store: Store;
   today: string;
-  hijriOffset: number;
 }
 
-const save = (next: FastingQada | null) => fastingQadaStore.update(() => next);
-const change = (add: number) => fastingQadaStore.update((current) => (current ? logFastingDays(current, add) : current));
+const save = (next: FastingQada | null) => updateStore((s) => setFastingQada(s, next));
+const change = (add: number) =>
+  updateStore((s) => (s.settings.fastingQada ? setFastingQada(s, logFastingDays(s.settings.fastingQada, add)) : s));
 
 /**
  * «قضاء الصيام» of «فرائضي» (owner 2026-12-11): the days owed and the days made up (− / + with «تراجع»), «أنجزت n من m»
- * and the days left before Ramadan as information only. No streak, no pace, no «behind» words. Kept in this browser
- * only for now (`fastingQadaStore`), and the section says so.
+ * and the days left before Ramadan as information only. No streak, no pace, no «behind» words. Synced with the account
+ * in the settings (owner round 8, R7, practice-core `qada.ts`).
  */
-export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionProps) {
+export function FastingQadaSection({ store, today }: IFastingQadaSectionProps) {
   const t = useTranslations('practice.fastingQada');
-  const record = useFastingQada();
+  const record = store.settings.fastingQada ?? null;
   const [editing, setEditing] = useState(false);
   const headingId = useId();
-  const untilRamadan = daysUntilRamadan(today, hijriOffset);
+  const untilRamadan = daysUntilRamadan(today, store.settings.hijriOffset);
 
   function step(add: 1 | -1) {
     change(add);
@@ -52,7 +55,6 @@ export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionPr
     toast.success(t('removedAll'), { action: { label: t('undo'), onClick: () => save(kept) } });
   }
 
-  const deviceNote = <p className="text-sm leading-7 text-muted-foreground">{t('deviceOnly')}</p>;
   const title = (
     <h2 id={headingId} className="text-2xl font-medium">
       {t('title')}
@@ -72,7 +74,6 @@ export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionPr
           {title}
         </TitleRow>
         <p className="text-sm leading-7 text-muted-foreground">{t('lead')}</p>
-        {deviceNote}
       </section>
     );
   }
@@ -91,7 +92,6 @@ export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionPr
           onCancel={() => setEditing(false)}
           onRemove={record ? remove : undefined}
         />
-        {deviceNote}
       </section>
     );
   }
@@ -127,7 +127,6 @@ export function FastingQadaSection({ today, hijriOffset }: IFastingQadaSectionPr
         </span>
         <Button variant="outline" tone="primary" size="sm" iconOnly icon={<Plus aria-hidden />} aria-label={t('more')} disabled={remaining === 0} onClick={() => step(1)} />
       </div>
-      {deviceNote}
     </section>
   );
 }

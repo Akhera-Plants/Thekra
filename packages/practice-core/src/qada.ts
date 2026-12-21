@@ -9,11 +9,17 @@
  *   wins by `updatedAt` (ties: the larger count), like «الفرائض» marks. A count of 0 is a cleared day (kept so the
  *   clearing syncs).
  *
+ * «قضاء الصيام» (owner 2026-12-11; synced since owner round 8, R7): the days of Ramadan owed and the days made up,
+ * `settings.fastingQada` ({@link FastingQada}), part of the settings record like the prayer plan (last writer wins).
+ * The days left before Ramadan are information only: no streak, no pace, no «behind» state.
+ *
  * Not a habit: outside the limit of 3, the streak and the habit reminders. Separate from «الفرائض» marks (a mark
  * `qada` there is today's prayer prayed late; this is old prayers owed). Pure; inputs are never mutated.
  */
 import { addDays, diffDays, isIsoTime, isValidDate, isoMillis, nowIso, type IsoTime, type LocalDate } from './dates.js';
 import { FARD_PRAYERS, type FardPrayer } from './fard.js';
+import { isHijriSupported, toHijri } from './hijri.js';
+import { nextOccurrences } from './rules.js';
 import { updateSettings, type Store } from './storage.js';
 
 /** The five prayers, then `any` (a make-up counted against the total only). */
@@ -216,4 +222,90 @@ export function qadaProgress(store: Pick<Store, 'settings' | 'qadaLogs'>, today:
     finishOn: remaining === 0 ? null : addDays(today, daysLeft - (todayCount >= plan.perDay ? 0 : 1)),
     expectedByToday: Math.min(owedTotal, elapsed * plan.perDay),
   };
+}
+
+// ── «قضاء الصيام» ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Most days owed (about 66 Ramadans). */
+export const FASTING_QADA_OWED_MAX = 2000;
+const RAMADAN = 9;
+
+export interface FastingQada {
+  /** Days owed, 1…{@link FASTING_QADA_OWED_MAX}. */
+  owed: number;
+  /** Days made up, 0…`owed`. */
+  done: number;
+  /** The day the member started. */
+  startedOn: LocalDate;
+}
+
+/** True for a count of owed days the form accepts. */
+export function isFastingOwed(owed: unknown): owed is number {
+  return typeof owed === 'number' && Number.isInteger(owed) && owed >= 1 && owed <= FASTING_QADA_OWED_MAX;
+}
+
+/** The first problem of a record (server and client check), or null. `done` above `owed` is refused. */
+export function validateFastingQada(raw: unknown): string | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return 'fastingQada must be an object';
+  const r = raw as Record<string, unknown>;
+  if (!isFastingOwed(r.owed)) return `fastingQada.owed must be an integer 1…${FASTING_QADA_OWED_MAX}`;
+  if (!isCount(r.done, r.owed)) return 'fastingQada.done must be an integer 0…owed';
+  if (!isValidDate(r.startedOn)) return 'fastingQada.startedOn must be YYYY-MM-DD';
+  return null;
+}
+
+/** Stored value → the record in the canonical field order, or null (none, or unreadable). `done` above `owed` is held at `owed`. */
+export function parseFastingQada(raw: unknown): FastingQada | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (!isFastingOwed(r.owed) || !isCount(r.done, FASTING_QADA_OWED_MAX) || !isValidDate(r.startedOn)) return null;
+  return { owed: r.owed, done: Math.min(r.done, r.owed), startedOn: r.startedOn };
+}
+
+/** A copy in the canonical field order (Postgres `jsonb` reorders object keys). */
+export function cloneFastingQada(record: FastingQada): FastingQada {
+  return { owed: record.owed, done: record.done, startedOn: record.startedOn };
+}
+
+/** Starts a record, or changes its owed days (what was made up stays, held at the new count). Null when out of range. */
+export function withFastingOwed(current: FastingQada | null, owed: number, today: LocalDate): FastingQada | null {
+  if (!isFastingOwed(owed)) return null;
+  if (!current) return { owed, done: 0, startedOn: today };
+  return { owed, done: Math.min(current.done, owed), startedOn: current.startedOn };
+}
+
+/** Adds (or with a negative `add` takes back) made-up days, held at 0…`owed`. */
+export function logFastingDays(current: FastingQada, add: number): FastingQada {
+  const done = Math.max(0, Math.min(current.owed, current.done + Math.trunc(add)));
+  return done === current.done ? current : { ...current, done };
+}
+
+/** Starts, changes or (with `null`) removes the record. Throws on an invalid one. */
+export function setFastingQada(store: Store, record: FastingQada | null, now: IsoTime = nowIso()): Store {
+  return updateSettings(store, { fastingQada: record ?? undefined }, now);
+}
+
+/**
+ * A record an older version kept on this device only (owner round 8, R7) joins the synced settings once, so it is
+ * uploaded with them and never lost. The settings' own record, when there is one, is kept.
+ */
+export function adoptDeviceFastingQada(store: Store, device: unknown, now: IsoTime = nowIso()): Store {
+  const record = parseFastingQada(device);
+  if (!record || store.settings.fastingQada) return store;
+  return setFastingQada(store, record, now);
+}
+
+/**
+ * Days from `today` to the first of the next Ramadan (Umm al-Qura with the member's offset), or null in Ramadan itself
+ * or where the runtime has no Umm al-Qura calendar (the line is then not shown).
+ */
+export function daysUntilRamadan(today: LocalDate, hijriOffset: number): number | null {
+  if (!isHijriSupported()) return null;
+  try {
+    if (toHijri(today, hijriOffset).month === RAMADAN) return null;
+    const [first] = nextOccurrences({ kind: 'hijriYearly', month: RAMADAN, day: 1 }, today, 1, { hijriOffset });
+    return first ? diffDays(today, first) : null;
+  } catch {
+    return null;
+  }
 }
