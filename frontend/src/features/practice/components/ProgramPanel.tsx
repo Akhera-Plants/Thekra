@@ -167,7 +167,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             onClick={onSwitch}
             aria-haspopup="dialog"
             aria-label={t('switchLabel', { name: shownName })}
-            className="flex min-h-11 max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="touch-44 flex max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="min-w-0">{shownName}</span>
             <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />
@@ -182,7 +182,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {noCode ? (
             <p className="flex flex-wrap items-center gap-x-2 text-sm leading-7 text-muted-foreground">
               <span>{tPrivacy('deviceOnly')}</span>
-              <button type="button" className="text-link min-h-11" onClick={() => setPrivacyOpen(true)}>
+              <button type="button" className="text-link touch-44 !min-h-0" onClick={() => setPrivacyOpen(true)}>
                 {tPrivacy('hideWithCode')}
               </button>
             </p>
