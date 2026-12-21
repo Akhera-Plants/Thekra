@@ -21,6 +21,7 @@ import {
   answerDidNot,
   countsAsNotDone,
   dayDetails,
+  didItBox,
   eveningOf,
   fardEnabled,
   FARD_LABELS,
@@ -41,9 +42,10 @@ import { formatAmount, habitFor } from '@/lib/practice/reminders';
 import { useDateNames, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
+import { CheckControl } from '@/components/practice/hub/AgendaRows';
 import { HeartSheetView, planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { BottomSheet, Button, ButtonPair, Icon, SectionDivider, Text, toast } from '@/ui';
+import { BottomSheet, Button, Icon, SectionDivider, Text, toast } from '@/ui';
 
 const makeStyles = (t: Theme) => ({
   block: { gap: space.sm },
@@ -51,6 +53,7 @@ const makeStyles = (t: Theme) => ({
   rowLast: { borderBottomWidth: 0 },
   head: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   title: { flex: 1, minWidth: 0 },
+  didIt: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, marginStart: -space.sm },
   answers: { borderWidth: 1, borderColor: t.colors.border, borderRadius: radius.card, backgroundColor: t.colors.card, overflow: 'hidden' as const },
   answer: { gap: 2, paddingHorizontal: space.md, paddingVertical: space.sm },
   answerRule: { borderTopWidth: 1, borderTopColor: t.colors.border },
@@ -131,15 +134,15 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
   const weekOf = reviewWeekOf(date, heart.prefs.reviewDay);
   const weeklyReview = weeklyOf(heart, weekOf);
   const evening = eveningOf(heart, date);
-  const marks = FARD_PRAYERS.filter((p) => details.fard[p] !== null);
+  const marks = FARD_PRAYERS.flatMap((prayer) => {
+    const status = details.fard[prayer];
+    return status ? [{ prayer, status }] : [];
+  });
 
-  function didIt(planId: string, title: string) {
-    setStore((s) => updatePlan(s, planId, (p) => answerDidIt(s, p, date, d)));
-    toast(t('habitsHub.day.didToast', { habit: title }));
-  }
-  function didNot(planId: string) {
-    setStore((s) => updatePlan(s, planId, (p) => answerDidNot(p, date, d)));
-    toast(t('habitsHub.day.didNotToast'));
+  // Owner 2026-12-21: one «فعلتها» box that toggles, in place of «فعلتها / لم أفعل».
+  function toggleDidIt(planId: string, did: boolean, title: string) {
+    setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, d) : answerDidNot(p, date, d))));
+    toast(did ? t('habitsHub.day.didToast', { habit: title }) : t('habitsHub.day.didNotToast'));
   }
 
   return (
@@ -162,6 +165,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
             const title = plan ? planTitleOf(plan, habits, locale) : h.title;
             const amount = (n: number) => (plan ? formatAmount(n, plan.unit, habit, locale, unitFallback) : String(n));
             const stateWords = t(STATE_KEY[h.state] ?? 'habitsHub.day.notDone', { done: amount(h.done), required: amount(h.required) });
+            const box = didItBox(h.state, date, d);
             return (
               <View key={h.planId} style={[styles.row, i === rows.length - 1 && styles.rowLast]}>
                 <View style={styles.head}>
@@ -172,11 +176,17 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                     {stateWords}
                   </Text>
                 </View>
-                {h.state === 'ask' ? (
-                  <ButtonPair
-                    primary={{ label: t('habitsHub.ask.did'), onPress: () => didIt(h.planId, title), variant: 'outline' }}
-                    secondary={{ label: t('habitsHub.ask.didNot'), onPress: () => didNot(h.planId), variant: 'ghost' }}
-                  />
+                {box !== null ? (
+                  <View style={styles.didIt}>
+                    <CheckControl
+                      label={`${t('habitsHub.ask.did')}: ${title}`}
+                      checked={box === true}
+                      partial={box === 'mixed'}
+                      disabled={false}
+                      onPress={() => toggleDidIt(h.planId, box !== true, title)}
+                    />
+                    <Text variant="small">{t('habitsHub.ask.did')}</Text>
+                  </View>
                 ) : null}
                 {h.reflection ? (
                   <Answers
@@ -200,7 +210,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
       {!single && fardEnabled(store) && marks.length > 0 ? (
         <Text variant="small">
           {`${FARD_LABELS[locale].title}: ${marks
-            .map((p) => `${FARD_LABELS[locale].prayers[p]} ${t(details.fard[p] === 'onTime' ? 'habitsTab.fard.onTime' : 'habitsTab.fard.qada')}`)
+            .map(({ prayer, status }) => `${FARD_LABELS[locale].prayers[prayer]} ${t(`habitsTab.fard.${status}`)}`)
             .join(locale === 'ar' ? '، ' : ', ')}`}
         </Text>
       ) : null}

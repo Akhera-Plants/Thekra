@@ -7,15 +7,19 @@
  * With 3 habits already, «أضف» opens the choice «أرشِف واحدة أو احذفها» (with the 3-day note) instead; a periodic
  * template past its 7 shows the periodic limit sheet. Saving toasts and returns to «الكل» (to «الأعمال الدورية» for a
  * periodic act). `?habit=` preselects a habit (a good deed's «اجعلها عادتي», a periodic act) and opens on step 2. The
- * system Back goes one step back inside the steps, so no input is lost.
+ * system Back goes one step back inside the steps, so no input is lost. «إضافة أخرى» under the list (owner 2026-12-21)
+ * asks a habit's name and unit in a sheet, then runs the same steps on practice-core `customHabitTemplate`.
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
+import { usePreventRemoveContext, useRoute } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { BellOff } from 'lucide-react-native';
 import {
   addSelfMessage,
+  CUSTOM_HABIT_KEY,
+  customHabitTemplate,
   defaultHabitKey,
   LADDER,
   nowIso,
@@ -27,6 +31,7 @@ import {
   updateSettings,
   upsertPlan,
   validatePlan,
+  type CustomHabitUnit,
   type LocalTime,
 } from '@thekra/practice-core';
 import { LimitSheet } from '@/components/practice/LimitSheet';
@@ -66,6 +71,8 @@ export default function AddHabitScreen() {
 
   const [entryStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [habitKey, setHabitKey] = useState<string | null>(params.habit ?? null);
+  const [ownTitle, setOwnTitle] = useState('');
+  const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [step, setStep] = useState<AddStep>(entryStep);
   const [distance, setDistance] = useState<Distance>('far');
   // null = the habit's own default times (computed from the habit on every render, so the first render is already valid).
@@ -81,7 +88,10 @@ export default function AddHabitScreen() {
   // The review's «كم دقيقة حرة لديك في اليوم؟»: saved only with the habit.
   const [pendingFree, setPendingFree] = useState<number | null>(null);
 
-  const habit = useMemo(() => catalog.data?.habits.find((h) => h.key === habitKey), [catalog.data, habitKey]);
+  const habit = useMemo<CatalogHabit | undefined>(
+    () => (habitKey === CUSTOM_HABIT_KEY ? customHabitTemplate(ownTitle, ownUnit) : catalog.data?.habits.find((h) => h.key === habitKey)),
+    [catalog.data, habitKey, ownTitle, ownUnit],
+  );
   const planLimits = useLimits();
   const preselected = catalog.data?.habits.find((h) => h.key === params.habit);
   const periodic = (habit ?? preselected)?.kind === 'periodic';
@@ -106,12 +116,19 @@ export default function AddHabitScreen() {
   const index = steps.indexOf(step);
   const canStepBack = index > steps.indexOf(entryStep);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
-  // Set once the habit is saved: the back-step guard is lifted first, then the screen leaves (a navigation dispatched
-  // while the guard is on would be held by it).
+  // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only after the stacks have
+  // seen it lifted. Lifting it changes the native header of this screen and, an effect later, of the practice stack in
+  // the root stack; in the same frame as the removal, Android react-native-screens threw («ScreenStackFragment added
+  // into a non-stack container») and the app ended on «احفظ العادة». Hence: wait for this stack, then one task more
+  // for the root one. A navigation dispatched while the guard is on would be held by it.
   const [leaveTo, setLeaveTo] = useState<'/habits?tab=today' | '/habits?tab=periodic' | null>(null);
+  const routeKey = useRoute().key;
+  const isBackGuardOn = usePreventRemoveContext().preventedRoutes[routeKey]?.preventRemove === true;
   useEffect(() => {
-    if (leaveTo) router.replace(leaveTo);
-  }, [leaveTo]);
+    if (!leaveTo || isBackGuardOn) return;
+    const timer = setTimeout(() => router.replace(leaveTo), 0);
+    return () => clearTimeout(timer);
+  }, [leaveTo, isBackGuardOn]);
   const leaving = useStepBack(canStepBack && leaveTo === null, () => setStep(steps[index - 1] ?? 'what'));
   const limitReached = Boolean(catalog.data) && plans.length > 0 && !leaving.current && !freed && !planLimits.canAdd(limitKind);
 
@@ -140,7 +157,30 @@ export default function AddHabitScreen() {
   const offered = catalog.data.habits.filter((h) => !h.people && (h.kind !== 'periodic' || h.key === params.habit));
   const next = () => setStep(steps[index + 1] ?? 'review');
 
+  function chooseHabit(key: string) {
+    setHabitKey(key);
+    setSlots(null);
+    setError(null);
+  }
+
+  // «احفظ العادة» never takes the app down: any failure while saving leaves the screen open with a message.
   function create() {
+    try {
+      saveHabit();
+    } catch {
+      // Saved before a later step failed (the message, the switches): leave as after a normal save, so a second
+      // tap cannot add the habit twice.
+      const saved = habit !== undefined && !planByHabit.has(habit.key) && usePracticeStore.getState().store.plans.some((p) => p.habitKey === habit.key);
+      if (saved) {
+        setLeaveTo(periodic ? '/habits?tab=periodic' : '/habits?tab=today');
+        return;
+      }
+      leaving.current = false;
+      setError(t('practice.add.saveFailed'));
+    }
+  }
+
+  function saveHabit() {
     if (!habit) return;
     setError(null);
     const amount = startAmount(habit, distance, startSuggestion);
@@ -177,6 +217,8 @@ export default function AddHabitScreen() {
     const askPermission = shouldAskOnFirstHabit(store.plans.length, prefs);
     leaving.current = true;
     setStore((s) => upsertPlan(s, plan));
+    // setStore drops an edit the store rejects without throwing: no «أُضيفت» toast for a habit that was not saved.
+    if (!usePracticeStore.getState().store.plans.some((p) => p.id === id)) throw new Error('The plan was not saved');
     if (pendingFree !== null) setStore((s) => updateSettings(s, { freeMinutesPerDay: pendingFree }));
     if (!periodic && message.trim() && !selfMessageError(heart, message)) {
       setHeart((h) => addSelfMessage(h, { id: newPracticeId(), text: message, planId: id }));
@@ -201,19 +243,30 @@ export default function AddHabitScreen() {
         labelOf={labelOf}
         habits={offered}
         locale={locale}
-        selectedKey={habit && !planByHabit.has(habit.key) ? habit.key : null}
+        selectedKey={habit && (habitKey === CUSTOM_HABIT_KEY || !planByHabit.has(habit.key)) ? habit.key : null}
         planByHabit={planByHabit}
         showStory={firstHabit}
         error={error}
         pickForMeLabel={t('habitsHub.add.pickForMe')}
-        onSelect={(key) => {
-          setHabitKey(key);
-          setSlots(null);
-          setError(null);
+        own={{
+          title: ownTitle,
+          unit: ownUnit,
+          onConfirm: (title, unit) => {
+            setOwnTitle(title);
+            setOwnUnit(unit);
+            setMinimumChoice(null);
+            chooseHabit(CUSTOM_HABIT_KEY);
+            setStep(steps[1] ?? 'review');
+          },
         }}
-        onNext={() => (habitKey ? setStep(steps[1] ?? 'review') : setError(t('practice.add.chooseHabit')))}
+        onSelect={chooseHabit}
+        onNext={() => {
+          if (!habitKey) setError(t('practice.add.chooseHabit'));
+          else setStep(steps[1] ?? 'review');
+        }}
         onPickForMe={() => {
-          const key = habitKey ?? defaultHabitKey(offered.filter((h) => !planByHabit.has(h.key)).map((h) => h.key));
+          const chosen = habitKey === CUSTOM_HABIT_KEY ? null : habitKey;
+          const key = chosen ?? defaultHabitKey(offered.filter((h) => !planByHabit.has(h.key)).map((h) => h.key));
           if (!key) return;
           setHabitKey(key);
           setSlots(null);

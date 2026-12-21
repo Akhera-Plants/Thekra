@@ -86,6 +86,7 @@ import {
   ButtonPair,
   EmptyState,
   Field,
+  HelpTip,
   ListRow,
   Loading,
   NextStep,
@@ -107,6 +108,10 @@ const makeStyles = (t: Theme) => ({
   head: { gap: space.sm, padding: space.lg, borderRadius: radius.card, backgroundColor: t.colors.primarySoft },
   headTop: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md },
   grow: { flex: 1, minWidth: 0, gap: 2 },
+  headLine: { flexDirection: 'row' as const, alignItems: 'center' as const },
+  shrink: { flexShrink: 1 },
+  /** The «؟» keeps its 48 target without making the line taller. */
+  inlineTip: { marginVertical: -space.md },
   stack: { gap: space.md },
   offerActions: { marginTop: space.sm },
   answer: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
@@ -226,9 +231,19 @@ export default function PlanScreen() {
         <View style={styles.headTop}>
           <View style={styles.grow}>
             <Text variant="title">{amountLabel(view.required)}</Text>
-            <Text variant="small" tone="muted">
-              {headLine}
-            </Text>
+            <View style={styles.headLine}>
+              <Text variant="small" tone="muted" style={styles.shrink}>
+                {headLine}
+              </Text>
+              {/* «القدر الأدنى» stands here without its meaning: «؟» opens it (owner 2026-12-19). */}
+              {periodicAct ? null : (
+                <View style={styles.inlineTip}>
+                  <HelpTip label={t('habitsHub.minimum.helpLabel')} title={t('habitsHub.minimum.title')}>
+                    {t('habitsHub.minimum.hint')}
+                  </HelpTip>
+                </View>
+              )}
+            </View>
           </View>
           <Button label={t('habitsHub.plan.editHabit')} icon={PencilLine} variant="outline" size="sm" onPress={() => setEditing(true)} />
         </View>

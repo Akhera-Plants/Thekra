@@ -36,12 +36,14 @@ interface RowShellProps {
   undo?: ReactNode;
   /** At the line's end, outside the link (the inline counter of a counted habit). */
   trailing?: ReactNode;
+  /** Marks the row for a coach-mark step (features/tour): the first habit row of «الكل» is one. */
+  tourStep?: string;
 }
 
 /** One line of the day: the control (or icon) at the start, then a link to the item's own page. */
-function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing }: RowShellProps) {
+function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing, tourStep }: RowShellProps) {
   return (
-    <li className="flex flex-col py-2">
+    <li className="flex flex-col py-2" data-tour={tourStep}>
       <div className="flex items-center gap-2">
         {lead}
         <Link
@@ -74,7 +76,7 @@ interface CheckControlProps {
 }
 
 /** A round checkbox, 44px target: empty, half (some amount logged) or filled with a check. */
-function CheckControl({ label, state, detailId, isEnabled, disabledNoteId, onToggle }: CheckControlProps) {
+export function CheckControl({ label, state, detailId, isEnabled, disabledNoteId, onToggle }: CheckControlProps) {
   return (
     <button
       type="button"
@@ -159,9 +161,11 @@ interface HabitRowProps {
   makeUp?: MakeUpOffer | null;
   /** Round 6 (reference): a counted habit (pages, times…) logs one more from the row: «2 / 4 +». */
   onAddOne?: () => void;
+  /** Under «سُجِّل · تراجع» right after a tick: «ترحيب حين تعود» or «نصّ في فضل العمل». */
+  afterLog?: ReactNode;
 }
 
-export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, makeUp = null, onAddOne }: HabitRowProps) {
+export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, makeUp = null, onAddOne, afterLog }: HabitRowProps) {
   const t = useTranslations('practice.hub.day');
   const tToday = useTranslations('practice.today');
   const tHeart = useTranslations('practice.heart');
@@ -181,7 +185,10 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
   );
   const chosen = makeUp?.chosen && today && makeUp.chosen.date === today ? makeUp.chosen : null;
   const secondary = undo ? (
-    <InlineUndo kind={undo} onUndo={onUndo} />
+    <>
+      <InlineUndo kind={undo} onUndo={onUndo} />
+      {undo === 'logged' && afterLog ? <div className="ps-[3.25rem]">{afterLog}</div> : null}
+    </>
   ) : chosen ? (
     <ChosenMakeUp deed={chosen} />
   ) : (makeUp || item.missedYesterday) && !item.complete && isEnabled && today ? (
@@ -229,6 +236,7 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
           <InlineCounter done={item.done} required={item.required} label={tToday('addOne', { title: words.title })} onAdd={onAddOne} />
         ) : null
       }
+      tourStep="today"
     />
   );
 }

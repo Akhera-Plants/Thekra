@@ -43,7 +43,7 @@ export function GuestSignInReminder() {
 
   if (!isVisible) return null;
   return (
-    <section aria-label={t('label')} className="mb-6 flex max-w-3xl flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4">
+    <section aria-label={t('label')} className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-4">
       <p className="text-base leading-7">{t('text')}</p>
       <ActionPair layout="hug">
         <Button asChild variant="outline">

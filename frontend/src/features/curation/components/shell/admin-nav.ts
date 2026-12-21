@@ -1,4 +1,5 @@
 import {
+  BellRing,
   BookOpenText,
   Flag,
   HandHeart,
@@ -11,6 +12,7 @@ import {
   Scale,
   Tags,
   Unlink,
+  UserRound,
   UsersRound,
 } from 'lucide-react';
 
@@ -27,7 +29,9 @@ export type AdminNavKey =
   | 'sources'
   | 'tags'
   | 'reminderSets'
-  | 'sync';
+  | 'notifications'
+  | 'sync'
+  | 'users';
 
 export interface AdminNavItem {
   key: AdminNavKey;
@@ -62,11 +66,15 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { key: 'sources', href: '/admin/sources', icon: Library },
       { key: 'tags', href: '/admin/tags', icon: Tags },
       { key: 'reminderSets', href: '/admin/reminder-sets', icon: ListChecks },
+      { key: 'notifications', href: '/admin/notifications', icon: BellRing },
     ],
   },
   {
     key: 'groupSystem',
-    items: [{ key: 'sync', href: '/admin/sync', icon: RefreshCcw }],
+    items: [
+      { key: 'sync', href: '/admin/sync', icon: RefreshCcw },
+      { key: 'users', href: '/admin/users', icon: UserRound },
+    ],
   },
 ];
 

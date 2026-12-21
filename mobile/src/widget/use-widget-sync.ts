@@ -38,7 +38,7 @@ export function useWidgetSync(): void {
     staleTime: Infinity,
   });
 
-  const rebuild = useCallback(() => {
+  const buildAndSave = useCallback(() => {
     const { store, prefs, hydrated } = usePracticeStore.getState();
     if (!hydrated) return;
     const catalog = qc.getQueryData<{ data: PracticeCatalog }>(queryKeys.practice.catalog(locale))?.data;
@@ -91,6 +91,16 @@ export function useWidgetSync(): void {
     });
     void saveWidgetSnapshot(snapshot);
   }, [qc, locale, t, signedIn]);
+
+  // Called from a timer after every store change (a habit saved…) and from an effect: an error here would end the app
+  // in a release build, while the widget can keep its last snapshot.
+  const rebuild = useCallback(() => {
+    try {
+      buildAndSave();
+    } catch {
+      // the widget keeps its previous snapshot
+    }
+  }, [buildAndSave]);
 
   const rebuildRef = useRef(rebuild);
   rebuildRef.current = rebuild;

@@ -11,12 +11,13 @@ import type { Source } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { of, throwError } from 'rxjs';
 
-import { QuranComProvider } from './quran-com.provider.js';
+import { QuranComProvider, surahOfVerse } from './quran-com.provider.js';
 import { AlQuranCloudProvider } from './al-quran-cloud.provider.js';
 import { SunnahProvider } from './sunnah.provider.js';
 import { HadithApiProvider } from './hadith-api.provider.js';
-import { SkipRecordError } from './content-provider.interface.js';
+import { ProviderHttpError, SkipRecordError } from './content-provider.interface.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -61,21 +62,28 @@ const stubHttpService = {} as never;
 
 // ─── QuranComProvider ────────────────────────────────────────────────────────
 
+/** Answers `/chapters` and `/verses/by_chapter` with the fixtures, as the real API shapes them. */
+function quranComHttp(chapters: unknown = loadFixture('quran-com/chapters.json')) {
+  const requested: string[] = [];
+  const http = {
+    get: (url: string) => {
+      requested.push(url);
+      if (url.includes('/chapters')) {
+        return chapters instanceof Error ? throwError(() => chapters) : of({ data: chapters });
+      }
+      return of({ data: loadFixture('quran-com/verses-page.json') });
+    },
+  };
+  return { http: http as never, requested };
+}
+
 describe('QuranComProvider.mapToQuote', () => {
   let provider: QuranComProvider;
 
-  beforeEach(() => {
-    provider = new QuranComProvider(stubHttpService, stubConfig as never);
-
-    // Pre-populate chapter cache with fixture data
-    const chaptersFixture = loadFixture('quran-com/chapters.json');
-    for (const ch of chaptersFixture.chapters) {
-      // @ts-expect-error — accessing private cache for test setup
-      provider.chapterCache.set(ch.chapter_number, {
-        nameSimple: ch.name_simple,
-        nameArabic: ch.name_arabic,
-      });
-    }
+  beforeEach(async () => {
+    provider = new QuranComProvider(quranComHttp().http, stubConfig as never);
+    // Loads the chapter list through the provider itself, keyed as the provider keys it.
+    await provider.fetchBatch({ page: 1, surahFrom: 49, surahTo: 49 });
   });
 
   it('maps verse_key as externalId', () => {
@@ -87,7 +95,7 @@ describe('QuranComProvider.mapToQuote', () => {
 
   it('maps surahNumber and ayahNumber correctly (not the global id)', () => {
     const fixture = loadFixture('quran-com/verses-page.json');
-    const verse = fixture.verses[0]; // verse_number=12, chapter_id=49
+    const verse = fixture.verses[0]; // verse_key "49:12", no chapter_id (the API omits it)
     const result = provider.mapToQuote(verse, stubSource);
     expect(result.quote.surahNumber).toBe(49);
     expect(result.quote.ayahNumber).toBe(12);
@@ -140,12 +148,30 @@ describe('QuranComProvider.mapToQuote', () => {
     expect(result.quote.surahNameAr).toBe('الحجرات');
   });
 
+  it('names each verse by its own surah, never by the last chapter in the list', () => {
+    const fixture = loadFixture('quran-com/verses-page.json');
+    const result = provider.mapToQuote(fixture.verses[1], stubSource);
+    expect(result.quote.surahNumber).toBe(49);
+    expect(result.quote.surahNameAr).not.toBe('الناس');
+  });
+
+  it('skips a verse whose surah is not in the chapter list', () => {
+    const fixture = loadFixture('quran-com/verses-page.json');
+    const verse = { ...fixture.verses[0], verse_key: '2:238', verse_number: 238 };
+    expect(() => provider.mapToQuote(verse, stubSource)).toThrowError(SkipRecordError);
+  });
+
+  it('skips a verse whose chapter_id disagrees with its verse key', () => {
+    const fixture = loadFixture('quran-com/verses-page.json');
+    const verse = { ...fixture.verses[0], chapter_id: 114 };
+    expect(() => provider.mapToQuote(verse, stubSource)).toThrowError(SkipRecordError);
+  });
+
   it('throws SkipRecordError when textAr is empty', () => {
     const verse = {
       id: 1,
       verse_number: 1,
       verse_key: '1:1',
-      chapter_id: 1,
       text_uthmani: '',
       translations: [],
     };
@@ -159,6 +185,26 @@ describe('QuranComProvider.mapToQuote', () => {
     expect(result.quote.narrator).toBeNull();
     expect(result.quote.hadithReference).toBeNull();
     expect(result.quote.bookTitle).toBeNull();
+  });
+});
+
+describe('surahOfVerse', () => {
+  it('reads the surah from the verse key', () => {
+    expect(surahOfVerse({ verse_key: '2:238' })).toBe(2);
+    expect(surahOfVerse({ verse_key: '3:142', chapter_id: 3 })).toBe(3);
+  });
+
+  it.each(['', '2', '0:1', '115:1', 'abc:1', '2:'])('rejects the key %j', (key) => {
+    expect(() => surahOfVerse({ verse_key: key })).toThrowError(SkipRecordError);
+  });
+});
+
+describe('QuranComProvider.fetchBatch', () => {
+  it('fails the batch, before any verse request, when the chapter list cannot load', async () => {
+    const { http, requested } = quranComHttp(new Error('network down'));
+    const provider = new QuranComProvider(http, stubConfig as never);
+    await expect(provider.fetchBatch({ page: 1, surahFrom: 2, surahTo: 2 })).rejects.toBeInstanceOf(ProviderHttpError);
+    expect(requested.some((url) => url.includes('/verses/'))).toBe(false);
   });
 });
 

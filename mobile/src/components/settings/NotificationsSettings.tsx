@@ -25,6 +25,7 @@ import { BellOff, ExternalLink, Laptop, MoonStar, Plus } from 'lucide-react-nati
 import {
   activePeriodicActs,
   isArchived,
+  fardEnabled,
   isPeriodicPlan,
   listedStrategies,
   periodicActKeyOf,
@@ -36,7 +37,7 @@ import {
 } from '@thekra/practice-core';
 import { useDisplayTime, WeekdayPicker } from '@/components/practice/editors';
 import { TimePicker } from '@/components/practice/TimePicker';
-import { usePracticeCatalog } from '@/lib/api/practice';
+import { useNotificationCopy, usePracticeCatalog } from '@/lib/api/practice';
 import { pick } from '@/lib/practice/catalog-types';
 import { habitFor } from '@/lib/practice/reminders';
 import { nowTime } from '@/lib/practice/format';
@@ -93,6 +94,7 @@ function StatusLine() {
   const store = usePracticeStore((s) => s.store);
   const heart = usePracticeStore((s) => s.heart);
   const catalog = usePracticeCatalog(locale);
+  const copy = useNotificationCopy().data;
   const [allowed, setAllowed] = useState<boolean | null>(null);
 
   useFocusEffect(
@@ -107,7 +109,7 @@ function StatusLine() {
     }, []),
   );
 
-  if (!anyReminderOn(prefs)) {
+  if (!anyReminderOn(prefs) && !(fardEnabled(store) && prefs.fardEarly)) {
     return <Notice icon={BellOff}>{t('notifications.status.allOff')}</Notice>;
   }
   if (!supported) return null;
@@ -136,6 +138,7 @@ function StatusLine() {
     reviewDoneOn: (day) => !heart.prefs.fridayReview || heart.weekly.some((w) => w.weekOf === day),
     intentionDoneOn: (day) => heart.intentions.some((i) => i.date === day),
     occasions: catalog.data?.occasions,
+    copy,
   });
   const count = remindersOn(planned, d);
   // Nothing left today is not a fault: no line rather than a «none scheduled» that reads as broken.
@@ -191,6 +194,7 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
   const setPrefs = usePracticeStore((s) => s.setPrefs);
   const plans = usePracticeStore((s) => s.store.plans);
   const hasProgram = usePracticeStore((s) => s.store.programs.some((p) => p.endedAt === undefined));
+  const fardTracked = usePracticeStore((s) => fardEnabled(s.store));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   // Habits only: a periodic act (catalog or custom) is listed in its own tab.
   // Archived habits send nothing, so they are not listed (only the active ones, C-19).
@@ -198,7 +202,7 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
   const timeLabel = t('practice.notifyPrefs.time');
   const showPrivate = hasProgram || prefs.sinReminders;
 
-  async function toggle(key: 'habitReminders' | 'sinReminders', on: boolean) {
+  async function toggle(key: 'habitReminders' | 'sinReminders' | 'fardEarly', on: boolean) {
     if (await allowed(on)) setPrefs((p) => ({ ...p, [key]: on }));
   }
 
@@ -232,6 +236,16 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
           <Text variant="caption" tone="muted">
             {t('notifications.habit.timesHint')}
           </Text>
+        </View>
+      ) : null}
+      {fardTracked ? (
+        <View style={styles.switchRow}>
+          <SwitchRow
+            label={t('practice.notifyPrefs.fardEarly')}
+            hint={t('practice.notifyPrefs.fardEarlyHint')}
+            value={prefs.fardEarly}
+            onValueChange={(v) => void toggle('fardEarly', v)}
+          />
         </View>
       ) : null}
       {showPrivate ? (

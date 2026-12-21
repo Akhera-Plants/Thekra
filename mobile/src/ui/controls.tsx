@@ -10,7 +10,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import { Check } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { MIN_TARGET } from './Button';
 import { Icon } from './Icon';
@@ -114,6 +114,17 @@ const makeStyles = (t: Theme) => ({
     backgroundColor: t.colors.card,
   },
   inputFocused: { borderColor: t.colors.ring },
+  /** Room for the clear button at the inline end. */
+  inputClearable: { paddingEnd: MIN_TARGET },
+  clear: {
+    position: 'absolute' as const,
+    end: 0,
+    top: 0,
+    bottom: 0,
+    width: MIN_TARGET,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
   inputError: { borderColor: t.colors.destructive },
 });
 
@@ -332,11 +343,17 @@ export interface FieldProps extends TextInputProps {
   hint?: string;
   error?: string | null;
   containerStyle?: StyleProp<ViewStyle>;
+  /**
+   * A search field: an × at the inline end, while there is text, that calls this (Android has no native clear
+   * button, and iOS shows one only while editing). `clearLabel` is its accessible name.
+   */
+  onClear?: () => void;
+  clearLabel?: string;
 }
 
 /** Forwards the input ref (focus chaining with `returnKeyType="next"`). */
 export const Field = React.forwardRef<TextInput, FieldProps>(function Field(
-  { label, hint, error, style, containerStyle, onFocus, onBlur, dir, ...rest },
+  { label, hint, error, style, containerStyle, onFocus, onBlur, dir, onClear, clearLabel, ...rest },
   ref,
 ) {
   const styles = useStyles(makeStyles);
@@ -350,6 +367,7 @@ export const Field = React.forwardRef<TextInput, FieldProps>(function Field(
     rest.inputMode === 'email' ||
     rest.inputMode === 'url';
   const arabic = !theme.english && !ltr;
+  const clearable = Boolean(onClear) && Boolean(rest.value);
   // Placeholder and text start on the reading side: Arabic on the right, emails and codes left to right.
   const direction = arabic
     ? ({ textAlign: 'right', writingDirection: 'rtl' } as const)
@@ -357,29 +375,44 @@ export const Field = React.forwardRef<TextInput, FieldProps>(function Field(
   return (
     <View style={[styles.field, containerStyle]}>
       {label ? <Text variant="label">{label}</Text> : null}
-      <TextInput
-        ref={ref}
-        placeholderTextColor={theme.colors.mutedForeground}
-        selectionColor={theme.colors.ring}
-        {...rest}
-        accessibilityLabel={rest.accessibilityLabel ?? label}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-        style={[
-          textStyle(theme, 'body'),
-          direction,
-          styles.input,
-          focused && styles.inputFocused,
-          error ? styles.inputError : null,
-          style,
-        ]}
-      />
+      <View>
+        <TextInput
+          ref={ref}
+          placeholderTextColor={theme.colors.mutedForeground}
+          selectionColor={theme.colors.ring}
+          {...rest}
+          clearButtonMode={onClear ? 'never' : rest.clearButtonMode}
+          accessibilityLabel={rest.accessibilityLabel ?? label}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            textStyle(theme, 'body'),
+            direction,
+            styles.input,
+            focused && styles.inputFocused,
+            error ? styles.inputError : null,
+            clearable && styles.inputClearable,
+            style,
+          ]}
+        />
+        {clearable ? (
+          <Pressable
+            onPress={onClear}
+            accessibilityRole="button"
+            accessibilityLabel={clearLabel}
+            hitSlop={4}
+            style={({ pressed }) => [styles.clear, pressed && { opacity: 0.6 }]}
+          >
+            <Icon icon={X} size={18} tone="muted" />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? <ErrorText>{error}</ErrorText> : hint ? (
         <Text variant="caption" tone="muted">
           {hint}

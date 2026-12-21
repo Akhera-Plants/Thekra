@@ -22,6 +22,7 @@ import {
 } from '@/lib/api/beta-notes';
 import { queryKeys } from '@/lib/query-keys';
 import { useBetaNotesStore } from '@/lib/stores/beta-notes-store';
+import { ApiError } from '@/lib/types/api';
 import type { BetaNote, BetaNoteDraft, BetaNotePoint } from '@/lib/types/beta-notes';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Icon, ListRow, Text, toast } from '@/ui';
@@ -138,6 +139,13 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
   });
   const remove = useMutation({ mutationFn: (id: string) => deleteBetaNote(id, deviceKey), onSuccess });
 
+  const failure = save.error ?? remove.error;
+  // Notes closed by the team (BETA_NOTES_OPEN) say so; any other failure asks to check the connection.
+  const saveErrorKey = failure
+    ? failure instanceof ApiError && failure.code === 'NOTES_CLOSED'
+      ? 'betaNotes.closed'
+      : 'betaNotes.saveError'
+    : null;
   const { reset: resetSave } = save;
   const { reset: resetRemove } = remove;
   // A failure said in the sheet belongs to that sheet: the next note opens clean.
@@ -237,7 +245,7 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
         visible={sheet?.kind === 'new' || sheet?.kind === 'edit'}
         initialDraft={editDraft}
         isSaving={save.isPending || remove.isPending}
-        errorMessage={save.isError || remove.isError ? t('betaNotes.saveError') : null}
+        errorMessage={saveErrorKey ? t(saveErrorKey) : null}
         onSave={handleSave}
         onDelete={sheet?.kind === 'edit' ? handleDelete : undefined}
         onClose={handleClose}

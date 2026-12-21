@@ -53,6 +53,9 @@ Node: set **Node.js 24.x** (matches root `engines`) in each project’s Settings
 
 Optional: `ACCESS_TTL`, `REFRESH_TTL`, `LOG_LEVEL`, `VARIETY_SCORE_FLOOR` — see `backend/.env.example`.
 
+`BETA_NOTES_OPEN` (optional, default `true`): set it to `false` and redeploy the API to stop testers' notes from every
+device (new notes, edits and screenshots answer 403 `NOTES_CLOSED`). Stored notes and the admin desk are not touched.
+
 #### `CORS_ORIGINS` (production value)
 
 **Built in since 2026-10-23:** `https://thekra-web.vercel.app` and the `thekra-web-*` preview pattern are always

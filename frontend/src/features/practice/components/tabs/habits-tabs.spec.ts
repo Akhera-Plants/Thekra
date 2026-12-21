@@ -11,7 +11,7 @@ describe('«عاداتي» tabs', () => {
     for (const tab of HABITS_TABS) expect(en.practice.tabs[tab.key]).toBeTruthy();
   });
 
-  it('marks the tab of a path; a habit page sits under «عاداتي» and «محاسبتي» under «السجل»', () => {
+  it('marks the tab of a path; a habit page sits under «عاداتي» and «محاسبة النفس» under «السجل»', () => {
     expect(habitsTabOf('/practice')).toBe('all');
     expect(habitsTabOf('/practice/habits')).toBe('habits');
     expect(habitsTabOf('/practice/habits/abc')).toBe('habits');

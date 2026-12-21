@@ -66,6 +66,8 @@ export class PushPrefsDto {
   /** Round 6: «نية اليوم» reminder (opt-in). */
   @IsOptional() @IsBoolean() intentionReminder?: boolean;
   @IsOptional() @IsString() @Matches(HH_MM) intentionTime?: string;
+  /** «أول وقتها» reminders at a prayer's time (2026-12-19): on by default. */
+  @IsOptional() @IsBoolean() fardEarly?: boolean;
   /** Round 6: plans (by id) and periodic acts (by practice-core key, e.g. `silat`) whose reminders are off. */
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_MUTED) @IsString({ each: true }) @MaxLength(80, { each: true }) mutedPlans?: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_MUTED) @IsString({ each: true }) @MaxLength(80, { each: true }) mutedActs?: string[];

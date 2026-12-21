@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type BetaNote } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -96,11 +96,13 @@ function tooMany(): HttpException {
 @Injectable()
 export class BetaNotesService {
   private readonly hashKey: Buffer;
+  private readonly isOpen: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService<EnvironmentVariables>,
   ) {
+    this.isOpen = config.get('BETA_NOTES_OPEN') !== 'false';
     // Derived from the access-token secret, as the quote reports' key: no new environment variable.
     const secret = config.get('JWT_ACCESS_SECRET') ?? '';
     this.hashKey = createHmac('sha256', secret).update('thekra:beta-note-writer:v1').digest();
@@ -112,7 +114,13 @@ export class BetaNotesService {
     return `a:${createHmac('sha256', this.hashKey).update(value).digest('hex').slice(0, 32)}`;
   }
 
+  /** Notes can be closed for every device (BETA_NOTES_OPEN=false); what is already stored stays readable. */
+  private assertOpen(): void {
+    if (!this.isOpen) throw new ForbiddenException({ code: 'NOTES_CLOSED', message: 'Notes are closed' });
+  }
+
   async create(dto: CreateBetaNoteDto, owner: BetaNoteOwner, now = new Date()) {
+    this.assertOpen();
     const body = requiredBody(dto.body);
     const writerKey = this.writerKey(owner, now);
     const since = new Date(now.getTime() - DAY_MS);
@@ -151,6 +159,7 @@ export class BetaNotesService {
   }
 
   async update(id: string, dto: UpdateBetaNoteDto, owner: BetaNoteOwner) {
+    this.assertOpen();
     await this.findOwned(id, owner);
     const row = await this.prisma.betaNote.update({
       where: { id },
@@ -167,6 +176,7 @@ export class BetaNotesService {
 
   /** The screenshot taken when the note was written; set once, within the daily and the stored caps. */
   async setScreenshot(id: string, dto: BetaNoteScreenshotDto, owner: BetaNoteOwner, now = new Date()): Promise<void> {
+    this.assertOpen();
     const bytes = Buffer.from(dto.image, 'base64');
     if (!isImageOfType(bytes, dto.type)) {
       throw new BadRequestException({ code: 'SCREENSHOT_INVALID', message: 'The screenshot is not a valid image' });

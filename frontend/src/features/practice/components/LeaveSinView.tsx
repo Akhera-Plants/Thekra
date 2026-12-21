@@ -105,8 +105,8 @@ export function LeaveSinView() {
 
   if (vault.data && !session) {
     return (
-      <div className="flex max-w-2xl flex-col gap-4">
-        <p className="text-base leading-8 text-muted-foreground">{t('vault.lockedNote')}</p>
+      <div className="flex flex-col gap-4">
+        <p className="max-w-reading text-base leading-8 text-muted-foreground">{t('vault.lockedNote')}</p>
         <VaultLockState className="self-start" />
       </div>
     );
@@ -124,7 +124,7 @@ export function LeaveSinView() {
 
   const preselectNew =
     preselected && names.has(preselected) && !active.some((a) => a.program.sinSlug === preselected) ? preselected : null;
-  // Up to 3 programs, each running one at least 60 days before another starts (practice-core `limits`).
+  // Up to 3 programs at a time (practice-core `limits`).
   const programLimits = limits(snapshot.store, clock.today);
   const canStart = active.length === 0 || programLimits.canAdd('program');
   const showChooser = active.length === 0 || (canStart && (ownName !== null || (choosing ?? preselectNew !== null)));
@@ -159,7 +159,7 @@ export function LeaveSinView() {
 
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       {lockRow}
       {ended ? (
         <p className="next-step !mt-0 flex items-start gap-2" role="status">
@@ -180,6 +180,8 @@ export function LeaveSinView() {
             names={names}
             preselected={preselectNew}
             ownName={ownName}
+            onOwnName={setOwnName}
+            alongside={active.length > 0}
             today={clock.today}
             onDone={closeChooser}
             onStart={start}

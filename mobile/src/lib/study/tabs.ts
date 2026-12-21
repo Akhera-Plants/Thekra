@@ -94,10 +94,13 @@ export function isArabicRow(row: ExplanationRow): boolean {
   return row.languageCode === 'ar' || hasArabicLetters(row.text);
 }
 
+const LEADING_DASHES = /^[-–—]+\s*/;
+
 /** The line under a reading: the source name and the reference, without repeating a name the reference holds. */
 export function studyCaption(row: ExplanationRow, arabic: boolean): string {
   const name = (arabic ? row.source.nameAr || row.source.name : row.source.name || row.source.nameAr)?.trim() ?? '';
-  const reference = row.reference?.trim() ?? '';
+  // Some sources start the reference with a dash («- رياض الصالحين…»); after «·» it read «· -».
+  const reference = row.reference?.trim().replace(LEADING_DASHES, '') ?? '';
   if (!reference) return name;
   if (!name || reference.includes(name)) return reference;
   return `${name} · ${reference}`;

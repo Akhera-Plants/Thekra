@@ -1,4 +1,30 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { AndroidConfig, withAndroidStyles, type ConfigPlugin } from 'expo/config-plugins';
+
+const TEXT_VIEW_STYLE = { name: 'Widget.Thekra.TextView', parent: 'Widget.AppCompat.TextView' };
+
+/**
+ * Android 15+ (target SDK 35+) lays a TextView out by glyph bounds, but React Native measures text by glyph advances.
+ * Arabic glyphs in Plex overhang their advance, so a short label measured as one line wraps when drawn and its last
+ * word falls on a clipped second line («بعد الظهر» showed as «بعد», «كل أسبوعين» as «كل»). The views go back to
+ * advance widths, as React Native measured them (react-native#53286; the upstream fix is react-native#58280).
+ * A native change: it reaches users with the next build, not with an OTA update.
+ */
+const withAdvanceWidthText: ConfigPlugin = (config) =>
+  withAndroidStyles(config, (mod) => {
+    const { assignStylesValue, getAppThemeGroup } = AndroidConfig.Styles;
+    let xml = mod.modResults;
+    for (const name of ['android:useBoundsForWidth', 'android:shiftDrawingOffsetForStartOverhang']) {
+      xml = assignStylesValue(xml, { add: true, name, value: 'false', targetApi: '35', parent: TEXT_VIEW_STYLE });
+    }
+    mod.modResults = assignStylesValue(xml, {
+      add: true,
+      name: 'android:textViewStyle',
+      value: `@style/${TEXT_VIEW_STYLE.name}`,
+      parent: getAppThemeGroup(),
+    });
+    return mod;
+  });
 
 /**
  * Dynamic Expo config.
@@ -9,7 +35,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 export default ({ config }: ConfigContext): ExpoConfig => {
   const projectId = process.env.EAS_PROJECT_ID?.trim();
 
-  return {
+  return withAdvanceWidthText({
     ...config,
     name: 'Thekra',
     slug: 'thekra',
@@ -130,5 +156,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         process.env.EXPO_PUBLIC_API_URL?.trim() || 'http://localhost:3001',
       eas: projectId ? { projectId } : undefined,
     },
-  };
+  });
 };

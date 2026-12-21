@@ -34,6 +34,8 @@ export function FavoriteButton({
       type="button"
       aria-pressed={isFavorite}
       aria-label={isFavorite ? labelRemove : label}
+      // An icon alone: the pointer shows its name too (beta notes, 2026-12).
+      title={isFavorite ? labelRemove : label}
       disabled={isPending}
       onClick={(e) => {
         // Prevent the parent Link (detailHref wrapper) from navigating

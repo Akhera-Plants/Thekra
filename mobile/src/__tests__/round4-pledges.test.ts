@@ -68,6 +68,7 @@ const texts: ReminderTexts = {
   kinshipBodyGeneric: (count) => String(count),
   kinshipBodyNames: (names) => names,
   sinBody: 's',
+  sinHeartBody: 'h',
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'w',

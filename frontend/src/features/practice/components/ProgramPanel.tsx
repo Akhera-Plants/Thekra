@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, Plus, Waves } from 'lucide-react';
+import { Check, ChevronDown, Heart, Plus, Waves } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
@@ -233,7 +233,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
               <h3 id={`fall-${program.sinSlug}`} className="text-xl font-medium text-primary-text">
                 {english ? common.afterFall.titleEn : common.afterFall.titleAr}
               </h3>
-              <p className="max-w-3xl text-lg leading-9">{english ? common.afterFall.bodyEn : common.afterFall.bodyAr}</p>
+              <p className="max-w-reading text-lg leading-9">{english ? common.afterFall.bodyEn : common.afterFall.bodyAr}</p>
               {hopeId ? (
                 <div aria-label={tCounters('hope')} role="group">
                   <EvidenceQuotes ids={[hopeId]} quotes={quotes} />
@@ -285,7 +285,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             <h3 id={`stage-${program.sinSlug}`} className="text-xl font-medium">
               {english ? stage.titleEn : stage.titleAr}
             </h3>
-            <p className="max-w-3xl text-lg leading-9">{english ? stage.bodyEn : stage.bodyAr}</p>
+            <p className="max-w-reading text-lg leading-9">{english ? stage.bodyEn : stage.bodyAr}</p>
             {/* This week's task; in the first week it is «حلقة المعصية», filled once (F-11 a). */}
             <div className="next-step !mt-0 flex flex-col gap-2">
               <strong>{tStages('taskTitle')}</strong>
@@ -351,6 +351,12 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
               </ul>
             </section>
           ) : null}
+
+          {/* Owner 2026-12-20, «سلامة القلب» (his words, no quoted text): the app also says it in the private reminder. */}
+          <p className="flex items-start gap-2 text-sm leading-7 text-muted-foreground">
+            <Heart className="mt-1.5 size-4 shrink-0 text-primary-text" aria-hidden />
+            {t('heartNote')}
+          </p>
 
           {entry.alternatives.length > 0 ? <Alternatives keys={entry.alternatives} habits={habits} /> : null}
 

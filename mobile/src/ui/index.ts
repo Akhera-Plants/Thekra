@@ -8,6 +8,7 @@ export { ConfirmDialog, ConfirmHost, confirm, useConfirm, type ConfirmOptions, t
 export { ProfileMark } from './ProfileMark';
 export { ActionMenu, type ActionMenuItem } from './ActionMenu';
 export { BottomSheet } from './Sheet';
+export { HelpTip } from './HelpTip';
 export { Flourish, type FlourishKind } from './Flourish';
 export { Button, ButtonPair, TextLink, IconButton, MIN_TARGET, type ButtonVariant, type ButtonSize, type PairAction } from './Button';
 export { Card, PathwayCard, NextStep, ListRow } from './Card';

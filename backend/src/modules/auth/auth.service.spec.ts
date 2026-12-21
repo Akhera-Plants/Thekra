@@ -26,7 +26,7 @@ function makeUsers(overrides?: Partial<UsersService>): UsersService {
     findByEmail: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
-    touchLastLogin: vi.fn().mockResolvedValue(mockUser),
+    touchLastLogin: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   } as unknown as UsersService;
 }

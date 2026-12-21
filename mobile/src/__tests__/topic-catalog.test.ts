@@ -41,6 +41,17 @@ describe('topic catalog', () => {
     expect(catalogChips(deeds, { habitDeeds: new Set() }).map((c) => c.key)).toEqual(['all', 'ibadat', 'mal']);
   });
 
+  it('counts only what the search finds, keeping every chip (0 when it finds none there)', () => {
+    expect(catalogChips(SINS, { kabira: true }, 'الغيبة')).toEqual([
+      { key: 'all', count: 1 },
+      { key: 'kabira', count: 1 },
+      { key: 'qalb', count: 0 },
+      { key: 'lisan', count: 1 },
+      { key: 'mal', count: 0 },
+    ]);
+    expect(catalogChips(SINS, { kabira: true }, 'لا شيء').map((c) => c.count)).toEqual([0, 0, 0, 0, 0]);
+  });
+
   it('groups by domain with no chip and no search; one list otherwise', () => {
     const grouped = catalogSections(SINS, 'all', '');
     expect(grouped.map((s) => s.domain)).toEqual(['qalb', 'lisan', 'mal', null]);

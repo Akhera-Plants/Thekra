@@ -60,6 +60,7 @@ const texts: ReminderTexts = {
   kinshipBodyGeneric: (n) => `حان وقت التواصل مع ${n}`,
   kinshipBodyNames: (names) => `حان وقت التواصل مع: ${names}`,
   sinBody: 'لحظة لنفسك. افتح ذكرى.',
+  sinHeartBody: 'سلامة قلبك في أمرين.',
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'ورد اليوم',

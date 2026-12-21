@@ -26,7 +26,7 @@ import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { StudyReading, StudyReadingSkeleton } from '@/components/StudyReading';
 import { GradeBadge } from '@/components/GradeBadge';
-import { VerseAudioButton } from '@/components/VerseAudioButton';
+import { VerseAudioButton, VerseReciterLine } from '@/components/VerseAudioButton';
 import { ReportMistakeSheet } from '@/components/ReportMistakeSheet';
 import { ShareSheet } from '@/components/share/ShareSheet';
 import { stripOuterQuotes } from '@/lib/quote-text';
@@ -183,6 +183,7 @@ function ReaderQuote({ quote }: { quote: QuoteDto }) {
                   {`${surah}:${ayah}`}
                 </Text>
               ) : null}
+              {surah && ayah ? <VerseReciterLine surah={surah} ayah={ayah} /> : null}
             </>
           ) : (
             <>

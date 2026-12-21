@@ -58,7 +58,7 @@ import { TallySection } from '@/components/practice/hub/KnowledgeCards';
 import { PresenceMonth } from '@/components/practice/hub/PresenceMonth';
 import { StreakFlame } from '@/components/practice/hub/StreakFlame';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { BottomSheet, Button, Chip, Icon, IconButton, Section, SectionDivider, SectionHeader, SegmentTabs, Text, Wrap, toast } from '@/ui';
+import { BottomSheet, Button, Chip, HelpTip, Icon, IconButton, Section, SectionDivider, SectionHeader, SegmentTabs, Text, Wrap, toast } from '@/ui';
 import { DaySheet } from './DaySheet';
 import { QadaRing } from './QadaRing';
 
@@ -72,6 +72,9 @@ const makeStyles = (t: Theme) => ({
   streakRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   num: { fontVariant: ['tabular-nums' as const] },
   grow: { flex: 1, minWidth: 0 },
+  shrink: { flexShrink: 1, minWidth: 0 },
+  /** «أطول: n» at the row's end, after the «؟». */
+  end: { marginStart: 'auto' as const },
   navSpacer: { width: 44, height: 44 },
   weekNav: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   table: { borderWidth: 1, borderColor: t.colors.border, borderRadius: radius.card, backgroundColor: t.colors.card, paddingVertical: space.xs },
@@ -86,6 +89,9 @@ const makeStyles = (t: Theme) => ({
   cellPartial: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
   cellNot: { backgroundColor: t.colors.muted },
   cellFuture: { opacity: 0.35 },
+  // A day still to come is not «ليس من أيامها»: a dashed box at full opacity, its edge a control token (3.3:1 on the
+  // page), with its own legend entry.
+  cellUpcoming: { borderStyle: 'dashed' as const, borderColor: t.colors.controlBorder },
   legend: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.md },
   legendItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   weekly: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
@@ -148,6 +154,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
   const end = days[6]!;
   const plans = store.plans.filter((p) => !isCustomPeriodic(p) && habitFor(p, habits)?.kind !== 'periodic' && p.createdOn <= end);
   const range = weekRangeTitle(end, names);
+  const hasUpcomingDay = days.some((d) => d > today);
   return (
     <View style={styles.section}>
       <View style={styles.weekNav}>
@@ -227,6 +234,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
         <Legend state="partial" label={t('habitsHub.record.legendPartial')} />
         <Legend state="notDone" label={t('habitsHub.week.notDone')} />
         <Legend state="notAsked" label={t('habitsHub.record.legendEmpty')} />
+        {hasUpcomingDay ? <Legend state="future" label={t('habitsHub.week.future')} /> : null}
       </View>
     </View>
   );
@@ -243,6 +251,7 @@ function Cell({ state }: { state: DayLogState }) {
     markedNotDone: t('habitsHub.week.notDone'),
     excused: t('habitsHub.week.excused'),
     open: t('practice.today'),
+    future: t('habitsHub.week.future'),
   };
   const notDone = state === 'ask' || state === 'notDone' || state === 'markedNotDone';
   return (
@@ -255,7 +264,8 @@ function Cell({ state }: { state: DayLogState }) {
         state === 'partial' && styles.cellPartial,
         notDone && styles.cellNot,
         state === 'excused' && styles.cellNot,
-        (state === 'future' || state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
+        (state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
+        state === 'future' && styles.cellUpcoming,
       ]}
     >
       {state === 'done' ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.4} /> : null}
@@ -402,15 +412,21 @@ function TotalPart({ today }: { today: LocalDate }) {
             <Text variant="body">{t('practice.wird.streakFresh', { n: streak.display.longest })}</Text>
           </View>
         ) : (
-          <View style={styles.streakRow} accessible accessibilityLabel={`${t('practice.wird.streakLabel', { count: streak.current })}. ${t('record.longest', { count: streak.longest })}`}>
-            <StreakFlame size={24} />
-            <Text variant="title" style={styles.num}>
-              {String(streak.current)}
-            </Text>
-            <Text variant="body" style={styles.grow} numberOfLines={1}>
-              {t('record.current')}
-            </Text>
-            <Text variant="small" tone="muted">
+          <View style={styles.streakRow}>
+            <View style={[styles.streakRow, styles.shrink]} accessible accessibilityLabel={`${t('practice.wird.streakLabel', { count: streak.current })}. ${t('record.longest', { count: streak.longest })}`}>
+              <StreakFlame size={24} />
+              <Text variant="title" style={styles.num}>
+                {String(streak.current)}
+              </Text>
+              <Text variant="body" style={styles.shrink} numberOfLines={1}>
+                {t('record.current')}
+              </Text>
+            </View>
+            {/* How the streak counts (practice-core `streak.ts`): excused days, heavy days, the make-up until noon. */}
+            <HelpTip label={t('record.currentHelpLabel')} title={t('record.current')}>
+              {t('record.currentHelp')}
+            </HelpTip>
+            <Text variant="small" tone="muted" style={styles.end} accessibilityElementsHidden importantForAccessibility="no">
               {t('record.longestShort', { count: streak.longest })}
             </Text>
           </View>
@@ -494,7 +510,11 @@ function FardStats({ today }: { today: LocalDate }) {
   return (
     <View style={styles.section}>
       <SectionHeader title={FARD_LABELS[locale].title} lead={t('habitsTab.record.fardLead', { days: stats.days })} />
-      <Text variant="body">{t('habitsTab.record.fardOnTime', { count: stats.onTime })}</Text>
+      {/* «في وقتها» counts every prayer made within its time; «أول وقتها» is the part of it at its start. */}
+      <Text variant="body">{t('habitsTab.record.fardOnTime', { count: stats.early + stats.onTime })}</Text>
+      <Text variant="body" tone="link">
+        {t('habitsTab.record.fardEarly', { count: stats.early })}
+      </Text>
       <Text variant="body">{t('habitsTab.record.fardQada', { count: stats.qada })}</Text>
       <Text variant="body">{t('habitsTab.record.fardFullDays', { count: stats.allOnTimeDays })}</Text>
     </View>

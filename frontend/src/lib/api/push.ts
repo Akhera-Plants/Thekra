@@ -37,6 +37,8 @@ export interface PushPrefsBody {
   /** «مناسبة قريبة» (round 5): the day before a non-weekly occasion, at `occasionTime`. Off by default. */
   occasions: boolean;
   occasionTime: string;
+  /** «أول وقتها» at a prayer's time (2026-12-19): on by default, rings only when the marks call for it. */
+  fardEarly: boolean;
   /** Phase 6: prayer anchors resolved by this browser for the next days (`{ date: { 'after-fajr': 'HH:MM', … } }`). */
   anchorTimes?: Record<string, Record<string, string>>;
 }
