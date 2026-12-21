@@ -5,5 +5,6 @@ import { TopicThemesService } from './topic-themes.service.js';
 @Module({
   controllers: [TopicThemesController],
   providers: [TopicThemesService],
+  exports: [TopicThemesService],
 })
 export class TaxonomyModule {}

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   activePeriodicActs,
+  fardEnabled,
   isPaused,
   listedStrategies,
   reviewDayOf,
@@ -191,7 +192,8 @@ export function NotificationsSettings() {
   const setHeart = (patch: Partial<HeartPrefs>) => updateHeart((h) => setHeartPrefs(h, patch));
   const eveningOn = heart.prefs.eveningReview || notify.eveningNudge;
   const weeklyOn = heart.prefs.fridayReview || notify.fridayReview;
-  const anyOn = notify.habits || notify.periodic || eveningOn || weeklyOn || notify.occasions || notify.intentionReminder || notify.strategies.length > 0;
+  const fardEarlyOn = fardEnabled(store) && notify.fardEarly;
+  const anyOn = notify.habits || notify.periodic || eveningOn || weeklyOn || notify.occasions || notify.intentionReminder || fardEarlyOn || notify.strategies.length > 0;
 
   const periodicTest = withCustomPeriodic((plan: Plan) => isPeriodicTemplate(habitOf(plan, context.habits)));
   const habitPlans = store.plans.filter((plan) => !isPaused(plan) && !periodicTest(plan));
@@ -224,6 +226,9 @@ export function NotificationsSettings() {
                   ))
                 : null}
               {habitPlans.length === 0 ? <EmptyRow text={t('noHabits')} href="/practice" action={t('addHabit')} /> : null}
+              {fardEnabled(store) ? (
+                <SwitchRow label={t('fardEarly')} hint={t('fardEarlyHint')} checked={notify.fardEarly} onChange={(on) => setNotify({ fardEarly: on })} />
+              ) : null}
             </Group>
           </SegmentTabsContent>
 

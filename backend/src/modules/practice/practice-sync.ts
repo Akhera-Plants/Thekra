@@ -12,6 +12,7 @@ import {
   isReciterKey,
   isWeekday,
   DEFAULT_REVIEW_DAY,
+  RETIRED_RECITER_KEYS,
   parseDayStates,
   parseQadaPlan,
   QADA_DAY_MAX,
@@ -106,7 +107,7 @@ export interface SettingsWire {
   qada: QadaPlan | null;
   lightenCovered: boolean;
   reciter: string | null;
-  /** «محاسبتي» day 0…6 (beta notes 2026-12); null = Friday. An older client omits it. */
+  /** «محاسبة النفس» day 0…6 (beta notes 2026-12); null = Friday. An older client omits it. */
   reviewDay: number | null;
   /** The device time of the edit (last-writer-wins key). */
   clientUpdatedAt: string;
@@ -357,7 +358,9 @@ function parseSettings(raw: unknown): SettingsChange {
   if (rawQada !== null) check(validateQadaPlan(rawQada));
   const lightenCovered = raw['lightenCovered'] ?? true;
   if (typeof lightenCovered !== 'boolean') throw new ItemError('lightenCovered must be true or false');
-  const reciter = raw['reciter'] ?? null;
+  const rawReciter = raw['reciter'] ?? null;
+  // A removed reciter (an older app build may still send it) is stored as the default, not refused.
+  const reciter = typeof rawReciter === 'string' && RETIRED_RECITER_KEYS.includes(rawReciter) ? null : rawReciter;
   if (reciter !== null && !isReciterKey(reciter)) throw new ItemError('reciter must be null or a known reciter key');
   const reviewDay = raw['reviewDay'] ?? null;
   if (reviewDay !== null && !isWeekday(reviewDay)) throw new ItemError('reviewDay must be null or an integer 0…6');
@@ -559,7 +562,7 @@ function parseFard(raw: unknown, latestDay: string): FardWire {
   if (day > latestDay) throw new ItemError('date must not be in the future');
   if (!isFardPrayer(raw['prayer'])) throw new ItemError('prayer must be one of fajr, dhuhr, asr, maghrib, isha');
   const status = raw['status'] ?? null;
-  if (status !== null && !isFardStatus(status)) throw new ItemError('status must be onTime, qada or null');
+  if (status !== null && !isFardStatus(status)) throw new ItemError('status must be early, onTime, qada or null');
   return { date: day, prayer: raw['prayer'], status, clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
 }
 

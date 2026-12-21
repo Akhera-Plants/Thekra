@@ -82,20 +82,35 @@ export function SinProgramStart({ sin }: { sin: string }) {
   );
 }
 
+interface IOwnSinStartProps {
+  /** The button's text; «ذنب آخر» when absent («إضافة أخرى» inside the chooser, as in «أضف»). */
+  label?: string;
+  /** Takes the name instead of opening the program page (the chooser already on it). */
+  onName?: (name: string) => void;
+  /** The field's text when the sheet opens. */
+  initialName?: string;
+}
+
 /**
  * «ذنب آخر» (owner, 2026-12-11: «ذنب غير موجود في القائمة»), on the sins list's title line: a sheet
  * where the member names a sin of their own (1–40 characters) and starts a private program for it. The name goes to the
  * program page in memory (`setPendingOwnSin`), never in a route; from there the flow is the catalog one (a guest signs
  * in, the vault opens, «هل فيها حقٌّ لأحد من الناس؟», the privacy code when the account has none). The name is then kept
  * only inside the program, sealed on the device and in the vault.
+ *
+ * Inside «تخفّف»'s own chooser (owner 2026-12-19) `onName` takes the name in place, and `initialName` (the search text)
+ * fills the field.
  */
-export function OwnSinStart() {
+export function OwnSinStart({ label, onName, initialName = '' }: IOwnSinStartProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const cleaned = cleanOwnSinName(name);
 
-  const handleOpen = useCallback(() => setOpen(true), []);
+  const handleOpen = useCallback(() => {
+    setName(cleanOwnSinName(initialName) ?? '');
+    setOpen(true);
+  }, [initialName]);
   const handleClose = useCallback(() => {
     setOpen(false);
     setName('');
@@ -104,13 +119,17 @@ export function OwnSinStart() {
     if (!cleaned) return;
     setOpen(false);
     setName('');
+    if (onName) {
+      onName(cleaned);
+      return;
+    }
     setPendingOwnSin(cleaned);
     openProgramPage();
-  }, [cleaned]);
+  }, [cleaned, onName]);
 
   return (
     <>
-      <Button label={t('sinPicker.own.button')} icon={Plus} variant="outline" size="sm" onPress={handleOpen} />
+      <Button label={label ?? t('sinPicker.own.button')} icon={Plus} variant="outline" size="sm" onPress={handleOpen} />
       <BottomSheet
         visible={open}
         title={t('sinPicker.own.title')}

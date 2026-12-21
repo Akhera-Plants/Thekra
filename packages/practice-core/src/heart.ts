@@ -780,7 +780,7 @@ export function adoptHeartReviewDay(store: Store, data: HeartData, now: IsoTime 
 }
 
 /**
- * Optional questions on «محاسبتي» (beta notes 2026-12): never fields, never required. The clients own the words
+ * Optional questions on «محاسبة النفس» (beta notes 2026-12): never fields, never required. The clients own the words
  * (`practice.review.prompts.<key>`): «ما النعمة التي شعرت بها هذا الأسبوع؟», «على أي شيء أعانك الله هذا الأسبوع؟», «هل
  * عليك حقّ لأحد تحتاج أن تؤدّيه؟», «ما الموقف الذي تمنّيت لو أحسنت التصرّف فيه؟», «ما الذي أعانك على الطاعة، وما الذي
  * عطّلك عنها؟», «ما الخطوة الصغيرة التي تبدأ بها أسبوعك القادم؟».

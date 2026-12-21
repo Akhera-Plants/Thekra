@@ -61,6 +61,7 @@ export function SelfMessagesButton() {
         aria-label={count > 0 ? t('buttonLabelCount', { n: formatDigits(count) }) : t('title')}
         onClick={() => setOpen(true)}
         disabled={!heart}
+        data-tour="messages"
       >
         {t('button')}
         {count > 0 ? <span className="text-xs tabular-nums text-muted-foreground">{formatDigits(count)}</span> : null}

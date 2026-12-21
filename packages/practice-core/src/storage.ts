@@ -72,7 +72,7 @@ export interface Settings {
   /** The chosen Quran reciter (round 6, `reciters.ts` key). Absent: the default reciter. */
   reciter?: string;
   /**
-   * «محاسبتي»: the weekly review's day, 0 = Sunday … 6 = Saturday (beta notes 2026-12). Absent: Friday
+   * «محاسبة النفس»: the weekly review's day, 0 = Sunday … 6 = Saturday (beta notes 2026-12). Absent: Friday
    * ({@link DEFAULT_REVIEW_DAY}); never stored equal to it. Read it through {@link reviewDayOf}. Before it moved here it
    * was the device-local `HeartPrefs.reviewDay` (`adoptHeartReviewDay` moves it once).
    */
@@ -698,7 +698,7 @@ export function updateSettings(store: Store, patch: Partial<Omit<Settings, 'upda
   return { ...store, settings: { ...parsed, updatedAt: now } };
 }
 
-/** «محاسبتي»: the weekly review's day (0 = Sunday … 6 = Saturday), Friday unless the member chose another. */
+/** «محاسبة النفس»: the weekly review's day (0 = Sunday … 6 = Saturday), Friday unless the member chose another. */
 export function reviewDayOf(store: Pick<Store, 'settings'>): number {
   return store.settings.reviewDay ?? DEFAULT_REVIEW_DAY;
 }

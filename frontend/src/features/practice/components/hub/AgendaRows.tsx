@@ -36,12 +36,14 @@ interface RowShellProps {
   undo?: ReactNode;
   /** At the line's end, outside the link (the inline counter of a counted habit). */
   trailing?: ReactNode;
+  /** Marks the row for a coach-mark step (features/tour): the first habit row of «الكل» is one. */
+  tourStep?: string;
 }
 
 /** One line of the day: the control (or icon) at the start, then a link to the item's own page. */
-function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing }: RowShellProps) {
+function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing, tourStep }: RowShellProps) {
   return (
-    <li className="flex flex-col py-2">
+    <li className="flex flex-col py-2" data-tour={tourStep}>
       <div className="flex items-center gap-2">
         {lead}
         <Link
@@ -74,7 +76,7 @@ interface CheckControlProps {
 }
 
 /** A round checkbox, 44px target: empty, half (some amount logged) or filled with a check. */
-function CheckControl({ label, state, detailId, isEnabled, disabledNoteId, onToggle }: CheckControlProps) {
+export function CheckControl({ label, state, detailId, isEnabled, disabledNoteId, onToggle }: CheckControlProps) {
   return (
     <button
       type="button"
@@ -229,6 +231,7 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
           <InlineCounter done={item.done} required={item.required} label={tToday('addOne', { title: words.title })} onAdd={onAddOne} />
         ) : null
       }
+      tourStep="today"
     />
   );
 }

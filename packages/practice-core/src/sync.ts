@@ -101,7 +101,7 @@ export interface WireSettings {
   lightenCovered?: boolean;
   /** Reciter key (round 6): null or absent = the default. */
   reciter?: string | null;
-  /** «محاسبتي» day, 0…6 (beta notes 2026-12): null or absent (an older client) = Friday. */
+  /** «محاسبة النفس» day, 0…6 (beta notes 2026-12): null or absent (an older client) = Friday. */
   reviewDay?: number | null;
   clientUpdatedAt: IsoTime;
 }
@@ -589,7 +589,8 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const covered = w.lightenCovered;
     const coveredValid = covered === undefined || covered === null || typeof covered === 'boolean';
     const reciter = w.reciter;
-    const reciterValid = reciter === undefined || reciter === null || isReciterKey(reciter);
+    // A reciter this build does not know (added by a newer client) reads as the default; the rest of the record applies.
+    const reciterValid = reciter === undefined || reciter === null || typeof reciter === 'string';
     const reviewDay = w.reviewDay;
     const reviewDayValid = reviewDay === undefined || reviewDay === null || isWeekday(reviewDay);
     if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid && reviewDayValid) {
@@ -604,7 +605,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (states.length > 0) incoming.dayStates = states;
       if (qada) incoming.qada = qada;
       if (covered === false) incoming.lightenCovered = false;
-      if (typeof reciter === 'string') incoming.reciter = reciter;
+      if (isReciterKey(reciter)) incoming.reciter = reciter;
       if (isWeekday(reviewDay) && reviewDay !== DEFAULT_REVIEW_DAY) incoming.reviewDay = reviewDay;
       const vIn = settingsVersion(incoming);
       if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;

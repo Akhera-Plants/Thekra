@@ -72,7 +72,7 @@ describe('names and places follow the navigation map', () => {
   });
 
   it('keeps the map’s five «عاداتي» links (`?tab=` round-6 keys, with their names); old links still land', () => {
-    // Round 6 (§2): the map links «اليوم · العادات · الأعمال الدورية · محاسبتي · سجلّي» (HABITS_TABS there); each opens
+    // Round 6 (§2): the map links «اليوم · العادات · الأعمال الدورية · محاسبة النفس · سجلّي» (HABITS_TABS there); each opens
     // one of the six tabs (parseLayoutHabitsTab, below).
     expect(HABITS_TABS.map((tab) => HABITS_TAB_FEATURE[tab])).toEqual([...CORE_HABITS_TABS]);
     for (const tab of HABITS_TABS) {

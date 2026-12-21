@@ -26,7 +26,7 @@ import { pushVault, refreshVault } from './vault-runner';
 import { refreshPrayerTimes } from './prayer';
 
 const SYNC_INTERVAL_MS = 15 * 60 * 1000;
-import { usePracticeCatalog } from '../api/practice';
+import { readNotificationCopy, usePracticeCatalog } from '../api/practice';
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
@@ -42,6 +42,7 @@ export function reminderTexts(t: T, locale: UiLocale): ReminderTexts {
     kinshipBodyGeneric: (count) => t('practice.notify.kinshipBodyGeneric', { count }),
     kinshipBodyNames: (names) => t('practice.notify.kinshipBodyNames', { names }),
     sinBody: t('practice.notify.sinBody'),
+    sinHeartBody: t('practice.notify.sinHeartBody'),
     unitFallback,
     listSeparator: locale === 'ar' ? '، ' : ', ',
     wirdTitle: t('practice.notify.wirdTitle'),
@@ -63,6 +64,8 @@ export function useRescheduleReminders(): () => Promise<void> {
   const locale = useUiLocale();
   const qc = useQueryClient();
   return useCallback(async () => {
+    // Fetched first (stale after 15 minutes; offline: the cached copy), so the store read below is the latest.
+    const copy = await readNotificationCopy(qc);
     const { store, prefs, heart, hydrated } = usePracticeStore.getState();
     if (!hydrated) return;
     const catalog = qc.getQueryData<{ data: PracticeCatalog }>(queryKeys.practice.catalog(locale))?.data;
@@ -81,6 +84,8 @@ export function useRescheduleReminders(): () => Promise<void> {
       intentionDoneOn: (day) => heart.intentions.some((i) => i.date === day),
       // «مناسبة قريبة»: the catalog's occasions (public, the same for everyone).
       occasions: catalog?.occasions,
+      // «مراجعة التنبيهات»: the approved words, and the kinds stopped for everyone.
+      copy,
     });
     await applyReminders(planned, t('practice.notify.channelName'));
   }, [qc, locale, t]);

@@ -55,7 +55,7 @@ type ReviewTab = 'day' | 'week';
 type Open = 'intention' | 'evening' | 'weekly' | 'day' | null;
 
 /**
- * «عاداتي › محاسبتي» (round 6 §4, C-02c; reference layout with our visuals): two tabs «اليوم / الأسبوع». «اليوم» holds
+ * «عاداتي › محاسبة النفس» (round 6 §4, C-02c; reference layout with our visuals): two tabs «اليوم / الأسبوع». «اليوم» holds
  * «نية اليوم» and «محاسبة المساء»; «الأسبوع» holds the weekly review (its day is the member's choice) and «خطوتك
  * القادمة». Both end with «تعلّم من الخطأ» for the habits that slipped. A side column (after the tabs on a phone) keeps
  * «وقفات سابقة», so earlier reviews are always there to learn from. Kind but firm words; no «حاسب نفسك الآن», no

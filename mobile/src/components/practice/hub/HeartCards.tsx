@@ -2,7 +2,7 @@
  * «المقامات» (owner round 5, F-06 a / F-35 a / A-01 a): ONE heart card at the top of «ورد اليوم», chosen by
  * practice-core `heartSlot` (نية اليوم in the morning → the evening review from its time → the weekly review on its
  * day → «عملك المعتاد يُكتب لك» the morning after an excused or heavy day). The card is one line with «ابدأ» that opens
- * a sheet with the form, so the habits stay at the top of the page. The same forms open from «محاسبتي» (start now).
+ * a sheet with the form, so the habits stay at the top of the page. The same forms open from «محاسبة النفس» (start now).
  * Every rule is practice-core; the data is device-local (practice-store `heart`). Calm words only: no guilt.
  */
 

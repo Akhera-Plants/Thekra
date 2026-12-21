@@ -84,6 +84,8 @@ export interface ScreenProps {
   contentStyle?: StyleProp<ViewStyle>;
   /** A page with inputs: lifted above the keyboard so the field and the action under it stay visible. */
   keyboard?: boolean;
+  /** The scrolling page, for a screen that scrolls itself (the coach marks of «عاداتي» reach an element below the fold). */
+  scrollRef?: React.Ref<ScrollView>;
 }
 
 export function Screen({ keyboard, ...props }: ScreenProps) {
@@ -105,13 +107,14 @@ function KeyboardFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle }: Omit<ScreenProps, 'keyboard'>) {
+function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle, scrollRef }: Omit<ScreenProps, 'keyboard'>) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.scroll, contentStyle]}
           keyboardShouldPersistTaps="handled"
           refreshControl={

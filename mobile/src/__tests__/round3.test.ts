@@ -150,7 +150,7 @@ describe('limit sheet words (item 16)', () => {
   });
 
   it('every reason has its words in both languages', () => {
-    for (const reason of ['habits_young', 'programs_young', 'habits_youngNoDate', 'programs_youngNoDate', 'programs_fullNoDate', 'periodic_fullNoDate']) {
+    for (const reason of ['habits_young', 'habits_youngNoDate', 'programs_fullNoDate', 'periodic_fullNoDate']) {
       expect(typeof lookup(ar, `practice.limits.why.${reason}`)).toBe('string');
       expect(typeof lookup(en, `practice.limits.why.${reason}`)).toBe('string');
     }

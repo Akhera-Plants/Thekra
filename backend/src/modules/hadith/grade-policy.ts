@@ -163,6 +163,50 @@ export class GradePolicy {
     };
   }
 
+  /**
+   * Raw-SQL form of publicTextClause + publishableClause (the open-high-flag and hidden-quotes parts included),
+   * for queries that rank in SQL: the shuffled topic links and the global search. `alias` is the Quote alias.
+   */
+  static publishableSql(alias: 'q', athar = ATHAR_PUBLIC_ENABLED): Prisma.Sql {
+    const q = Prisma.raw(alias);
+    const atharClause = athar
+      ? Prisma.sql`OR (${q}."isAthar" AND ${q}."atharSpeakerKey" IS NOT NULL AND ${q}."atharReviewDecision"::text = 'KEEP')`
+      : Prisma.empty;
+    const hidden = hiddenQuoteIds();
+    const hiddenFilter = hidden.length > 0 ? Prisma.sql`AND ${q}.id NOT IN (${Prisma.join([...hidden])})` : Prisma.empty;
+    return Prisma.sql`(${q}."textSource"::text <> 'OCR' OR ${q}."textVerifiedAt" IS NOT NULL)
+      AND (
+        (NOT ${q}."isAthar" AND (
+          ${q}.type::text <> 'HADITH'
+          OR ${q}."gradeSource"::text IN (${Prisma.join(PUBLISHABLE_GRADE_SOURCES)})
+        ))
+        ${atharClause}
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM "QuoteFlag" f
+        WHERE f."quoteId" = ${q}.id
+          AND f.status = 'OPEN'::"FlagStatus"
+          AND f.severity = 'HIGH'::"FlagSeverity"
+      )
+      ${hiddenFilter}`;
+  }
+
+  /**
+   * Raw-SQL form of readerClause + whereClause(allowed): what a public list may show. Kept equal to the Prisma
+   * clauses by test/search.e2e-spec.ts (both forms count the same rows). The book-structure test is written as
+   * Prisma writes `NOT { apiProvider, type }`: a book excerpt with no apiProvider is NULL there, so it is hidden too.
+   */
+  static readerSql(alias: 'q', allowed: HadithGrade[], athar = ATHAR_PUBLIC_ENABLED): Prisma.Sql {
+    const q = Prisma.raw(alias);
+    const nullGrade = allowed.includes(HadithGrade.UNGRADED) ? Prisma.sql`OR ${q}.grade IS NULL` : Prisma.empty;
+    const keptAthar = athar
+      ? Prisma.sql`OR (${q}."isAthar" AND ${q}."atharSpeakerKey" IS NOT NULL AND ${q}."atharReviewDecision"::text = 'KEEP')`
+      : Prisma.empty;
+    return Prisma.sql`${this.publishableSql(alias, athar)}
+      AND NOT (${q}."apiProvider" = 'book-structure' AND ${q}.type::text = 'BOOK_EXCERPT')
+      AND (${q}.type::text <> 'HADITH' OR ${q}.grade::text IN (${Prisma.join(allowed)}) ${nullGrade} ${keptAthar})`;
+  }
+
   static readerClause(): Prisma.QuoteWhereInput {
     return {
       AND: [

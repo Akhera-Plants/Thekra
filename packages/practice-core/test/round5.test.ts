@@ -283,7 +283,7 @@ describe('الفرائض', () => {
     s = setFard(s, { date: '2026-10-01', prayer: 'isha', status: 'qada', today }, at(4));
     const stats = fardStats(s, today);
     expect(stats).toMatchObject({ days: 30, markedDays: 2, allOnTimeDays: 1, onTime: 6, qada: 1 });
-    expect(stats.perPrayer.fajr).toEqual({ onTime: 1, qada: 1 });
+    expect(stats.perPrayer.fajr).toEqual({ early: 0, onTime: 1, qada: 1 });
     expect(fardStats(s, today, 60).qada).toBe(2);
     expect(FARD_EVIDENCE.length).toBeGreaterThan(0);
     for (const id of FARD_EVIDENCE) expect(id).toMatch(/^[0-9a-f-]{36}$/);

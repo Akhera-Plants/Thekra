@@ -1,5 +1,5 @@
 import { BadRequestException, HttpException, PayloadTooLargeException } from '@nestjs/common';
-import { compareVersions, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
+import { compareVersions, CUSTOM_HABIT_KEY, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
 import {
   containsProgramsKey,
   fardWins,
@@ -165,6 +165,11 @@ describe('parseSyncRequest', () => {
     expect(request.plans[0]).toMatchObject({ plan: { amount: 2.5, clientUpdatedAt: '2030-01-01T00:00:00.000Z' } });
     expect(request.relatives[0]).toMatchObject({ relative: { name: ' خالتي ' } });
     expect(request.logs[0]?.amount).toBe(0.5);
+  });
+
+  it('accepts a habit the member named (practice-core CUSTOM_HABIT_KEY) like any plan', () => {
+    const own = { ...PLAN, habitKey: CUSTOM_HABIT_KEY, deedSlug: CUSTOM_HABIT_KEY, title: 'المشي بعد العصر', unit: 'minutes' };
+    expect(parse({ plans: [own] }).plans[0]).toMatchObject({ plan: { habitKey: CUSTOM_HABIT_KEY, deedSlug: CUSTOM_HABIT_KEY, title: 'المشي بعد العصر' } });
   });
 
   it('400 PRACTICE_PROGRAMS_NOT_ALLOWED for a programs key anywhere, before anything else', () => {
@@ -446,6 +451,16 @@ describe('round 5: home sections, «الفرائض»', () => {
     expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: null, clientUpdatedAt: T0 })).toBe(true);
     expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: 'qada', clientUpdatedAt: T0 })).toBe(true);
     expect(fardWins({ status: 'qada', clientUpdatedAt: T0 }, { status: 'qada', clientUpdatedAt: T0 })).toBe(false);
+    expect(fardWins({ status: 'early', clientUpdatedAt: T0 }, { status: 'onTime', clientUpdatedAt: T0 })).toBe(true);
+    expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: 'early', clientUpdatedAt: T0 })).toBe(false);
+  });
+
+  it('fard: accepts «في أول وقتها» (`early`) next to the older statuses', () => {
+    const request = parseSyncRequest(
+      { changes: { fard: [{ date: '2026-10-28', prayer: 'maghrib', status: 'early', clientUpdatedAt: T0 }] } },
+      NOW,
+    );
+    expect(request.fard).toEqual([{ date: '2026-10-28', prayer: 'maghrib', status: 'early', clientUpdatedAt: T0 }]);
   });
 
   it('homeSectionsOf: canonical order from jsonb, null for bad data', () => {
@@ -491,6 +506,11 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
     const friday = parse({ settings: { ...SETTINGS, reviewDay: 5 } }).settings;
     expect(friday?.reviewDay).toBeNull();
     expect(settingsVersion(friday as NonNullable<typeof friday>).content).not.toContain('reviewDay');
+  });
+
+  it('stores a removed reciter (Alafasy, owner 2026-12-21) as the default and keeps the rest of the settings', () => {
+    const request = parse({ settings: { ...SETTINGS, lightenCovered: false, reciter: 'alafasy' } });
+    expect(request.settings).toMatchObject({ lightenCovered: false, reciter: null });
   });
 
   it('accepts the new plan fields and keeps them in the canonical content', () => {

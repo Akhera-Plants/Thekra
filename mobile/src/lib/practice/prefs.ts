@@ -97,6 +97,8 @@ export interface PracticePrefs {
   strategyTime: LocalTime;
   intentionReminder: boolean;
   intentionTime: LocalTime;
+  /** «أول وقتها» at a prayer's time (2026-12-19): on by default; it rings only when the marks call for it. */
+  fardEarly: boolean;
   mutedPlans: string[];
   mutedActs: string[];
   /** «تذكيراتي» (phase 6): the user's own short lines, on this device only (≤ 120 characters, at most 20). */
@@ -149,6 +151,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   strategyTime: DEFAULT_NOTIFICATION_PREFS.strategyTime,
   intentionReminder: DEFAULT_NOTIFICATION_PREFS.intentionReminder,
   intentionTime: DEFAULT_NOTIFICATION_PREFS.intentionTime,
+  fardEarly: DEFAULT_NOTIFICATION_PREFS.fardEarly,
   mutedPlans: [],
   mutedActs: [],
   myReminders: [],
@@ -207,6 +210,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     strategyTime: time('strategyTime'),
     intentionReminder: bool('intentionReminder'),
     intentionTime: time('intentionTime'),
+    fardEarly: bool('fardEarly'),
     mutedPlans: notify.mutedPlans,
     mutedActs: notify.mutedActs,
     myReminders: parseMyReminders(raw.myReminders),

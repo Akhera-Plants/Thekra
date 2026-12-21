@@ -18,6 +18,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/com
 import { cn } from '@/lib/utils';
 import { setBetaNotesEnabled } from '@/lib/beta-notes/store';
 import { useBetaNotesEnabled } from '@/features/beta-notes/hooks/useBetaNotesEnabled';
+import { GlobalSearch } from '@/features/search/components/GlobalSearch';
 import { LocaleSwitcher } from './LocaleSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { AppStoreLinks } from './AppStoreLinks';
@@ -27,7 +28,8 @@ import { currentHeaderItem, HEADER_LINKS, HEADER_MORE, isMoreCurrent, type Heade
 /**
  * Public site header (owner round 6, C-07 b): the brand, then the links «الرئيسية · الطاعات · تخفّف من ذنب · شعب
  * الإيمان · عاداتي», then «المزيد ▾» (الاستراتيجيات، المحفوظات، المقروء، «صحبة (في التطبيق)»), then language, theme and the
- * account (C-05 a: the settings live only in the account avatar menu). «المزيد» opens on hover, on click and from the
+ * account (C-05 a: the settings live only in the account avatar menu). The search button (⌘K, «/») opens the global
+ * search dialog. «المزيد» opens on hover, on click and from the
  * keyboard. Below the wide layout the same items open in a side drawer from the inline-start side. «صحبة» opens a
  * short note that it lives in the app (W-12 b; round 8: what it is now, store links, a close button).
  */
@@ -73,6 +75,7 @@ export function SiteHeader() {
           </li>
         </ul>
         <span className="nav-divider" aria-hidden />
+        <GlobalSearch />
         <LocaleSwitcher label={tLocale('label')} className="nav-link" />
         <ThemeToggle
           labels={{

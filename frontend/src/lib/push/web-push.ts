@@ -133,6 +133,8 @@ function pushPrefsBody(): PushPrefsBody {
     // «مناسبة قريبة» (round 5): the day before a non-weekly occasion. Strategies are no longer sent (F-12 a).
     occasions: n.occasions,
     occasionTime: n.occasionTime,
+    // «أول وقتها» at a prayer's time (2026-12-19): rings from the anchor times below, so only with a city.
+    fardEarly: n.fardEarly,
     // Prayer anchors («بعد الفجر»…) resolved on this device; the server never calls AlAdhan.
     anchorTimes: anchorTimesForPush(),
   };

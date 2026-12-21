@@ -17,7 +17,7 @@ export function HabitsTabBar() {
   const t = useTranslations('practice.tabs');
   const current = habitsTabOf(usePathname());
   return (
-    <nav aria-label={t('label')} className="w-full">
+    <nav aria-label={t('label')} className="w-full" data-tour="tabs">
       <ul className="-mb-px flex w-full gap-1 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden">
         {HABITS_TABS.map((tab) => {
           const active = current === tab.key;
@@ -44,7 +44,7 @@ export function HabitsTabBar() {
 }
 
 /**
- * «محاسبتي» beside «رسائلي» in the header of «عاداتي», on every tab (beta notes 2026-12: testers did not find it under
+ * «محاسبة النفس» beside «رسائلي» in the header of «عاداتي», on every tab (beta notes 2026-12: testers did not find it under
  * «السجل»). A link to `/practice/review`; on that page it is the current one.
  */
 export function ReviewEntryLink() {

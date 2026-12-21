@@ -13,7 +13,7 @@ import { useToday } from '../../hooks/useToday';
 /**
  * The home's quiet «محاسبة الأسبوع» line (beta notes 2026-12): on the review day only, until that week's review is saved,
  * for someone with habits in this browser, when the weekly review is on and the section is shown (practice-core
- * `homeReviewInvite`, home section `weekly-review`). One line and one link to the week of «محاسبتي»; nothing on the
+ * `homeReviewInvite`, home section `weekly-review`). One line and one link to the week of «محاسبة النفس»; nothing on the
  * other days, and nothing during the server render (the home stays one cached page for everyone).
  */
 export function HomeReviewInvite() {
