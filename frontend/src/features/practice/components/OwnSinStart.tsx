@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { LockKeyhole, Plus } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -19,14 +19,26 @@ import { z } from '@/lib/zod';
 
 const LEAVE_SIN = '/practice/leave-sin';
 
+interface OwnSinStartProps {
+  /** The button's text; «ذنب آخر» when absent («إضافة أخرى» inside the chooser, as in «العادة»). */
+  label?: string;
+  /** Takes the name instead of opening «تخفَّف» (the chooser already on that page). */
+  onName?: (name: string) => void;
+  /** The field's text when the dialog opens. */
+  initialName?: string;
+}
+
 /**
  * «ذنب آخر» (owner 2026-12-11, as in the app), opposite the title of «تخفَّف من ذنب»: a dialog where the member names a
  * sin that is not in the list (1–40 characters) and starts a private program for it. The name goes to «تخفَّف» in memory
  * (`setPendingOwnSin`), never in the URL, a title or storage; from there the flow is the catalog one (a guest signs in
  * first, the privacy code opens or is created, «هل فيها حقٌّ لأحد من الناس؟»). The name is then kept only inside the
  * program, sealed on this device and in the account's vault.
+ *
+ * Inside «تخفَّف»'s own chooser (owner 2026-12-19) `onName` takes the name in place, and `initialName` (the search
+ * text) fills the field.
  */
-export function OwnSinStart() {
+export function OwnSinStart({ label, onName, initialName = '' }: OwnSinStartProps) {
   const t = useTranslations('sins.own');
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -38,21 +50,30 @@ export function OwnSinStart() {
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
-    if (!next) form.reset();
+    form.reset({ name: next ? (cleanOwnSinName(initialName) ?? '') : '' });
+  }
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.stopPropagation();
+    void form.handleSubmit(handleSubmit)(event);
   }
 
   function handleSubmit({ name }: { name: string }) {
     const cleaned = cleanOwnSinName(name);
     if (!cleaned) return;
-    setPendingOwnSin(cleaned);
     handleOpenChange(false);
+    if (onName) {
+      onName(cleaned);
+      return;
+    }
+    setPendingOwnSin(cleaned);
     router.push(LEAVE_SIN);
   }
 
   return (
     <>
-      <Button variant="outline" icon={<Plus aria-hidden />} onClick={() => setOpen(true)}>
-        {t('button')}
+      <Button variant="outline" icon={<Plus aria-hidden />} onClick={() => handleOpenChange(true)}>
+        {label ?? t('button')}
       </Button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
@@ -60,7 +81,8 @@ export function OwnSinStart() {
             <DialogTitle className="leading-8">{t('title')}</DialogTitle>
           </DialogHeader>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4" noValidate>
+            {/* React bubbles a portal's submit to the chooser's own form around this button: stop it here. */}
+            <form onSubmit={handleFormSubmit} className="flex flex-col gap-4" noValidate>
               <FormField
                 control={form.control}
                 name="name"

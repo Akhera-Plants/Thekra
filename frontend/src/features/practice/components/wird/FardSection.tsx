@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Ellipsis, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -7,6 +8,7 @@ import {
   FARD_EVIDENCE,
   FARD_LABELS,
   FARD_PRAYERS,
+  FARD_STATUSES,
   fardOn,
   setFard,
   setFardTracking,
@@ -19,15 +21,18 @@ import { TitleRow } from '@/components/shared/kit/title-row';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { updateStore } from '@/lib/practice/local-store';
 import { PRAYER_ICONS } from '@/lib/practice/row-icons';
-import { cn } from '@/lib/utils';
 import { EvidenceButton } from '../EvidenceButton';
+import { FardMarkButton } from './FardMarkButton';
 import { QadaSection } from './QadaSection';
 
 /**
- * «الفرائض» (round 5, F-05 a; round 6 adds «قضاء الفوائت» under the rows): opt-in rows of the five prayers on «ورد اليوم», each with «في وقتها» and «قضاء» (a second
- * tap clears it). Not a habit: outside the limit of 3 and the streak. The evidence opens behind «المعينات»; the section's
+ * «الفرائض» (round 5, F-05 a; round 6 adds «قضاء الفوائت» under the rows): opt-in rows of the five prayers on «ورد اليوم», each with «أول وقتها», «في وقتها» and
+ * «قضاء» (2026-12; a second tap clears it). Marking a prayer within its time is acknowledged on its button (FardMarkButton). Not a habit: outside the limit of 3 and the streak. The evidence opens behind «المعينات»; the section's
  * «⋯» hides it again (the marks are kept). Turned on from «أضف» or «فرائضي». Each prayer carries its icon (row-icons.ts).
  * «فرائضي» draws «قضاء الصلوات» as a section of its own (`showQada={false}`).
+ * «أول وقتها» (2026-12-19) answers with the whole row: a light crosses it in reading direction and the prayer's icon
+ * rises (nothing under reduced motion). No verse under the row (owner, 2026-12-21): the verses of hastening belong to
+ * the «أول وقتها» reminder, whose words are reviewed at /admin/notifications.
  */
 interface IFardSectionProps {
   store: Store;
@@ -40,10 +45,14 @@ export function FardSection({ store, today, showQada = true }: IFardSectionProps
   const lang = useLocale() === 'en' ? 'en' : 'ar';
   const labels = FARD_LABELS[lang];
   const marks = fardOn(store, today);
+  // The prayer whose button was just tapped, with a tap count: only that button plays its moment, once per tap.
+  const [lastTap, setLastTap] = useState<{ prayer: FardPrayer; tap: number } | null>(null);
+  const earlyPrayer = lastTap && marks[lastTap.prayer] === 'early' ? lastTap.prayer : null;
 
   function mark(prayer: FardPrayer, status: FardStatus) {
     const next = marks[prayer] === status ? null : status;
     updateStore((s) => setFard(s, { date: today, prayer, status: next, today }));
+    setLastTap((prev) => (next === null ? null : { prayer, tap: (prev?.tap ?? 0) + 1 }));
   }
 
   return (
@@ -79,27 +88,24 @@ export function FardSection({ store, today, showQada = true }: IFardSectionProps
       <ul className="flex flex-col divide-y divide-border border-b border-border">
         {FARD_PRAYERS.map((prayer) => {
           const Icon = PRAYER_ICONS[prayer];
+          const earlyTap = earlyPrayer === prayer ? lastTap?.tap : undefined;
           return (
-            <li key={prayer} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+            <li key={prayer} className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+              {earlyTap !== undefined ? <span key={`sweep-${earlyTap}`} aria-hidden className="fard-row__sweep" /> : null}
               <span className="flex items-center gap-3 text-base font-medium">
-                <Icon aria-hidden className="size-6 shrink-0 text-primary-text" strokeWidth={1.5} />
+                <Icon key={earlyTap === undefined ? 'icon' : `icon-${earlyTap}`} aria-hidden data-celebrate={earlyTap === undefined ? undefined : 'early'} className="fard-row__icon size-6 shrink-0 text-primary-text" strokeWidth={1.5} />
                 {labels.prayers[prayer]}
               </span>
-              <div role="group" aria-label={labels.prayers[prayer]} className="flex gap-2">
-                {(['onTime', 'qada'] as const).map((status) => (
-                  <button
+              <div role="group" aria-label={labels.prayers[prayer]} className="flex flex-wrap gap-2">
+                {FARD_STATUSES.map((status) => (
+                  <FardMarkButton
                     key={status}
-                    type="button"
-                    aria-pressed={marks[prayer] === status}
-                    onClick={() => mark(prayer, status)}
-                    className={cn(
-                      'touch-44 inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors',
-                      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none',
-                      marks[prayer] === status ? 'border-primary bg-secondary font-medium text-primary-text' : 'border-border hover:bg-muted',
-                    )}
-                  >
-                    {status === 'onTime' ? t('onTime') : t('qada')}
-                  </button>
+                    status={status}
+                    label={t(status)}
+                    selected={marks[prayer] === status}
+                    celebrateTap={lastTap?.prayer === prayer ? lastTap.tap : null}
+                    onPress={(chosen) => mark(prayer, chosen)}
+                  />
                 ))}
               </div>
             </li>

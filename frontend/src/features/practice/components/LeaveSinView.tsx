@@ -124,7 +124,7 @@ export function LeaveSinView() {
 
   const preselectNew =
     preselected && names.has(preselected) && !active.some((a) => a.program.sinSlug === preselected) ? preselected : null;
-  // Up to 3 programs, each running one at least 60 days before another starts (practice-core `limits`).
+  // Up to 3 programs at a time (practice-core `limits`).
   const programLimits = limits(snapshot.store, clock.today);
   const canStart = active.length === 0 || programLimits.canAdd('program');
   const showChooser = active.length === 0 || (canStart && (ownName !== null || (choosing ?? preselectNew !== null)));
@@ -180,6 +180,8 @@ export function LeaveSinView() {
             names={names}
             preselected={preselectNew}
             ownName={ownName}
+            onOwnName={setOwnName}
+            alongside={active.length > 0}
             today={clock.today}
             onDone={closeChooser}
             onStart={start}

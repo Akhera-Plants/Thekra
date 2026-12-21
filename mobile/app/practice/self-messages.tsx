@@ -1,6 +1,6 @@
 /**
  * «رسائلي إلى نفسي» (owner round 6, C-02c): the member's own short lines, opened from the top of «العادات» (no longer
- * inside «محاسبتي»). A list, newest first, with «أضف» (at most 10, the count on the title line), and each line's
+ * inside «محاسبة النفس»). A list, newest first, with «أضف» (at most 10, the count on the title line), and each line's
  * «تعديل» opening a sheet where it is edited or deleted (deletion is confirmed in that sheet; owner rule: destructive
  * only inside an edit sheet). A line written in «أضف عادة» names its habit. Device-local like the rest of the heart
  * data (practice-core heart.ts): private words, never sent. Every save toasts.

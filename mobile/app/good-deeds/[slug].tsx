@@ -24,10 +24,10 @@ import { useTheme } from '@/theme';
 import { ListRow, NextStep, Section, Text } from '@/ui';
 
 export default function MotivationsScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, theme: themeParam } = useLocalSearchParams<{ slug: string; theme?: string }>();
   const { t } = useTranslation();
   const { english } = useTheme();
-  const { filter, setFilter, theme, setTheme, params } = useTopicQuoteParams();
+  const { filter, setFilter, theme, setTheme, params } = useTopicQuoteParams(themeParam);
   const query = useGoodDeedQuotesInfinite(slug ?? '', params);
   // The detail carries the pair and the contemporary flag, which the quotes page does not.
   const detail = useGoodDeed(slug ?? '');

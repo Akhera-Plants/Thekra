@@ -25,10 +25,10 @@ import { useTheme } from '@/theme';
 import { ListRow, Section, Text } from '@/ui';
 
 export default function RemindersScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, theme: themeParam } = useLocalSearchParams<{ slug: string; theme?: string }>();
   const { t } = useTranslation();
   const { english } = useTheme();
-  const { filter, setFilter, theme, setTheme, params } = useTopicQuoteParams();
+  const { filter, setFilter, theme, setTheme, params } = useTopicQuoteParams(themeParam);
   const query = useSinQuotesInfinite(slug ?? '', params);
   // The detail carries what the quotes page does not: the pair, the rank reference, the contemporary flag.
   const detail = useSin(slug ?? '');
