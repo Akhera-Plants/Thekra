@@ -20,7 +20,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Archive, BellRing, PencilLine, RotateCcw, SearchX, Trash2 } from 'lucide-react-native';
+import { Archive, BellOff, BellRing, PencilLine, RotateCcw, SearchX, Trash2 } from 'lucide-react-native';
 import {
   addHabitLoop,
   ANCHOR_LABELS,
@@ -65,6 +65,7 @@ import { mendState, showsMend } from '@/lib/practice/habits-view';
 import { archiveLine, milestoneLines, restoreToastKey } from '@/lib/practice/hub-view';
 import { habitLoopInput } from '@/lib/practice/loops';
 import { planView } from '@/lib/practice/plan-view';
+import { muted } from '@/lib/practice/prefs';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor, planRule } from '@/lib/practice/reminders';
 import { useDateNames, useLimits, usePlanDays, useShortDate } from '@/lib/practice/use-habits-hub';
@@ -94,6 +95,7 @@ import {
   Screen,
   Section,
   SectionDivider,
+  SwitchRow,
   Text,
   UnderlineTabs,
   Wrap,
@@ -484,6 +486,10 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const setStore = usePracticeStore((s) => s.setStore);
+  // «تذكير هذه العادة» (owner round 8, W9): the habit's own switch in «التنبيهات» (`mutedPlans`), here on its page too.
+  const habitReminders = usePracticeStore((s) => s.prefs.habitReminders);
+  const reminderOn = usePracticeStore((s) => !s.prefs.mutedPlans.includes(plan.id));
+  const setPrefs = usePracticeStore((s) => s.setPrefs);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
   const show = useDisplayTime();
@@ -509,6 +515,16 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
       <Section title={t('habitsHub.plan.remindersTitle')}>
         <Text variant="body">{schedule}</Text>
         <Button label={t('habitsHub.plan.editReminders')} icon={PencilLine} variant="outline" onPress={onEdit} />
+        {habitReminders ? (
+          <SwitchRow
+            label={t('habitsHub.plan.reminder.label')}
+            hint={reminderOn ? t('habitsHub.plan.reminder.onHint') : t('habitsHub.plan.reminder.offHint')}
+            value={reminderOn}
+            onValueChange={(on) => setPrefs((p) => ({ ...p, mutedPlans: muted(p.mutedPlans, plan.id, !on) }))}
+          />
+        ) : (
+          <Notice icon={BellOff}>{t('habitsHub.plan.reminder.allOff')}</Notice>
+        )}
       </Section>
       {offSlots.length > 0 ? (
         <NextStep title={t('practice.window.unsuitable')}>
