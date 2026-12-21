@@ -98,6 +98,7 @@
       "deviceFound": "This device holds fasts to make up from an earlier version of the app: {{done}} of {{owed}} done.",
       "deviceSave": "Save it to my data",
       "deviceDelete": "Delete it",
+      "deviceReplaces": "Your data already has fasts to make up; saving this replaces them.",
       "edit": "Edit",
       "owedLabel": "How many days do you owe?",
       "owedError": "Enter the number of days (1 to {{max}}).",

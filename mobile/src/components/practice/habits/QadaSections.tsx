@@ -81,13 +81,14 @@ export function PrayerQadaSection() {
 
 /**
  * An older build's «قضاء الصيام», kept on this device only (prefs `deviceFastingQada`), shown once to a signed-in member
- * (owner round 8, R7): «احفظه في بياناتي» puts it in the synced settings, «احذفه» drops it; either way it never shows
- * again. Nothing goes up without that choice, since that build's sign-out left it for whoever used the device next.
+ * (owner round 8, R7): «احفظه في بياناتي» puts it in the synced settings (in place of the account's own record, which
+ * the card then says first), «احذفه» drops it; either way it never shows again, and a sign-out drops it too. Nothing goes up without that choice, since that build's sign-out left it for whoever used the device next.
  */
 function DeviceFastingNotice() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const device = usePracticeStore((s) => s.prefs.deviceFastingQada);
+  const hasAccountRecord = usePracticeStore((s) => s.store.settings.fastingQada !== undefined);
   const setStore = usePracticeStore((s) => s.setStore);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
   const isSignedIn = useAuthStore((s) => s.user !== null);
@@ -100,6 +101,7 @@ function DeviceFastingNotice() {
   return (
     <Card style={styles.section}>
       <Text>{t('homeLayout.fastingQada.deviceFound', { done: device.done, owed: device.owed })}</Text>
+      {hasAccountRecord ? <Text tone="muted">{t('homeLayout.fastingQada.deviceReplaces')}</Text> : null}
       <ButtonPair
         primary={{ label: t('homeLayout.fastingQada.deviceSave'), variant: 'outline', onPress: handleSave }}
         secondary={{ label: t('homeLayout.fastingQada.deviceDelete'), variant: 'ghost', onPress: forget }}

@@ -120,7 +120,7 @@ export interface PracticePrefs {
   /**
    * «قضاء الصيام» an older build kept on this device only (stored as `fastingQada`). Its sign-out did not clear it, so
    * it may be another member's: it is never uploaded by itself. A signed-in member is asked once to save it to their
-   * data or delete it (owner round 8, R7); either answer clears it. A guest's stays here untouched.
+   * data or delete it (owner round 8, R7); either answer clears it, and so does a sign-out (`wipeAll`). A guest's stays here untouched.
    */
   deviceFastingQada: FastingQada | null;
   /**
