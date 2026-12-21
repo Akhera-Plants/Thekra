@@ -1,14 +1,15 @@
 /**
  * «قضاء الصلوات» (owner round 6, C-01a; owner 2026-12-11; practice-core qada.ts), reached from «الكل › الفرائض» and
  * «فرائضي»: a member who owes
- * prayers enters how many — per prayer, or one total — and a pace (prayers a day), then logs what he makes up. A
+ * prayers enters what is left of each prayer (owner round 8: one counter per prayer) and a pace (prayers a day), then
+ * logs what he makes up. A
  * circular chart (react-native-svg) shows how much is done. Kind words only: no «فاتتك», no failure counts; the pace is
  * his own and «on your way» is said without pressure. Synced with the account (settings.qada + qadaLogs).
  * - No plan: the set-up (total or per prayer, the pace chips or a typed pace) and «ابدأ».
- * - A plan: the ring and «أنجزت n من m», today against the pace, the days left at this pace; today's make-ups per
- *   prayer with − / + (a «total» plan logs one line); «تعديل الخطة» in a sheet; «احذف الخطة» in «⋯», confirmed (the
+ * - A plan: the ring and «أنجزت n من m», today against the pace, the days left at this pace; one counter per
+ *   prayer with «قضيت واحدة» (an older total shows as its own counter, with an offer to split it); «تعديل الخطة» in a sheet; «احذف الخطة» in «⋯», confirmed (the
  *   logs stay).
- * Each − / + offers «تراجع», the plan form has an approximate estimate from a span, and the pace is held at what is left
+ * Each make-up offers «تراجع», the plan form has an approximate estimate from a span, and the pace is held at what is left
  * (components/practice/qada).
  */
 
@@ -66,16 +67,19 @@ export default function QadaScreen() {
         <>
           <QadaProgressView />
           <SectionDivider />
-          <QadaTodayLog plan={plan} title={t('habitsHub.qada.todayTitle')} lead={t('habitsHub.qada.todayLead')} />
-          <BottomSheet visible={editing} title={t('habitsHub.qada.edit')} onClose={() => setEditing(false)}>
-            <QadaPlanForm
-              initial={plan}
-              onDone={() => {
-                setEditing(false);
-                toast(t('habitsHub.qada.savedToast'));
-              }}
-            />
-          </BottomSheet>
+          <QadaTodayLog plan={plan} onSplit={() => setEditing(true)} title={t('habitsHub.qada.todayTitle')} lead={t('habitsHub.qada.todayLead')} />
+          {editing ? (
+            <BottomSheet visible title={t('habitsHub.qada.edit')} onClose={() => setEditing(false)}>
+              <QadaPlanForm
+                initial={plan}
+                onDone={() => {
+                  setEditing(false);
+                  toast(t('habitsHub.qada.savedToast'));
+                }}
+                onCancel={() => setEditing(false)}
+              />
+            </BottomSheet>
+          ) : null}
         </>
       )}
     </Screen>

@@ -224,6 +224,34 @@ export function qadaProgress(store: Pick<Store, 'settings' | 'qadaLogs'>, today:
   };
 }
 
+/**
+ * What is left of each prayer (owner round 8: one counter per prayer). `unassigned` is what is left of an older plan's
+ * total (`any`), not yet split among the prayers.
+ */
+export function qadaLeftByPrayer(progress: QadaProgress): { left: Record<FardPrayer, number>; unassigned: number } {
+  const left = {} as Record<FardPrayer, number>;
+  for (const k of FARD_PRAYERS) left[k] = progress.perKey[k].owed - progress.perKey[k].done;
+  return { left, unassigned: Math.max(0, progress.perKey.any.owed - progress.perKey.any.done) };
+}
+
+/** `n` split evenly among the five prayers, the remainder to the first ones (Fajr first): the starting split of a total. */
+export function splitAmongPrayers(n: number): Record<FardPrayer, number> {
+  const base = Math.floor(n / FARD_PRAYERS.length);
+  const extra = n % FARD_PRAYERS.length;
+  return Object.fromEntries(FARD_PRAYERS.map((k, i) => [k, base + (i < extra ? 1 : 0)])) as Record<FardPrayer, number>;
+}
+
+/**
+ * The plan after the member typed what is left of each prayer: each prayer owes what it made up plus what is left, and
+ * `any` keeps only what was made up against an older total, so the ring's numbers stay true and no total is lost.
+ */
+export function qadaPlanFromLeft(left: Record<FardPrayer, number>, perDay: number, startedOn: LocalDate, progress: QadaProgress | null): QadaPlan {
+  const owed = {} as Record<QadaKey, number>;
+  for (const k of FARD_PRAYERS) owed[k] = (progress?.perKey[k].done ?? 0) + left[k];
+  owed.any = Math.min(QADA_OWED_MAX, progress?.perKey.any.done ?? 0);
+  return { owed, perDay, startedOn };
+}
+
 // ── «قضاء الصيام» ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Most days owed (about 66 Ramadans). */

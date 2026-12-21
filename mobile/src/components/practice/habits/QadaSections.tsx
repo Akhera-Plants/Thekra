@@ -1,17 +1,16 @@
 /**
  * The two qada sections of «فرائضي» (reports/القضاء ونماذج الإضافة.md):
- * - «قضاء الصلوات»: the existing prayer qada in place (practice-core qada.ts, synced): with a plan, the ring, today
- *   against the pace, the days left and the finish date, and today's − / + per prayer (with «تراجع»); «الخطة» opens
- *   its screen to edit or delete it. Without one, «ابدأ قضاء الصلوات» opposite the title opens the plan form here.
+ * - «قضاء الصلوات»: the prayer qada in place (practice-core qada.ts, synced): with a plan, the ring, today against the
+ *   pace, the days left and the finish date, and one counter per prayer (owner round 8, with «تراجع»). «ابدأ» / «عدّل»
+ *   opposite the title open one sheet: what is left of each prayer, the pace, «احفظ», and deleting.
  * - «قضاء الصيام»: the days owed and the days made up (practice-core qada.ts, synced in the settings since owner round
  *   8, R7), «أنجزت n من m» and a neutral line with the days left before Ramadan. No streak and no «behind» words.
  */
 
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarCheck, Plus } from 'lucide-react-native';
+import { CalendarCheck, Pencil, Plus } from 'lucide-react-native';
 import {
   adoptDeviceFastingQada,
   daysUntilRamadan,
@@ -19,6 +18,7 @@ import {
   isFastingOwed,
   logFastingDays,
   setFastingQada,
+  setQadaPlan,
   type FastingQada,
 } from '@thekra/practice-core';
 import { QadaPlanForm } from '@/components/practice/qada/QadaPlanForm';
@@ -27,7 +27,7 @@ import { parseLogAmount, toWesternDigits } from '@/lib/practice/format';
 import { today, usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, type Theme } from '@/theme';
-import { BottomSheet, Button, ButtonPair, Card, ErrorText, Field, SectionHeader, Text, TextLink, toast } from '@/ui';
+import { BottomSheet, Button, ButtonPair, Card, ErrorText, Field, SectionHeader, Text, toast } from '@/ui';
 import { QadaRing } from './QadaRing';
 
 const makeStyles = (t: Theme) => ({
@@ -37,39 +37,55 @@ const makeStyles = (t: Theme) => ({
   numInput: { writingDirection: 'ltr' as const, textAlign: 'center' as const },
 });
 
-const openQada = () => router.push('/practice/qada');
-
+/**
+ * «قضاء الصلوات» in «فرائضي» (owner round 8): the ring, then one counter per prayer; starting, editing and deleting open
+ * one sheet with a clear «احفظ», as «قضاء الصيام».
+ */
 export function PrayerQadaSection() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const plan = usePracticeStore((s) => s.store.settings.qada);
-  const [starting, setStarting] = useState(false);
+  const setStore = usePracticeStore((s) => s.setStore);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const openSheet = () => setIsSheetOpen(true);
+  const closeSheet = () => setIsSheetOpen(false);
+
+  function remove() {
+    const kept = plan ?? null;
+    setStore((s) => setQadaPlan(s, null));
+    closeSheet();
+    toast({ message: t('habitsHub.qada.removedToast'), actionLabel: t('common.undo'), onAction: () => setStore((s) => setQadaPlan(s, kept)) });
+  }
+
   return (
     <View style={styles.section}>
       <SectionHeader
         title={t('homeLayout.qada.prayersTitle')}
         lead={plan ? undefined : t('habitsHub.qada.entryHint')}
         action={
-          plan ? (
-            <TextLink label={t('homeLayout.qada.plan')} onPress={openQada} />
-          ) : starting ? null : (
-            <Button label={t('homeLayout.qada.begin')} icon={Plus} variant="outline" onPress={() => setStarting(true)} />
-          )
+          <Button label={t(plan ? 'homeLayout.qada.edit' : 'homeLayout.qada.begin')} icon={plan ? Pencil : Plus} variant="outline" size="sm" onPress={openSheet} />
         }
       />
       {plan ? (
         <>
           <QadaProgressView compact />
-          <QadaTodayLog plan={plan} />
+          <QadaTodayLog plan={plan} onSplit={openSheet} />
         </>
-      ) : starting ? (
-        <QadaPlanForm
-          onDone={() => {
-            setStarting(false);
-            toast(t('habitsHub.qada.startedToast'));
-          }}
-          onCancel={() => setStarting(false)}
-        />
+      ) : null}
+      {isSheetOpen ? (
+        <BottomSheet visible title={t(plan ? 'habitsHub.qada.edit' : 'homeLayout.qada.begin')} onClose={closeSheet}>
+          <View style={styles.section}>
+            <QadaPlanForm
+              initial={plan}
+              onDone={() => {
+                closeSheet();
+                toast(t(plan ? 'habitsHub.qada.savedToast' : 'habitsHub.qada.startedToast'));
+              }}
+              onCancel={closeSheet}
+            />
+            {plan ? <Button label={t('habitsHub.qada.remove')} variant="destructive" size="sm" onPress={remove} /> : null}
+          </View>
+        </BottomSheet>
       ) : null}
     </View>
   );
@@ -144,11 +160,13 @@ export function FastingQadaSection() {
         title={t('homeLayout.fastingQada.title')}
         lead={record ? undefined : t('homeLayout.fastingQada.lead')}
         action={
-          record ? (
-            <TextLink label={t('homeLayout.fastingQada.edit')} onPress={openSheet} />
-          ) : (
-            <Button label={t('homeLayout.fastingQada.begin')} icon={Plus} variant="outline" onPress={openSheet} />
-          )
+          <Button
+            label={t(record ? 'homeLayout.fastingQada.edit' : 'homeLayout.fastingQada.begin')}
+            icon={record ? Pencil : Plus}
+            variant="outline"
+            size="sm"
+            onPress={openSheet}
+          />
         }
       />
       <DeviceFastingNotice />
@@ -251,7 +269,7 @@ function FastingQadaSheet({ record, onSave, onClose, onRemove }: IFastingQadaShe
           style={styles.numInput}
         />
         {doneError ? <ErrorText>{doneError}</ErrorText> : null}
-        {onRemove ? <TextLink label={t('homeLayout.fastingQada.remove')} onPress={onRemove} muted /> : null}
+        {onRemove ? <Button label={t('homeLayout.fastingQada.remove')} variant="destructive" size="sm" onPress={onRemove} /> : null}
       </View>
     </BottomSheet>
   );

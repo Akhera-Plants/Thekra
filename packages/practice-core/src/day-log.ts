@@ -25,8 +25,11 @@ import { QADA_KEYS } from './qada.js';
 import { withCustomPeriodic } from './periodic.js';
 import { activePrograms, type CheckIn, type SinProgram } from './sin-program.js';
 
-/** Past days (yesterday = 1) a row without a log still asks «هل فعلتها؟». After that it is just «لم تتم». */
-export const UNLOGGED_ASK_DAYS = 3;
+/**
+ * Past days (yesterday = 1) that «املأ الأيام الفائتة» can still fill (owner round 8: 7 days, was 3). Until filled the
+ * day counts as «لم تتم»; after the window it stays «لم تتم» and cannot be filled.
+ */
+export const UNLOGGED_ASK_DAYS = 7;
 
 /**
  * How one habit stands on one day:

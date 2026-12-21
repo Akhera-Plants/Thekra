@@ -78,7 +78,7 @@ export function FastingQadaSection({ store, today }: IFastingQadaSectionProps) {
     <TitleRow
       action={
         record ? (
-          <Button variant="ghost" tone="primary" size="sm" icon={<Pencil aria-hidden />} onClick={() => setIsDialogOpen(true)}>
+          <Button variant="outline" tone="primary" size="sm" icon={<Pencil aria-hidden />} onClick={() => setIsDialogOpen(true)}>
             {t('edit')}
           </Button>
         ) : (
@@ -188,7 +188,7 @@ function FastingQadaDialog({ open, onOpenChange, record, onSave, onRemove }: IFa
               </Button>
             </ActionPair>
             {onRemove ? (
-              <Button variant="ghost" tone="destructive" size="sm" className="self-start" onClick={onRemove}>
+              <Button variant="outline" tone="destructive" size="sm" className="self-start" onClick={onRemove}>
                 {t('remove')}
               </Button>
             ) : null}

@@ -1778,8 +1778,8 @@
       "edit": "Edit",
       "log": "Log it",
       "logNamed": "Log “{title}” today",
-      "loggedToday": "Logged today",
-      "loggedToast": "“{title}” logged. May Allah accept it from you",
+      "loggedToday": "Logged",
+      "loggedToast": "Logged «{title}». May Allah accept it from you.",
       "undo": "Undo",
       "deleteNamed": "Delete «{title}»",
       "customOpen": "An act of your own",
@@ -2892,14 +2892,17 @@
       "nothingWritten": "You wrote nothing about this day."
     },
     "asks": {
-      "title": "Did you do it?",
+      "title": "Fill in missed days",
       "question": "Not logged on its day. Did you do it?",
       "did": "I did",
       "savedDid": "Logged. May Allah accept it from you.",
-      "savedDidNot": "Marked «Not done». Tomorrow is a new chance.",
+      "savedDidNot": "Logged: not done.",
       "yesterday": "Yesterday",
-      "more": "More ({n})",
-      "less": "Less"
+      "open": "Fill in missed days",
+      "openCount": "Fill in missed days ({n})",
+      "lead": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {days} days.",
+      "allFilled": "All missed days are filled in.",
+      "close": "Done"
     },
     "reflection": {
       "helped": "What helped you keep it?",
@@ -2974,19 +2977,12 @@
       "finishOn": "done, God willing, on {date}",
       "today": "Today: {n} of {of}",
       "logLabel": "Log what you made up today",
-      "anyPrayer": "Prayer",
-      "logOne": "Made up one: {prayer}",
-      "undoOne": "Take one back: {prayer}",
+      "anyPrayer": "From the total",
+      "logOne": "Log a made-up {prayer}",
       "logged": "Logged. May Allah accept it from you.",
       "startTitle": "Making up prayers",
       "editTitle": "Edit your make-up plan",
-      "formLead": "Enter what you owe for each prayer, or one total if you do not know the detail. Yours alone, saved to your account.",
-      "modeLegend": "How do you know what you owe?",
-      "mode": {
-        "perPrayer": "A number for each prayer",
-        "total": "One total"
-      },
-      "totalLabel": "Missed prayers",
+      "formLead": "Enter what is left of each prayer, so each prayer has its own counter. Yours alone, saved to your account.",
       "perDayLabel": "How many a day?",
       "perDayHint": "Start with an amount you can keep, even one prayer.",
       "formError": "Enter 1 to {max} for at least one prayer, and a daily pace from 1 to {perDayMax}.",
@@ -2999,7 +2995,6 @@
       "removeConfirm": "Delete it",
       "keep": "Keep it",
       "removed": "The make-up plan is deleted.",
-      "removedOne": "Removed a make-up of {prayer}",
       "undo": "Undo",
       "paceCapped": "Less than this is left, so it is saved as {n} a day.",
       "estimate": {
@@ -3013,7 +3008,13 @@
         "note": "Counted as five prayers for each day of the span. It is an estimate to help you organise, not a religious ruling; change it before saving and whenever you like.",
         "use": "Use this number",
         "cancel": "Cancel"
-      }
+      },
+      "logButton": "Made up one",
+      "prayerDone": "All made up",
+      "leftLegend": "How many are left of each prayer?",
+      "unassignedLead": "You have {n} in one total, not tied to a prayer. Split them among the five prayers so each has its own counter.",
+      "split": "Split among the prayers",
+      "splitNote": "We split the total ({n}) evenly among the five prayers. Correct the numbers if you know them, then save."
     },
     "archive": {
       "confirmTitle": "Archive «{title}»?",
@@ -3150,7 +3151,7 @@
       "remove": "Delete fasting make-up",
       "removedAll": "Fasting make-up deleted.",
       "doneOf": "Done {done} of {owed}",
-      "loggedToast": "Logged a make-up day.",
+      "loggedToast": "Logged.",
       "undo": "Undo",
       "left": "{count, plural, one {{n} day left} other {{n} days left}}",
       "untilRamadan": "{count, plural, one {{n} day until Ramadan} other {{n} days until Ramadan}}",

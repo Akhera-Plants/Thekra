@@ -18,7 +18,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Leaf, ListChecks, Plus, Repeat } from 'lucide-react-native';
+import { CalendarClock, ChevronDown, ChevronUp, Leaf, ListChecks, Plus, Repeat } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -41,9 +41,11 @@ import {
   qadaProgress,
   resolveHomeSections,
   setFardTracking,
+  UNLOGGED_ASK_DAYS,
   updatePlan,
   type HabitItem,
   type LocalDate,
+  type Plan,
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { safeHijri, shortDayTitle } from '@/lib/practice/calendar-grid';
@@ -66,7 +68,7 @@ import { CheckControl, OccasionRow, ProgramRow } from '@/components/practice/hub
 import { TodayList } from '@/components/practice/hub/TodayList';
 import { AfterLog } from '@/components/practice/log-moment/AfterLog';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, SegmentTabs, Text, TextLink, toast } from '@/ui';
+import { BottomSheet, Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, SegmentTabs, Text, TextLink, toast } from '@/ui';
 import { TourTarget } from '@/components/tour/TourTarget';
 import { useTourStore } from '@/lib/tour/tour-store';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
@@ -88,7 +90,7 @@ const makeStyles = (t: Theme) => ({
   column: { flex: 1, minWidth: 0, gap: space.md },
   band: { gap: 2 },
   bandTitle: { paddingTop: space.sm },
-  asks: { gap: space.sm, marginBottom: space.md, padding: space.lg, borderRadius: radius.card, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.card },
+  asks: { gap: space.sm },
   ask: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs },
   askText: { flex: 1 },
   toggle: {
@@ -257,9 +259,10 @@ function TitleRow({ today }: { today: LocalDate }) {
 }
 
 /**
- * «هل فعلتها؟» for every habit of the last days without a log (no empty entries, C-01j); `planId` keeps one habit's.
- * One «فعلتها» box per row (owner 2026-12-21): ticking logs the day, unticking marks «لم أفعل». An answered row stays
- * while the list is shown, so a wrong tick can be undone.
+ * «املأ الأيام الفائتة» (owner round 8, in place of the «هل فعلتها؟» card): one button, shown while a recent asked day
+ * of a habit has no log, opens a sheet listing those days (`planId` keeps one habit's). One «فعلتها» box per row (owner
+ * 2026-12-21): ticking logs the day, unticking marks «لم أفعل». An answered row stays while the sheet is open, so a
+ * wrong tick can be undone. Until filled the day counts as «لم تتم»; after UNLOGGED_ASK_DAYS it cannot be filled.
  */
 export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?: string }) {
   const { t } = useTranslation();
@@ -270,14 +273,12 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
   const setStore = usePracticeStore((s) => s.setStore);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const planDays = usePlanDays();
+  const [isOpen, setIsOpen] = useState(false);
   const [answered, setAnswered] = useState<{ planId: string; date: LocalDate }[]>([]);
-  const asks = useMemo(
-    () =>
-      pendingAsks(store, today, { ...planDays, isPeriodicAct: (p) => habitFor(p, habits)?.kind === 'periodic', keep: answered }).filter(
-        (a) => only === undefined || a.planId === only,
-      ),
-    [store, today, planDays, habits, only, answered],
-  );
+  const askOptions = useMemo(() => ({ ...planDays, isPeriodicAct: (p: Plan) => habitFor(p, habits)?.kind === 'periodic' }), [planDays, habits]);
+  const mine = useCallback((a: { planId: string }) => only === undefined || a.planId === only, [only]);
+  const unanswered = useMemo(() => pendingAsks(store, today, askOptions).filter(mine).length, [store, today, askOptions, mine]);
+  const asks = useMemo(() => pendingAsks(store, today, { ...askOptions, keep: answered }).filter(mine), [store, today, askOptions, answered, mine]);
   const toggle = useCallback(
     (planId: string, date: LocalDate, did: boolean, title: string) => {
       setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, todayFn()) : answerDidNot(p, date, todayFn()))));
@@ -286,40 +287,52 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
     },
     [setStore, t],
   );
-  if (asks.length === 0) return null;
+  const close = useCallback(() => {
+    setIsOpen(false);
+    setAnswered([]);
+  }, []);
+  if (asks.length === 0 && !isOpen) return null;
   const yesterday = addDays(today, -1);
   return (
-    <View style={styles.asks}>
-      <Text variant="heading" accessibilityRole="header">
-        {t('habitsHub.ask.title')}
-      </Text>
-      {asks.map(({ planId, date }) => {
-        const plan = store.plans.find((p) => p.id === planId);
-        if (!plan) return null;
-        const title = planTitleOf(plan, habits, locale);
-        const when = date === yesterday ? t('habitsHub.ask.yesterday') : shortDayTitle(date, names);
-        const box = didItBox(dayLogState(store, plan, date, today, planDays), date, today);
-        if (box === null) return null;
-        return (
-          <View key={`${planId}|${date}`} style={styles.ask}>
-            <CheckControl
-              label={`${t('habitsHub.ask.did')}: ${title} · ${when}`}
-              checked={box === true}
-              partial={box === 'mixed'}
-              disabled={false}
-              onPress={() => toggle(planId, date, box !== true, title)}
-            />
-            <Text variant="body" style={styles.askText}>
-              {title}
-              <Text variant="small" tone="muted">{` · ${when}`}</Text>
-            </Text>
+    <>
+      <Button
+        label={unanswered > 0 ? t('habitsHub.ask.openCount', { n: unanswered }) : t('habitsHub.ask.open')}
+        icon={CalendarClock}
+        variant="outline"
+        onPress={() => setIsOpen(true)}
+      />
+      {isOpen ? (
+        <BottomSheet visible title={t('habitsHub.ask.title')} onClose={close} footer={<Button label={t('habitsHub.ask.close')} variant="outline" size="lg" onPress={close} />}>
+          <View style={styles.asks}>
+            <Text tone="muted">{t('habitsHub.ask.note', { days: UNLOGGED_ASK_DAYS })}</Text>
+            {asks.length === 0 ? <Text>{t('habitsHub.ask.allFilled')}</Text> : null}
+            {asks.map(({ planId, date }) => {
+              const plan = store.plans.find((p) => p.id === planId);
+              if (!plan) return null;
+              const title = planTitleOf(plan, habits, locale);
+              const when = date === yesterday ? t('habitsHub.ask.yesterday') : shortDayTitle(date, names);
+              const box = didItBox(dayLogState(store, plan, date, today, planDays), date, today);
+              if (box === null) return null;
+              return (
+                <View key={`${planId}|${date}`} style={styles.ask}>
+                  <CheckControl
+                    label={`${t('habitsHub.ask.did')}: ${title} · ${when}`}
+                    checked={box === true}
+                    partial={box === 'mixed'}
+                    disabled={false}
+                    onPress={() => toggle(planId, date, box !== true, title)}
+                  />
+                  <Text variant="body" style={styles.askText}>
+                    {title}
+                    <Text variant="small" tone="muted">{` · ${when}`}</Text>
+                  </Text>
+                </View>
+              );
+            })}
           </View>
-        );
-      })}
-      <Text variant="caption" tone="muted">
-        {t('habitsHub.ask.note')}
-      </Text>
-    </View>
+        </BottomSheet>
+      ) : null}
+    </>
   );
 }
 
