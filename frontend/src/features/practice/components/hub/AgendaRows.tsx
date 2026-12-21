@@ -277,7 +277,7 @@ export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, o
     <RowShell
       lead={
         <CheckControl
-          label={t('noSlip', { title: words.title })}
+          label={t(slips ? 'entered' : 'noSlip', { title: words.title })}
           state={slips !== undefined}
           detailId={detailId}
           isEnabled={isEnabled}

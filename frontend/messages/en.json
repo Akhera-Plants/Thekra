@@ -1756,6 +1756,7 @@
           "targetZero": "Your target: no slip in it",
           "none": "No slip today",
           "count": "{n} slips · target {target}",
+          "entered": "Your day is entered in {title}",
           "noSlip": "No slip today in {title}",
           "add": "A slip in {title}",
           "remove": "One less"
@@ -3033,6 +3034,7 @@
     "asks": {
       "title": "Fill in missed days",
       "question": "Not logged on its day. Did you do it?",
+      "entered": "Day entered",
       "noSlip": "No slip",
       "did": "I did",
       "savedDid": "Logged",

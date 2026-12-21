@@ -104,7 +104,7 @@ function AskRow({ plan, date, context, onAnswered }: IAskRowProps) {
   const slips = plan.slips?.[date];
   return (
     <li className="flex items-center gap-2 py-1">
-      <CheckControl label={slipsPlan ? t('noSlip') : t('did')} state={slipsPlan ? slips !== undefined : box} detailId={detailId} isEnabled onToggle={handleToggle} />
+      <CheckControl label={slipsPlan ? t(slips ? 'entered' : 'noSlip') : t('did')} state={slipsPlan ? slips !== undefined : box} detailId={detailId} isEnabled onToggle={handleToggle} />
       <p id={detailId} className="min-w-0 text-base leading-7">
         <span className="font-medium" lang={words.titleLang}>
           {words.title}

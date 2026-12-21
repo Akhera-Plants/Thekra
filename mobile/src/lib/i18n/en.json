@@ -2596,6 +2596,7 @@
         "targetZero": "Your target: no slip in it",
         "none": "No slip today",
         "count": "{{n}} slips · target {{target}}",
+        "entered": "Your day is entered in {{habit}}",
         "noSlip": "No slip today in {{habit}}",
         "add": "A slip in {{habit}}",
         "remove": "One less"
@@ -2655,6 +2656,7 @@
       }
     },
     "ask": {
+      "entered": "Day entered",
       "noSlip": "No slip",
       "title": "Fill in missed days",
       "open": "Fill in missed days",

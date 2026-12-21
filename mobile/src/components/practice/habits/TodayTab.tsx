@@ -330,7 +330,7 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
                 <View key={`${planId}|${date}`} style={styles.ask}>
                   {isSlipsPlan(plan) ? (
                     <CheckControl
-                      label={`${t('habitsHub.ask.noSlip')}: ${title} · ${when}`}
+                      label={`${t(plan.slips?.[date] ? 'habitsHub.ask.entered' : 'habitsHub.ask.noSlip')}: ${title} · ${when}`}
                       checked={plan.slips?.[date] !== undefined}
                       disabled={false}
                       onPress={() => enterSlips(planId, date, plan.slips?.[date] !== undefined ? null : 0)}

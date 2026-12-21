@@ -162,7 +162,7 @@ export function SlipsTodayRow({ planId, title, slips, target, canLog, last, link
   return (
     <View style={[styles.row, last && styles.last]}>
       <View style={[styles.line, settled && styles.settled]}>
-        <CheckControl label={t('habitsHub.today.slips.noSlip', { habit: title })} checked={slips !== undefined} disabled={!canLog} onPress={onToggle} />
+        <CheckControl label={t(slips ? 'habitsHub.today.slips.entered' : 'habitsHub.today.slips.noSlip', { habit: title })} checked={slips !== undefined} disabled={!canLog} onPress={onToggle} />
         <View style={styles.body}>
           {linked ? (
             <RowBody title={title} meta={meta} settled={settled} onPress={open} />
