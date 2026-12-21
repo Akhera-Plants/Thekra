@@ -12,6 +12,8 @@ import { CircleAlert, Pause, Play } from 'lucide-react-native';
 import { RECITERS, chosenReciter, reciterOf, setReciter, type Reciter } from '@thekra/practice-core';
 import { RECITATION, ayahAudioUrl, recitationKey, stopRecitation, toggleRecitation, useRecitation } from '@/lib/audio/recitation';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { QuoteType } from '@/lib/types/enums';
+import type { QuoteDto } from '@/lib/types/api';
 import { radius, space, useTheme } from '@/theme';
 import { BottomSheet, CheckRow, Icon, Text, toast } from '@/ui';
 
@@ -148,6 +150,22 @@ export function VerseReciterLine({ surah, ayah }: { surah: number; ayah: number 
         </Text>
       </Pressable>
       <ReciterSheet visible={open} onClose={close} onChosen={handleChosen} />
+    </View>
+  );
+}
+
+/**
+ * A verse shown outside its card («ورد اليوم»'s lines, a story's sheet, «مما ورد في هذا العمل»): its listen button and,
+ * once it plays, the reciter with «تغيير» beside it (round 8, V1). Nothing for a hadith or any other text.
+ */
+export function VerseRecitation({ quote }: { quote: QuoteDto }) {
+  const surah = quote.type === QuoteType.QURAN_VERSE ? quote.quran?.surahNumber : null;
+  const ayah = quote.quran?.ayahNumber;
+  if (!surah || !ayah) return null;
+  return (
+    <View style={LINE_ROW}>
+      <VerseAudioButton surah={surah} ayah={ayah} />
+      <VerseReciterLine surah={surah} ayah={ayah} />
     </View>
   );
 }

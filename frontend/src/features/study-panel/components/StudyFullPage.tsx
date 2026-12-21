@@ -9,6 +9,7 @@ import { Button } from '@/components/shared/kit/button';
 import { SegmentTabs } from '@/components/shared/kit/segment-tabs';
 import { Link } from '@/i18n/navigation';
 import { QuoteBody } from '@/components/shared/quote/QuoteBody';
+import { VerseRecitation } from '@/components/shared/quote/RecitationButton';
 import type { QuoteDto } from '@/lib/types/api';
 import { QuoteType } from '@/lib/types/enums';
 import { useExplanations } from '../hooks/useExplanations';
@@ -49,7 +50,10 @@ export function StudyFullPage({ quote }: { quote: QuoteDto }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <QuoteBody quote={quote} />
+      <div className="flex flex-col gap-2">
+        <QuoteBody quote={quote} />
+        <VerseRecitation quote={quote} />
+      </div>
 
       {availableTabs.length > 0 && activeTab ? (
         <SegmentTabs
