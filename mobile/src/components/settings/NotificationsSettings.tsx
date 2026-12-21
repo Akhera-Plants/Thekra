@@ -37,7 +37,7 @@ import {
 } from '@thekra/practice-core';
 import { useDisplayTime, WeekdayPicker } from '@/components/practice/editors';
 import { TimePicker } from '@/components/practice/TimePicker';
-import { usePracticeCatalog } from '@/lib/api/practice';
+import { useNotificationCopy, usePracticeCatalog } from '@/lib/api/practice';
 import { pick } from '@/lib/practice/catalog-types';
 import { habitFor } from '@/lib/practice/reminders';
 import { nowTime } from '@/lib/practice/format';
@@ -94,6 +94,7 @@ function StatusLine() {
   const store = usePracticeStore((s) => s.store);
   const heart = usePracticeStore((s) => s.heart);
   const catalog = usePracticeCatalog(locale);
+  const copy = useNotificationCopy().data;
   const [allowed, setAllowed] = useState<boolean | null>(null);
 
   useFocusEffect(
@@ -137,6 +138,7 @@ function StatusLine() {
     reviewDoneOn: (day) => !heart.prefs.fridayReview || heart.weekly.some((w) => w.weekOf === day),
     intentionDoneOn: (day) => heart.intentions.some((i) => i.date === day),
     occasions: catalog.data?.occasions,
+    copy,
   });
   const count = remindersOn(planned, d);
   // Nothing left today is not a fault: no line rather than a «none scheduled» that reads as broken.

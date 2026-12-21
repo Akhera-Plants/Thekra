@@ -76,6 +76,8 @@ export const queryKeys = {
     evidenceAll: ['practice', 'evidence'] as const,
     /** `ids` is the sorted, comma-joined id list, so one list is one cache entry. */
     evidence: (ids: string, lang: string) => ['practice', 'evidence', ids, lang] as const,
+    /** Words approved at «مراجعة التنبيهات» (public, both languages; persisted for offline re-plans). */
+    notificationTexts: ['practice', 'notification-texts'] as const,
   },
   quran: {
     ayah: (surah: number, ayah: number, lang: string) => ['quran', 'ayah', surah, ayah, lang] as const,
