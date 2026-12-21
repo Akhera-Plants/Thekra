@@ -2,7 +2,8 @@
  * «حال يومي» (owner round 6, C-01r; replaces the round-5 switches «يومي ثقيل» / «عذر»): one small outlined control
  * that names the day's state when it is not a normal day, and opens a list — يوم عادي · مرض شديد · انشغالات طارئة ·
  * سفر — each with its one-line effect. Choosing applies practice-core `setDayState` (the data meaning of the old
- * switches is kept: sick/travel are excused days, busy is the one-day ebb), closes the sheet and toasts. A hard state
+ * switches is kept: sick/travel are excused days, busy is the one-day ebb), closes the sheet and shows the state's own
+ * short message (owner 2026-12-21). A hard state
  * makes every habit ask its «القدر الأدنى» (`requiredOnDay`); the «اليوم» tab then shows the gentle line. When a state
  * is on, the control takes the selected look and a check, so «on» does not rest on the label alone. Hidden without a
  * habit.
@@ -16,6 +17,9 @@ import { DAY_STATES, dayStateOn, setDayState, type DayState as DayStateKey, type
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, CheckRow, Text, toast } from '@/ui';
+
+/** Long enough to read the state's message (one or two sentences). */
+const MESSAGE_MS = 6000;
 
 const makeStyles = (t: Theme) => ({
   on: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
@@ -37,7 +41,7 @@ export function DayState({ today, date = today }: { today: LocalDate; date?: Loc
   function choose(state: DayStateKey) {
     setStore((s) => setDayState(s, date, state, today));
     setOpen(false);
-    toast(state === 'normal' ? t('habitsHub.dayState.normalToast') : t('habitsHub.dayState.setToast', { state: stateLabel(state) }));
+    toast({ message: t(`habitsHub.dayState.messages.${state}`), duration: MESSAGE_MS });
   }
 
   return (

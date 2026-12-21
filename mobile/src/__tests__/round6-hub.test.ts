@@ -212,12 +212,19 @@ describe('words', () => {
     ...TODAY_GROUPS.map((g) => `habitsHub.today.groups.${g}`),
     ...['start', 'during', 'end'].map((b) => `habitsHub.today.bands.${b}`),
     ...['normal', 'sick', 'busy', 'travel'].map((s) => `habitsHub.dayState.states.${s}`),
+    ...['normal', 'sick', 'busy', 'travel'].map((s) => `habitsHub.dayState.messages.${s}`),
     ...HABITS_TABS.map((tab) => `habitsTab.tabs.${tab}`),
   ];
 
   it.each(keys)('%s exists in Arabic and English', (key) => {
     expect(has(ar, key)).toBe(true);
     expect(has(en, key)).toBe(true);
+  });
+
+  it('gives each day state its own message after choosing it', () => {
+    const messages = (ar as { habitsHub: { dayState: { messages: Record<string, string> } } }).habitsHub.dayState.messages;
+    const lines = ['normal', 'sick', 'busy', 'travel'].map((s) => messages[s]);
+    expect(new Set(lines).size).toBe(4);
   });
 
   it('keeps the owner’s words: the gentle line, «لم تتم», «صلة الرحم والأحباب», no «حاسب نفسك الآن», no weak hadith', () => {
