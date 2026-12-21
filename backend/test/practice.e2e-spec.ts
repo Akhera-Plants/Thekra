@@ -623,6 +623,23 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(exported.body.data.practice.reflections).toHaveLength(1);
   });
 
+  it('round 8: «قضاء الصيام» syncs with the settings; an older app that omits it keeps it', async () => {
+    const { auth } = await register();
+    const record = { owed: 10, done: 3, startedOn: '2026-12-21' };
+    const base = { hijriOffset: 0, reminderTimes: [] };
+    const first = await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: record, clientUpdatedAt: T(10) } } }).expect(200);
+    // jsonb reorders keys; the server returns the canonical order the device sent.
+    expect(JSON.stringify(first.body.data.settings.fastingQada)).toBe(JSON.stringify(record));
+    // An older app build's newer settings: its own fields win, the record stays.
+    const old = await sync(auth, { since: null, changes: { settings: { ...base, hijriOffset: 1, clientUpdatedAt: T(20) } } }).expect(200);
+    expect(old.body.data.settings).toMatchObject({ hijriOffset: 1, fastingQada: record });
+    // An older write loses; null from a current client removes it.
+    await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: { ...record, done: 9 }, clientUpdatedAt: T(5) } } }).expect(200);
+    const removed = await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: null, clientUpdatedAt: T(30) } } }).expect(200);
+    expect(removed.body.data.settings.fastingQada).toBeNull();
+    await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: { ...record, done: 11 }, clientUpdatedAt: T(40) } } }).expect(400);
+  });
+
   it('export carries practice data and the vault ciphertext; DELETE /auth/me cascades all of it', async () => {
     const { email, password, userId, auth, refreshToken } = await register();
     await sync(auth, {

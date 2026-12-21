@@ -272,17 +272,18 @@ describe('«حال يومي» (round 6 §2)', () => {
 // ── §2 unlogged days and the week strip ─────────────────────────────────────────────────────────────────────────
 
 describe('unlogged days and the week (round 6 §2)', () => {
-  it('a past asked day without a log asks «هل فعلتها؟» for 3 days, then is «لم تتم»; «لم أفعل» is explicit', () => {
+  it('a past asked day without a log can be filled for 7 days, then is «لم تتم»; «لم أفعل» is explicit', () => {
     const s = storeOf(plan('a', { log: { '2026-11-01': 10 } }));
     const p = s.plans[0] as Plan;
     expect(dayLogState(s, p, TODAY, TODAY)).toBe('open');
     expect(dayLogState(s, p, '2026-11-08', TODAY)).toBe('ask');
     expect(dayLogState(s, p, '2026-11-06', TODAY)).toBe('ask');
-    expect(dayLogState(s, p, '2026-11-05', TODAY)).toBe('notDone');
+    expect(dayLogState(s, p, '2026-11-02', TODAY)).toBe('ask');
+    expect(dayLogState(s, p, '2026-10-31', TODAY)).toBe('notDone');
     expect(dayLogState(s, p, '2026-11-01', TODAY)).toBe('done');
     expect(dayLogState(s, p, '2026-11-10', TODAY)).toBe('future');
     expect(dayLogState(s, p, '2026-08-01', TODAY)).toBe('beforeStart');
-    expect(pendingAsks(s, TODAY).map((x) => x.date)).toEqual(['2026-11-08', '2026-11-07', '2026-11-06']);
+    expect(pendingAsks(s, TODAY).map((x) => x.date)).toEqual(['2026-11-08', '2026-11-07', '2026-11-06', '2026-11-05', '2026-11-04', '2026-11-03', '2026-11-02']);
     const no = answerDidNot(p, '2026-11-08', TODAY, at(1));
     expect(dayLogState(s, no, '2026-11-08', TODAY)).toBe('markedNotDone');
     const yes = answerDidIt(s, p, '2026-11-07', TODAY, undefined, at(2));
@@ -295,11 +296,12 @@ describe('unlogged days and the week (round 6 §2)', () => {
     expect(didItBox('markedNotDone', '2026-11-08', TODAY)).toBe(false);
     expect(didItBox('done', '2026-11-07', TODAY)).toBe(true);
     expect(didItBox('partial', '2026-11-06', TODAY)).toBe('mixed');
-    expect(didItBox('done', '2026-11-05', TODAY)).toBeNull();
+    expect(didItBox('done', '2026-11-02', TODAY)).toBe(true);
+    expect(didItBox('done', '2026-11-01', TODAY)).toBeNull();
     expect(didItBox('open', TODAY, TODAY)).toBeNull();
     expect(didItBox('excused', '2026-11-08', TODAY)).toBeNull();
     expect(didItBox('notAsked', '2026-11-08', TODAY)).toBeNull();
-    const s = storeOf(plan('a', { log: { '2026-11-01': 10, '2026-11-07': 10 } }));
+    const s = storeOf(plan('a', { log: { '2026-11-01': 10, '2026-11-02': 10, '2026-11-03': 10, '2026-11-04': 10, '2026-11-05': 10, '2026-11-07': 10 } }));
     expect(pendingAsks(s, TODAY).map((x) => x.date)).toEqual(['2026-11-08', '2026-11-06']);
     expect(pendingAsks(s, TODAY, { keep: [{ planId: 'a', date: '2026-11-07' }] }).map((x) => x.date)).toEqual(['2026-11-08', '2026-11-07', '2026-11-06']);
   });

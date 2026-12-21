@@ -18,7 +18,7 @@ import { PracticeLoading } from '../PracticeLoading';
 const SINS_LIST = '/sins';
 
 /**
- * «عاداتي › توبتي» (owner 2026-12-11, the app's trial «توبتي»): the «تخفَّف» programs as COVERED rows (CoveredGate: a tap
+ * «عاداتي › توباتي» (owner 2026-12-11, the app's trial «توباتي»): the «تخفَّف» programs as COVERED rows (CoveredGate: a tap
  * asks the privacy code first; no sin name shows before it), with a quiet «ابدأ برنامجًا آخر», or, without a program,
  * one line and «ابدأ البرنامج». Both open the sins list.
  */

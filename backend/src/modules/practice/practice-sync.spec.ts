@@ -589,3 +589,26 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
     expect(planToWire(row)).toMatchObject({ minimum: 1, startAmount: 1, restartedOn: '2026-10-28' });
   });
 });
+
+describe('round 8: «قضاء الصيام» (R7)', () => {
+  const settings = (extra: Record<string, unknown>) => ({
+    changes: { settings: { hijriOffset: 0, reminderTimes: [], freeMinutesPerDay: null, clientUpdatedAt: T0, ...extra } },
+  });
+  const record = { owed: 10, done: 3, startedOn: '2026-12-21' };
+
+  it('reads the record in canonical order, null as none, and absent (an older app) as not sent', () => {
+    const sent = parseSyncRequest(settings({ fastingQada: { startedOn: '2026-12-21', done: 3, owed: 10 } }));
+    expect(JSON.stringify(sent.settings?.fastingQada)).toBe(JSON.stringify(record));
+    expect(settingsVersion(sent.settings!).content).toBe(settingsContent({ hijriOffset: 0, fastingQada: record }));
+    expect(parseSyncRequest(settings({ fastingQada: null })).settings?.fastingQada).toBeNull();
+    const old = parseSyncRequest(settings({}));
+    expect(old.settings).not.toHaveProperty('fastingQada');
+    expect(settingsVersion(old.settings!).content).toBe(settingsContent({ hijriOffset: 0 }));
+  });
+
+  it('refuses a record out of range with a 400', () => {
+    for (const bad of [{ ...record, done: 11 }, { ...record, owed: 0 }, { ...record, startedOn: 'x' }, 'ten']) {
+      expect(() => parseSyncRequest(settings({ fastingQada: bad }))).toThrow(BadRequestException);
+    }
+  });
+});

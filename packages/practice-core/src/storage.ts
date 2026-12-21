@@ -28,7 +28,17 @@ import { parseFardMarks, type FardMark } from './fard.js';
 import { homeSectionsToStore, parseHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
 import { cleanOwnSinName, cloneSinLoop, isOwnSin, sanitizeCheckIn, validateCheckIn, validateProgram, validateSinLoop, type CheckIn, type SinProgram } from './sin-program.js';
 import { parseDayStates, validateDayStates, type DayStateEntry } from './day-state.js';
-import { cloneQadaPlan, parseQadaLogs, parseQadaPlan, validateQadaPlan, type QadaLog, type QadaPlan } from './qada.js';
+import {
+  cloneQadaPlan,
+  parseFastingQada,
+  parseQadaLogs,
+  parseQadaPlan,
+  validateFastingQada,
+  validateQadaPlan,
+  type FastingQada,
+  type QadaLog,
+  type QadaPlan,
+} from './qada.js';
 import { parseReflections, type Reflection } from './reflection.js';
 import { parseReadMarks, type ReadMark } from './reads.js';
 import { isReciterKey } from './reciters.js';
@@ -64,6 +74,8 @@ export interface Settings {
   dayStates?: DayStateEntry[];
   /** «قضاء الفوائت» (round 6, `qada.ts`): the owed prayers and the pace. Absent: none. */
   qada?: QadaPlan;
+  /** «قضاء الصيام» (owner round 8, R7, `qada.ts`): the days owed and made up. Absent: none. */
+  fastingQada?: FastingQada;
   /**
    * «تخفّف» rows in «العادات» are covered by default (round 6, C-02e): `false` when the member turned the covering off.
    * Never stored as `true` (absent = covered).
@@ -332,6 +344,8 @@ function parseSettings(raw: unknown, upgradeTime: IsoTime | null): Settings {
   if (dayStates.length > 0) settings.dayStates = dayStates;
   const qada = parseQadaPlan(s.qada);
   if (qada) settings.qada = qada;
+  const fastingQada = parseFastingQada(s.fastingQada);
+  if (fastingQada) settings.fastingQada = fastingQada;
   if (s.lightenCovered === false) settings.lightenCovered = false;
   if (isReciterKey(s.reciter)) settings.reciter = s.reciter;
   if (isWeekday(s.reviewDay) && s.reviewDay !== DEFAULT_REVIEW_DAY) settings.reviewDay = s.reviewDay;
@@ -692,6 +706,10 @@ export function updateSettings(store: Store, patch: Partial<Omit<Settings, 'upda
     if (patch.qada !== undefined && validateQadaPlan(patch.qada) !== null) throw new RangeError('Invalid qada');
     if (patch.qada === undefined) delete parsed.qada;
     else parsed.qada = cloneQadaPlan(patch.qada);
+  }
+  if ('fastingQada' in patch) {
+    if (patch.fastingQada !== undefined && validateFastingQada(patch.fastingQada) !== null) throw new RangeError('Invalid fastingQada');
+    if (patch.fastingQada === undefined) delete parsed.fastingQada;
   }
   if ('lightenCovered' in patch && patch.lightenCovered !== undefined && patch.lightenCovered !== false) throw new RangeError('Invalid lightenCovered');
   if ('reciter' in patch && patch.reciter !== undefined && !isReciterKey(patch.reciter)) throw new RangeError('Invalid reciter');

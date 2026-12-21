@@ -111,6 +111,14 @@ canonical content (`compareReflections`), `qadaLog` → the larger count (`compa
 (`compareReadMarks`). Reflections, «قضاء» counts and read marks never change a reminder, so a sync that carries only
 them does not re-plan pushes. Export (`GET /v1/auth/me/export`) includes all three lists; `DELETE /v1/auth/me` cascades them.
 
+**Round 8 (owner R7, 2026-12-21, migration `20261221130000_fasting_qada_sync`, additive):** «قضاء الصيام» is
+`PracticeSettings.fastingQada Json?`, a practice-core `FastingQada` (`{ "owed": 10, "done": 3, "startedOn": "2026-12-21" }`,
+owed 1…2000, done 0…owed; null = none), part of the settings record (last writer wins, like the prayer plan `qada`).
+`settingsContent` adds it last, only when set. Unlike the round-6 fields, a client that omits the key (an older app build)
+leaves the stored record as it is: only `null` from a client that knows the field removes it. Each client adopts once the
+record an older version kept on the device only (web `thekra.practice.fasting-qada.v1`, app prefs `fastingQada`), never
+over a synced one.
+
 Device-local in round 6 (never synced): «رسائلي إلى نفسي» (`HeartData.messages`, at most 10: private words, like the rest
 of HeartData), the notification switches (the web sends its own with its push subscription, now with `strategies`,
 `strategyDay`, `strategyTime`, `intentionReminder`, `intentionTime`, `mutedPlans`, `mutedActs`). «الأعمال الدورية» needs

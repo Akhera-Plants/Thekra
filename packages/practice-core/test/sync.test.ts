@@ -163,6 +163,7 @@ describe('localChanges', () => {
       lightenCovered: true,
       reciter: null,
       reviewDay: null,
+      fastingQada: null,
       clientUpdatedAt: at(3),
     });
     expect(c.plans).toEqual([

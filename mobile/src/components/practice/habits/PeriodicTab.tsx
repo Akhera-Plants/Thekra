@@ -8,7 +8,7 @@
  *
  * The add sheet (owner 2026-12-10, periodic-suggestions.ts) no longer offers
  * «ختمة القرآن», «صيام يوم عرفة» and «صيام عاشوراء» (plans already added stay listed) and adds the group «أعمال تترك
- * أثرًا في القلب»; the acts added from «فرائضي» are listed there, not here. A rhythm that is an interval reads as one
+ * أثرًا في القلب»; a فريضة added before (صلاة الجمعة) is listed here like any act. A rhythm that is an interval reads as one
  * («كل شهر»، reminder-interval.ts), and an act saved «بلا تذكير» is never shown as due or late: its row has its name,
  * «سجّل العمل» and «آخر مرة» only (with «تعديل» and the trash icon to manage it).
  */
@@ -38,7 +38,7 @@ import {
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { pick } from '@/lib/practice/catalog-types';
-import { offeredPeriodicActs, withoutFardActs } from '@/lib/practice/periodic-suggestions';
+import { offeredPeriodicActs } from '@/lib/practice/periodic-suggestions';
 import { weeklyLabel } from '@/lib/practice/habits-view';
 import { dueWords } from '@/lib/practice/hub-view';
 import { isSilentAct, lastDoneOn, ruleIntervalWords } from '@/lib/practice/reminder-interval';
@@ -72,8 +72,7 @@ export function PeriodicTab({ today }: { today: LocalDate }) {
   const store = usePracticeStore((s) => s.store);
   const limits = useLimits(today);
   const planDays = usePlanDays();
-  const fardPlans = usePracticeStore((s) => s.prefs.fardPeriodicPlans);
-  const acts = useMemo(() => withoutFardActs(activePeriodicActs(store), fardPlans), [store, fardPlans]);
+  const acts = useMemo(() => activePeriodicActs(store), [store]);
   const next = useMemo(() => periodicActs(store, today, planDays), [store, today, planDays]);
   const [adding, setAdding] = useState(false);
   const nextOf = (id: string) => next.find((a) => a.id === id)?.next ?? null;
@@ -165,7 +164,7 @@ function SilatRow({ act, today, last }: { act: ActivePeriodicAct; today: LocalDa
  * One act made of a plan (a catalog act, or the member's own): log it, edit it, delete it (confirmed). Also the added
  * «فرائض دورية» of «فرائضي».
  */
-export function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; plan: Plan; next: LocalDate | null; today: LocalDate; last: boolean }) {
+function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; plan: Plan; next: LocalDate | null; today: LocalDate; last: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();

@@ -11,7 +11,6 @@ import {
   GraduationCap,
   Handshake,
   HeartHandshake,
-  Landmark,
   MessageCircleHeart,
   Moon,
   MoonStar,
@@ -34,8 +33,6 @@ export const PRAYER_ICONS: Readonly<Record<FardPrayer, LucideIcon>> = {
   isha: Moon,
 };
 
-/** «صلاة الجمعة» in «فرائض دورية». */
-export const JUMUA_ICON: LucideIcon = Landmark;
 
 export const HABIT_ICONS: Readonly<Partial<Record<string, LucideIcon>>> = {
   duha: SunMedium,

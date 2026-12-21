@@ -4,7 +4,7 @@
  * Used for the top tabs of «عاداتي» and of the habit page. The row scrolls sideways only when the labels do not fit
  * (English, large text, the six tabs of «عاداتي»), and the current tab is scrolled into view, on a change and
  * once the row is measured (so a right-to-left row whose current tab sits past the first screen still shows it). Each
- * tab is a 44px target with role `tab`.
+ * tab is a 44px target with role `tab`; an item may carry a leading icon (its tone follows the label's).
  * `dense` (14px labels, a smaller gap) lets four longer labels fit a phone row (التنبيهات: العادات · الأعمال الدورية ·
  * النية والمحاسبة · الاستراتيجيات) instead of cutting the last one.
  * The pill `SegmentTabs` stays for secondary choices inside a tab (اليوم / الأسبوع, أسبوع · شهر · حصيلة).
@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { MIN_TARGET } from './Button';
+import { Icon } from './Icon';
 import { Text } from './Text';
 import type { SegmentItem } from './controls';
 
@@ -89,6 +90,7 @@ export function UnderlineTabs<K extends string>({
               style={({ pressed }) => [styles.tab, pressed && { opacity: 0.7 }]}
             >
               <View style={styles.label}>
+                {item.icon ? <Icon icon={item.icon} size={dense ? 16 : 18} tone={active ? 'default' : 'muted'} /> : null}
                 <Text variant={dense ? 'small' : 'body'} weight={active ? 'medium' : 'regular'} tone={active ? 'default' : 'muted'} numberOfLines={1}>
                   {item.label}
                 </Text>

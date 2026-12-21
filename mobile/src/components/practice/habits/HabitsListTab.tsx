@@ -5,7 +5,7 @@
  * thin bar and a percent, its milestone lines «تعدّيت أصعب فترة» / «صنعت العادة», and «⋯» with «أرشِف» (the 3-day note)
  * and «احذف» (confirmed); the «رسخت؟» offers; the ONE «أضف عادة» with «3 عادات كحد أقصى»; then «الأرشيف (n من 10)»
  * (each archived habit with what a restore does now, «أعِدها», deletion in its «⋯»). No «تخفّف» rows (they live in
- * «توبتي», `LightenRow`) and no periodic acts (their own tab). No «صحبة» line: «صحبة» is not shown for now.
+ * «توباتي», `LightenRow`) and no periodic acts (their own tab). No «صحبة» line: «صحبة» is not shown for now.
  *
  * At the bottom, «أدوات تعينك» opens «استراتيجيات العادات» (the owner's choice, 2026-12-11); «رسائلي إلى نفسي» is the
  * «رسائلي» button by the page title, drawn by the habits screen on every tab.

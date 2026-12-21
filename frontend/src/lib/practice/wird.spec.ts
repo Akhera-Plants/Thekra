@@ -22,8 +22,6 @@ import { planDayOptions } from './plans';
 import ar from '../../../messages/ar.json';
 import en from '../../../messages/en.json';
 import {
-  JUMUA_REMINDER,
-  JUMUA_RULE,
   JUMUA_TITLES,
   jumuaPlanOf,
   periodicActsOnly,
@@ -172,7 +170,7 @@ describe('«ورد اليوم» lists (round 5)', () => {
 
 describe('«صلاة الجمعة» in «فرائض دورية»', () => {
   const jumua = (title: string, id = 'j1') =>
-    createCustomPeriodic({ id, title, rule: JUMUA_RULE, slots: [JUMUA_REMINDER], createdOn: '2026-12-01' }, '2026-12-01T08:00:00.000Z');
+    createCustomPeriodic({ id, title, rule: { kind: 'weekdays', days: [5] }, slots: ['10:00'], createdOn: '2026-12-01' }, '2026-12-01T08:00:00.000Z');
 
   it('names the act as the messages do, in both languages', () => {
     expect(JUMUA_TITLES).toContain(ar.practice.fardPeriodic.jumua.title);

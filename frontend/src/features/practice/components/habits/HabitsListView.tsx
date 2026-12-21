@@ -45,7 +45,7 @@ import { ArchiveDialog, DeleteDialog, HabitLimitSheet, restoreHabit } from './Ha
  * («الصباح · النهار · المساء», `habitDayPartOf`: the first reminder, prayer anchors with today's prayer times; habits
  * tied to maghrib, isha or sleep stay «المساء»; empty parts left out), each row with its catalog icon, its completion
  * and milestone lines; the line «3 عادات كحد أقصى» and ONE «أضف عادة» on the title row. No «تخفَّف» rows (they live in
- * «توبتي») and no periodic acts (their own tab). Then «الأرشيف» (at most 10, the 3-day note, «أعِدها» / delete), then
+ * «توباتي») and no periodic acts (their own tab). Then «الأرشيف» (at most 10, the 3-day note, «أعِدها» / delete), then
  * «أدوات تعينك» with «استراتيجيات العادات». `?add=1` opens «أضف عادة» here and comes back here.
  */
 export function HabitsListView() {

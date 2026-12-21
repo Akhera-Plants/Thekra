@@ -14,14 +14,17 @@ import {
   DEFAULT_REVIEW_DAY,
   RETIRED_RECITER_KEYS,
   parseDayStates,
+  parseFastingQada,
   parseQadaPlan,
   QADA_DAY_MAX,
   READS_MAX,
   REFLECTION_FIELDS,
   validateDayStates,
+  validateFastingQada,
   validateQadaPlan,
   validateReflectionTexts,
   type DayStateEntry,
+  type FastingQada,
   type QadaKey,
   type QadaPlan,
   type Reflection,
@@ -109,6 +112,11 @@ export interface SettingsWire {
   reciter: string | null;
   /** «محاسبة النفس» day 0…6 (beta notes 2026-12); null = Friday. An older client omits it. */
   reviewDay: number | null;
+  /**
+   * «قضاء الصيام» (owner round 8, R7): null = none. `undefined` = the client does not know the field (an older app
+   * build): the stored record is kept, never cleared by it.
+   */
+  fastingQada?: FastingQada | null;
   /** The device time of the edit (last-writer-wins key). */
   clientUpdatedAt: string;
   /** The server time of the last write. */
@@ -365,6 +373,8 @@ function parseSettings(raw: unknown): SettingsChange {
   const reviewDay = raw['reviewDay'] ?? null;
   if (reviewDay !== null && !isWeekday(reviewDay)) throw new ItemError('reviewDay must be null or an integer 0…6');
   const dayStates = rawStates === null ? [] : parseDayStates(rawStates);
+  const rawFasting = raw['fastingQada'];
+  if (rawFasting !== undefined && rawFasting !== null) check(validateFastingQada(rawFasting));
   return {
     hijriOffset,
     reminderTimes: [...reminderTimes],
@@ -379,6 +389,7 @@ function parseSettings(raw: unknown): SettingsChange {
     reciter: reciter as string | null,
     // Friday is stored as null, as practice-core keeps it (absent).
     reviewDay: reviewDay === DEFAULT_REVIEW_DAY ? null : reviewDay,
+    ...(rawFasting === undefined ? {} : { fastingQada: rawFasting === null ? null : parseFastingQada(rawFasting) }),
     clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt'),
   };
 }
@@ -993,6 +1004,7 @@ export async function readPracticeChanges(
           lightenCovered: settings.lightenCovered,
           reciter: isReciterKey(settings.reciter) ? settings.reciter : null,
           reviewDay: isWeekday(settings.reviewDay) ? settings.reviewDay : null,
+          fastingQada: parseFastingQada(settings.fastingQada),
           clientUpdatedAt: settings.clientUpdatedAt.toISOString(),
           updatedAt: settings.updatedAt.toISOString(),
         }
