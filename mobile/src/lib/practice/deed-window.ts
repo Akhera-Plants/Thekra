@@ -52,8 +52,8 @@ export function suitableDefaults(
   return [windowBounds(window, times).from];
 }
 
-/** A plan always needs one time; a habit with neither suggested times nor a window starts at this one. */
-export const FALLBACK_SLOT = '09:00';
+/** A plan always needs one time; a habit with neither suggested times nor a window starts at this one (owner round 8, W9). */
+export const FALLBACK_SLOT = '10:00';
 
 /** The times a new habit starts with: its suitable defaults, never an empty list (a plan cannot be built without one). */
 export function startingSlots(

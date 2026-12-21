@@ -498,8 +498,8 @@ function planFromWire(w: Record<string, unknown>, log: Record<string, number>, u
   }
   // Phase-6 prayer anchors: null or absent means none.
   if (Array.isArray(w.slotAnchors) && w.slotAnchors.some((a) => a !== null)) plan.slotAnchors = [...w.slotAnchors];
-  // Round 6: «القدر الأدنى», the start amount, the restart day; null or absent means not set.
-  for (const k of ['minimum', 'startAmount', 'restartedOn'] as const) {
+  // Round 6: «القدر الأدنى», the start amount, the restart day; 2026-12-21: the minutes of one unit. Null or absent: not set.
+  for (const k of ['minimum', 'startAmount', 'restartedOn', 'unitMinutes'] as const) {
     if (w[k] !== null && w[k] !== undefined) plan[k] = w[k];
   }
   // «حلقة العادة» (2026-11-01): null, absent (an older server) or empty means none. Kept in canonical field order.
@@ -582,7 +582,8 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const covered = w.lightenCovered;
     const coveredValid = covered === undefined || covered === null || typeof covered === 'boolean';
     const reciter = w.reciter;
-    const reciterValid = reciter === undefined || reciter === null || isReciterKey(reciter);
+    // A reciter this build does not know (added by a newer client) reads as the default; the rest of the record applies.
+    const reciterValid = reciter === undefined || reciter === null || typeof reciter === 'string';
     if (valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid) {
       const incoming: Settings = { hijriOffset: off, updatedAt: time };
       if ((w.reminderTimes as LocalTime[]).length > 0) incoming.reminderTimes = [...(w.reminderTimes as LocalTime[])];
@@ -595,7 +596,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (states.length > 0) incoming.dayStates = states;
       if (qada) incoming.qada = qada;
       if (covered === false) incoming.lightenCovered = false;
-      if (typeof reciter === 'string') incoming.reciter = reciter;
+      if (isReciterKey(reciter)) incoming.reciter = reciter;
       const vIn = settingsVersion(incoming);
       if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);

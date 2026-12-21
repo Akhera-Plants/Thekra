@@ -72,14 +72,13 @@ No person's name (lecturer, author) inside the product. «بستاني» is remo
     (`HABIT_SETTLE_DAYS`: days since it was created, minus paused days). Once one has been kept 90 days it no longer
     counts, so the member may add another; the cap is 3 + the number of habits kept 90 days or more. Marking a habit
     «راسخة» does not free a place before 90 days. A paused habit does not count.
-  - **«تخفَّف»: at most 3 programs at a time, and a new one only when every running one has lasted 60 days**
-    (`PROGRAM_SETTLE_DAYS`, from its start).
+  - **«تخفَّف»: at most 3 programs at a time** (owner 2026-12-20: a second or third starts at once; the 60-day wait is
+    gone). The chooser says, without blocking, that focus is better than a new start.
   - **أعمال دورية: 8** (owner round 8, Q9; was 7) (a people list counts as one). They are reminders, not habits: never in the habit count or the
     streak (pass `isPeriodicAct` to `limits` and to the streak functions).
   - At a limit the sheet shows why and when it unlocks (`limitBlock` → `reason`, `unlocksOn`, `waitingOn`):
     - `habits_young`: «لديك 3 غراس لم تُكمل ثلاثة أشهر بعد. تستطيع إضافة طاعة جديدة يوم {unlocksOn} حين يُتمّ أحدها
       ثلاثة أشهر، أو أوقِف أحدها مؤقتًا.» Choices: «أكمل ما عندي» (primary), «أوقِف غرسًا مؤقتًا», «احذف غرسًا».
-    - `programs_young`: «ابدأ برنامجًا جديدًا حين يُتمّ كل برنامج تعمل عليه شهرين (يوم {unlocksOn}).»
     - `programs_full`: «تعمل على 3 برامج، وهذا الحد. أنهِ أحدها لتبدأ غيره.»
     - `periodic_full`: «لديك 8 أعمال دورية، وهذا الحد. احذف أحدها لتضيف غيره.»
   - «ثبّت … وابدأ الجديدة» is no longer offered (`limits().graduationReady` is always empty).

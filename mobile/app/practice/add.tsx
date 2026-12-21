@@ -7,16 +7,24 @@
  * With 3 habits already, «أضف» opens the choice «أرشِف واحدة أو احذفها» (with the 3-day note) instead; a periodic
  * template past its 7 shows the periodic limit sheet. Saving toasts and returns to «الكل» (to «الأعمال الدورية» for a
  * periodic act). `?habit=` preselects a habit (a good deed's «اجعلها عادتي», a periodic act) and opens on step 2. The
- * system Back goes one step back inside the steps, so no input is lost.
+ * system Back goes one step back inside the steps, so no input is lost. «إضافة أخرى» (owner 2026-12-21) asks a habit's
+ * name and unit in a sheet, then runs the same steps on practice-core `customHabitTemplate`.
+ * زر الرجوع (في الرأس وفي النظام) ينقل إلى الخطوة السابقة في كل خطوة، حتى «العادة» إن فُتحت الإضافة على الخطوة الثانية؛ ومن
+ * الخطوة الأولى يخرج، ويسأل قبل ذلك إن كان المستخدم قد أدخل شيئًا (صاحب المشروع، 2026-12-20).
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useRoute } from 'expo-router';
+import { usePreventRemoveContext } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { BellOff } from 'lucide-react-native';
 import {
   addSelfMessage,
+  CUSTOM_HABIT_KEY,
+  customHabitTemplate,
   defaultHabitKey,
+  hasOwnTime,
+  isTimeless,
   LADDER,
   nowIso,
   selfMessageError,
@@ -27,6 +35,7 @@ import {
   updateSettings,
   upsertPlan,
   validatePlan,
+  type CustomHabitUnit,
   type LocalTime,
 } from '@thekra/practice-core';
 import { LimitSheet } from '@/components/practice/LimitSheet';
@@ -40,7 +49,7 @@ import { startingSlots } from '@/lib/practice/deed-window';
 import { ruleToWeekdays, sortSlots, weekdaysToRule } from '@/lib/practice/format';
 import { activeDaysFrom, addSteps, cueFromSlots, loopFromAnswers, type AddStep, type LoopAnswers } from '@/lib/practice/habits-view';
 import { ensurePermission } from '@/lib/practice/notifications';
-import { heavyDayOn, planFromHabit, startAmount, type Distance } from '@/lib/practice/plan-view';
+import { heavyDayOn, planFromHabit, setupEstimate, startAmount, type Distance } from '@/lib/practice/plan-view';
 import { currentPrayerDay } from '@/lib/practice/prayer';
 import { shouldAskOnFirstHabit } from '@/lib/practice/prefs';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
@@ -64,15 +73,18 @@ export default function AddHabitScreen() {
   const setStore = usePracticeStore((s) => s.setStore);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
 
-  const [entryStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [habitKey, setHabitKey] = useState<string | null>(params.habit ?? null);
-  const [step, setStep] = useState<AddStep>(entryStep);
+  const [ownTitle, setOwnTitle] = useState('');
+  const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
+  const [requestedStep, setStep] = useState<AddStep>(() => (params.habit ? (addSteps(false)[1] ?? 'what') : 'what'));
   const [distance, setDistance] = useState<Distance>('far');
   // null = the habit's own default times (computed from the habit on every render, so the first render is already valid).
   const [pickedSlots, setSlots] = useState<LocalTime[] | null>(null);
   const [weekdays, setWeekdays] = useState<number[] | null>(null);
   const [answers, setAnswers] = useState<LoopAnswers>({ after: '', ifBlocked: '' });
   const [minimum, setMinimumChoice] = useState<number | null>(null);
+  // «وقتها المتوقع» as typed; null while the catalog's estimate is left as offered.
+  const [minutes, setMinutes] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [firstHabit] = useState(() => usePracticeStore.getState().store.plans.length === 0);
@@ -80,8 +92,13 @@ export default function AddHabitScreen() {
   const [evening, setEvening] = useState(heart.prefs.eveningReview);
   // The review's «كم دقيقة حرة لديك في اليوم؟»: saved only with the habit.
   const [pendingFree, setPendingFree] = useState<number | null>(null);
+  // أدخل المستخدم شيئًا بنفسه: يُسأل قبل الخروج من الخطوة الأولى.
+  const [touched, setTouched] = useState(false);
 
-  const habit = useMemo(() => catalog.data?.habits.find((h) => h.key === habitKey), [catalog.data, habitKey]);
+  const habit = useMemo<CatalogHabit | undefined>(
+    () => (habitKey === CUSTOM_HABIT_KEY ? customHabitTemplate(ownTitle, ownUnit) : catalog.data?.habits.find((h) => h.key === habitKey)),
+    [catalog.data, habitKey, ownTitle, ownUnit],
+  );
   const planLimits = useLimits();
   const preselected = catalog.data?.habits.find((h) => h.key === params.habit);
   const periodic = (habit ?? preselected)?.kind === 'periodic';
@@ -99,21 +116,50 @@ export default function AddHabitScreen() {
       setInitialized(habit.key);
       setWeekdays(ruleToWeekdays(habit.defaultRule));
       setMinimumChoice(null);
+      setMinutes(null);
     }
   }, [habit, initialized]);
 
-  const steps = addSteps(periodic);
+  // «القدر» asks the distance, a lower amount or the time; with none of them it is skipped (owner round 8, W4).
+  const habitAmount = habit ? startAmount(habit, distance, startSuggestion) : 1;
+  const amountAsks = !habit || habit.start.far !== habit.start.near || LADDER.some((v) => v < habitAmount) || hasOwnTime(habit);
+  const timeless = habit !== undefined && !periodic && habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit);
+  const steps = addSteps(periodic, amountAsks, timeless);
+  // A step the chosen habit does not have (its «الوقت» once a timeless habit is chosen) gives way to the one after «العادة».
+  const step = steps.includes(requestedStep) ? requestedStep : (steps[1] ?? 'review');
   const index = steps.indexOf(step);
-  const canStepBack = index > steps.indexOf(entryStep);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
-  // Set once the habit is saved: the back-step guard is lifted first, then the screen leaves (a navigation dispatched
-  // while the guard is on would be held by it).
+  // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only after the stacks have
+  // seen it lifted. Lifting it changes the native header of this screen and, an effect later, of the practice stack in
+  // the root stack; in the same frame as the removal, Android react-native-screens threw («ScreenStackFragment added
+  // into a non-stack container») and the app ended on «احفظ العادة». Hence: wait for this stack, then one task more
+  // for the root one. A navigation dispatched while the guard is on would be held by it.
   const [leaveTo, setLeaveTo] = useState<'/habits?tab=today' | '/habits?tab=periodic' | null>(null);
+  const routeKey = useRoute().key;
+  const isBackGuardOn = usePreventRemoveContext().preventedRoutes[routeKey]?.preventRemove === true;
   useEffect(() => {
-    if (leaveTo) router.replace(leaveTo);
-  }, [leaveTo]);
-  const leaving = useStepBack(canStepBack && leaveTo === null, () => setStep(steps[index - 1] ?? 'what'));
-  const limitReached = Boolean(catalog.data) && plans.length > 0 && !leaving.current && !freed && !planLimits.canAdd(limitKind);
+    if (!leaveTo || isBackGuardOn) return;
+    const timer = setTimeout(() => router.replace(leaveTo), 0);
+    return () => clearTimeout(timer);
+  }, [leaveTo, isBackGuardOn]);
+  const limitHit = Boolean(catalog.data) && plans.length > 0 && !freed && !planLimits.canAdd(limitKind);
+  const handleBack = (leave: () => void) => {
+    const before = steps[index - 1];
+    if (before) {
+      setStep(before);
+      return;
+    }
+    if (!touched) {
+      leave();
+      return;
+    }
+    void confirm({ title: t('habitsHub.add.leave.title'), message: t('habitsHub.add.leave.body'), confirmLabel: t('habitsHub.add.leave.confirm'), cancelLabel: t('habitsHub.add.leave.stay') }).then((ok) => {
+      if (ok) leave();
+    });
+  };
+  // يعمل ما دامت الخطوات ظاهرة؛ أما لوح الحدّ وشاشتا التحميل والخطأ فيخرج منها الرجوع كعادته.
+  const leaving = useStepBack(Boolean(catalog.data) && !limitHit && leaveTo === null, handleBack);
+  const limitReached = limitHit && !leaving.current;
 
   if (limitReached) {
     return (
@@ -140,6 +186,13 @@ export default function AddHabitScreen() {
   const offered = catalog.data.habits.filter((h) => !h.people && (h.kind !== 'periodic' || h.key === params.habit));
   const next = () => setStep(steps[index + 1] ?? 'review');
 
+  function chooseHabit(key: string) {
+    setTouched(true);
+    setHabitKey(key);
+    setSlots(null);
+    setError(null);
+  }
+
   function create() {
     if (!habit) return;
     setError(null);
@@ -155,9 +208,15 @@ export default function AddHabitScreen() {
       setStep('time');
       return;
     }
+    const estimate = setupEstimate(habit, amount, minutes);
+    if (estimate.problem) {
+      setError(t(estimate.problem === 'tooMuch' ? 'habitsHub.add.estimateTooMuch' : 'habitsHub.add.estimateRequired'));
+      setStep('amount');
+      return;
+    }
     const d = today();
     const id = newPracticeId();
-    let plan = planFromHabit({ id, habit, amount, slots, activeDaysPerWeek: activeDaysFrom(weekdays, 3), rule, today: d, locale });
+    let plan = planFromHabit({ id, habit, amount, slots, activeDaysPerWeek: activeDaysFrom(weekdays, 3), rule, today: d, locale, unitMinutes: estimate.unitMinutes });
     const loopAnswers = { after: cueFromSlots(slots, locale), ifBlocked: answers.ifBlocked };
     const loop = loopFromAnswers(loopAnswers, pick(habit, 'title', locale), newPracticeId(), nowIso());
     if (loop) plan = { ...plan, loops: [loop] };
@@ -201,29 +260,53 @@ export default function AddHabitScreen() {
         labelOf={labelOf}
         habits={offered}
         locale={locale}
-        selectedKey={habit && !planByHabit.has(habit.key) ? habit.key : null}
+        selectedKey={habit && (habitKey === CUSTOM_HABIT_KEY || !planByHabit.has(habit.key)) ? habit.key : null}
         planByHabit={planByHabit}
         showStory={firstHabit}
         error={error}
         pickForMeLabel={t('habitsHub.add.pickForMe')}
-        onSelect={(key) => {
-          setHabitKey(key);
-          setSlots(null);
-          setError(null);
+        own={{
+          title: ownTitle,
+          unit: ownUnit,
+          onConfirm: (title, unit) => {
+            setOwnTitle(title);
+            setOwnUnit(unit);
+            setMinimumChoice(null);
+            setMinutes(null);
+            chooseHabit(CUSTOM_HABIT_KEY);
+            setStep('time');
+          },
+          onChooseHabit: (key) => {
+            chooseHabit(key);
+            setStep('time');
+          },
         }}
-        onNext={() => (habitKey ? setStep(steps[1] ?? 'review') : setError(t('practice.add.chooseHabit')))}
+        onSelect={chooseHabit}
+        onNext={() => {
+          if (!habitKey) setError(t('practice.add.chooseHabit'));
+          else setStep(steps[1] ?? 'review');
+        }}
         onPickForMe={() => {
-          const key = habitKey ?? defaultHabitKey(offered.filter((h) => !planByHabit.has(h.key)).map((h) => h.key));
+          const chosen = habitKey === CUSTOM_HABIT_KEY ? null : habitKey;
+          const key = chosen ?? defaultHabitKey(offered.filter((h) => !planByHabit.has(h.key)).map((h) => h.key));
           if (!key) return;
+          setTouched(true);
           setHabitKey(key);
           setSlots(null);
-          setStep(steps[1] ?? 'review');
+          // «الوقت», or the step after «العادة» for a timeless habit (see `step`).
+          setStep('time');
         }}
       />
     );
   }
 
-  const amount = startAmount(habit, distance, startSuggestion);
+  const amount = habitAmount;
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setTouched(true);
+      set(value);
+    };
   return (
     <AddStepBody
       steps={steps}
@@ -234,20 +317,24 @@ export default function AddHabitScreen() {
       plans={plans}
       amount={amount}
       floors={LADDER.filter((v) => v < amount)}
-      draft={{ distance, slots, weekdays, answers, minimum, message, intention, evening, free: free ?? pendingFree }}
+      draft={{ distance, slots, weekdays, answers, minimum, message, intention, evening, free: free ?? pendingFree, freeAsked: free !== null, minutes }}
       showFirstHabitSwitches={firstHabit && !periodic}
       messagesFull={selfMessageError(heart, 'x') === 'full'}
       error={error}
       on={{
-        distance: setDistance,
-        slots: setSlots,
-        weekdays: setWeekdays,
-        answers: setAnswers,
-        minimum: setMinimumChoice,
-        message: setMessage,
-        intention: setIntention,
-        evening: setEvening,
-        free: setPendingFree,
+        distance: edit((d: Distance) => {
+          setDistance(d);
+          setMinutes(null);
+        }),
+        slots: edit(setSlots),
+        weekdays: edit(setWeekdays),
+        answers: edit(setAnswers),
+        minimum: edit(setMinimumChoice),
+        message: edit(setMessage),
+        intention: edit(setIntention),
+        evening: edit(setEvening),
+        free: edit(setPendingFree),
+        minutes: edit(setMinutes),
       }}
       onStep={setStep}
       onNext={next}

@@ -27,7 +27,8 @@ const makeStyles = () => ({
 });
 
 interface RelativeFormProps {
-  title: string;
+  /** عنوان البطاقة؛ تُترك بلا عنوان حين يكفي عنوان اللوح فوقها. */
+  title?: string;
   /** Edit: the relative the form opens on. */
   relative?: Relative;
   /** Saves the values; returns the form error to show, or null when saved. */
@@ -56,9 +57,11 @@ export function RelativeForm({ title, relative, onSave, onCancel, onDelete, noRh
 
   return (
     <Card>
-      <Text variant="heading" accessibilityRole="header">
-        {title}
-      </Text>
+      {title ? (
+        <Text variant="heading" accessibilityRole="header">
+          {title}
+        </Text>
+      ) : null}
       <Field
         label={t('kinship.name')}
         value={name}

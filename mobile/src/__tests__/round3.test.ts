@@ -36,7 +36,6 @@ import {
 import { isTasbihRound, minimumRows, mujahadaPassage, tasbihReward } from '../lib/practice/mujahada';
 import { limitMessage } from '../lib/practice/limit-message';
 import { commitmentRates, meanCommitment, planCommitment, showUsualDeed, usualDeedShown } from '../lib/practice/commitment';
-import { DAY_DONE_LINES, dayDoneLineIndex, dayDoneLineKey } from '../lib/practice/day-done';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
 
@@ -150,7 +149,7 @@ describe('limit sheet words (item 16)', () => {
   });
 
   it('every reason has its words in both languages', () => {
-    for (const reason of ['habits_young', 'programs_young', 'habits_youngNoDate', 'programs_youngNoDate', 'programs_fullNoDate', 'periodic_fullNoDate']) {
+    for (const reason of ['habits_young', 'habits_youngNoDate', 'programs_fullNoDate', 'periodic_fullNoDate']) {
       expect(typeof lookup(ar, `practice.limits.why.${reason}`)).toBe('string');
       expect(typeof lookup(en, `practice.limits.why.${reason}`)).toBe('string');
     }
@@ -201,19 +200,5 @@ describe('commitment (items 8 and 9)', () => {
     // «يومي ثقيل» yesterday counts as an excuse.
     const heavy: Store = { ...emptyStore(), plans: [startEbb(kept, '2026-11-02', NOW)] };
     expect(showUsualDeed(heavy, '2026-11-03')).toBe(true);
-  });
-});
-
-describe('«تمّ وردك اليوم» line (item 4)', () => {
-  it('one line all day, another the next day, every line in both languages', () => {
-    expect(dayDoneLineIndex('2026-11-02')).toBe(dayDoneLineIndex('2026-11-02'));
-    expect(dayDoneLineIndex('2026-11-03')).not.toBe(dayDoneLineIndex('2026-11-02'));
-    const seen = new Set(Array.from({ length: DAY_DONE_LINES }, (_, i) => dayDoneLineIndex(`2026-11-${String(i + 1).padStart(2, '0')}`)));
-    expect(seen.size).toBe(DAY_DONE_LINES);
-    for (let i = 0; i < DAY_DONE_LINES; i++) {
-      expect(typeof lookup(ar, `practice.celebrate.lines.${i}`)).toBe('string');
-      expect(typeof lookup(en, `practice.celebrate.lines.${i}`)).toBe('string');
-    }
-    expect(dayDoneLineKey('2026-11-02')).toMatch(/^practice\.celebrate\.lines\.\d$/);
   });
 });

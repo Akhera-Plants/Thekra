@@ -35,7 +35,7 @@ export function strategyTarget(action: StrategyAction): StrategyTarget {
     case 'friends':
       return { href: { pathname: web('people'), query: { circle: 'friends' } } };
     case 'pledges':
-      // Round 5 (F-08 a): no pledge set-up page; the good deed is offered in «صلّحها». Its moment is «محاسبتي».
+      // Round 5 (F-08 a): no pledge set-up page; the good deed is offered in «صلّحها». Its moment is «محاسبة النفس».
       return { href: web('review') };
     case 'evening':
       return { href: web('review'), heart: { eveningReview: true } };

@@ -1,18 +1,18 @@
 /**
  * The contents of the Settings group screens (app/settings/*): a titled group of hairline rows (`SettingsGroup`),
  * «الخصوصية والتشفير» (where «تخفَّف» is kept: always encrypted in the account; «إخفاء برامج التخفّف» in «العادات»; export,
- * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview; the home
+ * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview, the free time a day; the home
  * has a fixed order since owner 2026-12-11, so «خصّص الرئيسية» is gone). «عن ذكرى» is its own page (app/settings/about.tsx). «التنبيهات» has its own component (NotificationsSettings.tsx). No «delete all data» here (owner, 2026-11-01): «تخفَّف» keeps its own one-tap wipe, and the account
  * deletion stays under «الحساب».
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
-import { Database, Download, Mic } from 'lucide-react-native';
-import { RECITERS, chosenReciter, isLightenCovered, setLightenCovered, setReciter } from '@thekra/practice-core';
+import { Database, Download, Hourglass, Mic } from 'lucide-react-native';
+import { chosenReciter, isLightenCovered, setLightenCovered, updateSettings } from '@thekra/practice-core';
 import { exportAccountData } from '@/lib/api/practice';
 import { shareExportFile } from '@/lib/export-file';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -21,11 +21,9 @@ import { switchDirectionIfNeeded, type SupportedLocale } from '@/lib/i18n';
 import { setApiLocale } from '@/lib/api-client';
 import { space, useStyles, useTheme, useThemePreference, type Theme, type ThemePreference } from '@/theme';
 import { VaultSignInNote, VaultStatusCard } from '@/components/practice/VaultCard';
-import { VerseAudioButton } from '@/components/VerseAudioButton';
-import { BottomSheet, CheckRow, ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
-
-/** The ayah every reciter is previewed with (al-Fatiha 1:2), read from the reciter's own files. */
-const PREVIEW_AYAH = { surah: 1, ayah: 2 } as const;
+import { ReciterSheet } from '@/components/VerseAudioButton';
+import { FreeMinutesField } from '@/components/practice/add/FreeMinutesField';
+import { BottomSheet, Button, ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
 
 const QUERY_CACHE_KEY = 'thekra_query_cache';
 const LOCALE_STORAGE_KEY = 'thekra_locale';
@@ -39,9 +37,6 @@ const makeStyles = (t: Theme) => ({
   switchRow: { paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   last: { borderBottomWidth: 0 },
   choice: { gap: space.sm, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: t.colors.border },
-  reciterRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs },
-  reciterPick: { flex: 1, minWidth: 0 },
-  reciters: { gap: space.sm },
 });
 
 /** A group of hairline rows; on a group's own screen the page title names it, so `title` is left out there. */
@@ -172,6 +167,7 @@ export function AppearanceSection() {
         />
       </View>
       <ReciterRow />
+      <FreeTimeRow />
     </SettingsGroup>
   );
 }
@@ -182,37 +178,56 @@ export function AppearanceSection() {
  */
 function ReciterRow() {
   const { t, i18n } = useTranslation();
-  const styles = useStyles(makeStyles);
   const english = i18n.language === 'en';
   const reciter = usePracticeStore((s) => chosenReciter(s.store));
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+
+  return (
+    <>
+      <ListRow icon={Mic} title={t('settings.reciter.title')} value={english ? reciter.en : reciter.ar} chevron onPress={() => setOpen(true)} />
+      <ReciterSheet visible={open} onClose={close} onChosen={close} />
+    </>
+  );
+}
+
+/**
+ * «وقتك الحرّ في اليوم» (owner 2026-12-21): the one place to change the free minutes asked with the first habit, which
+ * «أضف عادة» weighs the habits' time against. Shaped like «القارئ»: a tap opens the slider of «أضف» (owner notes on
+ * #56), and «احفظ» keeps the minutes.
+ */
+function FreeTimeRow() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const free = usePracticeStore((s) => s.store.settings.freeMinutesPerDay ?? null);
   const setStore = usePracticeStore((s) => s.setStore);
   const [open, setOpen] = useState(false);
+  // The slider's value while the sheet is open; saved only with «احفظ», not on every step of a drag.
+  const [draft, setDraft] = useState<number | null>(null);
+  const minutes = (n: number) => t('practice.duties.minutes', { count: n });
 
-  function choose(key: string) {
-    if (key !== reciter.key) {
-      setStore((s) => setReciter(s, key));
-      toast(t('settings.reciter.saved'));
+  function handleOpen() {
+    setDraft(free);
+    setOpen(true);
+  }
+
+  function save() {
+    if (draft !== null && draft !== free) {
+      setStore((s) => updateSettings(s, { freeMinutesPerDay: draft }));
+      toast(t('settings.freeTime.saved', { time: minutes(draft) }));
     }
     setOpen(false);
   }
 
   return (
     <>
-      <ListRow icon={Mic} title={t('settings.reciter.title')} value={english ? reciter.en : reciter.ar} chevron onPress={() => setOpen(true)} />
-      <BottomSheet visible={open} title={t('settings.reciter.title')} onClose={() => setOpen(false)}>
+      <ListRow icon={Hourglass} title={t('settings.freeTime.title')} value={free === null ? t('settings.freeTime.unset') : minutes(free)} chevron onPress={handleOpen} />
+      <BottomSheet visible={open} title={t('settings.freeTime.title')} onClose={() => setOpen(false)}>
         <Text variant="small" tone="muted">
-          {t('settings.reciter.lead')}
+          {t('settings.freeTime.lead')}
         </Text>
-        <View style={styles.reciters} accessibilityRole="radiogroup">
-          {RECITERS.map((r) => (
-            <View key={r.key} style={styles.reciterRow}>
-              <View style={styles.reciterPick}>
-                <CheckRow radio title={english ? r.en : r.ar} checked={r.key === reciter.key} onPress={() => choose(r.key)} />
-              </View>
-              <VerseAudioButton surah={PREVIEW_AYAH.surah} ayah={PREVIEW_AYAH.ayah} previewReciter={r.key} />
-            </View>
-          ))}
-        </View>
+        <FreeMinutesField label={t('settings.freeTime.question')} value={draft} onChange={setDraft} />
+        <Button label={t('settings.freeTime.save')} disabled={draft === null || draft === free} onPress={save} />
       </BottomSheet>
     </>
   );

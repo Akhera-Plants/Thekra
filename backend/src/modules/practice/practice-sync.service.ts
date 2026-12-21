@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, UnprocessableEntityException } from '@ne
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
-import { isReciterKey, parseQadaPlan } from '@thekra/practice-core';
+import { isFardStatus, isReciterKey, parseQadaPlan } from '@thekra/practice-core';
 import {
   dayStatesOf,
   fardWins,
@@ -77,6 +77,7 @@ function tombstonePlan(id: string, clientUpdatedAt: string, deletedAt: string): 
     minimum: null,
     startAmount: null,
     restartedOn: null,
+    unitMinutes: null,
     clientUpdatedAt,
     deletedAt,
   };
@@ -282,12 +283,12 @@ export class PracticeSyncService {
       INSERT INTO "HabitPlan" ("id", "userId", "habitKey", "deedSlug", "title", "unit", "amount", "ceiling",
         "activeDaysPerWeek", "slots", "rule", "createdOn", "amountChangedOn", "ebbSince", "season",
         "pausedOn", "resumedOn", "establishedOn", "slotAnchors", "loops", "minimum", "startAmount", "restartedOn",
-        "clientUpdatedAt", "updatedAt", "deletedAt")
+        "unitMinutes", "clientUpdatedAt", "updatedAt", "deletedAt")
       SELECT t.id, ${userId}, t.habit_key, t.deed_slug, t.title, t.unit, t.amount, t.ceiling, t.active_days,
         ARRAY(SELECT jsonb_array_elements_text(t.slots::jsonb)), t.rule::jsonb, t.created_on::date,
         t.amount_changed_on::date, t.ebb_since::date, t.season::jsonb, t.paused_on::date, t.resumed_on::date,
         t.established_on::date, t.slot_anchors::jsonb, t.loops::jsonb, t.minimum, t.start_amount, t.restarted_on::date,
-        t.client_updated_at::timestamp(3), now() AT TIME ZONE 'UTC', t.deleted_at::timestamp(3)
+        t.unit_minutes, t.client_updated_at::timestamp(3), now() AT TIME ZONE 'UTC', t.deleted_at::timestamp(3)
       FROM unnest(
         ${column('id')}::text[], ${column('habitKey')}::text[], ${column('deedSlug')}::text[], ${column('title')}::text[],
         ${column('unit')}::text[], ${column('amount')}::float8[], ${column('ceiling')}::float8[], ${column('activeDaysPerWeek')}::int[],
@@ -296,10 +297,10 @@ export class PracticeSyncService {
         ${plans.map((plan) => json(plan.season))}::text[], ${column('pausedOn')}::text[], ${column('resumedOn')}::text[],
         ${column('establishedOn')}::text[], ${plans.map((plan) => json(plan.slotAnchors))}::text[],
         ${plans.map((plan) => json(plan.loops))}::text[], ${column('minimum')}::float8[], ${column('startAmount')}::float8[],
-        ${column('restartedOn')}::text[], ${column('clientUpdatedAt')}::text[], ${column('deletedAt')}::text[]
+        ${column('restartedOn')}::text[], ${column('unitMinutes')}::float8[], ${column('clientUpdatedAt')}::text[], ${column('deletedAt')}::text[]
       ) AS t(id, habit_key, deed_slug, title, unit, amount, ceiling, active_days, slots, rule, created_on,
              amount_changed_on, ebb_since, season, paused_on, resumed_on, established_on, slot_anchors, loops,
-             minimum, start_amount, restarted_on, client_updated_at, deleted_at)
+             minimum, start_amount, restarted_on, unit_minutes, client_updated_at, deleted_at)
       ON CONFLICT ("id") DO UPDATE SET
         "habitKey" = EXCLUDED."habitKey", "deedSlug" = EXCLUDED."deedSlug", "title" = EXCLUDED."title",
         "unit" = EXCLUDED."unit", "amount" = EXCLUDED."amount", "ceiling" = EXCLUDED."ceiling",
@@ -309,7 +310,7 @@ export class PracticeSyncService {
         "pausedOn" = EXCLUDED."pausedOn", "resumedOn" = EXCLUDED."resumedOn", "establishedOn" = EXCLUDED."establishedOn",
         "slotAnchors" = EXCLUDED."slotAnchors", "loops" = EXCLUDED."loops",
         "minimum" = EXCLUDED."minimum", "startAmount" = EXCLUDED."startAmount", "restartedOn" = EXCLUDED."restartedOn",
-        "clientUpdatedAt" = EXCLUDED."clientUpdatedAt", "updatedAt" = EXCLUDED."updatedAt",
+        "unitMinutes" = EXCLUDED."unitMinutes", "clientUpdatedAt" = EXCLUDED."clientUpdatedAt", "updatedAt" = EXCLUDED."updatedAt",
         "deletedAt" = EXCLUDED."deletedAt"
       WHERE "HabitPlan"."userId" = EXCLUDED."userId"
         AND "HabitPlan"."clientUpdatedAt" <= EXCLUDED."clientUpdatedAt"`;
@@ -379,7 +380,7 @@ export class PracticeSyncService {
     const stored = new Map(rows.map((row) => [`${row.date.toISOString().slice(0, 10)}|${row.prayer}`, row]));
     return request.fard.filter((mark) => {
       const row = stored.get(`${mark.date}|${mark.prayer}`);
-      const status = row && (row.status === 'onTime' || row.status === 'qada') ? row.status : null;
+      const status = row && isFardStatus(row.status) ? row.status : null;
       return fardWins(row ? { status, clientUpdatedAt: row.clientUpdatedAt.toISOString() } : null, mark);
     });
   }

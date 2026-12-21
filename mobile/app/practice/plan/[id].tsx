@@ -20,7 +20,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Archive, BellRing, PencilLine, RotateCcw, SearchX, Trash2 } from 'lucide-react-native';
+import { Archive, BellOff, BellRing, PencilLine, RotateCcw, SearchX, Trash2 } from 'lucide-react-native';
 import {
   addHabitLoop,
   ANCHOR_LABELS,
@@ -65,6 +65,7 @@ import { mendState, showsMend } from '@/lib/practice/habits-view';
 import { archiveLine, milestoneLines, restoreToastKey } from '@/lib/practice/hub-view';
 import { habitLoopInput } from '@/lib/practice/loops';
 import { planView } from '@/lib/practice/plan-view';
+import { muted } from '@/lib/practice/prefs';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor, planRule } from '@/lib/practice/reminders';
 import { useDateNames, useLimits, usePlanDays, useShortDate } from '@/lib/practice/use-habits-hub';
@@ -86,6 +87,7 @@ import {
   ButtonPair,
   EmptyState,
   Field,
+  HelpTip,
   ListRow,
   Loading,
   NextStep,
@@ -93,6 +95,7 @@ import {
   Screen,
   Section,
   SectionDivider,
+  SwitchRow,
   Text,
   UnderlineTabs,
   Wrap,
@@ -107,6 +110,10 @@ const makeStyles = (t: Theme) => ({
   head: { gap: space.sm, padding: space.lg, borderRadius: radius.card, backgroundColor: t.colors.primarySoft },
   headTop: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md },
   grow: { flex: 1, minWidth: 0, gap: 2 },
+  headLine: { flexDirection: 'row' as const, alignItems: 'center' as const },
+  shrink: { flexShrink: 1 },
+  /** The «؟» keeps its 48 target without making the line taller. */
+  inlineTip: { marginVertical: -space.md },
   stack: { gap: space.md },
   offerActions: { marginTop: space.sm },
   answer: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
@@ -226,9 +233,19 @@ export default function PlanScreen() {
         <View style={styles.headTop}>
           <View style={styles.grow}>
             <Text variant="title">{amountLabel(view.required)}</Text>
-            <Text variant="small" tone="muted">
-              {headLine}
-            </Text>
+            <View style={styles.headLine}>
+              <Text variant="small" tone="muted" style={styles.shrink}>
+                {headLine}
+              </Text>
+              {/* «القدر الأدنى» stands here without its meaning: «؟» opens it (owner 2026-12-19). */}
+              {periodicAct ? null : (
+                <View style={styles.inlineTip}>
+                  <HelpTip label={t('habitsHub.minimum.helpLabel')} title={t('habitsHub.minimum.title')}>
+                    {t('habitsHub.minimum.hint')}
+                  </HelpTip>
+                </View>
+              )}
+            </View>
           </View>
           <Button label={t('habitsHub.plan.editHabit')} icon={PencilLine} variant="outline" size="sm" onPress={() => setEditing(true)} />
         </View>
@@ -469,6 +486,10 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const setStore = usePracticeStore((s) => s.setStore);
+  // «تذكير هذه العادة» (owner round 8, W9): the habit's own switch in «التنبيهات» (`mutedPlans`), here on its page too.
+  const habitReminders = usePracticeStore((s) => s.prefs.habitReminders);
+  const reminderOn = usePracticeStore((s) => !s.prefs.mutedPlans.includes(plan.id));
+  const setPrefs = usePracticeStore((s) => s.setPrefs);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
   const show = useDisplayTime();
@@ -494,6 +515,16 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
       <Section title={t('habitsHub.plan.remindersTitle')}>
         <Text variant="body">{schedule}</Text>
         <Button label={t('habitsHub.plan.editReminders')} icon={PencilLine} variant="outline" onPress={onEdit} />
+        {habitReminders ? (
+          <SwitchRow
+            label={t('habitsHub.plan.reminder.label')}
+            hint={reminderOn ? t('habitsHub.plan.reminder.onHint') : t('habitsHub.plan.reminder.offHint')}
+            value={reminderOn}
+            onValueChange={(on) => setPrefs((p) => ({ ...p, mutedPlans: muted(p.mutedPlans, plan.id, !on) }))}
+          />
+        ) : (
+          <Notice icon={BellOff}>{t('habitsHub.plan.reminder.allOff')}</Notice>
+        )}
       </Section>
       {offSlots.length > 0 ? (
         <NextStep title={t('practice.window.unsuitable')}>

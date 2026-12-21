@@ -10,6 +10,7 @@ import {
 import { applyServerChanges, emptyStore, parseNotificationPrefs, parseResolvedAnchorTimes, type Store } from '@thekra/practice-core';
 import type { Prisma, PushSubscription } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { NotificationTextsService } from '../notification-texts/notification-texts.service.js';
 import { practiceCatalog } from '../practice/practice-catalog.js';
 import { readPracticeChanges } from '../practice/practice-sync.js';
 import { open, seal, sealKey } from './payload-seal.js';
@@ -59,6 +60,8 @@ function storedPrefs(raw: object): Prisma.InputJsonObject {
     strategyDay: all.strategyDay,
     intentionReminder: all.intentionReminder,
     intentionTime: all.intentionTime,
+    // «أول وقتها» at a prayer's time (2026-12-19): on by default, rings only when the marks call for it.
+    fardEarly: all.fardEarly,
     mutedPlans: all.mutedPlans,
     mutedActs: all.mutedActs,
   };
@@ -113,6 +116,7 @@ export class PushService {
     private readonly scheduler: PushScheduler,
     private readonly verifier: DeliveryVerifier,
     private readonly sender: PushSender,
+    private readonly notificationTexts: NotificationTextsService,
   ) {
     this.key = config.enabled ? sealKey(config.vapid.privateKey) : null;
   }
@@ -258,6 +262,7 @@ export class PushService {
       locale: sub.locale === 'en' ? 'en' : 'ar',
       prefs: parseNotificationPrefs(sub.prefs ?? null),
       anchorTimes: parseResolvedAnchorTimes((sub.prefs as { anchorTimes?: unknown } | null)?.anchorTimes),
+      copy: await this.notificationTexts.publicCopy(),
       now,
     });
     const wanted = new Map(planned.map((item) => [item.key, item]));

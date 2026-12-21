@@ -7,7 +7,6 @@
 import {
   addDays,
   adherence,
-  toDayNumber,
   type LocalDate,
   type Plan,
 } from '@thekra/practice-core';
@@ -32,12 +31,4 @@ export function weeklyCommitment(plan: Plan, today: LocalDate, heavyDays: readon
     bars.push({ from, to, ratio: to < plan.createdOn ? null : adherence(plan, from, to, heavyDays) });
   }
   return bars;
-}
-
-/** How many achievement lines «تمّ وردك اليوم» rotates through (`practice.celebrate.lines.l1…`). */
-export const DAY_DONE_LINES = 6;
-
-/** The achievement line of the day, 1…{@link DAY_DONE_LINES}: the same all day, the next one tomorrow. */
-export function dayDoneLine(today: LocalDate, count: number = DAY_DONE_LINES): number {
-  return (((toDayNumber(today) % count) + count) % count) + 1;
 }

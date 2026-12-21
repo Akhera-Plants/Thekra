@@ -1,19 +1,18 @@
 /**
  * «المعرفة والقلب» on the app (redesign §4.5), mirroring the website's KnowledgeCards and HabitCards: «حصيلتي» with
- * «والقبول من الله» (no verse under it, owner 2026-12-19), the brief «تقبّل الله منك» after a tick, «تمّ وردك اليوم» with one reward text,
- * the stories at moments (by Quote id only; hidden while an id is not filled), «شعبة الأسبوع», and the educational
+ * «والقبول من الله» (no verse under it, owner 2026-12-19), the stories at moments (by Quote id only; hidden while an id
+ * is not filled), «شعبة الأسبوع», and the educational
  * cards («حلقة العادة», how a sin grows, «الاستمرار: ثلاث حقائق»). Rules are practice-core; texts come from the API.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
   branchesInPractice,
   branchOfWeek,
   CONSISTENCY_FACTS,
-  dayCompletion,
   HABIT_LOOP_STEPS,
   SIN_STEPS,
   storyQuoteId,
@@ -25,8 +24,6 @@ import { useBranch } from '@/lib/api/branches';
 import { useEvidence, usePracticeCatalog } from '@/lib/api/practice';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
-import { usePlanDays } from '@/lib/practice/use-habits-hub';
-import { dayDoneLineKey } from '@/lib/practice/day-done';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { GradeBadge } from '@/components/GradeBadge';
 import { BottomSheet } from '@/ui';
@@ -36,9 +33,6 @@ import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, ForwardChevron, Icon, Text } from '@/ui';
 import { BookMarked, HeartHandshake, Info, Sparkles } from 'lucide-react-native';
 import { planTitleOf } from './HeartCards';
-
-/** How long «تقبّل الله منك» stays after a tick. */
-export const CHEER_MS = 2500;
 
 const makeStyles = (t: Theme) => ({
   section: { gap: space.md },
@@ -137,64 +131,6 @@ export function TallySection({ today }: { today: LocalDate }) {
   );
 }
 
-// ── Celebration ─────────────────────────────────────────────────────────────────────────────────────────────
-
-/** «تقبّل الله منك» for a moment after a tick (`at` changes on each tick); announced once, faded unless reduce motion. */
-export function Cheer({ at }: { at: number | null }) {
-  const { t } = useTranslation();
-  const [expiredAt, setExpiredAt] = useState<number | null>(null);
-  const opacity = useMemo(() => new Animated.Value(1), []);
-  useEffect(() => {
-    if (at === null) return;
-    const message = t('practice.celebrate.accepted');
-    AccessibilityInfo.announceForAccessibility(message);
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (cancelled) return;
-      if (reduced) {
-        opacity.setValue(1);
-        return;
-      }
-      opacity.setValue(0);
-      Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
-    });
-    const timer = setTimeout(() => setExpiredAt(at), CHEER_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [at, opacity, t]);
-  if (at === null || expiredAt === at) return null;
-  return (
-    <Animated.View style={{ opacity }}>
-      <Text variant="body" tone="link">
-        {t('practice.celebrate.accepted')}
-      </Text>
-    </Animated.View>
-  );
-}
-
-/**
- * «تمّ وردك اليوم» (owner round 3, item 4): once every habit asked today has something logged, one short achievement
- * line from a rotating list (a new one each day), plain UI words: no attributed text here.
- */
-export function DayDoneCard({ today }: { today: LocalDate }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const store = usePracticeStore((s) => s.store);
-  const planDays = usePlanDays();
-  const { complete } = useMemo(() => dayCompletion(store, today, planDays), [store, today, planDays]);
-  if (!complete) return null;
-  return (
-    <View style={styles.done} accessibilityLiveRegion="polite">
-      <Text variant="heading">{t('practice.celebrate.dayDone')}</Text>
-      <Text variant="body" tone="link">
-        {t(dayDoneLineKey(today))}
-      </Text>
-    </View>
-  );
-}
-
 // ── Stories at moments ──────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -214,8 +150,6 @@ export function StoryLine({ moment }: { moment: StoryMoment }) {
   if (!quote) return null;
   const label = t(`practice.story.${moment}`);
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
-  const source = quoteSourceLine(quote, locale);
-  const grade = quote.type === QuoteType.HADITH && !quote.isAthar ? quote.hadith?.grade : null;
   const openStudy = () => {
     setOpen(false);
     router.push(`/quotes/study/${quote.id}`);
@@ -248,18 +182,7 @@ export function StoryLine({ moment }: { moment: StoryMoment }) {
           />
         }
       >
-        <Text variant={isQuran ? 'quran' : 'reading'}>{quote.textAr}</Text>
-        {locale === 'en' && quote.translation?.text ? <Text variant="body">{quote.translation.text}</Text> : null}
-        {source || (grade && grade !== HadithGrade.UNGRADED) ? (
-          <View style={styles.source}>
-            {grade && grade !== HadithGrade.UNGRADED ? <GradeBadge grade={grade} /> : null}
-            {source ? (
-              <Text variant="caption" tone="muted" style={styles.sourceText}>
-                {source}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
+        <QuoteTextBlock quote={quote} />
       </BottomSheet>
     </>
   );
@@ -279,22 +202,9 @@ export function StoryBody({ moment, onLeave }: { moment: StoryMoment; onLeave?: 
   const quote = id ? evidence.data?.get(id) : undefined;
   if (!quote) return null;
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
-  const source = quoteSourceLine(quote, locale);
-  const grade = quote.type === QuoteType.HADITH && !quote.isAthar ? quote.hadith?.grade : null;
   return (
     <>
-      <Text variant={isQuran ? 'quran' : 'reading'}>{quote.textAr}</Text>
-      {locale === 'en' && quote.translation?.text ? <Text variant="body">{quote.translation.text}</Text> : null}
-      {source || (grade && grade !== HadithGrade.UNGRADED) ? (
-        <View style={styles.source}>
-          {grade && grade !== HadithGrade.UNGRADED ? <GradeBadge grade={grade} /> : null}
-          {source ? (
-            <Text variant="caption" tone="muted" style={styles.sourceText}>
-              {source}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+      <QuoteTextBlock quote={quote} />
       <Button
         icon={BookMarked}
         label={isQuran ? t('study.openTafsir') : t('study.openSharh')}
@@ -309,8 +219,34 @@ export function StoryBody({ moment, onLeave }: { moment: StoryMoment; onLeave?: 
   );
 }
 
+/** A reviewed text read by id: the text (and its translation in English), its grade and its source. */
+export function QuoteTextBlock({ quote }: { quote: QuoteDto }) {
+  const locale = useUiLocale();
+  const styles = useStyles(makeStyles);
+  const isQuran = quote.type === QuoteType.QURAN_VERSE;
+  const source = quoteSourceLine(quote, locale);
+  const grade = quote.type === QuoteType.HADITH && !quote.isAthar ? quote.hadith?.grade : null;
+  const isGraded = Boolean(grade) && grade !== HadithGrade.UNGRADED;
+  return (
+    <>
+      <Text variant={isQuran ? 'quran' : 'reading'}>{quote.textAr}</Text>
+      {locale === 'en' && quote.translation?.text ? <Text variant="body">{quote.translation.text}</Text> : null}
+      {source || isGraded ? (
+        <View style={styles.source}>
+          {grade && isGraded ? <GradeBadge grade={grade} /> : null}
+          {source ? (
+            <Text variant="caption" tone="muted" style={styles.sourceText}>
+              {source}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 /** «صحيح البخاري 2996» / «البقرة 2:255»: the source and its reference on one line, in the UI language. */
-function quoteSourceLine(quote: QuoteDto, locale: 'ar' | 'en'): string {
+export function quoteSourceLine(quote: QuoteDto, locale: 'ar' | 'en'): string {
   if (quote.quran) {
     const surah = locale === 'en' ? quote.quran.surahName || quote.quran.surahNameAr : quote.quran.surahNameAr;
     return [surah, `${quote.quran.surahNumber}:${quote.quran.ayahNumber}`].filter(Boolean).join(' ');

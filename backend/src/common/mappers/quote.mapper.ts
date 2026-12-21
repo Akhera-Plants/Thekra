@@ -40,12 +40,15 @@ export const quoteDetailIncludeForDto = {
   },
 } satisfies Prisma.QuoteInclude;
 
+/** `searchKey` is omitted by PrismaService (src/prisma/prisma.service.ts). */
 export type QuoteRowForDto = Prisma.QuoteGetPayload<{
   include: typeof quoteIncludeForDto;
+  omit: { searchKey: true };
 }>;
 
 export type QuoteDetailRowForDto = Prisma.QuoteGetPayload<{
   include: typeof quoteDetailIncludeForDto;
+  omit: { searchKey: true };
 }>;
 
 export interface QuoteSourceDto {

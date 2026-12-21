@@ -17,6 +17,7 @@ import { DAY_STATES, dayStateOn, setDayState, type DayState as DayStateKey, type
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, CheckRow, Text, toast } from '@/ui';
+import { TourTarget } from '@/components/tour/TourTarget';
 
 /** Long enough to read the state's message (one or two sentences). */
 const MESSAGE_MS = 6000;
@@ -46,15 +47,17 @@ export function DayState({ today, date = today }: { today: LocalDate; date?: Loc
 
   return (
     <>
-      <Button
-        label={label}
-        icon={on ? CircleCheck : CloudSun}
-        variant="outline"
-        style={on ? styles.on : undefined}
-        size="sm"
-        onPress={() => setOpen(true)}
-        accessibilityLabel={`${t('habitsHub.dayState.button')}: ${label}`}
-      />
+      <TourTarget step="dayState">
+        <Button
+          label={label}
+          icon={on ? CircleCheck : CloudSun}
+          variant="outline"
+          style={on ? styles.on : undefined}
+          size="sm"
+          onPress={() => setOpen(true)}
+          accessibilityLabel={`${t('habitsHub.dayState.button')}: ${label}`}
+        />
+      </TourTarget>
       <BottomSheet visible={open} title={t('habitsHub.dayState.button')} onClose={() => setOpen(false)}>
         <Text variant="small" tone="muted">
           {t('habitsHub.dayState.lead')}

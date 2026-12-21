@@ -10,6 +10,7 @@ import {
   isQadaKey,
   isQuoteId,
   isReciterKey,
+  RETIRED_RECITER_KEYS,
   parseDayStates,
   parseQadaPlan,
   QADA_DAY_MAX,
@@ -144,6 +145,8 @@ export interface PlanWire {
   minimum: number | null;
   startAmount: number | null;
   restartedOn: string | null;
+  /** 2026-12-21: the minutes one unit takes (practice-core `Plan.unitMinutes`); null when not set. An older client omits it. */
+  unitMinutes: number | null;
   clientUpdatedAt: string;
   deletedAt: string | null;
 }
@@ -353,7 +356,9 @@ function parseSettings(raw: unknown): SettingsChange {
   if (rawQada !== null) check(validateQadaPlan(rawQada));
   const lightenCovered = raw['lightenCovered'] ?? true;
   if (typeof lightenCovered !== 'boolean') throw new ItemError('lightenCovered must be true or false');
-  const reciter = raw['reciter'] ?? null;
+  const rawReciter = raw['reciter'] ?? null;
+  // A removed reciter (an older app build may still send it) is stored as the default, not refused.
+  const reciter = typeof rawReciter === 'string' && RETIRED_RECITER_KEYS.includes(rawReciter) ? null : rawReciter;
   if (reciter !== null && !isReciterKey(reciter)) throw new ItemError('reciter must be null or a known reciter key');
   const dayStates = rawStates === null ? [] : parseDayStates(rawStates);
   return {
@@ -405,6 +410,8 @@ function parsePlan(raw: unknown): PlanChange {
   const startAmount = raw['startAmount'] ?? null;
   if (startAmount !== null && !isAmount(startAmount)) throw new ItemError(`startAmount must be null or a number above 0 and at most ${MAX_AMOUNT}`);
   const restartedOn = optionalDate(raw['restartedOn'], 'restartedOn');
+  const unitMinutes = raw['unitMinutes'] ?? null;
+  if (unitMinutes !== null && typeof unitMinutes !== 'number') throw new ItemError('unitMinutes must be null or a number');
   // The practice-core shape: `log` travels separately, `ebb`/`season`/`ceiling` are optional.
   check(
     validatePlan({
@@ -429,6 +436,7 @@ function parsePlan(raw: unknown): PlanChange {
       ...(minimum !== null ? { minimum } : {}),
       ...(startAmount !== null ? { startAmount } : {}),
       ...(restartedOn ? { restartedOn } : {}),
+      ...(unitMinutes !== null ? { unitMinutes } : {}),
     }),
   );
   const plan = raw as Record<string, unknown> & {
@@ -477,6 +485,7 @@ function parsePlan(raw: unknown): PlanChange {
       minimum: minimum as number | null,
       startAmount: startAmount as number | null,
       restartedOn,
+      unitMinutes,
       clientUpdatedAt,
       deletedAt: null,
     },
@@ -551,7 +560,7 @@ function parseFard(raw: unknown, latestDay: string): FardWire {
   if (day > latestDay) throw new ItemError('date must not be in the future');
   if (!isFardPrayer(raw['prayer'])) throw new ItemError('prayer must be one of fajr, dhuhr, asr, maghrib, isha');
   const status = raw['status'] ?? null;
-  if (status !== null && !isFardStatus(status)) throw new ItemError('status must be onTime, qada or null');
+  if (status !== null && !isFardStatus(status)) throw new ItemError('status must be early, onTime, qada or null');
   return { date: day, prayer: raw['prayer'], status, clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
 }
 
@@ -689,6 +698,7 @@ function corePlan(plan: PlanWire): Plan {
     ...(plan.minimum !== null ? { minimum: plan.minimum } : {}),
     ...(plan.startAmount !== null ? { startAmount: plan.startAmount } : {}),
     ...(plan.restartedOn ? { restartedOn: plan.restartedOn } : {}),
+    ...(plan.unitMinutes !== null ? { unitMinutes: plan.unitMinutes } : {}),
   };
 }
 
@@ -877,6 +887,7 @@ export function planToWire(row: PlanRow): PlanWire {
     minimum: row.minimum,
     startAmount: row.startAmount,
     restartedOn: optionalDay(row.restartedOn),
+    unitMinutes: row.unitMinutes,
     clientUpdatedAt: row.clientUpdatedAt.toISOString(),
     deletedAt: iso(row.deletedAt),
   };

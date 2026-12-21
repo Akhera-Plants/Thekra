@@ -1,5 +1,5 @@
 import { BadRequestException, HttpException, PayloadTooLargeException } from '@nestjs/common';
-import { compareVersions, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
+import { compareVersions, CUSTOM_HABIT_KEY, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
 import {
   containsProgramsKey,
   fardWins,
@@ -42,6 +42,7 @@ const PLAN = {
   minimum: null,
   startAmount: null,
   restartedOn: null,
+  unitMinutes: null,
   clientUpdatedAt: '2026-10-28T10:00:00.000Z',
   deletedAt: null,
 };
@@ -55,6 +56,7 @@ const {
   minimum: _m,
   startAmount: _s,
   restartedOn: _ro,
+  unitMinutes: _um,
   ...OLD_PLAN
 } = PLAN;
 const LOOP = { id: 'loop-1', cue: 'بعد الفجر', craving: 'السكينة', routine: 'أذكار الصباح', reward: 'طمأنينة', updatedAt: '2026-10-28T10:00:00Z' };
@@ -163,6 +165,11 @@ describe('parseSyncRequest', () => {
     expect(request.plans[0]).toMatchObject({ plan: { amount: 2.5, clientUpdatedAt: '2030-01-01T00:00:00.000Z' } });
     expect(request.relatives[0]).toMatchObject({ relative: { name: ' خالتي ' } });
     expect(request.logs[0]?.amount).toBe(0.5);
+  });
+
+  it('accepts a habit the member named (practice-core CUSTOM_HABIT_KEY) like any plan', () => {
+    const own = { ...PLAN, habitKey: CUSTOM_HABIT_KEY, deedSlug: CUSTOM_HABIT_KEY, title: 'المشي بعد العصر', unit: 'minutes' };
+    expect(parse({ plans: [own] }).plans[0]).toMatchObject({ plan: { habitKey: CUSTOM_HABIT_KEY, deedSlug: CUSTOM_HABIT_KEY, title: 'المشي بعد العصر' } });
   });
 
   it('400 PRACTICE_PROGRAMS_NOT_ALLOWED for a programs key anywhere, before anything else', () => {
@@ -444,6 +451,16 @@ describe('round 5: home sections, «الفرائض»', () => {
     expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: null, clientUpdatedAt: T0 })).toBe(true);
     expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: 'qada', clientUpdatedAt: T0 })).toBe(true);
     expect(fardWins({ status: 'qada', clientUpdatedAt: T0 }, { status: 'qada', clientUpdatedAt: T0 })).toBe(false);
+    expect(fardWins({ status: 'early', clientUpdatedAt: T0 }, { status: 'onTime', clientUpdatedAt: T0 })).toBe(true);
+    expect(fardWins({ status: 'onTime', clientUpdatedAt: T0 }, { status: 'early', clientUpdatedAt: T0 })).toBe(false);
+  });
+
+  it('fard: accepts «في أول وقتها» (`early`) next to the older statuses', () => {
+    const request = parseSyncRequest(
+      { changes: { fard: [{ date: '2026-10-28', prayer: 'maghrib', status: 'early', clientUpdatedAt: T0 }] } },
+      NOW,
+    );
+    expect(request.fard).toEqual([{ date: '2026-10-28', prayer: 'maghrib', status: 'early', clientUpdatedAt: T0 }]);
   });
 
   it('homeSectionsOf: canonical order from jsonb, null for bad data', () => {
@@ -481,11 +498,23 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
     expect(settingsVersion(s).content).toContain('"reciter":"husary"');
   });
 
+  it('stores a removed reciter (Alafasy, owner 2026-12-21) as the default and keeps the rest of the settings', () => {
+    const request = parse({ settings: { ...SETTINGS, lightenCovered: false, reciter: 'alafasy' } });
+    expect(request.settings).toMatchObject({ lightenCovered: false, reciter: null });
+  });
+
   it('accepts the new plan fields and keeps them in the canonical content', () => {
     const request = parse({ plans: [{ ...PLAN, amount: 5, minimum: 2, startAmount: 1, restartedOn: '2026-10-28' }] });
     const change = request.plans[0] as Extract<PlanChange, { kind: 'live' }>;
     expect(change.plan).toMatchObject({ minimum: 2, startAmount: 1, restartedOn: '2026-10-28' });
     expect(planVersion(change).content).toContain('"minimum":2,"startAmount":1,"restartedOn":"2026-10-28"');
+  });
+
+  it('accepts the minutes of one unit on a plan not counted in minutes, and keeps it last in the content', () => {
+    const request = parse({ plans: [{ ...PLAN, unit: 'times', unitMinutes: 2.5 }] });
+    const change = request.plans[0] as Extract<PlanChange, { kind: 'live' }>;
+    expect(change.plan).toMatchObject({ unitMinutes: 2.5 });
+    expect(planVersion(change).content).toMatch(/"unitMinutes":2\.5}$/);
   });
 
   it('parses reflections, «قضاء» day counts and read marks; merges duplicates with the practice-core rules', () => {
@@ -514,6 +543,9 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
       [{ settings: { ...SETTINGS, lightenCovered: 'no' } }, 'settings', 0],
       [{ plans: [{ ...PLAN, minimum: 2 }] }, 'plans', 0],
       [{ plans: [{ ...PLAN, restartedOn: 'today' }] }, 'plans', 0],
+      [{ plans: [{ ...PLAN, unit: 'times', unitMinutes: '5' }] }, 'plans', 0],
+      [{ plans: [{ ...PLAN, unit: 'times', unitMinutes: 601 }] }, 'plans', 0],
+      [{ plans: [{ ...PLAN, unit: 'minutes', unitMinutes: 2 }] }, 'plans', 0],
       [{ reflections: [{ planId: PLAN_ID, date: '2026-10-28', helped: 'x'.repeat(301), clientUpdatedAt: T0 }] }, 'reflections', 0],
       [{ reflections: [{ planId: PLAN_ID, date: '2026-11-05', helped: 'x', clientUpdatedAt: T0 }] }, 'reflections', 0],
       [{ qadaLogs: [{ date: '2026-10-28', prayer: 'witr', count: 1, clientUpdatedAt: T0 }] }, 'qadaLogs', 0],
@@ -548,10 +580,11 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
       minimum: 1,
       startAmount: 1,
       restartedOn: new Date('2026-10-28T00:00:00.000Z'),
+      unitMinutes: 2,
       clientUpdatedAt: new Date('2026-10-28T10:00:00.000Z'),
       updatedAt: NOW,
       deletedAt: null,
     };
-    expect(planToWire(row)).toMatchObject({ minimum: 1, startAmount: 1, restartedOn: '2026-10-28' });
+    expect(planToWire(row)).toMatchObject({ minimum: 1, startAmount: 1, restartedOn: '2026-10-28', unitMinutes: 2 });
   });
 });

@@ -8,21 +8,29 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react-native';
-import { ANCHOR_LABELS, isPrayerAnchor, startEbb, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
+import { ANCHOR_LABELS, estimatedMinutes, isPrayerAnchor, startEbb, timeQuestionFor, weekPeakLoad, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
 import { useDisplayTime } from '@/components/practice/editors';
 import { StepFrame } from '@/components/practice/steps/StepFrame';
 import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
+import { weekdaysToRule } from '@/lib/practice/format';
 import { activeDaysFrom, type AddStep, type LoopAnswers } from '@/lib/practice/habits-view';
-import { heavyDayOn, planFromHabit, type Distance } from '@/lib/practice/plan-view';
+import { heavyDayOn, planFromHabit, setupEstimate, type Distance } from '@/lib/practice/plan-view';
 import { today } from '@/lib/practice/practice-store';
 import { formatAmount } from '@/lib/practice/reminders';
 import { space, useStyles } from '@/theme';
 import { Notice, SwitchRow } from '@/ui';
-import { AmountFields, HardDayFields, LoadCheck, ReviewRows, ScheduleFields, StrategyLine, type IReviewRow } from './AddFields';
+import { AmountFields, AmountTips, EstimateField, HardDayFields, LoadCheck, ReviewRows, ScheduleFields, StrategyLine, type IReviewRow } from './AddFields';
 
 const makeStyles = () => ({
   group: { gap: space.md },
 });
+
+/** عنوان خطوة «الوقت» لكل نوع من أسئلتها (`timeQuestionFor`). */
+const TIME_TITLES = {
+  reminder: 'habitsHub.add.reminderTitle',
+  afterPrayer: 'practice.strategies.items.anchor-prayer.ask',
+  when: 'habitsHub.add.timeTitle',
+} as const;
 
 interface IAddDraft {
   distance: Distance;
@@ -35,6 +43,10 @@ interface IAddDraft {
   evening: boolean;
   /** The free minutes known (saved, or the review's answer not saved yet). */
   free: number | null;
+  /** The free minutes are saved already: the review asks nothing. */
+  freeAsked: boolean;
+  /** «وقتها المتوقع» as typed; null while the estimate is left as offered. */
+  minutes: string | null;
 }
 
 interface IAddDraftSetters {
@@ -47,6 +59,7 @@ interface IAddDraftSetters {
   intention: (v: boolean) => void;
   evening: (v: boolean) => void;
   free: (minutes: number) => void;
+  minutes: (text: string) => void;
 }
 
 interface IAddStepBodyProps {
@@ -68,10 +81,11 @@ interface IAddStepBodyProps {
   onSave: () => void;
 }
 
-/** The plans with this one added, for the load check (in ebb on a heavy day, as it will be saved). */
-function plansWithPreview(props: IAddStepBodyProps, d: LocalDate): Plan[] {
+/** The plans with this one added, for the load check (its days and time, in ebb on a heavy day, as it will be saved). */
+function plansWithPreview(props: IAddStepBodyProps, d: LocalDate, unitMinutes: number | undefined): Plan[] {
   const { habit, amount, draft, plans, locale } = props;
-  const preview = planFromHabit({ id: 'preview', habit, amount, slots: draft.slots, activeDaysPerWeek: activeDaysFrom(draft.weekdays, 3), rule: habit.defaultRule, today: d, locale });
+  const rule = (draft.weekdays ? weekdaysToRule(draft.weekdays) : null) ?? habit.defaultRule;
+  const preview = planFromHabit({ id: 'preview', habit, amount, slots: draft.slots, activeDaysPerWeek: activeDaysFrom(draft.weekdays, 3), rule, today: d, locale, unitMinutes });
   return [...plans, heavyDayOn(plans, d) ? startEbb(preview, d) : preview];
 }
 
@@ -81,10 +95,21 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const show = useDisplayTime();
   const { steps, step, labelOf, habit, locale, amount, floors, draft, on, error } = props;
   const title = pick(habit, 'title', locale);
-  // A periodic act is a reminder (a fast is not «after a prayer»): its time step asks when to remind, not when to act.
-  const periodic = habit.kind === 'periodic';
+  // العمل الدوري وعادات أبواب الخير العامة يُذكَّر بها ولا تُعمل في ساعة (الصيام ليس «بعد صلاة»، ولا الإخلاص).
+  const timeQuestion = timeQuestionFor(habit);
+  const reminder = timeQuestion === 'reminder';
+  // أكثر العادات قدرها في البداية واحد بعُد صاحبها عنها أو قرُب، فلا معنى لسؤال القرب فيها.
+  const sameStart = habit.start.far === habit.start.near;
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amountLabel = (n: number) => formatAmount(n, habit.unit, habit, locale, unitFallback);
+  // «وقتها المتوقع» (owner 2026-12-21): our estimate for the start amount, kept or changed. Only a habit with a time of its
+  // own asks it: a minutes habit is its own time, and one without an estimate shows no field at all (owner round 8, W4, W8).
+  const { estimate, problem: minutesProblem, unitMinutes } = setupEstimate(habit, amount, draft.minutes);
+  const ownTime = estimate > 0;
+  // «القدر» is skipped when it has nothing to ask (habits-view `addSteps`): its review rows then only read.
+  const amountStep = steps.includes('amount') ? ('amount' as const) : undefined;
+  const timeStep = steps.includes('time') ? ('time' as const) : undefined;
+  const ownMinutes = estimatedMinutes(habit.unit, unitMinutes, amount);
   const frame = { steps, step, labelOf, eyebrow: title, nextLabel: t('practice.add.next'), onNext: props.onNext };
   const scheduleIncomplete = draft.slots.length === 0 || (draft.weekdays !== null && draft.weekdays.length === 0);
   const timeHint = pick(habit, 'timeHint', locale);
@@ -95,34 +120,61 @@ export function AddStepBody(props: IAddStepBodyProps) {
     </Notice>
   ) : null;
   const amountFields = (
-    <AmountFields distance={draft.distance} onDistance={on.distance} amount={amount} floors={floors} minimum={draft.minimum} onMinimum={on.minimum} amountLabel={amountLabel} />
+    <AmountFields
+      distance={draft.distance}
+      onDistance={on.distance}
+      amount={amount}
+      floors={floors}
+      minimum={draft.minimum}
+      onMinimum={on.minimum}
+      amountLabel={amountLabel}
+      sameStart={sameStart}
+    />
   );
   const scheduleFields = (
-    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={periodic} />
+    <ScheduleFields window={habit.window} slots={draft.slots} onSlots={on.slots} weekdays={draft.weekdays} onWeekdays={on.weekdays} reminder={reminder} />
   );
-  const loadCheck = <LoadCheck plans={plansWithPreview(props, today())} free={draft.free} today={today()} onChooseFree={on.free} />;
+  const estimateField = ownTime ? (
+    <EstimateField
+      value={draft.minutes}
+      estimate={estimate}
+      onChange={on.minutes}
+      error={minutesProblem === 'tooMuch' ? t('habitsHub.add.estimateTooMuch') : minutesProblem === 'required' ? t('habitsHub.add.estimateRequired') : null}
+    />
+  ) : null;
+  const loadCheck = (
+    <LoadCheck
+      free={draft.free}
+      asked={draft.freeAsked}
+      onChooseFree={on.free}
+      load={weekPeakLoad(plansWithPreview(props, today(), unitMinutes), today())}
+      onLower={amountStep && ownMinutes > 0 ? () => props.onStep('amount') : undefined}
+    />
+  );
 
   if (step === 'time') {
     return (
       <StepFrame
         {...frame}
-        title={periodic ? t('habitsHub.add.reminderTitle', { habit: title }) : t('practice.strategies.items.anchor-prayer.ask', { habit: title })}
-        lead={periodic ? t('habitsHub.add.reminderLead') : undefined}
-        example={periodic ? undefined : whenExample}
+        title={t(TIME_TITLES[timeQuestion], { habit: title })}
+        lead={reminder ? t('habitsHub.add.reminderLead') : undefined}
+        example={reminder ? undefined : whenExample}
         nextDisabled={scheduleIncomplete}
         secondary={{ label: t('habitsHub.add.saveSuggested'), onPress: () => props.onStep('review'), disabled: scheduleIncomplete }}
       >
-        {periodic ? null : <StrategyLine strategy="anchor-prayer" />}
+        {timeQuestion === 'afterPrayer' ? <StrategyLine strategy="anchor-prayer" /> : null}
         {scheduleFields}
         {errorNotice}
       </StepFrame>
     );
   }
   if (step === 'amount') {
+    // The tips are one list under a bulb (owner round 8, W10); «قريب منها» builds on what the member has.
     return (
-      <StepFrame {...frame} title={t('practice.add.distanceQuestion')} lead={t('motivations.habitLead')}>
-        <StrategyLine strategy="start-tiny" />
+      <StepFrame {...frame} title={t(sameStart ? 'practice.add.sameStartTitle' : 'practice.add.distanceQuestion')} nextDisabled={minutesProblem !== null}>
+        <AmountTips near={!sameStart && draft.distance === 'near'} />
         {amountFields}
+        {estimateField}
       </StepFrame>
     );
   }
@@ -151,10 +203,11 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const message = draft.message.trim();
   const rows: (IReviewRow<AddStep> | null)[] = [
     { label: t('habitsHub.add.reviewHabit'), value: title, step: 'what' },
-    { label: periodic ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: 'time' },
-    { label: t('habitsHub.add.reviewStart'), value: amountLabel(amount), step: 'amount' },
-    draft.minimum !== null ? { label: t('habitsHub.minimum.title'), value: amountLabel(draft.minimum), step: 'amount' } : null,
-    { label: t('habitsHub.add.reviewDays'), value: days, step: 'time' },
+    { label: reminder ? t('practice.add.slots') : t('habitsHub.add.reviewTimes'), value: slotsText, step: timeStep },
+    { label: t('habitsHub.add.reviewStart'), value: amountLabel(amount), step: amountStep },
+    draft.minimum !== null ? { label: t('habitsHub.minimum.title'), value: amountLabel(draft.minimum), step: amountStep } : null,
+    ownTime ? { label: t('habitsHub.add.reviewTime'), value: t('practice.duties.minutes', { count: ownMinutes }), step: amountStep } : null,
+    { label: t('habitsHub.add.reviewDays'), value: days, step: timeStep },
     draft.answers.ifBlocked ? { label: t('habitsTab.loop.ifBlocked'), value: draft.answers.ifBlocked, step: 'hardDay' } : null,
     message ? { label: t('habitsHub.add.messageLabel'), value: message, step: 'hardDay' } : null,
   ];

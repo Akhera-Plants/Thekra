@@ -153,7 +153,7 @@ describe('occasions on «سجلّي»', () => {
   });
 });
 
-describe('«محاسبتي», «أضف», the habit days and the onboarding', () => {
+describe('«محاسبة النفس», «أضف», the habit days and the onboarding', () => {
   it('reviews the week closing on the last review day', () => {
     expect(lastReviewDay('2026-11-07', 5)).toBe('2026-11-06'); // Saturday → the Friday before
     expect(lastReviewDay('2026-11-06', 5)).toBe('2026-11-06');

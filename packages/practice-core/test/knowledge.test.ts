@@ -19,6 +19,7 @@ import {
   rewardQuoteId,
   startProgram,
   checkIn,
+  returnAfterGap,
   storyQuoteId,
   STRATEGIES,
   strategyOfWeek,
@@ -78,6 +79,25 @@ describe('تمّ وردك اليوم', () => {
     const ids = ['x', 'y', 'x'];
     expect(rewardQuoteId(ids, '2026-10-28')).toBe(rewardQuoteId(ids, '2026-10-28'));
     expect(new Set([rewardQuoteId(ids, '2026-10-28'), rewardQuoteId(ids, '2026-10-29')])).toEqual(new Set(['x', 'y']));
+  });
+});
+
+describe('ترحيب حين تعود', () => {
+  it('counts a return after two or more asked days without a log, from the last day with one', () => {
+    const p = plan('a', { log: { '2026-10-20': 10 } });
+    const store = storeOf(p);
+    expect(returnAfterGap(store, p, '2026-10-23')).toBe('2026-10-20');
+    expect(returnAfterGap(store, p, '2026-10-22')).toBeNull();
+    expect(returnAfterGap(store, p, '2026-10-21')).toBeNull();
+  });
+
+  it('skips excused days and never counts a plan that was never logged', () => {
+    const p = plan('a', { log: { '2026-10-20': 10 } });
+    const store = { ...storeOf(p), settings: { ...storeOf(p).settings, excusedDays: ['2026-10-21'] } };
+    expect(returnAfterGap(store, p, '2026-10-23')).toBeNull();
+    expect(returnAfterGap(store, p, '2026-10-24')).toBe('2026-10-20');
+    const fresh = plan('b');
+    expect(returnAfterGap(storeOf(fresh), fresh, '2026-10-28')).toBeNull();
   });
 });
 
@@ -149,7 +169,7 @@ describe('استراتيجيات العادات', () => {
     expect(STRATEGIES).toHaveLength(14);
     expect(new Set(STRATEGIES.map((s) => s.key)).size).toBe(14);
     expect(STRATEGIES[0]?.titleAr).toBe('ابدأ صغيرًا جدًا');
-    expect(STRATEGIES[13]?.titleAr).toBe('حاسب نفسك');
+    expect(STRATEGIES[13]?.titleAr).toBe('محاسبة النفس');
   });
 
   it('keeps known keys once, in catalog order; toggles one', () => {

@@ -68,3 +68,14 @@ export function formatWeekdayShort(date: LocalDate, locale: 'ar' | 'en'): string
   const { year, month, day } = parseDate(date);
   return partFormatter(locale, 'weekday').format(new Date(Date.UTC(year, month - 1, day, 12)));
 }
+
+/** A stored 24-hour «HH:MM» on a 12-hour clock: «13:05» → 1, 5, after noon. */
+export function toClock12(time: string): { hour: number; minute: number; pm: boolean } {
+  const [h, m] = time.split(':').map(Number) as [number, number];
+  return { hour: h % 12 || 12, minute: m, pm: h >= 12 };
+}
+
+/** Back to the stored 24-hour «HH:MM»: 12 before noon is 00, 12 after noon is 12. */
+export function fromClock12(hour: number, minute: number, pm: boolean): string {
+  return `${String((hour % 12) + (pm ? 12 : 0)).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
