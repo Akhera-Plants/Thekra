@@ -1,7 +1,7 @@
 /**
  * The contents of the Settings group screens (app/settings/*): a titled group of hairline rows (`SettingsGroup`),
  * «الخصوصية والتشفير» (where «تخفَّف» is kept: always encrypted in the account; «إخفاء برامج التخفّف» in «العادات»; export,
- * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview; the home
+ * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview, the free time a day; the home
  * has a fixed order since owner 2026-12-11, so «خصّص الرئيسية» is gone). «عن ذكرى» is its own page (app/settings/about.tsx). «التنبيهات» has its own component (NotificationsSettings.tsx). No «delete all data» here (owner, 2026-11-01): «تخفَّف» keeps its own one-tap wipe, and the account
  * deletion stays under «الحساب».
  */
@@ -11,8 +11,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
-import { Database, Download, Mic } from 'lucide-react-native';
-import { RECITERS, chosenReciter, isLightenCovered, setLightenCovered, setReciter } from '@thekra/practice-core';
+import { Database, Download, Hourglass, Mic } from 'lucide-react-native';
+import { FREE_MINUTE_CHOICES, RECITERS, chosenReciter, isLightenCovered, setLightenCovered, setReciter, updateSettings } from '@thekra/practice-core';
 import { exportAccountData } from '@/lib/api/practice';
 import { shareExportFile } from '@/lib/export-file';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -172,6 +172,7 @@ export function AppearanceSection() {
         />
       </View>
       <ReciterRow />
+      <FreeTimeRow />
     </SettingsGroup>
   );
 }
@@ -211,6 +212,43 @@ function ReciterRow() {
               </View>
               <VerseAudioButton surah={PREVIEW_AYAH.surah} ayah={PREVIEW_AYAH.ayah} previewReciter={r.key} />
             </View>
+          ))}
+        </View>
+      </BottomSheet>
+    </>
+  );
+}
+
+/**
+ * «وقتك الحرّ في اليوم» (owner 2026-12-21): the one place to change the free minutes asked with the first habit, which
+ * «أضف عادة» weighs the habits' time against. Shaped like «القارئ»: a tap opens the choices; choosing saves at once.
+ */
+function FreeTimeRow() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const free = usePracticeStore((s) => s.store.settings.freeMinutesPerDay ?? null);
+  const setStore = usePracticeStore((s) => s.setStore);
+  const [open, setOpen] = useState(false);
+  const minutes = (n: number) => t('practice.duties.minutes', { count: n });
+
+  function choose(m: number) {
+    if (m !== free) {
+      setStore((s) => updateSettings(s, { freeMinutesPerDay: m }));
+      toast(t('settings.freeTime.saved', { time: minutes(m) }));
+    }
+    setOpen(false);
+  }
+
+  return (
+    <>
+      <ListRow icon={Hourglass} title={t('settings.freeTime.title')} value={free === null ? t('settings.freeTime.unset') : minutes(free)} chevron onPress={() => setOpen(true)} />
+      <BottomSheet visible={open} title={t('settings.freeTime.title')} onClose={() => setOpen(false)}>
+        <Text variant="small" tone="muted">
+          {t('settings.freeTime.lead')}
+        </Text>
+        <View style={styles.reciters} accessibilityRole="radiogroup">
+          {FREE_MINUTE_CHOICES.map((m) => (
+            <CheckRow key={m} radio title={minutes(m)} checked={m === free} onPress={() => choose(m)} />
           ))}
         </View>
       </BottomSheet>

@@ -12,7 +12,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { fardEnabled, setFardTracking, startSuggestion, upsertPlan, validatePlan, type LocalTime } from '@thekra/practice-core';
+import { chosenUnitMinutes, fardEnabled, setFardTracking, startSuggestion, upsertPlan, validatePlan, type LocalTime } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { pick } from '@/lib/practice/catalog-types';
 import { ruleToWeekdays } from '@/lib/practice/format';
@@ -79,15 +79,17 @@ export default function OnboardingScreen() {
   function complete() {
     if (goal === 'deed' && habit) {
       const rule = habit.defaultRule;
+      const amount = startAmount(habit, 'far', startSuggestion);
       const plan = planFromHabit({
         id: newPracticeId(),
         habit,
-        amount: startAmount(habit, 'far', startSuggestion),
+        amount,
         slots: [time],
         activeDaysPerWeek: activeDaysFrom(ruleToWeekdays(rule), 3),
         rule,
         today: today(),
         locale,
+        unitMinutes: chosenUnitMinutes(habit.unit, habit.unitSeconds, null, amount),
       });
       if (validatePlan(plan) === null) {
         setStore((s) => upsertPlan(s, plan));

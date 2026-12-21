@@ -323,6 +323,12 @@
       "lead": "Verses are recited in the voice you choose. Listen to a verse before you choose.",
       "saved": "Reciter saved"
     },
+    "freeTime": {
+      "title": "Your free time a day",
+      "lead": "After your obligations and work. We weigh your habits’ time against it when you add a habit.",
+      "unset": "Not set yet",
+      "saved": "Free time saved: {{time}}."
+    },
     "lightenCovered": {
       "label": "Cover my “Lighten” programs",
       "hint": "They show in “Habits” as a covered row, opened with your fingerprint or code.",
@@ -583,8 +589,9 @@
       "freeHint": "Usually between two and five hours.",
       "minutes_one": "1 minute",
       "minutes_other": "{{count}} minutes",
-      "load": "Your habits in minutes today: {{load}} of {{free}} free minutes",
-      "over": "Your habits take more than half of your free time. Obligations come before voluntary deeds, so lighten them until you can keep them up.",
+      "load": "Your habits take about {{load}} on the busiest day of your week; your free time is {{free}}.",
+      "over": "That is more than your free time. Lower this habit’s amount or put another off, so you can keep them up.",
+      "lower": "Lower the amount",
       "ok": "Your habits fit your time.",
       "notSet": "You have not set your free time yet.",
       "saved": "Saved",
@@ -2305,7 +2312,7 @@
       "fardHint": "Mark each prayer: on time or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
       "freeQuestion": "How many free minutes do you have a day?",
-      "freeHint": "After your duties and work. We ask once."
+      "freeHint": "After your duties and work; usually two to five hours. We ask once; change it under More, then Language and appearance."
     },
     "loop": {
       "after": "After what will you do it?",
@@ -2850,6 +2857,12 @@
       "saveSuggested": "Save as suggested",
       "leave": { "title": "Leave adding the habit?", "body": "What you chose in the steps won’t be saved.", "confirm": "Leave", "stay": "Keep adding" },
       "reviewTimes": "Its times",
+      "reviewTime": "Expected time",
+      "reviewNoTime": "No time of its own",
+      "estimateLabel": "Expected time, in minutes",
+      "estimateHint": "Our estimate for the starting amount ({{amount}}): about {{time}}. Change it if it takes you more or less.",
+      "estimateNone": "By our estimate this habit takes no time of its own. If it does take you some, write it here.",
+      "estimateError": "Write a number of minutes from 0 to {{max}}.",
       "timeTitle": "When do you do {{habit}}?",
       "reminderTitle": "Reminder time for “{{habit}}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",

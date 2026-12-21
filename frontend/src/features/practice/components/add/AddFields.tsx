@@ -3,7 +3,17 @@
 import { useId, useState } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ANCHOR_LABELS, isPrayerAnchor, MAX_LOOP_TEXT, orderedSlots, slotChoices, SELF_MESSAGE_MAX_LENGTH, SELF_MESSAGES_MAX } from '@thekra/practice-core';
+import {
+  ANCHOR_LABELS,
+  FREE_MINUTE_CHOICES,
+  isPrayerAnchor,
+  MAX_LOOP_TEXT,
+  orderedSlots,
+  slotChoices,
+  SELF_MESSAGE_MAX_LENGTH,
+  SELF_MESSAGES_MAX,
+} from '@thekra/practice-core';
+import { Button } from '@/components/shared/kit/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -278,8 +288,76 @@ export function ReviewRows<S extends string>({ rows, onJump }: { rows: readonly 
   );
 }
 
-/** «كم دقيقة حرة لديك في اليوم؟»: a few choices (hours, in minutes). */
-const FREE_CHOICES = ['30', '60', '90', '120', '180', '300'] as const;
+/** «٣٠ دقيقة»، «دقيقتان»: minutes in words (`practice.addFlow.load.minutes`). */
+export function useMinutesText(): (n: number) => string {
+  const t = useTranslations('practice.addFlow.load');
+  return (n) => t('minutes', { count: n, n: formatDigits(n) });
+}
+
+interface EstimateFieldProps {
+  /** What the member typed; null while the estimate is left as offered. */
+  value: string | null;
+  /** The catalog's estimate for the start amount, in minutes (0: none of its own). */
+  estimate: number;
+  /** The start amount in words («ركعتان»). */
+  amount: string;
+  onChange: (value: string) => void;
+  error?: string;
+}
+
+/**
+ * «وقتها المتوقع» in «القدر» (owner 2026-12-21): our estimate for the start amount, to keep or change. Digits only,
+ * Arabic-Indic ones folded to Western.
+ */
+export function EstimateField({ value, estimate, amount, onChange, error }: EstimateFieldProps) {
+  const t = useTranslations('practice.addFlow.estimate');
+  const minutes = useMinutesText();
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-base font-medium">
+        {t('label')}
+      </label>
+      <p id={`${id}-hint`} className="text-sm leading-7 text-muted-foreground">
+        {estimate > 0 ? t('hint', { amount, time: minutes(estimate) }) : t('none')}
+      </p>
+      <Input
+        id={id}
+        inputMode="numeric"
+        maxLength={3}
+        value={value ?? String(estimate)}
+        className="h-11 w-28"
+        aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
+        aria-invalid={error ? true : undefined}
+        onChange={(e) => onChange(formatDigits(e.target.value).replace(/\D/g, ''))}
+      />
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+interface FreeChoicesProps {
+  legend: string;
+  value: number | null;
+  onChange: (minutes: number) => void;
+}
+
+/** «كم دقيقة حرة لديك في اليوم؟»: practice-core `FREE_MINUTE_CHOICES`, in «أضف» and in the settings. */
+export function FreeChoices({ legend, value, onChange }: FreeChoicesProps) {
+  const minutes = useMinutesText();
+  return (
+    <ChoiceChips
+      legend={legend}
+      options={FREE_MINUTE_CHOICES.map((m) => ({ value: String(m), label: minutes(m) }))}
+      value={value === null ? null : String(value)}
+      onChange={(m) => onChange(Number(m))}
+    />
+  );
+}
 
 interface LoadCheckProps {
   /** Known (saved, or chosen here and saved with the habit), else null. */
@@ -287,31 +365,42 @@ interface LoadCheckProps {
   /** The free minutes are already saved: no question, only the result. */
   asked: boolean;
   onFree: (minutes: number) => void;
-  /** The day's habits in minutes, with this one added. */
+  /** The habits' minutes on the busiest day of the week, with this one added (practice-core `weekPeakLoad`). */
   load: number;
-  over: boolean;
+  /** Opens «القدر», to lower the amount when the habits pass the free time. */
+  onLower: () => void;
 }
 
-/** The load check of «المراجعة» (F-28 a): the free minutes once, then whether the habits fit in them. */
-export function LoadCheck({ free, asked, onFree, load, over }: LoadCheckProps) {
+/**
+ * The load check of «المراجعة» (F-28 a; owner 2026-12-21): the free minutes asked once, with the first habit; then the
+ * habits' time against them, a quiet line while it fits and a gentle note with «قلّل القدر» once it passes them.
+ */
+export function LoadCheck({ free, asked, onFree, load, onLower }: LoadCheckProps) {
   const t = useTranslations('practice.addFlow.load');
   const tSetup = useTranslations('practice.setup');
+  const minutes = useMinutesText();
+  const over = free !== null && load > free;
   return (
     <div className="flex flex-col gap-3">
       {asked ? null : (
-        <ChoiceChips
-          legend={tSetup('freeMinutesQuestion')}
-          options={FREE_CHOICES.map((m) => ({ value: m, label: t('minutes', { count: Number(m), n: formatDigits(m) }) }))}
-          value={free === null ? null : (FREE_CHOICES.find((m) => Number(m) === free) ?? null)}
-          onChange={(m) => onFree(Number(m))}
-        />
+        <>
+          <FreeChoices legend={tSetup('freeMinutesQuestion')} value={free} onChange={onFree} />
+          <p className="text-sm leading-7 text-muted-foreground">{tSetup('freeMinutesHint')}</p>
+        </>
       )}
-      {free === null ? (
-        <p className="text-sm leading-7 text-muted-foreground">{tSetup('freeMinutesHint')}</p>
-      ) : (
+      {free === null ? null : (
         <div className="flex flex-col gap-2" role="status">
-          <p className="text-sm leading-7">{t('line', { load: formatDigits(load), free: formatDigits(free) })}</p>
-          <p className={cn(over ? 'next-step !mt-0' : 'text-sm leading-7 text-muted-foreground')}>{over ? tSetup('loadOver') : t('ok')}</p>
+          <p className="text-sm leading-7">{t('line', { load: minutes(load), free: minutes(free) })}</p>
+          {over ? (
+            <div className="next-step !mt-0 flex flex-col items-start gap-2">
+              <p>{t('over')}</p>
+              <Button variant="outline" tone="primary" size="sm" onClick={onLower}>
+                {t('lower')}
+              </Button>
+            </div>
+          ) : (
+            <p className="text-sm leading-7 text-muted-foreground">{t('ok')}</p>
+          )}
         </div>
       )}
     </div>

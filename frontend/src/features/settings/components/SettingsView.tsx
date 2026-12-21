@@ -43,6 +43,7 @@ import { usePrayerSettings } from '@/lib/practice/screen-stores';
 import { cn } from '@/lib/utils';
 import { AccountDataPanel, DeleteAccount } from './AccountDataPanel';
 import { AccountSection } from './AccountSection';
+import { FreeTimeRow } from './FreeTimeRow';
 
 const noSubscribe = () => () => {};
 
@@ -91,6 +92,7 @@ export function SettingsView() {
           ) : null}
           {mounted ? <PrayerRow /> : null}
           {snapshot ? <ReciterRow /> : null}
+          {snapshot ? <FreeTimeRow /> : null}
           <li>
             <Row icon={Languages} label={t('language')}>
               <LocaleSwitcher label={tLocale('label')} />

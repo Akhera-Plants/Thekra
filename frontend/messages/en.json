@@ -269,6 +269,12 @@
     "lightenCover": {
       "label": "Hide Lighten programs",
       "hint": "They show in “Habits” as a covered row until your privacy code opens them."
+    },
+    "freeTime": {
+      "label": "Your free time a day",
+      "unset": "Not set yet",
+      "hint": "After your obligations and work. We weigh your habits’ time against it when you add a habit.",
+      "saved": "Free time saved: {time}."
     }
   },
   "home": {
@@ -1279,7 +1285,7 @@
       "startWith": "start with {amount}",
       "slot": "Time {n}",
       "freeMinutes": "Free minutes a day",
-      "freeMinutesHint": "Usually between 120 and 300 minutes (two to five hours).",
+      "freeMinutesHint": "After your obligations and work; usually between 120 and 300 minutes. We ask once; change it in Settings.",
       "loadOver": "Your plans take more than half of your free time. Lighten or postpone a habit so that extra deeds do not crowd out your duties.",
       "create": "Start my plan",
       "errors": {
@@ -2932,7 +2938,9 @@
         "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
         "times": "Its times",
         "edit": "Edit",
-        "suggestedDays": "Its suggested days"
+        "suggestedDays": "Its suggested days",
+        "time": "Expected time",
+        "noTime": "No time of its own"
       },
       "pickForMe": "Pick for me",
       "saveSuggested": "Save as suggested",
@@ -2954,8 +2962,10 @@
       },
       "load": {
         "minutes": "{count, plural, one {1 minute} other {{n} minutes}}",
-        "line": "Your habits in minutes today: {load} of {free} free minutes",
-        "ok": "Your habits fit your time."
+        "line": "Your habits take about {load} on the busiest day of your week; your free time is {free}.",
+        "ok": "Your habits fit your time.",
+        "over": "That is more than your free time. Lower this habit’s amount or put another off, so you can keep them up.",
+        "lower": "Lower the amount"
       },
       "timeTitle": "When do you do {habit}?",
       "reminderTitle": "Reminder time for “{habit}”",
@@ -2972,7 +2982,13 @@
         "lead": "Choose an amount that fits your progress, keep at it, and add only once it holds."
       },
       "startAmountSame": "{amount}, whether you are far from it or close.",
-      "sameStartTitle": "The starting amount"
+      "sameStartTitle": "The starting amount",
+      "estimate": {
+        "label": "Expected time, in minutes",
+        "hint": "Our estimate for the starting amount ({amount}): about {time}. Change it if it takes you more or less.",
+        "none": "By our estimate this habit takes no time of its own. If it does take you some, write it here.",
+        "error": "Write a number of minutes from 0 to {max}."
+      }
     },
     "fastingQada": {
       "title": "Making up fasts",

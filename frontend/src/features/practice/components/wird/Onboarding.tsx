@@ -4,7 +4,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { BookOpen, DoorOpen, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { isValidTime, upsertPlan } from '@thekra/practice-core';
+import { chosenUnitMinutes, isValidTime, upsertPlan } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
@@ -100,7 +100,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   function saveHabit(at: string) {
     if (!chosen) return;
     const slot = isValidTime(at) ? at : firstTime(chosen);
-    updateStore((s) => upsertPlan(s, planFromHabit(chosen, { distance: 'far', slots: [slot], activeDaysPerWeek: 7 }, today)));
+    const unitMinutes = chosenUnitMinutes(chosen.unit, chosen.unitSeconds, null, chosen.start.far);
+    updateStore((s) => upsertPlan(s, planFromHabit(chosen, { distance: 'far', slots: [slot], activeDaysPerWeek: 7, unitMinutes }, today)));
     finish(t('ready'));
   }
 

@@ -9,13 +9,15 @@ import {
   addHabitLoop,
   addSelfMessage,
   ANCHOR_LABELS,
+  catalogUnitMinutes,
+  chosenUnitMinutes,
   cleanSelfMessage,
-  dailyLoad,
   defaultHabitKey,
   EBB_AMOUNT,
+  estimatedMinutes,
   isPrayerAnchor,
-  loadWarning,
   MAX_LOOP_TEXT,
+  MAX_UNIT_MINUTES,
   SELF_MESSAGE_MAX_LENGTH,
   SELF_MESSAGES_MAX,
   setMinimum,
@@ -24,6 +26,7 @@ import {
   upsertPlan,
   type Plan,
   timeQuestionFor,
+  weekPeakLoad,
 } from '@thekra/practice-core';
 import { formatDigits } from '@/lib/format/digits';
 import { updateHeart } from '@/lib/practice/heart-store';
@@ -41,7 +44,18 @@ import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { useHeart } from '../hooks/useHeart';
 import { useStepHistory } from '../hooks/useStepHistory';
 import { FirstHabitFinish } from './add/FirstHabitFinish';
-import { AmountFields, HabitChoices, HardDayFields, LoadCheck, ReviewRows, StrategyLine, useSlotsText, type ReviewRow } from './add/AddFields';
+import {
+  AmountFields,
+  EstimateField,
+  HabitChoices,
+  HardDayFields,
+  LoadCheck,
+  ReviewRows,
+  StrategyLine,
+  useMinutesText,
+  useSlotsText,
+  type ReviewRow,
+} from './add/AddFields';
 import { amountLabel } from './amount-label';
 import { DayChips } from './DayChips';
 import { StoryLine } from './hub/KnowledgeCards';
@@ -98,6 +112,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const prayer = usePrayerTimesToday();
   const range = useWindowRange();
   const slotsText = useSlotsText();
+  const minutesText = useMinutesText();
   const firstHabit = existing.length === 0;
   const available = useMemo(() => habits.filter((habit) => !existing.some((plan) => (plan.habitKey ?? plan.id) === habit.key)), [habits, existing]);
   const preselectedOk = preselected && available.some((habit) => habit.key === preselected) ? preselected : null;
@@ -117,6 +132,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           days: z.array(z.number()).min(1).nullable(),
           distance: z.enum(DISTANCES),
           minimum: z.number().nullable(),
+          // «وقتها المتوقع» as typed; null while the estimate is left as offered.
+          minutes: z.string().nullable(),
           ifThen: z.string().max(MAX_LOOP_TEXT),
           message: z.string().max(SELF_MESSAGE_MAX_LENGTH),
           free: z.number().nullable(),
@@ -124,6 +141,9 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         .superRefine((v, ctx) => {
           const habit = available.find((h) => h.key === v.habitKey);
           if (!habit) return;
+          if (v.minutes !== null && (!/^\d+$/.test(v.minutes) || Number(v.minutes) > MAX_UNIT_MINUTES)) {
+            ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.error', { max: MAX_UNIT_MINUTES }) });
+          }
           if (v.slots.length === 0) ctx.addIssue({ code: 'custom', path: ['slots'], message: tAdd('errors.noSlots') });
           else if (habit.window && v.slots.some((s) => slotProblem(s, habit.window, prayer))) {
             ctx.addIssue({ code: 'custom', path: ['slots'], message: tSetup('errors.outside', { range: range(habit.window) }) });
@@ -139,6 +159,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
       ...suggestedSchedule(available.find((h) => h.key === preselectedOk)),
       distance: 'far',
       minimum: null,
+      minutes: null,
       ifThen: '',
       message: '',
       free: null,
@@ -156,6 +177,11 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const steps: readonly AddStep[] = periodic ? STEPS.filter((s) => s !== 'hardDay') : STEPS;
   const startAmount = habit ? (habit.ceiling !== undefined ? Math.min(habit.start[values.distance], habit.ceiling) : habit.start[values.distance]) : 1;
   const chosenMinimum = Math.min(values.minimum ?? Math.min(startAmount, EBB_AMOUNT), startAmount);
+  // «وقتها المتوقع» (owner 2026-12-21): our estimate for the start amount, kept or changed; a minutes habit is its own time.
+  const takesOwnTime = habit !== undefined && habit.unit !== 'minutes';
+  const estimate = habit ? estimatedMinutes(habit.unit, catalogUnitMinutes(habit.unitSeconds), startAmount) : 0;
+  const typedMinutes = values.minutes !== null && /^\d+$/.test(values.minutes) ? Number(values.minutes) : null;
+  const unitMinutes = habit ? chosenUnitMinutes(habit.unit, habit.unitSeconds, typedMinutes, startAmount) : undefined;
   const words = (n: number) => (habit ? amountLabel(n, habit.unit, english ? habit.unitLabelEn : habit.unitLabelAr, english, habit.rakah) : String(n));
   const title = habit ? (english ? habit.titleEn : habit.titleAr) : '';
   const set = <K extends keyof Values>(key: K, value: Values[K]) => form.setValue(key, value as never, { shouldValidate: form.formState.errors[key] !== undefined });
@@ -163,14 +189,14 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   function choose(key: string) {
     if (key === values.habitKey) return;
     const schedule = suggestedSchedule(available.find((h) => h.key === key));
-    form.reset({ ...form.getValues(), habitKey: key, ...schedule, minimum: null });
+    form.reset({ ...form.getValues(), habitKey: key, ...schedule, minimum: null, minutes: null });
   }
 
   const stepAfter = (s: AddStep): AddStep => steps[steps.indexOf(s) + 1] ?? 'review';
   const stepBefore = (s: AddStep): AddStep | null => steps[steps.indexOf(s) - 1] ?? null;
 
   async function goFrom(s: AddStep, to: AddStep = stepAfter(s)) {
-    const fields: (keyof Values)[] = s === 'what' ? ['habitKey'] : s === 'time' ? ['slots', 'days'] : [];
+    const fields: (keyof Values)[] = s === 'what' ? ['habitKey'] : s === 'time' ? ['slots', 'days'] : s === 'amount' ? ['minutes'] : [];
     if (fields.length === 0 || (await form.trigger(fields))) stepHistory.go(to);
   }
 
@@ -184,7 +210,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   function create() {
     if (!habit) return;
     const slots = values.slots;
-    let plan = planFromHabit(habit, { distance: values.distance, slots, activeDaysPerWeek: values.days?.length ?? 7 }, today);
+    let plan = planFromHabit(habit, { distance: values.distance, slots, activeDaysPerWeek: values.days?.length ?? 7, unitMinutes }, today);
     if (values.days) plan = withWeekdays(plan, values.days);
     plan = setMinimum(plan, Math.min(chosenMinimum, plan.amount));
     // The first prayer chosen in «الوقت» is the loop's «بعد ماذا»; «يوم صعب» gives its «إذا منعك شيء».
@@ -302,13 +328,22 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         <AmountFields
           sameStart={sameStart}
           distance={values.distance}
-          onDistance={(d) => form.reset({ ...form.getValues(), distance: d, minimum: null })}
+          onDistance={(d) => form.reset({ ...form.getValues(), distance: d, minimum: null, minutes: null })}
           startLabel={words(startAmount)}
           amountLabel={words}
           startAmount={startAmount}
           minimum={chosenMinimum}
           onMinimum={(n) => set('minimum', n)}
         />
+        {takesOwnTime ? (
+          <EstimateField
+            value={values.minutes}
+            estimate={estimate}
+            amount={words(startAmount)}
+            onChange={(v) => set('minutes', v)}
+            error={form.formState.errors.minutes?.message}
+          />
+        ) : null}
       </StepFrame>
     );
   }
@@ -327,8 +362,12 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   }
 
   const free = freeMinutes ?? values.free;
-  const preview = planFromHabit(habit, { distance: values.distance, slots: values.slots, activeDaysPerWeek: values.days?.length ?? 7 }, today, 'preview');
+  const draft = planFromHabit(habit, { distance: values.distance, slots: values.slots, activeDaysPerWeek: values.days?.length ?? 7, unitMinutes }, today, 'preview');
+  const preview = values.days ? withWeekdays(draft, values.days) : draft;
   const withPreview = [...existing, isEbbDay(existing, today) ? startEbb(preview, today) : preview];
+  // A plan without a rule of its own follows its catalog habit's default rhythm (as on «اليوم»).
+  const load = weekPeakLoad(withPreview, today, (p) => habits.find((h) => h.key === p.habitKey)?.defaultRule);
+  const ownMinutes = estimatedMinutes(habit.unit, unitMinutes, startAmount);
   const days = values.days === null ? tAdd('review.suggestedDays') : values.days.length === 7 ? tAdd('review.everyDay') : tAdd('review.daysCount', { count: values.days.length, n: formatDigits(values.days.length) });
   const message = periodic ? '' : values.message.trim();
   const rows: (ReviewRow<AddStep> | null)[] = [
@@ -337,6 +376,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     { label: tAdd('review.days'), value: days, step: 'time' },
     { label: tAdd('review.amount'), value: words(startAmount), step: 'amount' },
     startAmount > 1 ? { label: tAdd('minimum'), value: words(chosenMinimum), step: 'amount' } : null,
+    takesOwnTime ? { label: tAdd('review.time'), value: ownMinutes > 0 ? minutesText(ownMinutes) : tAdd('review.noTime'), step: 'amount' } : null,
     !periodic && values.ifThen.trim() ? { label: t('loop.ifThen'), value: values.ifThen.trim(), step: 'hardDay' } : null,
     message ? { label: tAdd('message.title'), value: message, step: 'hardDay' } : null,
   ];
@@ -347,8 +387,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         free={free ?? null}
         asked={freeMinutes !== undefined}
         onFree={(m) => set('free', m)}
-        load={dailyLoad(withPreview, today)}
-        over={free !== null && free !== undefined && loadWarning(withPreview, free, today) === 'over'}
+        load={load}
+        onLower={() => stepHistory.go('amount')}
       />
     </StepFrame>
   );

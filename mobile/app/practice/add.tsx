@@ -20,6 +20,7 @@ import {
   addSelfMessage,
   defaultHabitKey,
   LADDER,
+  MAX_UNIT_MINUTES,
   nowIso,
   selfMessageError,
   setHeartPrefs,
@@ -42,7 +43,7 @@ import { startingSlots } from '@/lib/practice/deed-window';
 import { ruleToWeekdays, sortSlots, weekdaysToRule } from '@/lib/practice/format';
 import { activeDaysFrom, addSteps, cueFromSlots, loopFromAnswers, type AddStep, type LoopAnswers } from '@/lib/practice/habits-view';
 import { ensurePermission } from '@/lib/practice/notifications';
-import { heavyDayOn, planFromHabit, startAmount, type Distance } from '@/lib/practice/plan-view';
+import { heavyDayOn, planFromHabit, setupEstimate, startAmount, type Distance } from '@/lib/practice/plan-view';
 import { currentPrayerDay } from '@/lib/practice/prayer';
 import { shouldAskOnFirstHabit } from '@/lib/practice/prefs';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
@@ -74,6 +75,8 @@ export default function AddHabitScreen() {
   const [weekdays, setWeekdays] = useState<number[] | null>(null);
   const [answers, setAnswers] = useState<LoopAnswers>({ after: '', ifBlocked: '' });
   const [minimum, setMinimumChoice] = useState<number | null>(null);
+  // «وقتها المتوقع» as typed; null while the catalog's estimate is left as offered.
+  const [minutes, setMinutes] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [firstHabit] = useState(() => usePracticeStore.getState().store.plans.length === 0);
@@ -102,6 +105,7 @@ export default function AddHabitScreen() {
       setInitialized(habit.key);
       setWeekdays(ruleToWeekdays(habit.defaultRule));
       setMinimumChoice(null);
+      setMinutes(null);
     }
   }, [habit, initialized]);
 
@@ -173,9 +177,15 @@ export default function AddHabitScreen() {
       setStep('time');
       return;
     }
+    const estimate = setupEstimate(habit, amount, minutes);
+    if (estimate.invalid) {
+      setError(t('habitsHub.add.estimateError', { max: MAX_UNIT_MINUTES }));
+      setStep('amount');
+      return;
+    }
     const d = today();
     const id = newPracticeId();
-    let plan = planFromHabit({ id, habit, amount, slots, activeDaysPerWeek: activeDaysFrom(weekdays, 3), rule, today: d, locale });
+    let plan = planFromHabit({ id, habit, amount, slots, activeDaysPerWeek: activeDaysFrom(weekdays, 3), rule, today: d, locale, unitMinutes: estimate.unitMinutes });
     const loopAnswers = { after: cueFromSlots(slots, locale), ifBlocked: answers.ifBlocked };
     const loop = loopFromAnswers(loopAnswers, pick(habit, 'title', locale), newPracticeId(), nowIso());
     if (loop) plan = { ...plan, loops: [loop] };
@@ -260,12 +270,15 @@ export default function AddHabitScreen() {
       plans={plans}
       amount={amount}
       floors={LADDER.filter((v) => v < amount)}
-      draft={{ distance, slots, weekdays, answers, minimum, message, intention, evening, free: free ?? pendingFree }}
+      draft={{ distance, slots, weekdays, answers, minimum, message, intention, evening, free: free ?? pendingFree, freeAsked: free !== null, minutes }}
       showFirstHabitSwitches={firstHabit && !periodic}
       messagesFull={selfMessageError(heart, 'x') === 'full'}
       error={error}
       on={{
-        distance: edit(setDistance),
+        distance: edit((d: Distance) => {
+          setDistance(d);
+          setMinutes(null);
+        }),
         slots: edit(setSlots),
         weekdays: edit(setWeekdays),
         answers: edit(setAnswers),
@@ -274,6 +287,7 @@ export default function AddHabitScreen() {
         intention: edit(setIntention),
         evening: edit(setEvening),
         free: edit(setPendingFree),
+        minutes: edit(setMinutes),
       }}
       onStep={setStep}
       onNext={next}

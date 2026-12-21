@@ -10,11 +10,15 @@ import {
   adherenceBand,
   baseAmount,
   canIncrease,
+  catalogUnitMinutes,
+  chosenUnitMinutes,
   createPlan,
   diffDays,
   endEbb,
+  estimatedMinutes,
   isEbbOn,
   isHijriSupported,
+  MAX_UNIT_MINUTES,
   normalize,
   nextStep,
   relapseSuggestion,
@@ -35,6 +39,7 @@ import {
 } from '@thekra/practice-core';
 import type { CatalogHabit, UiLocale } from './catalog-types';
 import { pick } from './catalog-types';
+import { parseEstimateMinutes } from './format';
 import { planDueOn } from './reminders';
 
 /** «A month» for the adherence band: the last 30 days including today. */
@@ -137,6 +142,19 @@ export function startAmount(habit: CatalogHabit, distance: Distance, fallback: (
   return typeof v === 'number' && v > 0 ? v : fallback(distance);
 }
 
+/**
+ * «وقتها المتوقع» of «أضف» (owner 2026-12-21): the catalog's estimate for `amount` in minutes, whether what was typed is
+ * not a whole number of minutes in range, and the new plan's minutes a unit (`typed` null: the estimate as offered).
+ */
+export function setupEstimate(habit: CatalogHabit, amount: number, typed: string | null): { estimate: number; invalid: boolean; unitMinutes: number | undefined } {
+  const minutes = typed === null ? null : parseEstimateMinutes(typed, MAX_UNIT_MINUTES);
+  return {
+    estimate: estimatedMinutes(habit.unit, catalogUnitMinutes(habit.unitSeconds), amount),
+    invalid: typed !== null && minutes === null,
+    unitMinutes: chosenUnitMinutes(habit.unit, habit.unitSeconds, minutes, amount),
+  };
+}
+
 export function planFromHabit(args: {
   id: string;
   habit: CatalogHabit;
@@ -147,6 +165,8 @@ export function planFromHabit(args: {
   rule: Rule;
   today: LocalDate;
   locale: UiLocale;
+  /** The minutes one unit takes (practice-core `chosenUnitMinutes`), when the habit takes time of its own. */
+  unitMinutes?: number;
 }): Plan {
   const { habit } = args;
   return createPlan({
@@ -160,6 +180,7 @@ export function planFromHabit(args: {
     ...(habit.ceiling !== undefined ? { ceiling: habit.ceiling } : {}),
     activeDaysPerWeek: args.activeDaysPerWeek,
     ...orderedSlots(args.slots),
+    ...(args.unitMinutes !== undefined ? { unitMinutes: args.unitMinutes } : {}),
     createdOn: args.today,
   });
 }

@@ -8,15 +8,14 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CircleCheck, Lightbulb } from 'lucide-react-native';
-import { dailyLoad, loadWarning, SELF_MESSAGE_MAX_LENGTH, type DeedWindow, type LocalDate, type Plan } from '@thekra/practice-core';
+import { FREE_MINUTE_CHOICES, SELF_MESSAGE_MAX_LENGTH, type DeedWindow } from '@thekra/practice-core';
 import { SlotsEditor, WeekdayPicker, type SlotChoice } from '@/components/practice/editors';
 import { HARD_DAY_PLANS } from '@/lib/practice/habits-view';
 import type { Distance } from '@/lib/practice/plan-view';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { CheckRow, Chip, ErrorText, Field, ForwardChevron, NextStep, Notice, Text, Wrap } from '@/ui';
+import { Button, CheckRow, Chip, ErrorText, Field, ForwardChevron, NextStep, Notice, Text, Wrap } from '@/ui';
 
 const DISTANCES: Distance[] = ['far', 'near'];
-const FREE_CHOICES = [15, 30, 60, 90, 120, 180];
 
 const makeStyles = (t: Theme) => ({
   group: { gap: space.md },
@@ -121,40 +120,98 @@ export function AmountFields({ distance, onDistance, amount, floors, minimum, on
   );
 }
 
-interface ILoadCheckProps {
-  plans: readonly Plan[];
-  free: number | null;
-  today: LocalDate;
-  /** «كم دقيقة حرة لديك في اليوم؟» answered (saved with the habit). */
-  onChooseFree: (minutes: number) => void;
+interface IEstimateFieldProps {
+  /** What the member typed; null while the estimate is left as offered. */
+  value: string | null;
+  /** The catalog's estimate for the start amount, in minutes (0: none of its own). */
+  estimate: number;
+  /** The start amount in words («ركعتان»). */
+  amount: string;
+  onChange: (text: string) => void;
+  error?: string | null;
 }
 
-export function LoadCheck({ plans, free, today, onChooseFree }: ILoadCheckProps) {
+/** «وقتها المتوقع» in «القدر» (owner 2026-12-21): our estimate for the start amount, to keep or change. */
+export function EstimateField({ value, estimate, amount, onChange, error }: IEstimateFieldProps) {
+  const { t } = useTranslation();
+  const hint =
+    estimate > 0
+      ? t('habitsHub.add.estimateHint', { amount, time: t('practice.duties.minutes', { count: estimate }) })
+      : t('habitsHub.add.estimateNone');
+  return (
+    <Field
+      label={t('habitsHub.add.estimateLabel')}
+      hint={hint}
+      error={error}
+      value={value ?? String(estimate)}
+      onChangeText={onChange}
+      keyboardType="number-pad"
+      inputMode="numeric"
+      returnKeyType="done"
+      maxLength={3}
+    />
+  );
+}
+
+/** «كم دقيقة حرة لديك في اليوم؟»: practice-core `FREE_MINUTE_CHOICES` as chips (the first habit's question). */
+function FreeChoices({ value, onChange }: { value: number | null; onChange: (minutes: number) => void }) {
+  const { t } = useTranslation();
+  return (
+    <Wrap>
+      {FREE_MINUTE_CHOICES.map((m) => (
+        <Chip key={m} label={t('practice.duties.minutes', { count: m })} selected={value === m} onPress={() => onChange(m)} />
+      ))}
+    </Wrap>
+  );
+}
+
+interface ILoadCheckProps {
+  /** Known (saved, or chosen here and saved with the habit), else null. */
+  free: number | null;
+  /** The free minutes are already saved: no question, only the result. */
+  asked: boolean;
+  /** «كم دقيقة حرة لديك في اليوم؟» answered (saved with the habit). */
+  onChooseFree: (minutes: number) => void;
+  /** The habits' minutes on the busiest day of the week, with this one added (practice-core `weekPeakLoad`). */
+  load: number;
+  /** Opens «القدر», to lower the amount when the habits pass the free time. */
+  onLower: () => void;
+}
+
+/**
+ * The load check of «المراجعة» (owner 2026-12-21): the free minutes asked once, with the first habit; then the habits'
+ * time against them, a quiet line while it fits and a gentle note with «قلّل القدر» once it passes them.
+ */
+export function LoadCheck({ free, asked, onChooseFree, load, onLower }: ILoadCheckProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  if (free === null) {
-    return (
-      <View style={styles.group}>
-        <Text variant="heading" accessibilityRole="header">
-          {t('habitsTab.add.freeQuestion')}
-        </Text>
-        <Text variant="small" tone="muted">
-          {t('habitsTab.add.freeHint')}
-        </Text>
-        <Wrap>
-          {FREE_CHOICES.map((m) => (
-            <Chip key={m} label={t('practice.duties.minutes', { count: m })} onPress={() => onChooseFree(m)} />
-          ))}
-        </Wrap>
-      </View>
-    );
-  }
-  const load = dailyLoad(plans, today);
-  const over = loadWarning(plans, free, today) === 'over';
+  const minutes = (n: number) => t('practice.duties.minutes', { count: n });
+  const question = asked ? null : (
+    <View style={styles.group}>
+      <Text variant="heading" accessibilityRole="header">
+        {t('habitsTab.add.freeQuestion')}
+      </Text>
+      <Text variant="small" tone="muted">
+        {t('habitsTab.add.freeHint')}
+      </Text>
+      <FreeChoices value={free} onChange={onChooseFree} />
+    </View>
+  );
+  if (free === null) return question;
   return (
     <View style={styles.group}>
-      <Text variant="body">{t('practice.duties.load', { load: String(load), free: String(free) })}</Text>
-      {over ? <NextStep>{t('practice.duties.over')}</NextStep> : <Notice icon={CircleCheck}>{t('practice.duties.ok')}</Notice>}
+      {question}
+      <Text variant="body">{t('practice.duties.load', { load: minutes(load), free: minutes(free) })}</Text>
+      {load > free ? (
+        <NextStep>
+          <View style={styles.group}>
+            <Text variant="small">{t('practice.duties.over')}</Text>
+            <Button label={t('practice.duties.lower')} variant="outline" size="sm" onPress={onLower} />
+          </View>
+        </NextStep>
+      ) : (
+        <Notice icon={CircleCheck}>{t('practice.duties.ok')}</Notice>
+      )}
     </View>
   );
 }

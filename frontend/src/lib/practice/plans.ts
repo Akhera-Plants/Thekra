@@ -80,6 +80,8 @@ export interface PlanChoice {
   /** `HH:MM` times and/or prayer anchors («after-fajr»…), from the «متى؟» step. */
   slots: (string | PrayerAnchor)[];
   activeDaysPerWeek: number;
+  /** The minutes one unit takes (practice-core `chosenUnitMinutes`), when the habit takes time of its own. */
+  unitMinutes?: number;
 }
 
 /** A plan for a catalog habit: a client UUID (the server's id), with the habit key kept as `habitKey`. */
@@ -95,6 +97,7 @@ export function planFromHabit(habit: PracticeHabit, choice: PlanChoice, today: L
     ceiling: habit.ceiling,
     activeDaysPerWeek: choice.activeDaysPerWeek,
     ...sortedSlots(choice.slots),
+    ...(choice.unitMinutes !== undefined ? { unitMinutes: choice.unitMinutes } : {}),
     createdOn: today,
   });
 }
