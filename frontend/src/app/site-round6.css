@@ -104,6 +104,11 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
   .about-fact__line{font-size:15px}
 }
 
+/* ── Headings in the Thmanyah display face (beta note on «عن ذكرى»): the page title, the home's section headings and
+   the about page's headings and fact titles, so a heading reads apart from the Plex text under it. Card titles,
+   navigation and buttons stay in Plex. English keeps its own face. ── */
+html[lang=ar] .site-public :where(.page-heading h1,.entry-section .entry-title,.section-side-heading h2,.sources-heading h2,.about-section h3,.about-fact__title){font-family:var(--font-arabic-display),var(--font-plex),serif;font-synthesis:none}
+
 /* ── 404 (C-22): one centred block under the page title. ── */
 .not-found-block{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-block:48px 72px}
 .not-found-block .solid-button{margin-top:8px}
