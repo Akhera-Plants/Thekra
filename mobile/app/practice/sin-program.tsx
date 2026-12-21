@@ -63,7 +63,10 @@ import {
   updateSinLoop,
   weakPattern,
   type CheckIn,
-  type CheckInValue,
+  type CheckInState,
+  CHECK_IN_STATES,
+  checkInState,
+  checkInValueOf,
   type SinProgram,
   type Triggers,
 } from '@thekra/practice-core';
@@ -129,12 +132,14 @@ import {
   toast,
 } from '@/ui';
 
-const CHECK_IN_KEYS: Record<CheckInValue, string> = {
+/** The five day states (owner, round 8), in the order practice-core lists them. */
+const CHECK_IN_KEYS: Record<CheckInState, string> = {
   held: 'sinProgram.held',
   weak: 'sinProgram.weak',
+  caught: 'sinProgram.caught',
   fell_repented: 'sinProgram.fell',
+  fell_unrepented: 'sinProgram.fellUnrepented',
 };
-const CHECK_IN_VALUES: readonly CheckInValue[] = ['held', 'weak', 'fell_repented'];
 /** «التوبة والاستغفار»: the public good-deed topic an own sin links to instead of its texts. */
 const TAWBA_TOPIC = '/good-deeds/tawba';
 
@@ -1096,7 +1101,7 @@ function CheckInForm({ program, onFell }: { program: SinProgram; onFell: () => v
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const setStore = usePracticeStore((s) => s.setStore);
-  const [value, setValue] = useState<CheckInValue | null>(null);
+  const [value, setValue] = useState<CheckInState | null>(null);
   const [triggers, setTriggers] = useState<Triggers | null>(null);
   const [note, setNote] = useState('');
   const d = today();
@@ -1117,22 +1122,22 @@ function CheckInForm({ program, onFell }: { program: SinProgram; onFell: () => v
     setNote('');
     setTriggers(null);
     toast(t('sinProgram.checkInSaved'));
-    if (value === 'fell_repented' && todayCheckIn?.value !== 'fell_repented') onFell();
+    if (checkInValueOf(value) === 'fell_repented' && todayCheckIn?.value !== 'fell_repented') onFell();
   }
 
   return (
     <SubSection title={t('sinProgram.checkInTitle')}>
       {todayCheckIn ? (
         <Text variant="small" tone="muted">
-          {t('sinProgram.todayValue', { value: t(CHECK_IN_KEYS[todayCheckIn.value]) })}
+          {t('sinProgram.todayValue', { value: t(CHECK_IN_KEYS[checkInState(todayCheckIn)]) })}
         </Text>
       ) : null}
       <View style={styles.options} accessibilityRole="radiogroup">
-        {CHECK_IN_VALUES.map((v) => (
+        {CHECK_IN_STATES.map((v) => (
           <CheckRow key={v} radio title={t(CHECK_IN_KEYS[v])} checked={value === v} onPress={() => setValue(v)} />
         ))}
       </View>
-      {value === 'weak' || value === 'fell_repented' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
+      {value !== null && value !== 'held' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
       <Field
         label={t('sinProgram.note')}
         hint={t('sinProgram.noteHint')}
@@ -1176,7 +1181,7 @@ function Notebook({ program }: { program: SinProgram }) {
       {entries.map((c) => (
         <View key={c.date} style={styles.noteRow}>
           <Text variant="small" tone="muted">
-            {[shortDate(c.date), t(CHECK_IN_KEYS[c.value]), triggerLine(c, t)].filter(Boolean).join(' · ')}
+            {[shortDate(c.date), t(CHECK_IN_KEYS[checkInState(c)]), triggerLine(c, t)].filter(Boolean).join(' · ')}
           </Text>
           {c.note ? <Text variant="body">{c.note}</Text> : null}
         </View>

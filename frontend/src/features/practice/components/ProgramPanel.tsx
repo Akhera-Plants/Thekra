@@ -11,7 +11,9 @@ import {
   afterFall,
   annotateCheckIn,
   checkIn,
-  CHECK_IN_VALUES,
+  CHECK_IN_STATES,
+  checkInState,
+  checkInValueOf,
   endProgram,
   hasTriggers,
   hopeTextFor,
@@ -23,7 +25,7 @@ import {
   stageTrack,
   suggestedLimit,
   weakPattern,
-  type CheckInValue,
+  type CheckInState,
   type SinProgram,
   type Triggers,
 } from '@thekra/practice-core';
@@ -493,7 +495,7 @@ function Notebook({ program, today }: { program: SinProgram; today: string }) {
       {entries.map((c) => (
         <li key={c.date} className="flex flex-col gap-1 py-3">
           <p className="text-sm text-muted-foreground">
-            {formatGregorian(c.date, locale)} · {t(`values.${c.value}`)}
+            {formatGregorian(c.date, locale)} · {t(`values.${checkInState(c)}`)}
             {hasTriggers(c.triggers) ? <TriggerLine triggers={c.triggers} /> : null}
           </p>
           {c.note ? <p className="leading-8 break-words whitespace-pre-line">{c.note}</p> : null}
@@ -516,11 +518,11 @@ function TriggerLine({ triggers }: { triggers: Triggers }) {
 interface CheckInFormProps {
   program: SinProgram;
   today: string;
-  /** After «زللتُ ثم تبتُ» (fell_repented) is saved: the page opens «صلّحها». */
+  /** After either slip state is saved (a day that was not one): the page opens «صلّحها». */
   onFell: () => void;
 }
 
-/** «كيف كان يومك؟»: one of three, optional trigger chips after either slip answer, an optional private note. */
+/** «كيف كان يومك؟»: one of five states (round 8), optional trigger chips after any but the first, an optional private note. */
 function CheckInForm({ program, today, onFell }: CheckInFormProps) {
   const t = useTranslations('leaveSin.checkIn');
   const tValues = useTranslations('leaveSin.program.values');
@@ -530,7 +532,7 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
   const schema = useMemo(
     () =>
       z.object({
-        value: z.string().refine((v) => (CHECK_IN_VALUES as readonly string[]).includes(v), t('errors.choose')),
+        value: z.string().refine((v) => (CHECK_IN_STATES as readonly string[]).includes(v), t('errors.choose')),
         note: z.string().max(MAX_NOTE, t('errors.noteLong')),
       }),
     [t],
@@ -538,25 +540,25 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
   type Values = z.infer<typeof schema>;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    values: { value: existing?.value ?? '', note: existing?.note ?? '' },
+    values: { value: existing ? checkInState(existing) : '', note: existing?.note ?? '' },
   });
 
   const chosen = useWatch({ control: form.control, name: 'value' });
 
   function handleSubmit(values: Values) {
     const note = values.note.trim();
-    const value = values.value as CheckInValue;
+    const state = values.value as CheckInState;
     updateStore((store) => ({
       ...store,
       programs: store.programs.map((p) => {
         if (p.sinSlug !== program.sinSlug) return p;
-        const saved = checkIn(p, today, value, note || undefined);
-        return value === 'held' ? saved : annotateCheckIn(saved, today, { triggers: shownTriggers });
+        const saved = checkIn(p, today, state, note || undefined);
+        return state === 'held' ? saved : annotateCheckIn(saved, today, { triggers: shownTriggers });
       }),
     }));
     setTriggers(null);
     toast.success(t('saved'));
-    if (value === 'fell_repented' && existing?.value !== 'fell_repented') onFell();
+    if (checkInValueOf(state) === 'fell_repented' && existing?.value !== 'fell_repented') onFell();
   }
 
   return (
@@ -569,7 +571,7 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
             <FormItem>
               <fieldset className="flex flex-col gap-1">
                 <legend className="mb-2 text-xl font-medium">{t('title')}</legend>
-                {CHECK_IN_VALUES.map((value) => (
+                {CHECK_IN_STATES.map((value) => (
                   <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3">
                     <input
                       type="radio"
@@ -587,7 +589,7 @@ function CheckInForm({ program, today, onFell }: CheckInFormProps) {
             </FormItem>
           )}
         />
-        {chosen === 'weak' || chosen === 'fell_repented' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
+        {chosen !== '' && chosen !== 'held' ? <TriggerChips value={shownTriggers} onChange={setTriggers} /> : null}
         <FormField
           control={form.control}
           name="note"

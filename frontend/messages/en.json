@@ -2853,9 +2853,11 @@
       "lighten": "Lighten",
       "noCheckIn": "No check-in that day.",
       "checkIn": {
-        "held": "Held firm",
+        "held": "I stayed away from it completely",
         "weak": "I was tempted, then held back",
-        "fell_repented": "I slipped, then repented"
+        "caught": "I started, then caught myself",
+        "fell_repented": "I slipped, then repented",
+        "fell_unrepented": "I slipped and have not repented yet"
       },
       "dialogNote": "The day's details: habits, what you wrote, and the obligatory prayers.",
       "nothingWritten": "You wrote nothing about this day."
@@ -3252,9 +3254,11 @@
       "notesTitle": "My private notebook",
       "textsTitle": "Verses and hadith to help you leave this sin",
       "values": {
-        "held": "I held firm",
+        "held": "I stayed away from it completely",
         "weak": "I was tempted, then held back",
-        "fell_repented": "I slipped, then repented"
+        "caught": "I started, then caught myself",
+        "fell_repented": "I slipped, then repented",
+        "fell_unrepented": "I slipped and have not repented yet"
       },
       "end": {
         "button": "End this program",
@@ -3291,7 +3295,7 @@
       "note": "Private note (optional)",
       "noteHint": "It is added to your record for you to look back on, and no one but you reads it.",
       "save": "Save",
-      "saved": "Today’s check-in is saved",
+      "saved": "Logged",
       "errors": {
         "choose": "Choose one.",
         "noteLong": "The note is longer than 500 characters."
@@ -3374,7 +3378,7 @@
         "deedsHint": "Small deeds with a great reward"
       },
       "heldTitle": "You strove against yourself, and Allah sees your effort.",
-      "heldSaved": "Today is marked «held».",
+      "heldSaved": "Logged.",
       "heldKept": "Today's check-in stays as you wrote it.",
       "heldNoProgram": "Praise be to Allah for holding firm.",
       "slipTitle": "The door of repentance is open",
@@ -3475,7 +3479,7 @@
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
-      "repented": "Today is marked «I slipped, then repented».",
+      "repented": "Logged.",
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{habit}»",
       "habitLogged": "Logged in «{habit}».",

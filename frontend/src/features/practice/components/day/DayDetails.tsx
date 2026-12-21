@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import {
   addDays,
   answerDidIt,
+  checkInState,
   answerDidNot,
   countsAsNotDone,
   dayDetails,
@@ -336,7 +337,7 @@ function ProgramDay({ programs, date }: { programs: SinProgram[]; date: string }
             <span className="font-medium">{names.get(sinSlug) ?? t('lighten')}</span>
             {checkIn ? (
               <>
-                <span className="text-muted-foreground">{t(`checkIn.${checkIn.value}`)}</span>
+                <span className="text-muted-foreground">{t(`checkIn.${checkInState(checkIn)}`)}</span>
                 <ReflectionLines reflection={checkIn} sin />
               </>
             ) : (

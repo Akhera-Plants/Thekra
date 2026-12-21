@@ -15,6 +15,7 @@ import {
   alternativePlan,
   annotateCheckIn,
   checkIn,
+  checkInState,
   limitChoices,
   logForDay,
   resolveLimit,
@@ -202,7 +203,7 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, e
 
             <Step n={1} title={t('sinProgram.fixit.step1')}>
               {dua ? <QuoteCard quote={dua} shareable={false} /> : null}
-              {day?.value === 'fell_repented' ? (
+              {day && checkInState(day) === 'fell_repented' ? (
                 <Done>{t('sinProgram.fixit.repented')}</Done>
               ) : (
                 <Button label={t('sinProgram.fixit.repent')} onPress={() => edit((p) => checkIn(p, today, 'fell_repented'))} />
