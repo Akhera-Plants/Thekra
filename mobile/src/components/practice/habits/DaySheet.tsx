@@ -141,9 +141,9 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
   });
 
   // Owner 2026-12-21: one «فعلتها» box that toggles, in place of «فعلتها / لم أفعل».
-  function toggleDidIt(planId: string, did: boolean, title: string) {
+  function toggleDidIt(planId: string, did: boolean) {
     setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, d) : answerDidNot(p, date, d))));
-    toast(did ? t('habitsHub.day.didToast', { habit: title }) : t('habitsHub.day.didNotToast'));
+    toast(did ? t('habitsHub.day.didToast') : t('habitsHub.day.didNotToast'));
   }
 
   return (
@@ -184,7 +184,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                       checked={box === true}
                       partial={box === 'mixed'}
                       disabled={false}
-                      onPress={() => toggleDidIt(h.planId, box !== true, title)}
+                      onPress={() => toggleDidIt(h.planId, box !== true)}
                     />
                     <Text variant="small">{t('habitsHub.ask.did')}</Text>
                   </View>
