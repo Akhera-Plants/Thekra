@@ -418,12 +418,7 @@ export function LoadCheck({ free, asked, onChooseFree, load, onLower }: ILoadChe
   return (
     <View style={styles.group}>
       {asked ? null : (
-        <View style={styles.group}>
-          <FreeMinutesField label={t('habitsTab.add.freeQuestion')} value={free} onChange={onChooseFree} />
-          <Text variant="small" tone="muted">
-            {t('habitsTab.add.freeHint')}
-          </Text>
-        </View>
+        <FreeMinutesField label={t('habitsTab.add.freeQuestion')} value={free} onChange={onChooseFree} />
       )}
       {free === null ? null : <LoadLine free={free} load={load} onLower={onLower} />}
     </View>

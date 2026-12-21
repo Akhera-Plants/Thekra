@@ -1445,7 +1445,6 @@
       "startWith": "start with {amount}",
       "slot": "Time {n}",
       "freeMinutes": "Free minutes a day",
-      "freeMinutesHint": "What remains of your day after the obligatory prayers and daily work, usually between 120 and 300 minutes. We ask once; you can change it later in Settings.",
       "loadOver": "Your plans take more than half of your free time. Lighten or postpone a habit so that extra deeds do not crowd out your duties.",
       "create": "Start my plan",
       "errors": {
@@ -2498,7 +2497,15 @@
     },
     "timeField": {
       "hour": "Hour",
-      "minute": "Minute"
+      "minute": "Minute",
+      "hourUp": "Increase hour",
+      "hourDown": "Decrease hour",
+      "minuteUp": "Increase minutes",
+      "minuteDown": "Decrease minutes",
+      "period": "AM or PM",
+      "am": "AM",
+      "pm": "PM",
+      "done": "Done"
     },
     "tabs": {
       "label": "Sections of My habits",

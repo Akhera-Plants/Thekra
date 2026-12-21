@@ -417,7 +417,6 @@ export function LoadCheck({ free, asked, onFree, load, onLower }: LoadCheckProps
       {asked ? null : (
         <>
           <FreeMinutesField label={tSetup('freeMinutesQuestion')} value={free} onChange={onFree} />
-          <p className="text-sm leading-7 text-muted-foreground">{tSetup('freeMinutesHint')}</p>
         </>
       )}
       {free === null ? null : (
