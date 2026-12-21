@@ -269,6 +269,29 @@ export const MAX_HABIT_MINUTES = 180;
 
 /** «كم دقيقة حرة لديك في اليوم؟»: the choices of the first habit's question and of the settings row. */
 export const FREE_MINUTE_CHOICES: readonly number[] = [30, 60, 90, 120, 180, 300];
+/**
+ * The free-minutes slider (owner notes on #56): its ends and step. {@link FREE_MINUTE_CHOICES} are its magnets
+ * ({@link snapFreeMinutes}); a value between them stays where it is let go.
+ */
+export const FREE_MINUTES_SLIDER = { min: 15, max: 300, step: 5, pull: 7 } as const;
+/**
+ * A dragged free-minutes value: inside the slider and on its step, pulled to a {@link FREE_MINUTE_CHOICES} point within
+ * `FREE_MINUTES_SLIDER.pull` minutes of it.
+ */
+export function snapFreeMinutes(minutes: number): number {
+  const { min, max, step, pull } = FREE_MINUTES_SLIDER;
+  const stepped = Math.min(max, Math.max(min, Math.round(minutes / step) * step));
+  const magnet = FREE_MINUTE_CHOICES.find((choice) => Math.abs(choice - minutes) <= pull);
+  return magnet ?? stepped;
+}
+
+/** The next {@link FREE_MINUTE_CHOICES} point above (`1`) or below (`-1`) `minutes`, else the slider's end. */
+export function adjacentFreeChoice(minutes: number, direction: 1 | -1): number {
+  const { min, max } = FREE_MINUTES_SLIDER;
+  if (direction === 1) return FREE_MINUTE_CHOICES.find((choice) => choice > minutes) ?? max;
+  return [...FREE_MINUTE_CHOICES].reverse().find((choice) => choice < minutes) ?? min;
+}
+
 /** A sapling may become «راسخة» from this age on (days since `createdOn`). */
 export const GRADUATION_MIN_DAYS = 66;
 /** The window, in full days before today, whose adherence decides graduation. */

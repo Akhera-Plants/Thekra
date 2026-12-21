@@ -7,7 +7,6 @@ import {
   ANCHOR_LABELS,
   cleanCustomHabitTitle,
   CUSTOM_HABIT_KEY,
-  FREE_MINUTE_CHOICES,
   isPrayerAnchor,
   MAX_LOOP_TEXT,
   orderedSlots,
@@ -24,7 +23,9 @@ import { formatDigits } from '@/lib/format/digits';
 import { normalizeArabicText } from '@/lib/texts/quote-text';
 import type { Distance } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
+import { useMinutesText } from '../../hooks/useMinutesText';
 import { ChoiceChips, ToggleChip } from '../steps/Chips';
+import { FreeMinutesField } from './FreeMinutesField';
 
 /** A quiet line with the strategy of the moment (F-12 a). */
 export function StrategyLine({ idea }: { idea: string }) {
@@ -339,12 +340,6 @@ export function ReviewRows<S extends string>({ rows, onJump }: { rows: readonly 
   );
 }
 
-/** «٣٠ دقيقة»، «دقيقتان»: minutes in words (`practice.addFlow.load.minutes`). */
-export function useMinutesText(): (n: number) => string {
-  const t = useTranslations('practice.addFlow.load');
-  return (n) => t('minutes', { count: n, n: formatDigits(n) });
-}
-
 interface EstimateFieldProps {
   /** What the member typed; null while the estimate is left as offered. */
   value: string | null;
@@ -386,27 +381,6 @@ export function EstimateField({ value, estimate, onChange, error }: EstimateFiel
   );
 }
 
-interface FreeChoicesProps {
-  legend: string;
-  value: number | null;
-  onChange: (minutes: number) => void;
-}
-
-/**
- * «كم دقيقة فراغ في يومك؟»: practice-core `FREE_MINUTE_CHOICES`, in «أضف» and in the settings. The question names the
- * minutes, so each choice is the number alone (owner round 8, W3).
- */
-export function FreeChoices({ legend, value, onChange }: FreeChoicesProps) {
-  return (
-    <ChoiceChips
-      legend={legend}
-      options={FREE_MINUTE_CHOICES.map((m) => ({ value: String(m), label: formatDigits(m) }))}
-      value={value === null ? null : String(value)}
-      onChange={(m) => onChange(Number(m))}
-    />
-  );
-}
-
 interface LoadCheckProps {
   /** Known (saved, or chosen here and saved with the habit), else null. */
   free: number | null;
@@ -422,10 +396,6 @@ interface LoadCheckProps {
   onLower?: () => void;
 }
 
-/**
- * The load check of «المراجعة» (F-28 a; owner 2026-12-21): the free minutes asked once, with the first habit; then the
- * habits' time against them, a quiet line while it fits and a gentle note with «قلّل القدر» once it passes them.
- */
 /** Before the load line: within the free time, exactly at it, or over it (owner round 8 notes on #56). */
 function LoadIcon({ load, free }: { load: number; free: number }) {
   const className = 'mt-1.5 size-4 shrink-0';
@@ -434,6 +404,10 @@ function LoadIcon({ load, free }: { load: number; free: number }) {
   return <CircleCheck aria-hidden className={`${className} text-primary-text`} />;
 }
 
+/**
+ * The load check of «المراجعة» (F-28 a; owner 2026-12-21): the free minutes asked once, with the first habit; then the
+ * habits' time against them, with an icon for where they stand and a gentle note with «قلّل القدر» once they pass them.
+ */
 export function LoadCheck({ free, asked, onFree, load, onLower }: LoadCheckProps) {
   const t = useTranslations('practice.addFlow.load');
   const tSetup = useTranslations('practice.setup');
@@ -442,7 +416,7 @@ export function LoadCheck({ free, asked, onFree, load, onLower }: LoadCheckProps
     <div className="flex flex-col gap-3">
       {asked ? null : (
         <>
-          <FreeChoices legend={tSetup('freeMinutesQuestion')} value={free} onChange={onFree} />
+          <FreeMinutesField label={tSetup('freeMinutesQuestion')} value={free} onChange={onFree} />
           <p className="text-sm leading-7 text-muted-foreground">{tSetup('freeMinutesHint')}</p>
         </>
       )}

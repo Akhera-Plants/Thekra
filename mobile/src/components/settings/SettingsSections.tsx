@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { Database, Download, Hourglass, Mic } from 'lucide-react-native';
-import { FREE_MINUTE_CHOICES, chosenReciter, isLightenCovered, setLightenCovered, updateSettings } from '@thekra/practice-core';
+import { chosenReciter, isLightenCovered, setLightenCovered, updateSettings } from '@thekra/practice-core';
 import { exportAccountData } from '@/lib/api/practice';
 import { shareExportFile } from '@/lib/export-file';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -22,7 +22,8 @@ import { setApiLocale } from '@/lib/api-client';
 import { space, useStyles, useTheme, useThemePreference, type Theme, type ThemePreference } from '@/theme';
 import { VaultSignInNote, VaultStatusCard } from '@/components/practice/VaultCard';
 import { ReciterSheet } from '@/components/VerseAudioButton';
-import { BottomSheet, CheckRow, ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
+import { FreeMinutesField } from '@/components/practice/add/FreeMinutesField';
+import { BottomSheet, Button, ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
 
 const QUERY_CACHE_KEY = 'thekra_query_cache';
 const LOCALE_STORAGE_KEY = 'thekra_locale';
@@ -36,7 +37,6 @@ const makeStyles = (t: Theme) => ({
   switchRow: { paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   last: { borderBottomWidth: 0 },
   choice: { gap: space.sm, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: t.colors.border },
-  choices: { gap: space.sm },
 });
 
 /** A group of hairline rows; on a group's own screen the page title names it, so `title` is left out there. */
@@ -193,8 +193,8 @@ function ReciterRow() {
 
 /**
  * «وقتك الحرّ في اليوم» (owner 2026-12-21): the one place to change the free minutes asked with the first habit, which
- * «أضف عادة» weighs the habits' time against. Shaped like «القارئ»: a tap opens the choices; choosing saves at once.
- * The choices are numbers under the question that names the minutes, as in «أضف» (owner round 8, W3).
+ * «أضف عادة» weighs the habits' time against. Shaped like «القارئ»: a tap opens the slider of «أضف» (owner notes on
+ * #56), and «احفظ» keeps the minutes.
  */
 function FreeTimeRow() {
   const { t } = useTranslation();
@@ -202,31 +202,32 @@ function FreeTimeRow() {
   const free = usePracticeStore((s) => s.store.settings.freeMinutesPerDay ?? null);
   const setStore = usePracticeStore((s) => s.setStore);
   const [open, setOpen] = useState(false);
+  // The slider's value while the sheet is open; saved only with «احفظ», not on every step of a drag.
+  const [draft, setDraft] = useState<number | null>(null);
   const minutes = (n: number) => t('practice.duties.minutes', { count: n });
 
-  function choose(m: number) {
-    if (m !== free) {
-      setStore((s) => updateSettings(s, { freeMinutesPerDay: m }));
-      toast(t('settings.freeTime.saved', { time: minutes(m) }));
+  function handleOpen() {
+    setDraft(free);
+    setOpen(true);
+  }
+
+  function save() {
+    if (draft !== null && draft !== free) {
+      setStore((s) => updateSettings(s, { freeMinutesPerDay: draft }));
+      toast(t('settings.freeTime.saved', { time: minutes(draft) }));
     }
     setOpen(false);
   }
 
   return (
     <>
-      <ListRow icon={Hourglass} title={t('settings.freeTime.title')} value={free === null ? t('settings.freeTime.unset') : minutes(free)} chevron onPress={() => setOpen(true)} />
+      <ListRow icon={Hourglass} title={t('settings.freeTime.title')} value={free === null ? t('settings.freeTime.unset') : minutes(free)} chevron onPress={handleOpen} />
       <BottomSheet visible={open} title={t('settings.freeTime.title')} onClose={() => setOpen(false)}>
         <Text variant="small" tone="muted">
           {t('settings.freeTime.lead')}
         </Text>
-        <Text variant="heading" accessibilityRole="header">
-          {t('settings.freeTime.question')}
-        </Text>
-        <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t('settings.freeTime.question')}>
-          {FREE_MINUTE_CHOICES.map((m) => (
-            <CheckRow key={m} radio title={String(m)} checked={m === free} onPress={() => choose(m)} />
-          ))}
-        </View>
+        <FreeMinutesField label={t('settings.freeTime.question')} value={draft} onChange={setDraft} />
+        <Button label={t('settings.freeTime.save')} disabled={draft === null || draft === free} onPress={save} />
       </BottomSheet>
     </>
   );

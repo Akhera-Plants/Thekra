@@ -329,7 +329,8 @@
       "lead": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
       "question": "How many free minutes are in your day?",
       "unset": "Not set yet",
-      "saved": "Free time saved: {{time}}."
+      "saved": "Free time saved: {{time}}.",
+      "save": "Save"
     },
     "lightenCovered": {
       "label": "Cover my “Lighten” programs",
@@ -2372,6 +2373,7 @@
       "fardHint": "Mark each prayer: at the start of its time, within it, or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
       "freeQuestion": "How many free minutes are in your day? (optional)",
+      "freeDrag": "Drag to choose",
       "freeHint": "What remains of your day after the obligatory prayers and daily work, usually between 120 and 300 minutes. We ask once; you can change it later under More, then Language and appearance."
     },
     "loop": {

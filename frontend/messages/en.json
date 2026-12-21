@@ -275,7 +275,8 @@
       "unset": "Not set yet",
       "hint": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
       "saved": "Free time saved: {time}.",
-      "question": "How many free minutes are in your day?"
+      "question": "How many free minutes are in your day?",
+      "save": "Save"
     }
   },
   "home": {
@@ -1461,7 +1462,8 @@
       "weekStart": "sun",
       "addTime": "Add a time",
       "removeTime": "Remove the time {time}",
-      "clockTimes": "Or at a set time"
+      "clockTimes": "Or at a set time",
+      "freeMinutesDrag": "Drag to choose"
     },
     "today": {
       "title": "Today",

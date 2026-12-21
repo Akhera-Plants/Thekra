@@ -49,6 +49,7 @@ import { z } from '@/lib/zod';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { useHeart } from '../hooks/useHeart';
+import { useMinutesText } from '../hooks/useMinutesText';
 import { useStepHistory } from '../hooks/useStepHistory';
 import { FirstHabitFinish } from './add/FirstHabitFinish';
 import { OwnHabitDialog } from './add/OwnHabitDialog';
@@ -61,7 +62,6 @@ import {
   LoadCheck,
   ReviewRows,
   StrategyLine,
-  useMinutesText,
   useSlotsText,
   type ReviewRow,
 } from './add/AddFields';

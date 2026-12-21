@@ -17,6 +17,8 @@ import {
   estimatedMinutes,
   hasOwnTime,
   isTimeless,
+  snapFreeMinutes,
+  adjacentFreeChoice,
   MAX_HABIT_MINUTES,
   endEbb,
   increase,
@@ -344,6 +346,23 @@ describe('daily load', () => {
     expect(hasOwnTime({ unit: 'times' })).toBe(false);
     expect(hasOwnTime({ unit: 'minutes' })).toBe(false);
     expect(MAX_HABIT_MINUTES).toBe(180);
+  });
+
+  it('pulls a dragged free-minutes value to a nearby choice, and keeps one between them', () => {
+    expect(snapFreeMinutes(55)).toBe(60);
+    expect(snapFreeMinutes(127)).toBe(120);
+    expect(snapFreeMinutes(75)).toBe(75);
+    expect(snapFreeMinutes(151.4)).toBe(150);
+    expect(snapFreeMinutes(3)).toBe(15);
+    expect(snapFreeMinutes(400)).toBe(300);
+  });
+
+  it('jumps between the free-minutes choices, then to the slider ends', () => {
+    expect(adjacentFreeChoice(75, 1)).toBe(90);
+    expect(adjacentFreeChoice(90, 1)).toBe(120);
+    expect(adjacentFreeChoice(300, 1)).toBe(300);
+    expect(adjacentFreeChoice(75, -1)).toBe(60);
+    expect(adjacentFreeChoice(30, -1)).toBe(15);
   });
 
   it('calls a habit timeless only when it is neither in minutes nor estimated (الصدق، الابتسامة)', () => {

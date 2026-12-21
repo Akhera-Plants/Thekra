@@ -15,12 +15,12 @@ import {
   CUSTOM_HABIT_KEY,
   CUSTOM_HABIT_TITLE_MAX,
   CUSTOM_HABIT_UNITS,
-  FREE_MINUTE_CHOICES,
   SELF_MESSAGE_MAX_LENGTH,
   type CustomHabitUnit,
   type DeedWindow,
 } from '@thekra/practice-core';
 import { SlotsEditor, WeekdayPicker, type SlotChoice } from '@/components/practice/editors';
+import { FreeMinutesField } from './FreeMinutesField';
 import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
 import { HARD_DAY_PLANS } from '@/lib/practice/habits-view';
 import type { Distance } from '@/lib/practice/plan-view';
@@ -391,20 +391,6 @@ export function EstimateField({ value, estimate, onChange, error }: IEstimateFie
   );
 }
 
-/**
- * «كم دقيقة فراغ في يومك؟»: practice-core `FREE_MINUTE_CHOICES` as chips, in «أضف» and in the settings. The question
- * names the minutes, so each choice is the number alone (owner round 8, W3).
- */
-export function FreeChoices({ value, onChange }: { value: number | null; onChange: (minutes: number) => void }) {
-  return (
-    <Wrap>
-      {FREE_MINUTE_CHOICES.map((m) => (
-        <Chip key={m} label={String(m)} selected={value === m} onPress={() => onChange(m)} />
-      ))}
-    </Wrap>
-  );
-}
-
 interface ILoadCheckProps {
   /** Known (saved, or chosen here and saved with the habit), else null. */
   free: number | null;
@@ -431,13 +417,10 @@ export function LoadCheck({ free, asked, onChooseFree, load, onLower }: ILoadChe
   const minutes = (n: number) => t('practice.duties.minutes', { count: n });
   const question = asked ? null : (
     <View style={styles.group}>
-      <Text variant="heading" accessibilityRole="header">
-        {t('habitsTab.add.freeQuestion')}
-      </Text>
+      <FreeMinutesField label={t('habitsTab.add.freeQuestion')} value={free} onChange={onChooseFree} />
       <Text variant="small" tone="muted">
         {t('habitsTab.add.freeHint')}
       </Text>
-      <FreeChoices value={free} onChange={onChooseFree} />
     </View>
   );
   if (free === null) return question;
