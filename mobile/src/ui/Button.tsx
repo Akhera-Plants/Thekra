@@ -51,6 +51,8 @@ export interface ButtonProps {
   block?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** For a button that opens and closes a region in place (an accordion): its open state, read out. */
+  expanded?: boolean;
   style?: StyleProp<ViewStyle>;
   /** Internal (ButtonPair): reports how many lines the label took. */
   onLabelLines?: (lines: number) => void;
@@ -120,6 +122,7 @@ export function Button({
   block,
   accessibilityLabel,
   accessibilityHint,
+  expanded,
   style,
   onLabelLines,
 }: ButtonProps) {
@@ -141,7 +144,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading) }}
+      accessibilityState={{ disabled: Boolean(off), busy: Boolean(loading), expanded }}
+      aria-expanded={expanded}
       style={({ pressed }) => [
         styles.base,
         styles[variant],

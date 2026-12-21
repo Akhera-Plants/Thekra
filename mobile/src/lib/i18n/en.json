@@ -14,7 +14,8 @@
       "habits": "Habits {{done}} of {{total}}",
       "empty": "Log your prayers and habits from here"
     },
-    "sheetEmpty": "You have not added a habit or turned on prayer logging yet. Start from “My habits”.",
+    "logEmpty": "You have not added a habit yet. Add one, and log it here each day.",
+    "logError": "Habit details could not load right now. What you log is still saved on this device.",
     "habitsTabs": {
       "all": "All",
       "habits": "My habits",
@@ -2449,7 +2450,6 @@
   },
   "homeSections": {
     "wird": {
-      "open": "Open today's wird",
       "progress": "{{done}} of {{total}} today",
       "restDay": "Nothing asked today"
     },
