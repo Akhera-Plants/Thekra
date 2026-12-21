@@ -11,6 +11,7 @@ import React, { useEffect } from 'react';
 import { Pressable, Text, View, useColorScheme } from 'react-native';
 import { router, type ErrorBoundaryProps } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { describeError } from '@/lib/global-error-handler';
 import i18n from '@/lib/i18n';
 import { dark, light } from '@/theme';
 import { uiFont } from '@/theme/fonts';
@@ -27,7 +28,7 @@ function goHome(retry: ErrorBoundaryProps['retry']) {
 
 function useLogError(error: Error) {
   useEffect(() => {
-    console.error('[ErrorBoundary]', error);
+    console.error('[ErrorBoundary]', describeError(error));
   }, [error]);
 }
 
