@@ -175,7 +175,6 @@ export default function OnboardingScreen() {
             {/* «إضافة أخرى» opposite the title, always in view (owner round 8, W6). */}
             <PageHeader
               title={t('onboarding.pick.title')}
-              lead={t('onboarding.pick.lead')}
               action={<OwnHabitAdd initialName={query.trim() || ownTitle} choice={own} habits={habits} locale={locale} isTaken={() => false} />}
             />
             {catalog.isLoading ? (

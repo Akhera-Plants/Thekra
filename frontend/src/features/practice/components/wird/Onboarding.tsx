@@ -231,7 +231,6 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
             </>
           ) : (
             <>
-              <p className="text-base leading-8 text-muted-foreground">{t('habit.lead')}</p>
               <HabitChoices
                 habits={offered}
                 value={habitKey ?? ''}

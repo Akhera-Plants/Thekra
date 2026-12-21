@@ -2587,7 +2587,6 @@
       },
       "habit": {
         "title": "One habit, at its smallest",
-        "lead": "Start with a little you can keep up; a little kept up grows.",
         "amount": "You start with {amount}",
         "add": "Add"
       },

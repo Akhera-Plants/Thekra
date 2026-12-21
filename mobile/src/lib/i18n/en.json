@@ -2483,7 +2483,6 @@
     },
     "pick": {
       "title": "Choose one habit",
-      "lead": "Start with a little you can keep up; a little kept up grows.",
       "start": "We start with {{amount}}"
     },
     "time": {
