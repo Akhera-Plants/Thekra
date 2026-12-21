@@ -33,9 +33,8 @@ jest.mock('../lib/api/practice', () => ({
 
 import { postPracticeSync } from '../lib/api/practice';
 import { DEVICE_KEY_STORE } from '../lib/practice/device-key';
-import { HEART_KEY, SIN_KEY, STORE_KEY, SYNC_META_KEY, usePracticeStore } from '../lib/practice/practice-store';
+import { HEART_KEY, LEGACY_READING_SPOTS_KEY, SIN_KEY, STORE_KEY, SYNC_META_KEY, usePracticeStore } from '../lib/practice/practice-store';
 import { clearSyncMeta, syncPractice } from '../lib/practice/sync-runner';
-import { READING_SPOTS_KEY, useReadingSpotsStore } from '../lib/stores/reading-spots-store';
 
 const AT = '2026-10-03T20:00:00.000Z';
 function aPlan() {
@@ -151,12 +150,9 @@ describe('sign-out wipe and the next account', () => {
 
   it("another account's reading spots («تابع من حيث توقفت») are wiped at the switch", async () => {
     mockStorage.set(SYNC_META_KEY, JSON.stringify({ userId: 'user-c' }));
-    useReadingSpotsStore.getState().remember('branch:12', '22222222-2222-4222-8222-222222222222');
-    await flush();
-    expect(mockStorage.get(READING_SPOTS_KEY)).toContain('branch:12');
+    mockStorage.set(LEGACY_READING_SPOTS_KEY, JSON.stringify([{ list: 'branch:12', quoteId: '22222222-2222-4222-8222-222222222222' }]));
     await syncPractice('user-d');
-    expect(mockStorage.has(READING_SPOTS_KEY)).toBe(false);
-    expect(useReadingSpotsStore.getState().spots).toEqual([]);
+    expect(mockStorage.has(LEGACY_READING_SPOTS_KEY)).toBe(false);
   });
 
   it("the same account's own data is kept and pushed", async () => {

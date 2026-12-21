@@ -174,6 +174,10 @@
     "branchEntryLabel": "The Branches of Faith",
     "branchEntryDescription": "Meanings that build the heart and the deed.",
     "branchCta": "Begin reading",
+    "akhiraOverline": "A reminder of the end",
+    "akhiraEntryLabel": "The Hereafter",
+    "akhiraEntryDescription": "Verses and hadith that remind you of the Hereafter.",
+    "akhiraCta": "Read about the Hereafter",
     "todayHeading": "A chosen reminder"
   },
   "sinPicker": {
@@ -215,8 +219,7 @@
     "searchPlaceholder": "Which deed are you looking for?",
     "empty": "No results",
     "eyebrow": "A step toward good",
-    "lead": "Know its virtue, and take the first step.",
-    "akhira": "The Hereafter"
+    "lead": "Know its virtue, and take the first step."
   },
   "motivations": {
     "title": "Motivations",
@@ -1916,7 +1919,8 @@
     "unlock": "Unlock",
     "addToPlan": "Add to your plan",
     "inPlan": "In your plan",
-    "themeAll": "All"
+    "themeAll": "All",
+    "themesLabel": "Themes on this page"
   },
   "myReminders": {
     "title": "My reminders",
@@ -2496,7 +2500,6 @@
     "markRead": "Unread. Tap to mark as read",
     "markUnread": "Read. Tap to mark as unread",
     "markAction": "Mark as read",
-    "resume": "Continue where you left off",
     "filter": {
       "all": "All",
       "unread": "Unread",

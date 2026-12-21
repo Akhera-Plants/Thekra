@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { BookOpen, BookOpenText, Check, CheckCheck, ChevronDown, ChevronUp, MessageSquareQuote } from 'lucide-react';
@@ -13,7 +13,7 @@ import type { QuoteDto, QuoteLinkDto } from '@/lib/types/api';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import { englishProvenance } from '@/lib/format/provenance';
 import { hadithSourceLines } from '@/lib/format/grade-citation';
-import { AtharNote } from './AtharNote';
+import { AtharNote, hasAtharNote } from './AtharNote';
 import { GradeBadge } from './GradeBadge';
 import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
@@ -110,8 +110,6 @@ export interface QuoteCardProps extends VariantProps<typeof quoteCardVariants> {
   onOpenStudy?: (quote: QuoteDto) => void;
   /** The topic↔text link, so the reader can show its «وجه التذكير» (`/quotes/<id>?linkId=`). */
   linkId?: string | null;
-  /** Called when the reader action (`detailHref`) is followed: a list remembers where the reader stopped. */
-  onOpenDetail?: () => void;
   /** «مقروء» / «غير مقروء» (round 6): shown when given (members). */
   read?: boolean;
   onToggleRead?: (read: boolean) => void;
@@ -133,7 +131,6 @@ export function QuoteCard({
   quote,
   link,
   linkId,
-  onOpenDetail,
   read,
   onToggleRead,
   detailHref,
@@ -157,9 +154,6 @@ export function QuoteCard({
   // kasra of «وَإِذْ», owner round 7, B7).
   const [fits, setFits] = useState<boolean | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const sourcesId = useId();
-  const [sourcesOpen, setSourcesOpen] = useState(false);
-  const handleToggleSources = useCallback(() => setSourcesOpen((open) => !open), []);
   const isClamped = clamp && fits !== true && !expanded;
   /** The body's 4-line height, read before opening: where closing eases back to. */
   const clampedHeight = useRef<number | null>(null);
@@ -262,10 +256,10 @@ export function QuoteCard({
     : (quote.source.name || quote.source.nameAr);
   const quietSource =
     sourceName && !(arabic && /[A-Za-z]/.test(sourceName)) ? sourceName : null;
-  // A hadith's books are listed under its type chip, closed until it is pressed (owner round 8).
+  // A hadith's books open from its type chip, over the card (owner round 8; Q2).
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
   // An athar's chip also says what an athar is and whose saying it is (beta notes, 2026-12).
-  const hasSourcesPanel = sources.length > 0 || isAthar;
+  const hasSourcesPanel = sources.length > 0 || hasAtharNote(quote, arabic);
   // Verses, hadith and athar (stored as hadith) are the shareable public texts.
   const shareable = isQuran || isHadith;
   const sharePayload = useQuoteSharePayload(quote);
@@ -283,11 +277,12 @@ export function QuoteCard({
                 label={typeLabel}
                 Icon={Icon}
                 muted={isAthar}
-                sourcesId={sourcesId}
-                sourcesOpen={sourcesOpen}
-                onToggleSources={hasSourcesPanel ? handleToggleSources : undefined}
                 toggleLabel={isAthar ? t('atharToggle') : undefined}
-              />
+              >
+                {hasSourcesPanel ? (
+                  <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : null}</QuoteSources>
+                ) : null}
+              </QuoteTypeChip>
               {isHadith && grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
                 <GradeBadge grade={grade} label={t(`grade.${grade.toLowerCase()}`)} />
               ) : null}
@@ -417,11 +412,6 @@ export function QuoteCard({
           {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
             <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
           ) : null}
-          {hasSourcesPanel ? (
-            <QuoteSources id={sourcesId} open={sourcesOpen} lines={sources} className="basis-full">
-              {isAthar ? <AtharNote quote={quote} /> : null}
-            </QuoteSources>
-          ) : null}
         </header>
 
         <div ref={bodyRef} id={`quote-${quote.id}-text`} className="min-w-0 overflow-visible">
@@ -463,7 +453,7 @@ export function QuoteCard({
           >
             {showViewLink && detailHref ? (
               <Button asChild variant="solid" tone="primary" size="md">
-                <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref} onClick={onOpenDetail}>
+                <Link href={linkId ? `${detailHref}?linkId=${encodeURIComponent(linkId)}` : detailHref}>
                   {opensCommentary ? <BookOpenText aria-hidden /> : null}
                   {isQuran ? t('openReaderTafsir') : opensCommentary ? t('openReaderSharh') : t('viewFull')}
                   {opensCommentary ? null : <DirectionalArrow className="size-3.5" />}

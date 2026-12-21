@@ -5,8 +5,6 @@
  *   resolved anchor times of the next days with its push subscription (`anchorTimesForPush`), so the server can plan
  *   «بعد الفجر» reminders without calling AlAdhan.
  * - «قضاء الصيام» (owner 2026-12-11): the days owed and made up, in this browser only until it syncs (`qada.ts`).
- * - «تابع من حيث توقفت» (beta notes, 2026-12): the last text opened in each branch / good-deed list (practice-core
- *   `ReadingSpot`), in this browser only.
  */
 import { useSyncExternalStore } from 'react';
 import {
@@ -21,7 +19,6 @@ import {
   parseMyReminders,
   parsePrayerCache,
   parsePrayerSettings,
-  parseReadingSpots,
   prayerCacheStale,
   prayerLookup,
   PUSH_ANCHOR_DAYS,
@@ -32,7 +29,6 @@ import {
   type PrayerSettings,
   type PrayerTimesLookup,
   type PrayerTimes,
-  type ReadingSpot,
   type PrayerTimesWithSunrise,
   prayerTimesOn,
 } from '@thekra/practice-core';
@@ -44,13 +40,16 @@ export const MY_REMINDERS_KEY = 'thekra.practice.my-reminders.v1';
 export const PRAYER_SETTINGS_KEY = 'thekra.practice.prayer-settings.v1';
 export const PRAYER_CACHE_KEY = 'thekra.practice.prayer-cache.v1';
 export const FASTING_QADA_KEY = 'thekra.practice.fasting-qada.v1';
-export const READING_SPOTS_KEY = 'thekra.reading-spots.v1';
+/**
+ * Where «تابع من حيث توقفت» kept the last text opened in each list (beta notes, 2026-12). The feature gave way to the
+ * read filter (owner round 8, Q4); the key is only removed, with the rest, by `wipeAllLocalPractice`.
+ */
+export const LEGACY_READING_SPOTS_KEY = 'thekra.reading-spots.v1';
 
 export const myRemindersStore = createDeviceStore<MyReminder[]>(MY_REMINDERS_KEY, parseMyReminders);
 export const prayerSettingsStore = createDeviceStore<PrayerSettings | null>(PRAYER_SETTINGS_KEY, parsePrayerSettings);
 export const prayerCacheStore = createDeviceStore<PrayerCache | null>(PRAYER_CACHE_KEY, parsePrayerCache);
 export const fastingQadaStore = createDeviceStore<FastingQada | null>(FASTING_QADA_KEY, parseFastingQada);
-export const readingSpotsStore = createDeviceStore<ReadingSpot[]>(READING_SPOTS_KEY, parseReadingSpots);
 
 export function useMyReminders(): MyReminder[] | null {
   return useSyncExternalStore(myRemindersStore.subscribe, myRemindersStore.get, myRemindersStore.getServer);

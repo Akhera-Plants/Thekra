@@ -1,10 +1,11 @@
 /**
  * «استمع» on a verse card (owner round 5, F-03 a): plays the ayah's recitation (src/lib/audio/recitation.ts), shows
  * pause while it plays, and stops when the screen loses focus or the card goes away. One recitation at a time in the
- * whole app. Verses only; hadith have no audio. A 48×48 target named for screen readers.
+ * whole app. Verses only; hadith have no audio. A 48×48 target named for screen readers. On a card, a long press opens
+ * the reciters right under it (owner round 8, Q6: a long press is for options only).
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +16,7 @@ import { usePracticeStore } from '@/lib/practice/practice-store';
 import { QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { radius, space, useTheme } from '@/theme';
-import { BottomSheet, CheckRow, Icon, Text, toast } from '@/ui';
+import { BottomSheet, CheckRow, Icon, Popover, Text, ignoreLongPress, toast } from '@/ui';
 
 /** The ayah every reciter is previewed with (al-Fatiha 1:2), read from the reciter's own files. */
 const PREVIEW_AYAH = { surah: 1, ayah: 2 } as const;
@@ -23,24 +24,36 @@ const PREVIEW_ROW = { flexDirection: 'row' as const, alignItems: 'center' as con
 const PREVIEW_LIST = { gap: space.sm };
 const PREVIEW_PICK = { flex: 1, minWidth: 0 };
 const LINE_ROW = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, columnGap: space.sm };
+const POPOVER_BODY = { gap: space.sm };
 
 export function VerseAudioButton({
   surah,
   ayah,
   previewReciter,
-  labelOnLongPress,
+  reciterOnLongPress,
 }: {
   surah: number;
   ayah: number;
   previewReciter?: string;
-  /** A long press shows the label (IconButton `labelOnLongPress`; the text cards' row of icons). */
-  labelOnLongPress?: boolean;
+  /** A long press opens the reciters under the button; the one chosen recites this verse (the text cards). */
+  reciterOnLongPress?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const key = recitationKey(surah, ayah, previewReciter);
   const chosen = usePracticeStore((s) => chosenReciter(s.store));
   const state = useRecitation((s) => (s.key === key ? s.state : 'idle'));
+  const button = useRef<View>(null);
+  const [isChoosing, setIsChoosing] = useState(false);
+  const handleOpenReciters = useCallback(() => setIsChoosing(true), []);
+  const handleCloseReciters = useCallback(() => setIsChoosing(false), []);
+  const handleChosen = useCallback(
+    (next: Reciter) => {
+      setIsChoosing(false);
+      playIn(next, chosen, surah, ayah);
+    },
+    [chosen, surah, ayah],
+  );
   // Leaving the screen (or unmounting the card) stops this verse.
   useFocusEffect(useCallback(() => () => stopRecitation(key), [key]));
   if (!RECITATION.enabled || !ayahAudioUrl(surah, ayah)) return null;
@@ -48,12 +61,15 @@ export function VerseAudioButton({
   const reciter = i18n.language === 'en' ? who.en : who.ar;
   const active = state === 'playing' || state === 'loading';
   const label = active ? t('audio.pause') : state === 'error' ? t('audio.error') : t('audio.play', { reciter });
-  return (
+  const control = (
     <Pressable
+      ref={button}
       onPress={() => toggleRecitation(surah, ayah, previewReciter)}
-      onLongPress={labelOnLongPress ? () => toast({ message: label, tone: 'info' }) : undefined}
+      onLongPress={reciterOnLongPress ? handleOpenReciters : ignoreLongPress}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityActions={reciterOnLongPress ? [{ name: 'longpress', label: t('audio.changeLabel') }] : undefined}
+      onAccessibilityAction={reciterOnLongPress ? handleOpenReciters : undefined}
       accessibilityState={{ busy: state === 'loading', selected: active }}
       android_ripple={{ color: colors.accent, borderless: true, radius: 24 }}
       style={({ pressed }) => [
@@ -76,13 +92,35 @@ export function VerseAudioButton({
       </View>
     </Pressable>
   );
+  if (!reciterOnLongPress) return control;
+  return (
+    <>
+      {control}
+      <Popover visible={isChoosing} anchor={button} label={t('settings.reciter.title')} onClose={handleCloseReciters}>
+        <View style={POPOVER_BODY}>
+          <Text variant="label">{t('settings.reciter.title')}</Text>
+          <ReciterChoices onChosen={handleChosen} />
+        </View>
+      </Popover>
+    </>
+  );
 }
 
 /**
- * The reciters (practice-core `RECITERS`, synced with the settings record) in a bottom sheet, each with a one-ayah
- * preview: the settings' «القارئ» and the verse card's «تغيير». Choosing saves at once with a toast.
+ * After a reciter is chosen for a verse: that verse plays in the new voice, unless it is the same reciter and this
+ * verse was the last played (no preview since), so it already is in that voice.
  */
-export function ReciterSheet({ visible, onClose, onChosen }: { visible: boolean; onClose: () => void; onChosen: (reciter: Reciter) => void }) {
+function playIn(next: Reciter, current: Reciter, surah: number, ayah: number) {
+  if (next.key === current.key && useRecitation.getState().last === recitationKey(surah, ayah)) return;
+  stopRecitation();
+  toggleRecitation(surah, ayah);
+}
+
+/**
+ * The reciters (practice-core `RECITERS`, synced with the settings record), each with a one-ayah preview. Choosing
+ * saves at once with a toast.
+ */
+function ReciterChoices({ onChosen }: { onChosen: (reciter: Reciter) => void }) {
   const { t, i18n } = useTranslation();
   const english = i18n.language === 'en';
   const reciter = usePracticeStore((s) => chosenReciter(s.store));
@@ -97,7 +135,7 @@ export function ReciterSheet({ visible, onClose, onChosen }: { visible: boolean;
   }
 
   return (
-    <BottomSheet visible={visible} title={t('settings.reciter.title')} onClose={onClose}>
+    <>
       <Text variant="small" tone="muted">
         {t('settings.reciter.lead')}
       </Text>
@@ -111,6 +149,16 @@ export function ReciterSheet({ visible, onClose, onChosen }: { visible: boolean;
           </View>
         ))}
       </View>
+    </>
+  );
+}
+
+/** The reciters in a bottom sheet (`ReciterChoices`): the settings' «القارئ» and the verse card's «تغيير». */
+export function ReciterSheet({ visible, onClose, onChosen }: { visible: boolean; onClose: () => void; onChosen: (reciter: Reciter) => void }) {
+  const { t } = useTranslation();
+  return (
+    <BottomSheet visible={visible} title={t('settings.reciter.title')} onClose={onClose}>
+      <ReciterChoices onChosen={onChosen} />
     </BottomSheet>
   );
 }
@@ -131,12 +179,9 @@ export function VerseReciterLine({ surah, ayah }: { surah: number; ayah: number 
   const handleChosen = useCallback(
     (chosen: Reciter) => {
       setOpen(false);
-      // The same reciter and no preview since: this verse is already in that voice.
-      if (chosen.key === reciter.key && useRecitation.getState().last === key) return;
-      stopRecitation();
-      toggleRecitation(surah, ayah);
+      playIn(chosen, reciter, surah, ayah);
     },
-    [key, reciter.key, surah, ayah],
+    [reciter, surah, ayah],
   );
   if (!isLastPlayed && !open) return null;
   return (

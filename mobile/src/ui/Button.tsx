@@ -26,7 +26,6 @@ import type { LucideIcon } from 'lucide-react-native';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { ForwardArrow, Icon } from './Icon';
 import { Text } from './Text';
-import { toast } from './Toast';
 
 /** `danger`: the solid destructive fill, only for the confirming action of a ConfirmDialog («احذفها»). */
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'destructive' | 'danger';
@@ -281,7 +280,13 @@ export function TextLink({
   );
 }
 
-/** A round 48×48 icon button (share, favorite, steppers): Android's minimum target. */
+/**
+ * Given as an icon's `onLongPress`: a long press then does nothing, and its release is not taken as a press (owner round
+ * 8, Q6: a long press is for options only, and only the recitation button has them).
+ */
+export const ignoreLongPress = () => undefined;
+
+/** A round 48×48 icon button (share, favorite, steppers): Android's minimum target. A long press does nothing. */
 export function IconButton({
   icon,
   label,
@@ -290,7 +295,6 @@ export function IconButton({
   active,
   disabled,
   bordered,
-  labelOnLongPress,
 }: {
   icon: LucideIcon;
   label: string;
@@ -300,16 +304,13 @@ export function IconButton({
   disabled?: boolean;
   /** A hairline ring (steppers), instead of a bare glyph. */
   bordered?: boolean;
-  /** A long press shows the label (beta notes, 2026-12): for an icon whose meaning is not obvious at first. */
-  labelOnLongPress?: boolean;
 }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const handleLongPress = useCallback(() => toast({ message: label, tone: 'info' }), [label]);
   return (
     <Pressable
       onPress={onPress}
-      onLongPress={labelOnLongPress ? handleLongPress : undefined}
+      onLongPress={ignoreLongPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active, disabled: Boolean(disabled) }}
