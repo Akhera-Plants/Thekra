@@ -262,8 +262,10 @@ export const EBB_AMOUNT = 2;
 export const EARLY_DAYS = 60;
 /** Days without anything done before the plan is in relapse. */
 export const RELAPSE_DAYS = 7;
-/** The most minutes one unit of a habit may take ({@link Plan.unitMinutes}); also the most the setup's estimate takes. */
+/** The most minutes one unit of a habit may take ({@link Plan.unitMinutes}). */
 export const MAX_UNIT_MINUTES = 600;
+/** The most minutes «وقتها المتوقع» in «أضف» takes for one habit (owner round 8, W2). */
+export const MAX_HABIT_MINUTES = 180;
 
 /** «كم دقيقة حرة لديك في اليوم؟»: the choices of the first habit's question and of the settings row. */
 export const FREE_MINUTE_CHOICES: readonly number[] = [30, 60, 90, 120, 180, 300];
@@ -707,9 +709,22 @@ export function startSeason(plan: Plan, amount: number, until: LocalDate, now: I
   return { ...plan, amount, season: { amount, until, previous: baseAmount(plan) }, updatedAt: now };
 }
 
-/** The minutes `amount` units take: the amount itself for a `minutes` plan, else `unitMinutes` × amount, rounded. */
+/**
+ * The minutes `amount` units take: the amount itself for a `minutes` plan, else `unitMinutes` × amount, rounded; a
+ * habit that takes some time takes at least one minute (owner round 8: no habit with a time shows «0 دقيقة»).
+ */
 export function estimatedMinutes(unit: PlanUnit, unitMinutes: number | undefined, amount: number): number {
-  return Math.round(unit === 'minutes' ? amount : (unitMinutes ?? 0) * amount);
+  const minutes = unit === 'minutes' ? amount : (unitMinutes ?? 0) * amount;
+  return minutes > 0 ? Math.max(1, Math.round(minutes)) : 0;
+}
+
+/**
+ * True when «أضف» asks «وقتها المتوقع»: the catalog holds a time estimate for the habit. A minutes habit is its own time
+ * (its amount), and a habit without an estimate takes no time of its own, so neither shows the field (owner round 8,
+ * W4 and W8).
+ */
+export function hasOwnTime(habit: { unit: PlanUnit; unitSeconds?: number }): boolean {
+  return habit.unit !== 'minutes' && habit.unitSeconds !== undefined && habit.unitSeconds > 0;
 }
 
 /** A catalog habit's estimate (whole seconds a unit, `unitSeconds`) as minutes a unit. */

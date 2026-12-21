@@ -15,6 +15,8 @@ import {
   dailyLoad,
   decreaseTo,
   estimatedMinutes,
+  hasOwnTime,
+  MAX_HABIT_MINUTES,
   endEbb,
   increase,
   isEbbOn,
@@ -330,6 +332,17 @@ describe('daily load', () => {
     expect(estimatedMinutes('times', 5, 2)).toBe(10);
     expect(estimatedMinutes('count', undefined, 33)).toBe(0);
     expect(estimatedMinutes('count', catalogUnitMinutes(3), 33)).toBe(2);
+    // A habit that takes some time never reads «0 دقيقة» (owner round 8).
+    expect(estimatedMinutes('count', catalogUnitMinutes(3), 1)).toBe(1);
+    expect(estimatedMinutes('minutes', undefined, 0)).toBe(0);
+  });
+
+  it('asks «وقتها المتوقع» only of a habit the catalog estimates, never of a minutes habit', () => {
+    expect(hasOwnTime({ unit: 'times', unitSeconds: 300 })).toBe(true);
+    expect(hasOwnTime({ unit: 'count', unitSeconds: 3 })).toBe(true);
+    expect(hasOwnTime({ unit: 'times' })).toBe(false);
+    expect(hasOwnTime({ unit: 'minutes' })).toBe(false);
+    expect(MAX_HABIT_MINUTES).toBe(180);
   });
 
   it('takes the catalog estimate as offered, or the minutes the member gives for the start amount', () => {

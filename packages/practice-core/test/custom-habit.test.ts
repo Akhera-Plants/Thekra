@@ -4,12 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  catalogMatchesFor,
   cleanCustomHabitTitle,
   createPlan,
   CUSTOM_HABIT_KEY,
   CUSTOM_HABIT_TITLE_MAX,
   customHabitTemplate,
   emptyStore,
+  foldHabitName,
   formatPlanAmount,
   habitListRows,
   isCustomPeriodic,
@@ -89,5 +91,40 @@ describe('a plan from a habit the member named', () => {
     expect(formatPlanAmount(5, minutes.unit, minutes.unitLabelAr, 'ar')).toBe('5 دقائق');
     expect(formatPlanAmount(1, times.unit, times.unitLabelAr, 'ar')).toBe('مرة واحدة');
     expect(formatPlanAmount(3, times.unit, times.unitLabelAr, 'ar')).toBe('3 مرات');
+  });
+});
+
+describe('a typed name against the catalog (owner round 8, W6)', () => {
+  const CATALOG = [
+    { key: 'duha', titleAr: 'صلاة الضحى', titleEn: 'Duha prayer' },
+    { key: 'witr', titleAr: 'صلاة الوتر', titleEn: 'Witr prayer' },
+    { key: 'deed-sidq', titleAr: 'الصدق', titleEn: 'Truthfulness' },
+    { key: 'quran', titleAr: 'تلاوة القرآن', titleEn: 'Reciting the Quran' },
+  ];
+
+  it('folds the spelling: diacritics, alef forms, ta marbuta, alef maqsura and «ال»', () => {
+    expect(foldHabitName('  صَلاةُ الضُّحَى ')).toBe(foldHabitName('صلاه ضحي'));
+    expect(foldHabitName('تلاوة القرآن')).toBe(foldHabitName('تلاوه قران'));
+    expect(foldHabitName('Duha  Prayer!')).toBe('duha prayer');
+    expect(foldHabitName('،.؟')).toBe('');
+  });
+
+  it('finds the same habit however it is spelled, and offers it instead of a new one', () => {
+    expect(catalogMatchesFor('صلاه الضحي', CATALOG).exact?.key).toBe('duha');
+    expect(catalogMatchesFor('صدق', CATALOG).exact?.key).toBe('deed-sidq');
+    expect(catalogMatchesFor('witr prayer', CATALOG).exact?.key).toBe('witr');
+  });
+
+  it('offers similar habits beside a name that is not one of them, and nothing for a short or empty name', () => {
+    const prayer = catalogMatchesFor('صلاة', CATALOG);
+    expect(prayer.exact).toBeNull();
+    expect(prayer.similar.map((h) => h.key)).toEqual(['duha', 'witr']);
+    expect(catalogMatchesFor('قراءة سورة الكهف', CATALOG)).toEqual({ exact: null, similar: [] });
+    expect(catalogMatchesFor('صل', CATALOG).similar).toEqual([]);
+    expect(catalogMatchesFor('  ', CATALOG)).toEqual({ exact: null, similar: [] });
+  });
+
+  it('starts a named habit at 10:00 by default (owner round 8, W9)', () => {
+    expect(customHabitTemplate('المشي', 'minutes').defaultSlots).toEqual(['10:00']);
   });
 });
