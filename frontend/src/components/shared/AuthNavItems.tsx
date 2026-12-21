@@ -28,7 +28,7 @@ function GuestAuthLinks({
   register: string;
 }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="auth-guest flex items-center gap-2.5">
       {/* «تسجيل الدخول» is the primary action (owner, 2026-11-01); «إنشاء حساب» the outlined one, same height and padding. */}
       <Link href="/register" className="outline-button auth-button auth-register">
         {register}
@@ -53,7 +53,20 @@ export function AuthNavItems() {
   );
 
 
-  if (!mounted || isLoading || !isAuthenticated) {
+  // Until the session answers, a browser that was signed in last time (<html data-member>, set before paint) shows the
+  // profile mark's place instead of the guest buttons, so the header does not move when the session is restored (F3).
+  if (!mounted || isLoading) {
+    return (
+      <div className="auth-pending">
+        <GuestAuthLinks signIn={t('signIn')} register={t('register')} />
+        <span className="auth-pending-mark size-11 items-center justify-center">
+          <ProfileMark />
+        </span>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
     return <GuestAuthLinks signIn={t('signIn')} register={t('register')} />;
   }
 

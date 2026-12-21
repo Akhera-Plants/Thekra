@@ -159,3 +159,5 @@ html:lang(en) .main-nav .menu-toggle{display:inline-flex}
 @layer base{.site-public :is(a,button):focus-visible{border-radius:4px}}
 /* The kit button's own 1px focus ring would sit inside this outline as a second line: on the site, one ring only. */
 .site-public [data-slot=thekra-button]:focus-visible{--tw-ring-shadow:0 0 transparent}
+/* Round 8, F3: the header's auth place before the session answers (AuthNavItems, session-hint.ts). */
+.auth-pending{display:contents}.auth-pending-mark{display:none}html[data-member] .auth-pending>.auth-guest{display:none}html[data-member] .auth-pending-mark{display:inline-flex}
