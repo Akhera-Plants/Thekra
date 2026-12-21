@@ -414,19 +414,28 @@ interface ILoadCheckProps {
 export function LoadCheck({ free, asked, onChooseFree, load, onLower }: ILoadCheckProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const minutes = (n: number) => t('practice.duties.minutes', { count: n });
-  const question = asked ? null : (
-    <View style={styles.group}>
-      <FreeMinutesField label={t('habitsTab.add.freeQuestion')} value={free} onChange={onChooseFree} />
-      <Text variant="small" tone="muted">
-        {t('habitsTab.add.freeHint')}
-      </Text>
-    </View>
-  );
-  if (free === null) return question;
+  // One tree whether or not the minutes are chosen yet: the slider stays mounted, so the first drag is not cut.
   return (
     <View style={styles.group}>
-      {question}
+      {asked ? null : (
+        <View style={styles.group}>
+          <FreeMinutesField label={t('habitsTab.add.freeQuestion')} value={free} onChange={onChooseFree} />
+          <Text variant="small" tone="muted">
+            {t('habitsTab.add.freeHint')}
+          </Text>
+        </View>
+      )}
+      {free === null ? null : <LoadLine free={free} load={load} onLower={onLower} />}
+    </View>
+  );
+}
+
+function LoadLine({ free, load, onLower }: Pick<ILoadCheckProps, 'load' | 'onLower'> & { free: number }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const minutes = (n: number) => t('practice.duties.minutes', { count: n });
+  return (
+    <>
       <View style={styles.tips}>
         <View style={styles.tipIcon}>
           {load > free ? (
@@ -451,7 +460,7 @@ export function LoadCheck({ free, asked, onChooseFree, load, onLower }: ILoadChe
           </View>
         </NextStep>
       ) : null}
-    </View>
+    </>
   );
 }
 
