@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Lightbulb, Search } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
@@ -40,6 +40,8 @@ interface ProgramChooserProps {
   ownName?: string | null;
   /** «إضافة أخرى» under the list (owner 2026-12-19, renamed 2026-12-21): names a sin that is not in it; the search text fills the name. */
   onOwnName?: (name: string) => void;
+  /** Another program is running (owner 2026-12-20): a second or third may start, with a word that focus is better. */
+  alongside?: boolean;
   today: string;
   /** Called after the program is saved. */
   onDone: () => void;
@@ -57,7 +59,7 @@ interface ProgramChooserProps {
  * starts the common five stages. Saved in the account, encrypted (the page seals it). With `ownName` the list gives way
  * to that name (shown as plain text, never a heading or the tab title).
  */
-export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, onOwnName, today, onDone, onCancel, onStart }: ProgramChooserProps) {
+export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, onOwnName, alongside = false, today, onDone, onCancel, onStart }: ProgramChooserProps) {
   const t = useTranslations('leaveSin.choose');
   const locale = useLocale();
   const english = locale === 'en';
@@ -133,6 +135,12 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
             <FormItem>
               <fieldset className="flex flex-col gap-4">
                 <legend className="mb-2 text-2xl font-medium">{ownName !== null ? t('own.title') : t('title')}</legend>
+                {alongside ? (
+                  <p className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+                    <Lightbulb className="mt-1 size-4 shrink-0 text-primary-text" aria-hidden />
+                    {t('focusNote')}
+                  </p>
+                ) : null}
                 {ownName !== null ? (
                   <div className="flex flex-col gap-1 rounded-xl border border-primary bg-card p-4">
                     <span className="text-lg font-medium" dir="auto">

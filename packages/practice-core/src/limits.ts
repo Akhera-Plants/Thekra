@@ -7,8 +7,8 @@
  *   that is not a periodic act counts while it is young, whether or not it was marked «راسخة»; once it has been kept
  *   90 days it no longer counts, so the member may add another. Equivalently: the cap is 3 + the number of habits kept
  *   90 days or more. Pausing a habit takes it out of the count (its history stays).
- * - **«تخفَّف» programs: at most 3 at a time, and a new one may start only when every running one has lasted
- *   {@link PROGRAM_SETTLE_DAYS} (60) days** (days since its `startedOn`).
+ * - **«تخفَّف» programs: at most 3 at a time.** Owner 2026-12-20: a second or third may start at once (no more waiting
+ *   until the running ones have lasted 60 days); the chooser says, without blocking, that focus is better than a new start.
  * - **أعمال دورية: 8** (owner round 8, Q9).** Periodic acts are reminders, not habits: live, unpaused plans from a periodic template (the
  *   catalog's `kind: periodic`, passed as {@link LimitOptions.isPeriodicAct}), the member's own acts (always periodic,
  *   `periodic.ts`), plus «صلة الرحم والأحباب» (round 6: ALL people lists together are one act, however many people or
@@ -33,8 +33,6 @@ export type LimitKind = 'sapling' | 'periodic' | 'program';
 export const LIMITS: Readonly<Record<LimitKind, number>> = { sapling: 3, periodic: 8, program: 3 };
 /** A habit kept this many days (pauses excluded) no longer counts toward {@link LIMITS}.sapling. */
 export const HABIT_SETTLE_DAYS = 90;
-/** Every running «تخفَّف» program must have lasted this many days before another may start. */
-export const PROGRAM_SETTLE_DAYS = 60;
 
 export interface LimitOptions {
   /** True for a plan made from a periodic template (catalog `kind: periodic`). Default: none. */
@@ -96,11 +94,6 @@ export function habitSettlesOn(plan: Plan, today: LocalDate): LocalDate {
   return addDays(today, Math.max(0, HABIT_SETTLE_DAYS - keptDays(plan, today)));
 }
 
-/** The day a program has lasted {@link PROGRAM_SETTLE_DAYS} days. */
-export function programSettlesOn(program: SinProgram): LocalDate {
-  return addDays(program.startedOn, PROGRAM_SETTLE_DAYS);
-}
-
 /**
  * True for a habit being built («قيد الغرس» in the lists): not established, not paused and not a periodic act.
  * The limit counts {@link countsTowardHabitLimit} instead (young habits, established or not).
@@ -136,11 +129,10 @@ export function limits(store: Store, today: LocalDate, opts: LimitOptions = {}):
   const periodicPlans = store.plans.filter((p) => !isPaused(p) && isPeriodicAct(p));
   const circles = [...new Set(store.relatives.map(circleOf))];
   const programs = activePrograms(store.programs);
-  const programYoung = programs.some((p) => programSettlesOn(p) > today);
   const result: Omit<Limits, 'canAdd'> = {
     sapling: count(saplings.length, LIMITS.sapling),
     periodic: count(periodicActCount(periodicPlans, circles.length > 0), LIMITS.periodic),
-    program: count(programs.length, LIMITS.program, programs.length >= LIMITS.program || programYoung),
+    program: count(programs.length, LIMITS.program),
     saplings,
     graduationReady: [],
     periodicPlans,
@@ -165,9 +157,7 @@ export type LimitBlockReason =
   /** 8 periodic acts ({@link LIMITS}.periodic): delete one (they never settle). */
   | 'periodic_full'
   /** 3 running programs: end one (or finish it). */
-  | 'programs_full'
-  /** A running program has not lasted 60 days yet. */
-  | 'programs_young';
+  | 'programs_full';
 
 export interface LimitBlock {
   kind: LimitKind;
@@ -188,7 +178,6 @@ export interface LimitBlock {
  *
  * - `habits_young`: «لديك 3 غراس لم تُكمل ثلاثة أشهر بعد. تستطيع إضافة طاعة جديدة يوم {unlocksOn} حين يُتمّ أحدها
  *   ثلاثة أشهر، أو أوقِف أحدها مؤقتًا.»
- * - `programs_young`: «ابدأ برنامجًا جديدًا حين يُتمّ كل برنامج تعمل عليه شهرين (يوم {unlocksOn}).»
  * - `programs_full`: «تعمل على 3 برامج، وهذا الحد. أنهِ أحدها لتبدأ غيره.»
  * - `periodic_full`: «لديك 8 أعمال دورية، وهذا الحد. احذف أحدها لتضيف غيره.»
  *
@@ -210,10 +199,5 @@ export function limitBlock(
     const opening = waitingOn[n - max];
     return { kind, reason: 'habits_young', count: n, max, unlocksOn: opening?.settlesOn ?? null, waitingOn };
   }
-  const waitingOn = l.programs
-    .map((p) => ({ id: p.sinSlug, settlesOn: programSettlesOn(p) }))
-    .filter((w) => w.settlesOn > today)
-    .sort((a, b) => (a.settlesOn < b.settlesOn ? -1 : a.settlesOn > b.settlesOn ? 1 : 0));
-  if (n >= max) return { kind, reason: 'programs_full', count: n, max, unlocksOn: null, waitingOn };
-  return { kind, reason: 'programs_young', count: n, max, unlocksOn: waitingOn[waitingOn.length - 1]?.settlesOn ?? null, waitingOn };
+  return { kind, reason: 'programs_full', count: n, max, unlocksOn: null, waitingOn: [] };
 }
