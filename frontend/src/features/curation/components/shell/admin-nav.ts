@@ -1,4 +1,5 @@
 import {
+  BellRing,
   BookOpenText,
   Flag,
   HandHeart,
@@ -28,6 +29,7 @@ export type AdminNavKey =
   | 'sources'
   | 'tags'
   | 'reminderSets'
+  | 'notifications'
   | 'sync'
   | 'users';
 
@@ -64,6 +66,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { key: 'sources', href: '/admin/sources', icon: Library },
       { key: 'tags', href: '/admin/tags', icon: Tags },
       { key: 'reminderSets', href: '/admin/reminder-sets', icon: ListChecks },
+      { key: 'notifications', href: '/admin/notifications', icon: BellRing },
     ],
   },
   {
