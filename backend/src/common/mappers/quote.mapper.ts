@@ -116,6 +116,11 @@ export interface QuoteDto {
   atharTextAr: string | null;
   atharAttributionKind: 'SAID' | 'NARRATED' | null;
   external: { apiProvider: string | null; externalId: string | null } | null;
+  /**
+   * A hadith only: the verse wordings it quotes, as exact slices of `textAr`, in reading order. Filled on the way out by
+   * `QuotedVersesInterceptor`; absent when the hadith quotes none.
+   */
+  quotedVerses?: string[];
   isFavorite?: boolean;
   createdAt: Date;
   updatedAt: Date;

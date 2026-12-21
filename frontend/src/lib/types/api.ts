@@ -156,6 +156,8 @@ export interface QuoteDto {
   /** SAID → «— speaker». NARRATED → «رواه speaker». */
   atharAttributionKind?: 'SAID' | 'NARRATED' | null;
   external: { apiProvider: string | null; externalId: string | null } | null;
+  /** A hadith only: the verse wordings it quotes, as exact slices of `textAr` (drawn between ﴿ ﴾). */
+  quotedVerses?: string[];
   isFavorite?: boolean;
   createdAt: string;
   updatedAt: string;
