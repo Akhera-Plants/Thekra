@@ -1474,7 +1474,9 @@
       "milestone": {
         "first": "Thirty days in which the behaviour takes shape.",
         "middle": "{n} days; this deed is becoming a habit for you, by Allah's will.",
-        "last": "You have passed ninety; may your heart have settled on it."
+        "last": "You have passed ninety; may your heart have settled on it.",
+        "programMiddle": "{n} days: leaving it is becoming a habit for you, God willing.",
+        "programLast": "You are past ninety: may your heart now be firm in leaving it."
       },
       "manyMinimum": "You kept only the minimum on {n} days of these thirty; perhaps you can do your full amount."
     },
@@ -2812,7 +2814,8 @@
           "slip": "A slip day in «<bdi>{title}</bdi>», {date}",
           "habit": "A flower of «<bdi>{title}</bdi>», {date}",
           "program": "A flower of steadfastness in «Lighten», {date}",
-          "programNamed": "A flower of steadfastness in leaving <bdi>{name}</bdi>, {date}"
+          "programNamed": "A flower of steadfastness in leaving <bdi>{name}</bdi>, {date}",
+          "programSlip": "A slip day in Lighten, {date}"
         },
         "planted": {
           "month": "{count, plural, one {You planted your first flower in your garden this month.} other {You planted {n} flowers in your garden this month.}}",

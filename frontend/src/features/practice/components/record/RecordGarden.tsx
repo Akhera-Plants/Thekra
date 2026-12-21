@@ -187,25 +187,35 @@ function ProgramGardenBeds({ beds, programs, onShown, ...shared }: BedShared & {
     const sin = sins.data?.find((s) => s.slug === slug);
     return (locale === 'en' ? sin?.name || sin?.nameAr : sin?.nameAr) ?? t('programTitle');
   };
+  const programCount = new Set(beds.map((b) => b.index)).size;
   return (
     <>
       {beds.map((bed) => {
-        const key = `program-${bed.index}`;
+        const key = bed.run ? `program-${bed.index}:${bed.run.from}` : `program-${bed.index}`;
         const picked = shared.picked?.key === key ? shared.picked : null;
+        const slip = picked !== null && bed.slipDays?.includes(picked.date);
+        const hasPastRuns = beds.some((b) => b.index === bed.index && b.run?.archived);
+        const runLine = bed.run?.archived
+          ? t('run.past', { count: bed.run.performed, n: formatDigits(bed.run.performed) })
+          : hasPastRuns
+            ? t('run.current')
+            : undefined;
         const date = picked ? noteDate(picked.date, locale) : '';
         const showsName = picked !== null && named === `${key}:${picked.date}`;
         const name = showsName ? nameOf(bed.sinSlug) : '';
-        const title = beds.length > 1 ? t('programTitleNumbered', { n: formatDigits(bed.index + 1) }) : t('programTitle');
+        const title = programCount > 1 ? t('programTitleNumbered', { n: formatDigits(bed.index + 1) }) : t('programTitle');
         return (
-          <Bed key={key} bedKey={key} title={title} flowers={bed.flowers} kind={flowerKind(key)} {...shared}>
+          <Bed key={key} bedKey={key} title={title} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(`program-${bed.index}`)} {...shared}>
             {picked ? (
               <GardenNote
                 line={
-                  showsName
-                    ? t.rich('note.programNamed', { name, date, bdi: (chunks) => <bdi lang={langOf(name)}>{chunks}</bdi> })
-                    : t('note.program', { date })
+                  slip
+                    ? t('note.programSlip', { date })
+                    : showsName
+                      ? t.rich('note.programNamed', { name, date, bdi: (chunks) => <bdi lang={langOf(name)}>{chunks}</bdi> })
+                      : t('note.program', { date })
                 }
-                action={showsName ? null : { label: t('showName'), onClick: () => setNamed(`${key}:${picked.date}`) }}
+                action={showsName || slip ? null : { label: t('showName'), onClick: () => setNamed(`${key}:${picked.date}`) }}
                 {...shared}
                 onClose={() => {
                   setNamed(null);
