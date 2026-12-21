@@ -9,7 +9,7 @@ test('header: the links, then «المزيد» with its own items; no «تصفّ
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/about', { waitUntil: 'networkidle' });
   const nav = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
-  for (const name of ['الرئيسية', 'الطاعات', 'تخفَّف من ذنب', 'شعب الإيمان', 'عاداتي']) {
+  for (const name of ['الرئيسية', 'عاداتي', 'تذكّر الآخرة', 'الطاعات', 'التوبات', 'شعب الإيمان']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   await expect(nav.getByText('تصفّح النصوص')).toHaveCount(0);
