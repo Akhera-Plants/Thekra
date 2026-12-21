@@ -43,7 +43,7 @@ import { z } from '@/lib/zod';
 import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { useHeart } from '../hooks/useHeart';
 import { FirstHabitFinish } from './add/FirstHabitFinish';
-import { AmountFields, HabitChoices, HardDayFields, LoadCheck, OwnHabitFields, ReviewRows, StrategyLine, useSlotsText, type ReviewRow } from './add/AddFields';
+import { AmountFields, HabitChoices, HardDayFields, LoadCheck, ReviewRows, StrategyLine, useSlotsText, type ReviewRow } from './add/AddFields';
 import { amountLabel } from './amount-label';
 import { DayChips } from './DayChips';
 import { StoryLine } from './hub/KnowledgeCards';
@@ -87,8 +87,8 @@ function suggestedSchedule(habit: Pick<PracticeHabit, 'defaultSlots' | 'defaultR
  * «المراجعة» (each row opens its step; the free minutes are asked here and saved only with the habit). Every step
  * after the first already holds a valid value. «السابق» keeps what was entered. After the FIRST habit only: the two
  * switches «نية اليوم» and «المحاسبة المسائية» and, once, «حلقة العادة» and «الاستمرار». The limit of 3 is checked
- * before this opens (AddHabitFlow). «عادة ليست في القائمة» (owner 2026-12-19) asks its name and unit in «العادة», then
- * runs the same steps on practice-core `customHabitTemplate` (no evidence, no deed page).
+ * before this opens (AddHabitFlow). «إضافة أخرى» under the list (owner 2026-12-21) asks a habit's name and unit in a dialog,
+ * then runs the same steps on practice-core `customHabitTemplate` (no evidence, no deed page).
  */
 export function PlanSetup({ habits, existing, preselected, freeMinutes, today, onDone, onCancel, onFirstPlan }: PlanSetupProps) {
   const t = useTranslations('practice.onboarding');
@@ -173,9 +173,11 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     form.reset({ ...form.getValues(), habitKey: key, ...schedule, minimum: null });
   }
 
-  function chooseOwn(name?: string) {
-    if (name !== undefined && values.ownTitle.trim() === '') form.setValue('ownTitle', cleanCustomHabitTitle(name) ?? '');
-    choose(CUSTOM_HABIT_KEY);
+  /** «إضافة أخرى»: the named habit is chosen and the flow moves on to its time. */
+  function confirmOwn(ownTitle: string, ownUnit: CustomHabitUnit) {
+    const schedule = suggestedSchedule(customHabitTemplate(ownTitle, ownUnit));
+    form.reset({ ...form.getValues(), habitKey: CUSTOM_HABIT_KEY, ownTitle, ownUnit, ...schedule, minimum: null });
+    setStep(stepAfter('what'));
   }
 
   const stepAfter = (s: AddStep): AddStep => steps[steps.indexOf(s) + 1] ?? 'review';
@@ -251,18 +253,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           value={values.habitKey}
           onChange={choose}
           error={form.formState.errors.habitKey?.message}
-          renderOwn={(query) => (
-            <OwnHabitFields
-              checked={values.habitKey === CUSTOM_HABIT_KEY}
-              query={query}
-              name={values.ownTitle}
-              unit={values.ownUnit}
-              onChoose={chooseOwn}
-              onName={(name) => set('ownTitle', name)}
-              onUnit={(unit) => form.reset({ ...form.getValues(), ownUnit: unit, minimum: null })}
-              error={form.formState.errors.ownTitle?.message}
-            />
-          )}
+          own={{ title: values.ownTitle, unit: values.ownUnit, onConfirm: confirmOwn }}
         />
       </StepFrame>
     );

@@ -13,9 +13,9 @@ import { HardDrive } from 'lucide-react-native';
 import { StoryLine } from '@/components/practice/hub/KnowledgeCards';
 import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
 import { space, useStyles } from '@/theme';
-import { CheckRow, ErrorText, ListRow, Notice, Screen, Section, Skeleton } from '@/ui';
+import { ErrorText, ListRow, Notice, Screen, Section, Skeleton } from '@/ui';
 import { StepFrame, StepIndicator } from '@/components/practice/steps/StepFrame';
-import { OwnHabitFields, type IOwnHabitFieldsProps } from '@/components/practice/add/AddFields';
+import { HabitPicker, type IOwnHabitChoice } from '@/components/practice/add/AddFields';
 
 const SKELETON_OPTIONS = ['a', 'b', 'c', 'd'];
 
@@ -35,8 +35,8 @@ interface IChooseStepProps<S extends string> {
   error: string | null;
   /** The label of the second action that picks a habit for the member. */
   pickForMeLabel: string;
-  /** «عادة ليست في القائمة», after the catalog's habits. */
-  own: IOwnHabitFieldsProps;
+  /** «إضافة أخرى» under the list: a habit the member names. */
+  own: IOwnHabitChoice;
   onSelect: (key: string) => void;
   onNext: () => void;
   onPickForMe: () => void;
@@ -64,21 +64,14 @@ export function ChooseStep<S extends string>(props: IChooseStepProps<S>) {
     >
       {showStory ? <StoryLine moment="lateStart" /> : null}
       <Notice icon={HardDrive}>{t('practice.privateNote')}</Notice>
-      {available.length > 0 ? (
-        <View style={styles.group} accessibilityRole="radiogroup">
-          {available.map((h) => (
-            <CheckRow
-              key={h.key}
-              radio
-              title={pick(h, 'title', locale)}
-              hint={pick(h, 'timeHint', locale) || t(`practice.basis.${h.basis}`)}
-              checked={selectedKey === h.key}
-              onPress={() => onSelect(h.key)}
-            />
-          ))}
-        </View>
-      ) : null}
-      <OwnHabitFields {...own} />
+      <HabitPicker
+        habits={available}
+        locale={locale}
+        selectedKey={selectedKey}
+        onSelect={onSelect}
+        hintOf={(h) => pick(h, 'timeHint', locale) || t(`practice.basis.${h.basis}`)}
+        own={own}
+      />
       {error ? <ErrorText>{error}</ErrorText> : null}
       {added.length > 0 ? (
         <Section title={t('practice.add.alreadyAdded')}>

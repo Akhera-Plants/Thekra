@@ -16,7 +16,7 @@ import { isPeriodicTemplate } from '@/lib/practice/limits';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useFocusOnChange } from '../../hooks/useFocusOnChange';
-import { HabitChoices, OwnHabitFields } from '../add/AddFields';
+import { HabitChoices } from '../add/AddFields';
 import { amountLabel } from '../amount-label';
 import { StepBack } from '../steps/StepFrame';
 import { TimeField } from '../TimeField';
@@ -82,7 +82,7 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const timeId = useId();
   const offered = habits.filter((h) => !isPeriodicTemplate(h));
-  // «عادة ليست في القائمة» (owner 2026-12-19) is chosen once it has a name.
+  // The member's own habit («إضافة أخرى», owner 2026-12-21) is chosen once it has a name.
   const chosen =
     habitKey === CUSTOM_HABIT_KEY
       ? cleanCustomHabitTitle(ownTitle) !== null
@@ -101,6 +101,15 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   function chooseHabit() {
     if (!chosen) return;
     setTime(firstTime(chosen));
+    setStep('time');
+  }
+
+  /** «إضافة أخرى»: the named habit is chosen and the time step opens. */
+  function confirmOwn(title: string, unit: CustomHabitUnit) {
+    setOwnTitle(title);
+    setOwnUnit(unit);
+    setHabitKey(CUSTOM_HABIT_KEY);
+    setTime(firstTime(customHabitTemplate(title, unit)));
     setStep('time');
   }
 
@@ -201,20 +210,7 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
                 habits={offered}
                 value={habitKey ?? ''}
                 onChange={setHabitKey}
-                renderOwn={(query) => (
-                  <OwnHabitFields
-                    checked={habitKey === CUSTOM_HABIT_KEY}
-                    query={query}
-                    name={ownTitle}
-                    unit={ownUnit}
-                    onChoose={(name) => {
-                      if (name !== undefined && ownTitle.trim() === '') setOwnTitle(cleanCustomHabitTitle(name) ?? '');
-                      setHabitKey(CUSTOM_HABIT_KEY);
-                    }}
-                    onName={setOwnTitle}
-                    onUnit={setOwnUnit}
-                  />
-                )}
+                own={{ title: ownTitle, unit: ownUnit, onConfirm: confirmOwn }}
                 detail={(h) =>
                   // A deed's own habit always starts at once a day: the line would repeat on every card.
                   h.generic ? undefined : t('habit.amount', { amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah) })

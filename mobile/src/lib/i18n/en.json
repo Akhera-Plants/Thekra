@@ -504,12 +504,17 @@
       "own": {
         "option": "A habit not in the list",
         "optionHint": "Name it yourself, then choose its time and amount like any habit.",
+        "notListed": "Not in the list?",
+        "addOther": "Add another",
+        "search": "Search for a deed",
+        "noMatch": "No results.",
         "nameLabel": "Habit name",
         "namePlaceholder": "Example: a walk after Asr",
-        "required": "Write a name for the habit.",
         "unitLegend": "How do you track it?",
         "times": "By times",
         "minutes": "By minutes",
+        "next": "Next",
+        "chosenHint": "Your own · {{unit}}",
         "sinNote": "The habit's name is saved as you write it. If what you want is to leave a sin, add it in “Lighten” instead, where its name stays encrypted.",
         "sinLink": "Open “Lighten”"
       },
@@ -1370,6 +1375,7 @@
     "own": {
       "chooseTitle": "A sin you named",
       "notListed": "Not in the list?",
+      "addOther": "Add another",
       "hint": "Only you see this name, here inside “Lighten”.",
       "tawbaLink": "Read about repentance and seeking forgiveness"
     },

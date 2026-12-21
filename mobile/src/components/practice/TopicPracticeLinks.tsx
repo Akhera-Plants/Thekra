@@ -83,6 +83,8 @@ export function SinProgramStart({ sin }: { sin: string }) {
 }
 
 interface IOwnSinStartProps {
+  /** The button's text; «ذنب آخر» when absent («إضافة أخرى» inside the chooser, as in «أضف»). */
+  label?: string;
   /** Takes the name instead of opening the program page (the chooser already on it). */
   onName?: (name: string) => void;
   /** The field's text when the sheet opens. */
@@ -99,7 +101,7 @@ interface IOwnSinStartProps {
  * Inside «تخفّف»'s own chooser (owner 2026-12-19) `onName` takes the name in place, and `initialName` (the search text)
  * fills the field.
  */
-export function OwnSinStart({ onName, initialName = '' }: IOwnSinStartProps) {
+export function OwnSinStart({ label, onName, initialName = '' }: IOwnSinStartProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -127,7 +129,7 @@ export function OwnSinStart({ onName, initialName = '' }: IOwnSinStartProps) {
 
   return (
     <>
-      <Button label={t('sinPicker.own.button')} icon={Plus} variant="outline" size="sm" onPress={handleOpen} />
+      <Button label={label ?? t('sinPicker.own.button')} icon={Plus} variant="outline" size="sm" onPress={handleOpen} />
       <BottomSheet
         visible={open}
         title={t('sinPicker.own.title')}

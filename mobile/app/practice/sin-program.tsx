@@ -493,7 +493,7 @@ interface ChooseProgramProps {
   preselected: string | null;
   /** «ذنب آخر»: the member's own name for a sin not in the list; the chooser then asks only the category. */
   ownName: string | null;
-  /** «ذنب آخر» under the list (owner 2026-12-19): names a sin that is not in it; the search text fills the name. */
+  /** «إضافة أخرى» under the list (owner 2026-12-19, renamed 2026-12-21): names a sin that is not in it; the search text fills the name. */
   onOwnName: (name: string) => void;
   onStarted: (slug: string) => void;
   /** Back to the programs being followed (only when there are some). */
@@ -635,7 +635,7 @@ function ChooseProgram({ sins, entries, following, preselected, ownName, onOwnNa
             <Text variant="small" tone="muted">
               {t('sinProgram.own.notListed')}
             </Text>
-            <OwnSinStart onName={onOwnName} initialName={query} />
+            <OwnSinStart label={t('sinProgram.own.addOther')} onName={onOwnName} initialName={query} />
           </View>
         </>
       )}

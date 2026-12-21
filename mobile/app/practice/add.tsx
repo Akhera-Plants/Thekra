@@ -7,8 +7,8 @@
  * With 3 habits already, «أضف» opens the choice «أرشِف واحدة أو احذفها» (with the 3-day note) instead; a periodic
  * template past its 7 shows the periodic limit sheet. Saving toasts and returns to «الكل» (to «الأعمال الدورية» for a
  * periodic act). `?habit=` preselects a habit (a good deed's «اجعلها عادتي», a periodic act) and opens on step 2. The
- * system Back goes one step back inside the steps, so no input is lost. «عادة ليست في القائمة» (owner 2026-12-19)
- * asks its name and unit in «العادة», then runs the same steps on practice-core `customHabitTemplate`.
+ * system Back goes one step back inside the steps, so no input is lost. «إضافة أخرى» under the list (owner 2026-12-21)
+ * asks a habit's name and unit in a sheet, then runs the same steps on practice-core `customHabitTemplate`.
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,7 +17,6 @@ import { useTranslation } from 'react-i18next';
 import { BellOff } from 'lucide-react-native';
 import {
   addSelfMessage,
-  cleanCustomHabitTitle,
   CUSTOM_HABIT_KEY,
   customHabitTemplate,
   defaultHabitKey,
@@ -82,7 +81,6 @@ export default function AddHabitScreen() {
   const [minimum, setMinimumChoice] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [ownError, setOwnError] = useState<string | null>(null);
   const [firstHabit] = useState(() => usePracticeStore.getState().store.plans.length === 0);
   const [intention, setIntention] = useState(heart.prefs.intention);
   const [evening, setEvening] = useState(heart.prefs.eveningReview);
@@ -224,24 +222,19 @@ export default function AddHabitScreen() {
         error={error}
         pickForMeLabel={t('habitsHub.add.pickForMe')}
         own={{
-          checked: habitKey === CUSTOM_HABIT_KEY,
-          name: ownTitle,
+          title: ownTitle,
           unit: ownUnit,
-          error: ownError,
-          onChoose: () => chooseHabit(CUSTOM_HABIT_KEY),
-          onName: (name) => {
-            setOwnTitle(name);
-            setOwnError(null);
-          },
-          onUnit: (unit) => {
+          onConfirm: (title, unit) => {
+            setOwnTitle(title);
             setOwnUnit(unit);
             setMinimumChoice(null);
+            chooseHabit(CUSTOM_HABIT_KEY);
+            setStep(steps[1] ?? 'review');
           },
         }}
         onSelect={chooseHabit}
         onNext={() => {
           if (!habitKey) setError(t('practice.add.chooseHabit'));
-          else if (habitKey === CUSTOM_HABIT_KEY && cleanCustomHabitTitle(ownTitle) === null) setOwnError(t('practice.add.own.required'));
           else setStep(steps[1] ?? 'review');
         }}
         onPickForMe={() => {

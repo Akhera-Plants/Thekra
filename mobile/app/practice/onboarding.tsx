@@ -35,7 +35,7 @@ import { planFromHabit, startAmount } from '@/lib/practice/plan-view';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
-import { OwnHabitFields } from '@/components/practice/add/AddFields';
+import { HabitPicker } from '@/components/practice/add/AddFields';
 import { TimeField } from '@/components/practice/editors';
 import { GUTTER, radius, space, useStyles, type Theme } from '@/theme';
 import { ButtonPair, CheckRow, PageHeader, Screen, Skeleton, SwitchRow, Text, toast } from '@/ui';
@@ -156,32 +156,23 @@ export default function OnboardingScreen() {
             {catalog.isLoading ? (
               <Skeleton height={220} />
             ) : (
-              <>
-                <View style={styles.group} accessibilityRole="radiogroup">
-                  {habits.map((h) => {
-                    const amount = startAmount(h, 'far', startSuggestion);
-                    return (
-                      <CheckRow
-                        key={h.key}
-                        radio
-                        title={pick(h, 'title', locale)}
-                        hint={t('onboarding.pick.start', { amount: formatAmount(amount, h.unit, h, locale, unitFallback) })}
-                        checked={habitKey === h.key}
-                        onPress={() => setHabitKey(h.key)}
-                      />
-                    );
-                  })}
-                </View>
-                <OwnHabitFields
-                  checked={habitKey === CUSTOM_HABIT_KEY}
-                  name={ownTitle}
-                  unit={ownUnit}
-                  error={null}
-                  onChoose={() => setHabitKey(CUSTOM_HABIT_KEY)}
-                  onName={setOwnTitle}
-                  onUnit={setOwnUnit}
-                />
-              </>
+              <HabitPicker
+                habits={habits}
+                locale={locale}
+                selectedKey={habitKey}
+                onSelect={setHabitKey}
+                hintOf={(h) => t('onboarding.pick.start', { amount: formatAmount(startAmount(h, 'far', startSuggestion), h.unit, h, locale, unitFallback) })}
+                own={{
+                  title: ownTitle,
+                  unit: ownUnit,
+                  onConfirm: (title, unit) => {
+                    setOwnTitle(title);
+                    setOwnUnit(unit);
+                    setHabitKey(CUSTOM_HABIT_KEY);
+                    setStep('time');
+                  },
+                }}
+              />
             )}
           </>
         ) : null}

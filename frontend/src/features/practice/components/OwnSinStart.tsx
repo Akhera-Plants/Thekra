@@ -20,6 +20,8 @@ import { z } from '@/lib/zod';
 const LEAVE_SIN = '/practice/leave-sin';
 
 interface OwnSinStartProps {
+  /** The button's text; «ذنب آخر» when absent («إضافة أخرى» inside the chooser, as in «العادة»). */
+  label?: string;
   /** Takes the name instead of opening «تخفَّف» (the chooser already on that page). */
   onName?: (name: string) => void;
   /** The field's text when the dialog opens. */
@@ -36,7 +38,7 @@ interface OwnSinStartProps {
  * Inside «تخفَّف»'s own chooser (owner 2026-12-19) `onName` takes the name in place, and `initialName` (the search
  * text) fills the field.
  */
-export function OwnSinStart({ onName, initialName = '' }: OwnSinStartProps) {
+export function OwnSinStart({ label, onName, initialName = '' }: OwnSinStartProps) {
   const t = useTranslations('sins.own');
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,7 +73,7 @@ export function OwnSinStart({ onName, initialName = '' }: OwnSinStartProps) {
   return (
     <>
       <Button variant="outline" icon={<Plus aria-hidden />} onClick={() => handleOpenChange(true)}>
-        {t('button')}
+        {label ?? t('button')}
       </Button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
