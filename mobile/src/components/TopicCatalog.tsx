@@ -1,22 +1,35 @@
 /**
  * The sins and good-deeds lists (owner, 2026-11-01: categorized, fast and clear): the page title, the search, then one
  * row of chips (the quick filter and the website's topic domains, each with its count), then the list: in domain groups
- * under their headings when no chip and no search is on, else one list. Rows are the website's `.topic-item`. The logic
+ * under their headings when no chip and no search is on, else one list. Rows are the website's `.topic-item`, in two or three
+ * columns when the screen is wide (landscape, tablet), as the website's `.topic-list`. The logic
  * is `src/lib/topic-catalog.ts`; this renders it and the states (skeleton, error with retry, empty, offline, refresh).
  */
 
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, SectionList, View, type SectionListRenderItem } from 'react-native';
+import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions, type SectionListRenderItem } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SearchX, WifiOff, type LucideIcon } from 'lucide-react-native';
 import { useIsOffline } from '@/lib/query-client';
-import { catalogChips, catalogSections, type CatalogEntry, type CatalogFilter, type CatalogOptions, type CatalogSection } from '@/lib/topic-catalog';
+import {
+  CATALOG_COLUMN_GAP,
+  catalogChips,
+  catalogColumns,
+  catalogRows,
+  catalogSections,
+  type CatalogEntry,
+  type CatalogFilter,
+  type CatalogOptions,
+  type CatalogSection,
+} from '@/lib/topic-catalog';
 import { topicMeta } from '@/lib/topics';
 import { GUTTER, space, useStyles, useTheme, type Theme } from '@/theme';
 import { Chip, EmptyState, ErrorState, Field, ListRow, Notice, PageHeader, Screen, Skeleton, Text } from '@/ui';
 
 const SKELETON_ROWS = ['s1', 's2', 's3', 's4', 's5', 's6'];
+/** Empty cells that keep the last row's cells as wide as the others (at most two: three columns, one entry). */
+const FILLER_KEYS = ['f1', 'f2'];
 
 const makeStyles = (t: Theme) => ({
   frame: { paddingHorizontal: 0, paddingTop: 0 },
@@ -27,6 +40,9 @@ const makeStyles = (t: Theme) => ({
   chipScroll: { marginHorizontal: -GUTTER },
   chipScrollContent: { paddingHorizontal: GUTTER },
   sectionTitle: { paddingTop: space.xl, paddingBottom: space.xs },
+  /** One row of the grid on a wide screen (landscape, tablet): equal cells, the website's 42px between them. */
+  gridRow: { flexDirection: 'row' as const, gap: CATALOG_COLUMN_GAP },
+  gridCell: { flex: 1, minWidth: 0 },
   skeletonRow: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -102,6 +118,38 @@ const TopicRow = memo(function TopicRow({
   );
 });
 
+/** One line of the list: a single row on a phone, or the row's entries side by side on a wide screen. */
+const TopicGridRow = memo(function TopicGridRow({
+  row,
+  columns,
+  icon,
+  grouped,
+  onOpen,
+}: {
+  row: readonly CatalogEntry[];
+  columns: number;
+  icon: LucideIcon;
+  grouped: boolean;
+  onOpen: (slug: string) => void;
+}) {
+  const styles = useStyles(makeStyles);
+  if (columns === 1) return <TopicRow entry={row[0]!} icon={icon} grouped={grouped} onOpen={onOpen} />;
+  return (
+    <View style={styles.gridRow}>
+      {row.map((entry) => (
+        <View key={entry.slug} style={styles.gridCell}>
+          <TopicRow entry={entry} icon={icon} grouped={grouped} onOpen={onOpen} />
+        </View>
+      ))}
+      {FILLER_KEYS.slice(0, columns - row.length).map((key) => (
+        <View key={key} style={styles.gridCell} />
+      ))}
+    </View>
+  );
+});
+
+const rowKey = (row: readonly CatalogEntry[]) => row.map((entry) => entry.slug).join('|');
+
 export function TopicCatalog<T extends CatalogEntry>({
   entries,
   isLoading,
@@ -128,18 +176,20 @@ export function TopicCatalog<T extends CatalogEntry>({
 
   const chips = useMemo(() => catalogChips(entries ?? [], options, query), [entries, options, query]);
   const sections = useMemo(() => catalogSections(entries ?? [], filter, query, options), [entries, filter, query, options]);
+  const columns = catalogColumns(useWindowDimensions().width - 2 * GUTTER);
+  const rows = useMemo(() => catalogRows(sections, columns), [sections, columns]);
   const handleClear = useCallback(() => setQuery(''), []);
   const handleSearchEverywhere = useCallback(() => router.push({ pathname: '/search', params: { q: query.trim() } }), [query]);
   const grouped = sections.length > 0 && sections[0]!.domain !== null;
   const chipLabel = (key: CatalogFilter) =>
     key === 'all' ? t('catalog.all') : key === 'kabira' || key === 'habits' ? quickLabel : t(`topicMeta.domains.${key}`);
 
-  const renderItem = useCallback<SectionListRenderItem<T, CatalogSection<T>>>(
-    ({ item, section }) => <TopicRow entry={item} icon={icon} grouped={section.domain !== null} onOpen={onOpen} />,
-    [icon, onOpen],
+  const renderItem = useCallback<SectionListRenderItem<T[], CatalogSection<T[]>>>(
+    ({ item, section }) => <TopicGridRow row={item} columns={columns} icon={icon} grouped={section.domain !== null} onOpen={onOpen} />,
+    [columns, icon, onOpen],
   );
   const renderSectionHeader = useCallback(
-    ({ section }: { section: CatalogSection<T> }) =>
+    ({ section }: { section: CatalogSection<T[]> }) =>
       section.domain ? (
         <Text variant="heading" accessibilityRole="header" style={styles.sectionTitle}>
           {t(`topicMeta.domains.${section.domain}`)}
@@ -201,8 +251,8 @@ export function TopicCatalog<T extends CatalogEntry>({
   return (
     <Screen edges={['bottom']} scroll={false} contentStyle={styles.frame}>
       <SectionList
-        sections={sections}
-        keyExtractor={(item) => item.slug}
+        sections={rows}
+        keyExtractor={rowKey}
         renderItem={renderItem}
         renderSectionHeader={grouped ? renderSectionHeader : undefined}
         stickySectionHeadersEnabled={false}
