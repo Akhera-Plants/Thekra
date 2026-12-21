@@ -36,7 +36,7 @@ const WHOLE = /^\d+$/;
 /**
  * «قضاء الصيام» of «فرائضي» (owner 2026-12-11; flow redone after round 8). The card shows the ring, «أنجزت n من m» and
  * what is left (information only: no streak, no pace, no «behind» words). The one frequent act is one tap: «سجّل يومًا
- * قضيته» (+1, with «تراجع»). The rare ones (start, change the counts, delete) open one dialog with both numbers and a
+ * قضيته» (+1, with «تراجع»), beside «عدّل» opposite the title. The rare ones (start, change the counts, delete) open one dialog with both numbers and a
  * clear «احفظ». Synced with the account in the settings (round 8, R7, practice-core `qada.ts`).
  */
 export function FastingQadaSection({ store, today }: IFastingQadaSectionProps) {
@@ -78,9 +78,16 @@ export function FastingQadaSection({ store, today }: IFastingQadaSectionProps) {
     <TitleRow
       action={
         record ? (
-          <Button variant="outline" tone="primary" size="sm" icon={<Pencil aria-hidden />} onClick={() => setIsDialogOpen(true)}>
-            {t('edit')}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {record.owed > record.done ? (
+              <Button variant="outline" tone="primary" size="sm" icon={<CalendarCheck aria-hidden />} onClick={handleLogDay}>
+                {t('logDay')}
+              </Button>
+            ) : null}
+            <Button variant="outline" tone="primary" size="sm" icon={<Pencil aria-hidden />} onClick={() => setIsDialogOpen(true)}>
+              {t('edit')}
+            </Button>
+          </div>
         ) : (
           <Button variant="outline" tone="primary" size="sm" icon={<Plus aria-hidden />} onClick={() => setIsDialogOpen(true)}>
             {t('begin')}
@@ -121,11 +128,6 @@ export function FastingQadaSection({ store, today }: IFastingQadaSectionProps) {
           </p>
         </div>
       </div>
-      {remaining > 0 ? (
-        <Button variant="outline" tone="primary" className="self-start" icon={<CalendarCheck aria-hidden />} onClick={handleLogDay}>
-          {t('logDay')}
-        </Button>
-      ) : null}
       {dialog}
     </section>
   );

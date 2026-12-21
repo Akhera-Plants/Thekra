@@ -2976,9 +2976,7 @@
       "pace": "{n} a day",
       "finishOn": "done, God willing, on {date}",
       "today": "Today: {n} of {of}",
-      "logLabel": "Log what you made up today",
-      "anyPrayer": "From the total",
-      "logOne": "Log a made-up {prayer}",
+      "anyPrayer": "Prayer not specified",
       "logged": "Logged. May Allah accept it from you.",
       "startTitle": "Making up prayers",
       "editTitle": "Edit your make-up plan",
@@ -3009,12 +3007,12 @@
         "use": "Use this number",
         "cancel": "Cancel"
       },
-      "logButton": "Made up one",
+      "logButton": "Log a prayer I made up",
       "prayerDone": "All made up",
       "leftLegend": "How many are left of each prayer?",
-      "unassignedLead": "You have {n} in one total, not tied to a prayer. Split them among the five prayers so each has its own counter.",
-      "split": "Split among the prayers",
-      "splitNote": "We split the total ({n}) evenly among the five prayers. Correct the numbers if you know them, then save."
+      "splitNote": "We split the total ({n}) evenly among the five prayers. Correct the numbers if you know them, then save.",
+      "pickLead": "Which prayer did you make up?",
+      "countersLabel": "What is left of each prayer"
     },
     "archive": {
       "confirmTitle": "Archive «{title}»?",

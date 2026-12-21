@@ -7,7 +7,7 @@
  * his own and «on your way» is said without pressure. Synced with the account (settings.qada + qadaLogs).
  * - No plan: the set-up (total or per prayer, the pace chips or a typed pace) and «ابدأ».
  * - A plan: the ring and «أنجزت n من m», today against the pace, the days left at this pace; one counter per
- *   prayer with «قضيت واحدة» (an older total shows as its own counter, with an offer to split it); «تعديل الخطة» in a sheet; «احذف الخطة» in «⋯», confirmed (the
+ *   prayer, and «سجّل صلاة قضيتها» (it asks which prayer; an older total not yet split is one choice); «تعديل الخطة» in a sheet; «احذف الخطة» in «⋯», confirmed (the
  *   logs stay).
  * Each make-up offers «تراجع», the plan form has an approximate estimate from a span, and the pace is held at what is left
  * (components/practice/qada).
@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { PencilLine, Trash2 } from 'lucide-react-native';
 import { qadaProgress, setQadaPlan } from '@thekra/practice-core';
 import { QadaPlanForm } from '@/components/practice/qada/QadaPlanForm';
-import { QadaProgressView, QadaTodayLog } from '@/components/practice/qada/QadaProgress';
+import { QadaLogButton, QadaProgressView, QadaTodayLog } from '@/components/practice/qada/QadaProgress';
 import { today, usePracticeStore } from '@/lib/practice/practice-store';
 import { ActionMenu, BottomSheet, Loading, PageHeader, Screen, SectionDivider, toast } from '@/ui';
 
@@ -66,8 +66,9 @@ export default function QadaScreen() {
       ) : (
         <>
           <QadaProgressView />
+          <QadaLogButton />
           <SectionDivider />
-          <QadaTodayLog plan={plan} onSplit={() => setEditing(true)} title={t('habitsHub.qada.todayTitle')} lead={t('habitsHub.qada.todayLead')} />
+          <QadaTodayLog plan={plan} title={t('habitsHub.qada.todayTitle')} lead={t('habitsHub.qada.todayLead')} />
           {editing ? (
             <BottomSheet visible title={t('habitsHub.qada.edit')} onClose={() => setEditing(false)}>
               <QadaPlanForm

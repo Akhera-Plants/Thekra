@@ -4,7 +4,8 @@
  * what is left (hub-view.ts `cappedPace`), and each prayer has its own counter (owner round 8).
  */
 
-import React from 'react';
+import React, { useState } from 'react';
+import { CalendarCheck } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { FARD_LABELS, FARD_PRAYERS, logQada, qadaLeftByPrayer, qadaProgress, type QadaKey, type QadaPlan } from '@thekra/practice-core';
@@ -14,7 +15,7 @@ import { today, usePracticeStore } from '@/lib/practice/practice-store';
 import { useShortDate } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { space, useStyles, type Theme } from '@/theme';
-import { Button, Card, Section, Text, toast } from '@/ui';
+import { BottomSheet, Button, Section, Text, toast } from '@/ui';
 
 const makeStyles = (t: Theme) => ({
   ring: { alignItems: 'center' as const, gap: space.sm },
@@ -23,7 +24,7 @@ const makeStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, minHeight: 56, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   rowLast: { borderBottomWidth: 0 },
   name: { flex: 1, minWidth: 0, gap: 2 },
-  notice: { gap: space.sm, marginBottom: space.sm },
+  choices: { gap: space.sm },
 });
 
 /** The ring and «قضيت n من m», today against the pace, the days left and the finish date. `compact`: a row for «فرائضي». */
@@ -38,7 +39,7 @@ export function QadaProgressView({ compact }: { compact?: boolean }) {
   const detail =
     p.remaining === 0
       ? t('habitsHub.qada.finished')
-      : `${t('habitsHub.qada.todayLine', { done: p.today, pace })} · ${t('habitsHub.qada.daysLeft', { count: p.daysLeft })}${p.finishOn ? ` · ${t('habitsHub.qada.finishOn', { date: shortDate(p.finishOn) })}` : ''}`;
+      : `${t('homeLayout.qada.left', { n: p.remaining })} · ${t('habitsHub.qada.todayLine', { done: p.today, pace })} · ${t('habitsHub.qada.daysLeft', { count: p.daysLeft })}${p.finishOn ? ` · ${t('habitsHub.qada.finishOn', { date: shortDate(p.finishOn) })}` : ''}`;
   const onPace = p.remaining > 0 && p.doneTotal >= p.expectedByToday;
   const ringLabel = t('habitsHub.qada.ringLabel', { done: p.doneTotal, owed: p.owedTotal });
   if (compact) {
@@ -76,74 +77,84 @@ export function QadaProgressView({ compact }: { compact?: boolean }) {
 
 interface IQadaTodayLogProps {
   plan: QadaPlan;
-  /** «وزّعها على الصلوات»: opens the plan form, which splits an older total among the prayers. */
-  onSplit: () => void;
   /** The section's title and lead (the screen); none in «فرائضي», where the section header says it. */
   title?: string;
   lead?: string;
 }
 
+/** One counter per prayer owed (owner round 8): what is left of it, or «أتممت قضاءها» at 0. Logging is «سجّل صلاة قضيتها». */
+export function QadaTodayLog({ plan, title, lead }: IQadaTodayLogProps) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const locale = useUiLocale();
+  const store = usePracticeStore((s) => s.store);
+  const progress = qadaProgress(store, today());
+  if (!progress) return null;
+  const { left } = qadaLeftByPrayer(progress);
+  const counters = FARD_PRAYERS.filter((k) => plan.owed[k] > 0);
+  if (counters.length === 0) return null;
+  return (
+    <Section title={title} lead={lead}>
+      <View>
+        {counters.map((k, i) => (
+          <View key={k} style={[styles.row, i === counters.length - 1 && styles.rowLast]}>
+            <Text variant="body" style={styles.name}>
+              {FARD_LABELS[locale].prayers[k]}
+            </Text>
+            <Text variant="small" tone={left[k] === 0 ? 'link' : 'muted'}>
+              {left[k] === 0 ? t('homeLayout.qada.prayerDone') : t('homeLayout.qada.left', { n: left[k] })}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </Section>
+  );
+}
+
 /**
- * One counter per prayer owed (owner round 8): what is left of it, and «قضيت واحدة», which lowers that prayer only (with
- * «تراجع»). A prayer at 0 reads finished, with no button. An older plan's total not yet split shows as its own counter,
- * with an offer to split it among the prayers.
+ * «سجّل صلاة قضيتها» (owner round 8, beside «عدّل»): one tap when one prayer is left to log, else a sheet asks which
+ * (an older plan's total not yet split is the choice «دون تحديد الصلاة»). It lowers that prayer's counter, with «تراجع».
  */
-export function QadaTodayLog({ plan, onSplit, title, lead }: IQadaTodayLogProps) {
+export function QadaLogButton() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
   const store = usePracticeStore((s) => s.store);
   const setStore = usePracticeStore((s) => s.setStore);
+  const [isPicking, setIsPicking] = useState(false);
   const d = today();
   const progress = qadaProgress(store, d);
-  if (!progress) return null;
+  if (!progress || progress.remaining === 0) return null;
   const { left, unassigned } = qadaLeftByPrayer(progress);
-  const counters: { key: QadaKey; name: string; left: number }[] = [
-    ...FARD_PRAYERS.filter((k) => plan.owed[k] > 0).map((k) => ({ key: k, name: FARD_LABELS[locale].prayers[k], left: left[k] })),
+  const choices: { key: QadaKey; name: string; left: number }[] = [
+    ...FARD_PRAYERS.filter((k) => left[k] > 0).map((k) => ({ key: k, name: FARD_LABELS[locale].prayers[k], left: left[k] })),
     ...(unassigned > 0 ? [{ key: 'any' as const, name: t('habitsHub.qada.anyPrayer'), left: unassigned }] : []),
   ];
   const add = (k: QadaKey, n: number) => setStore((s) => logQada(s, { date: d, prayer: k, add: n, today: d }));
   const logOne = (k: QadaKey) => {
     add(k, 1);
+    setIsPicking(false);
     toast({ message: t('homeLayout.qada.loggedToast'), actionLabel: t('common.undo'), onAction: () => add(k, -1) });
   };
   return (
-    <Section title={title} lead={lead}>
-      {unassigned > 0 ? (
-        <Card style={styles.notice}>
-          <Text>{t('homeLayout.qada.unassignedLead', { n: unassigned })}</Text>
-          <Button label={t('homeLayout.qada.split')} variant="outline" size="sm" onPress={onSplit} />
-        </Card>
-      ) : null}
-      <View>
-        {counters.map((c, i) => (
-          <View key={c.key} style={[styles.row, i === counters.length - 1 && styles.rowLast]}>
-            <View style={styles.name}>
-              <Text variant="body" weight="medium">
-                {c.name}
-              </Text>
-              {c.left === 0 ? (
-                <Text variant="small" tone="link">
-                  {t('homeLayout.qada.prayerDone')}
-                </Text>
-              ) : (
-                <Text variant="small" tone="muted">
-                  {t('homeLayout.qada.left', { n: c.left })}
-                </Text>
-              )}
-            </View>
-            {c.left > 0 ? (
-              <Button
-                label={t('homeLayout.qada.logOne')}
-                accessibilityLabel={t('homeLayout.qada.logOneNamed', { prayer: c.name })}
-                variant="outline"
-                size="sm"
-                onPress={() => logOne(c.key)}
-              />
-            ) : null}
+    <>
+      <Button
+        label={t('homeLayout.qada.logOne')}
+        icon={CalendarCheck}
+        variant="outline"
+        size="sm"
+        onPress={() => (choices.length === 1 ? logOne(choices[0]!.key) : setIsPicking(true))}
+      />
+      {isPicking ? (
+        <BottomSheet visible title={t('homeLayout.qada.logOne')} onClose={() => setIsPicking(false)}>
+          <View style={styles.choices}>
+            <Text tone="muted">{t('homeLayout.qada.pickLead')}</Text>
+            {choices.map((c) => (
+              <Button key={c.key} label={`${c.name} · ${t('homeLayout.qada.left', { n: c.left })}`} variant="outline" onPress={() => logOne(c.key)} />
+            ))}
           </View>
-        ))}
-      </View>
-    </Section>
+        </BottomSheet>
+      ) : null}
+    </>
   );
 }

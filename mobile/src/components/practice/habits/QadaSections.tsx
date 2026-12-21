@@ -1,8 +1,8 @@
 /**
  * The two qada sections of «فرائضي» (reports/القضاء ونماذج الإضافة.md):
  * - «قضاء الصلوات»: the prayer qada in place (practice-core qada.ts, synced): with a plan, the ring, today against the
- *   pace, the days left and the finish date, and one counter per prayer (owner round 8, with «تراجع»). «ابدأ» / «عدّل»
- *   opposite the title open one sheet: what is left of each prayer, the pace, «احفظ», and deleting.
+ *   pace, the days left and the finish date, and one counter per prayer (owner round 8). «سجّل صلاة قضيتها» and «عدّل»
+ *   side by side under the title; «ابدأ» / «عدّل» open one sheet: what is left of each prayer, the pace, «احفظ», deleting.
  * - «قضاء الصيام»: the days owed and the days made up (practice-core qada.ts, synced in the settings since owner round
  *   8, R7), «أنجزت n من m» and a neutral line with the days left before Ramadan. No streak and no «behind» words.
  */
@@ -22,7 +22,7 @@ import {
   type FastingQada,
 } from '@thekra/practice-core';
 import { QadaPlanForm } from '@/components/practice/qada/QadaPlanForm';
-import { QadaProgressView, QadaTodayLog } from '@/components/practice/qada/QadaProgress';
+import { QadaLogButton, QadaProgressView, QadaTodayLog } from '@/components/practice/qada/QadaProgress';
 import { parseLogAmount, toWesternDigits } from '@/lib/practice/format';
 import { today, usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
@@ -32,6 +32,7 @@ import { QadaRing } from './QadaRing';
 
 const makeStyles = (t: Theme) => ({
   section: { gap: space.md },
+  actions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
   compact: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md },
   compactText: { flex: 1, minWidth: 0, gap: 2 },
   numInput: { writingDirection: 'ltr' as const, textAlign: 'center' as const },
@@ -62,14 +63,16 @@ export function PrayerQadaSection() {
       <SectionHeader
         title={t('homeLayout.qada.prayersTitle')}
         lead={plan ? undefined : t('habitsHub.qada.entryHint')}
-        action={
-          <Button label={t(plan ? 'homeLayout.qada.edit' : 'homeLayout.qada.begin')} icon={plan ? Pencil : Plus} variant="outline" size="sm" onPress={openSheet} />
-        }
+        action={plan ? undefined : <Button label={t('homeLayout.qada.begin')} icon={Plus} variant="outline" size="sm" onPress={openSheet} />}
       />
       {plan ? (
         <>
+          <View style={styles.actions}>
+            <QadaLogButton />
+            <Button label={t('homeLayout.qada.edit')} icon={Pencil} variant="outline" size="sm" onPress={openSheet} />
+          </View>
           <QadaProgressView compact />
-          <QadaTodayLog plan={plan} onSplit={openSheet} />
+          <QadaTodayLog plan={plan} />
         </>
       ) : null}
       {isSheetOpen ? (
@@ -159,16 +162,14 @@ export function FastingQadaSection() {
       <SectionHeader
         title={t('homeLayout.fastingQada.title')}
         lead={record ? undefined : t('homeLayout.fastingQada.lead')}
-        action={
-          <Button
-            label={t(record ? 'homeLayout.fastingQada.edit' : 'homeLayout.fastingQada.begin')}
-            icon={record ? Pencil : Plus}
-            variant="outline"
-            size="sm"
-            onPress={openSheet}
-          />
-        }
+        action={record ? undefined : <Button label={t('homeLayout.fastingQada.begin')} icon={Plus} variant="outline" size="sm" onPress={openSheet} />}
       />
+      {record ? (
+        <View style={styles.actions}>
+          {remaining > 0 ? <Button label={t('homeLayout.fastingQada.logDay')} icon={CalendarCheck} variant="outline" size="sm" onPress={logDay} /> : null}
+          <Button label={t('homeLayout.fastingQada.edit')} icon={Pencil} variant="outline" size="sm" onPress={openSheet} />
+        </View>
+      ) : null}
       <DeviceFastingNotice />
       {record ? (
         <>
@@ -187,7 +188,6 @@ export function FastingQadaSection() {
               </Text>
             </View>
           </View>
-          {remaining > 0 ? <Button label={t('homeLayout.fastingQada.logDay')} icon={CalendarCheck} variant="outline" onPress={logDay} /> : null}
         </>
       ) : null}
       {isSheetOpen ? (

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import { Check, Pencil, Plus } from 'lucide-react';
+import { CalendarCheck, Check, Pencil, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
@@ -37,9 +37,10 @@ import { QadaEstimate } from './QadaEstimate';
 /**
  * «قضاء الفوائت» (round 6 §5, C-01a): inside «الفرائض». Synced with the account (practice-core `qada.ts`). Kind wording
  * only: what is done and what is left, never a count of failures.
- * Owner round 8: one counter per prayer. «قضيت واحدة» lowers that prayer's counter (with «تراجع»); a prayer at 0 reads
- * finished, with no button. Start and edit in one dialog with «احفظ»: what is left of each prayer, and the pace. An
- * older plan holding only a total shows it as its own counter and offers to split it among the prayers.
+ * Owner round 8: one counter per prayer, read under the ring (a prayer at 0 reads finished). «سجّل صلاة قضيتها» sits
+ * beside «عدّل»: it asks which prayer when more than one is left, and lowers that prayer's counter (with «تراجع»).
+ * Start and edit in one dialog with «احفظ»: what is left of each prayer, and the pace. An older plan's total, not yet
+ * split, counts in the summary and is one choice of «سجّل صلاة قضيتها»; «عدّل» offers it split evenly.
  */
 interface IQadaSectionProps {
   store: Store;
@@ -52,6 +53,7 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   const t = useTranslations('practice.qada');
   const lang = useLocale() === 'en' ? 'en' : 'ar';
   const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
   const progress = qadaProgress(store, today);
   const plan = store.settings.qada;
   const headingId = useId();
@@ -82,23 +84,37 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   const done = progress.remaining === 0;
   const pace = cappedPace(progress.perDay, progress.remaining + progress.today);
   const { left, unassigned } = qadaLeftByPrayer(progress);
-  const counters: { key: QadaKey; name: string; left: number }[] = [
-    ...FARD_PRAYERS.filter((p) => plan.owed[p] > 0).map((p) => ({ key: p, name: FARD_LABELS[lang].prayers[p], left: left[p] })),
+  const counters = FARD_PRAYERS.filter((p) => plan.owed[p] > 0).map((p) => ({ key: p, name: FARD_LABELS[lang].prayers[p], left: left[p] }));
+  const choices: { key: QadaKey; name: string; left: number }[] = [
+    ...counters.filter((c) => c.left > 0),
     ...(unassigned > 0 ? [{ key: 'any' as const, name: t('anyPrayer'), left: unassigned }] : []),
   ];
 
   function log(key: QadaKey) {
     const change = (n: number) => updateStore((s) => logQada(s, { date: today, prayer: key, add: n, today }));
     change(1);
+    setPicking(false);
     toast.success(t('logged'), { action: { label: t('undo'), onClick: () => change(-1) } });
+  }
+
+  function handleLogPress() {
+    if (choices.length === 1) log(choices[0]!.key);
+    else setPicking(true);
   }
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       {title(
-        <Button variant="outline" tone="primary" size="sm" icon={<Pencil aria-hidden />} onClick={() => setEditing(true)}>
-          {t('edit')}
-        </Button>,
+        <div className="flex flex-wrap justify-end gap-2">
+          {done ? null : (
+            <Button variant="outline" tone="primary" size="sm" icon={<CalendarCheck aria-hidden />} onClick={handleLogPress}>
+              {t('logButton')}
+            </Button>
+          )}
+          <Button variant="outline" tone="primary" size="sm" icon={<Pencil aria-hidden />} onClick={() => setEditing(true)}>
+            {t('edit')}
+          </Button>
+        </div>,
       )}
       <div className="flex flex-wrap items-center gap-5">
         <QadaRing percent={progress.percent} label={t('ringLabel', { done: formatDigits(progress.doneTotal), total: formatDigits(progress.owedTotal) })} />
@@ -111,7 +127,7 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
           ) : (
             <>
               <p className="text-muted-foreground">
-                {t('pace', { n: formatDigits(pace) })}
+                {t('remaining', { n: formatDigits(progress.remaining) })} · {t('pace', { n: formatDigits(pace) })}
                 {progress.finishOn ? ` · ${t('finishOn', { date: formatGregorian(progress.finishOn, lang) })}` : null}
               </p>
               <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(pace) })}</p>
@@ -119,36 +135,39 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
           )}
         </div>
       </div>
-      {unassigned > 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-xl border border-border bg-card p-3">
-          <p className="text-sm leading-7">{t('unassignedLead', { n: formatDigits(unassigned) })}</p>
-          <Button variant="outline" tone="primary" size="sm" onClick={() => setEditing(true)}>
-            {t('split')}
-          </Button>
-        </div>
-      ) : null}
-      <ul className="grid gap-2 sm:grid-cols-2" aria-label={t('logLabel')}>
-        {counters.map((c) => (
-          <li key={c.key} className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-3 py-2">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-base font-medium">{c.name}</span>
+      {counters.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm leading-7 sm:grid-cols-3" aria-label={t('countersLabel')}>
+          {counters.map((c) => (
+            <li key={c.key} className="flex items-center justify-between gap-2 border-b border-border py-1">
+              <span>{c.name}</span>
               {c.left === 0 ? (
-                <span className="inline-flex items-center gap-1 text-sm text-primary-text">
+                <span className="inline-flex items-center gap-1 text-primary-text">
                   <Check aria-hidden className="size-4" />
                   {t('prayerDone')}
                 </span>
               ) : (
-                <span className="text-sm text-muted-foreground tabular-nums">{t('remaining', { n: formatDigits(c.left) })}</span>
+                <span className="text-muted-foreground tabular-nums">{t('remaining', { n: formatDigits(c.left) })}</span>
               )}
-            </div>
-            {c.left > 0 ? (
-              <Button variant="outline" tone="primary" size="sm" aria-label={t('logOne', { prayer: c.name })} onClick={() => log(c.key)}>
-                {t('logButton')}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Dialog open={picking} onOpenChange={setPicking}>
+        <DialogContent className="flex max-h-[min(40rem,calc(100dvh-3rem))] flex-col gap-4 sm:max-w-md">
+          <DialogHeader className="pe-8">
+            <DialogTitle className="leading-8">{t('logButton')}</DialogTitle>
+            <DialogDescription className="leading-7">{t('pickLead')}</DialogDescription>
+          </DialogHeader>
+          <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1">
+            {choices.map((c) => (
+              <Button key={c.key} variant="outline" tone="neutral" className="justify-between" onClick={() => log(c.key)}>
+                <span>{c.name}</span>
+                <span className="text-muted-foreground tabular-nums">{t('remaining', { n: formatDigits(c.left) })}</span>
               </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
       {dialog}
     </section>
   );
