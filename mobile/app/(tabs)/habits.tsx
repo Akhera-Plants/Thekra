@@ -55,7 +55,7 @@ const makeStyles = (t: Theme) => ({
     borderBottomColor: t.colors.border,
   },
   skeletonTexts: { flex: 1, gap: space.sm },
-  headerActions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, justifyContent: 'flex-end' as const, gap: space.sm },
+  headerActions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
 });
 
 const openSelfMessages = () => router.push('/practice/self-messages');
@@ -102,17 +102,15 @@ export default function HabitsScreen() {
     // فيها حقول (عدد أيام القضاء مثلًا)، فتُرفع فوق لوحة المفاتيح.
     <Screen keyboard scrollRef={scrollRef}>
       <AppHeader />
-      <PageHeader
-        title={t('tabs.habits')}
-        action={
-          <View style={styles.headerActions}>
-            <Button label={t('habitsTab.tabs.review')} icon={ClipboardCheck} variant="outline" size="sm" onPress={openReview} />
-            <TourTarget step="messages">
-              <Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" size="sm" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />
-            </TourTarget>
-          </View>
-        }
-      />
+      <PageHeader title={t('tabs.habits')}>
+        {/* Under the title, not on its line: the title's line gives an action half the width, too narrow for both. */}
+        <View style={styles.headerActions}>
+          <Button label={t('habitsTab.tabs.review')} icon={ClipboardCheck} variant="outline" size="sm" onPress={openReview} />
+          <TourTarget step="messages">
+            <Button label={t('homeLayout.messagesButton')} icon={Mail} variant="outline" size="sm" onPress={openSelfMessages} accessibilityLabel={t('habitsHub.messages.title')} />
+          </TourTarget>
+        </View>
+      </PageHeader>
       <GuestSignInReminder />
       <TourTarget step="tabs">
         <UnderlineTabs dense items={items} value={tab} onChange={handleTab} accessibilityLabel={t('tabs.habits')} />
