@@ -5,7 +5,6 @@
  */
 import { addDays, fromDayNumber, isValidDate, toDayNumber, weekday, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
-import { toHijri } from './hijri.js';
 import { isPaused, type Plan } from './plan.js';
 import type { SinProgram } from './sin-program.js';
 import { isExcused, type Store } from './storage.js';
@@ -85,7 +84,7 @@ export function rewardQuoteId(evidenceIds: readonly string[], date: LocalDate): 
   return ids[((n % ids.length) + ids.length) % ids.length] ?? null;
 }
 
-// ── «لحظة التسجيل» (trial, owner 2026-12-19) ───────────────────────────────────────────────────────────────
+// ── «ترحيب حين تعود» (owner 2026-12-21) ────────────────────────────────────────────────────────────────────
 
 /** How far back {@link returnAfterGap} looks for the last day with a log. */
 export const RETURN_LOOKBACK_DAYS = 60;
@@ -93,7 +92,7 @@ export const RETURN_LOOKBACK_DAYS = 60;
 export const RETURN_MIN_GAP = 2;
 
 /**
- * «وصلٌ بعد انقطاع»: logging `plan` on `date` is a return when the last {@link RETURN_MIN_GAP} or more days that asked
+ * «ترحيب حين تعود»: logging `plan` on `date` is a return when the last {@link RETURN_MIN_GAP} or more days that asked
  * for it have no log (excused days and days it does not ask for are skipped) and an earlier day has one. Returns that
  * last day with a log, else null. The log of `date` itself is not read.
  */
@@ -106,20 +105,6 @@ export function returnAfterGap(store: Store, plan: Plan, date: LocalDate, opts: 
     if (planAsksOn(plan, day, opts) && !isExcused(store, day)) missed++;
   }
   return null;
-}
-
-/**
- * «هلال الشهر»: the days of the Hijri month of `today`, from its first day up to today, on which every habit asked was
- * logged ({@link dayCompletion}). Throws where the runtime has no Umm al-Qura calendar ({@link toHijri}).
- */
-export function completeDaysInHijriMonth(store: Store, today: LocalDate, opts: PlanDayOptions = {}): number {
-  const offset = opts.hijriOffset ?? 0;
-  const { month } = toHijri(today, offset);
-  let count = 0;
-  for (let day = today; toHijri(day, offset).month === month; day = addDays(day, -1)) {
-    if (dayCompletion(store, day, opts).complete) count++;
-  }
-  return count;
 }
 
 // ── Stories at moments ──────────────────────────────────────────────────────────────────────────────────────

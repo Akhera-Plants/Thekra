@@ -59,10 +59,10 @@ import type { AgendaRowModel } from '@/lib/practice/wird';
 import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
 import { DayState } from '@/components/practice/hub/DayState';
 import { HeartSlotCard, planTitleOf } from '@/components/practice/hub/HeartCards';
-import { Cheer, DayDoneCard, TallySection, WeekBranchCard } from '@/components/practice/hub/KnowledgeCards';
+import { TallySection, WeekBranchCard } from '@/components/practice/hub/KnowledgeCards';
 import { CheckControl, OccasionRow, ProgramRow } from '@/components/practice/hub/AgendaRows';
 import { TodayList } from '@/components/practice/hub/TodayList';
-import { AfterLog, LogMomentHead, LogMomentStillness } from '@/components/practice/log-moment/TodayLogMoment';
+import { AfterLog } from '@/components/practice/log-moment/AfterLog';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SegmentTabs, Text, toast } from '@/ui';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
@@ -392,7 +392,6 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
 
   return (
     <View style={styles.tight}>
-      <LogMomentHead today={today} total={habitRows.length} done={habitRows.filter((r) => r.item.complete).length} />
       <PendingAsks today={today} />
       {occasions.map((o) => (
         <OccasionRow key={o.key} title={o.title} deed={o.deed} />
@@ -433,13 +432,6 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
                 .map((row, i, all) => renderHabit(row, i === all.length - 1))
             : null}
         </View>
-      ) : null}
-      {store.plans.length > 0 ? (
-        <>
-          <Cheer at={actions.cheerAt} />
-          <DayDoneCard today={today} />
-          <LogMomentStillness at={actions.finishedAt} today={today} />
-        </>
       ) : null}
       <HabitFixSheet
         visible={fixPlan !== undefined}
