@@ -3,7 +3,18 @@
 import { useId, useState } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ANCHOR_LABELS, isPrayerAnchor, MAX_LOOP_TEXT, orderedSlots, slotChoices, SELF_MESSAGE_MAX_LENGTH, SELF_MESSAGES_MAX } from '@thekra/practice-core';
+import {
+  ANCHOR_LABELS,
+  cleanCustomHabitTitle,
+  CUSTOM_HABIT_KEY,
+  isPrayerAnchor,
+  MAX_LOOP_TEXT,
+  orderedSlots,
+  slotChoices,
+  SELF_MESSAGE_MAX_LENGTH,
+  SELF_MESSAGES_MAX,
+  type CustomHabitUnit,
+} from '@thekra/practice-core';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,6 +24,7 @@ import type { Distance } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { ChoiceChips, ToggleChip } from '../steps/Chips';
+import { OwnHabitDialog } from './OwnHabitDialog';
 
 /** A quiet line with the strategy of the moment (F-12 a). */
 export function StrategyLine({ idea }: { idea: string }) {
@@ -25,6 +37,13 @@ export function StrategyLine({ idea }: { idea: string }) {
   );
 }
 
+interface OwnHabitChoice {
+  /** The name given in the dialog ('' until then). */
+  title: string;
+  unit: CustomHabitUnit;
+  onConfirm: (title: string, unit: CustomHabitUnit) => void;
+}
+
 interface HabitChoicesProps {
   habits: readonly PracticeHabit[];
   value: string;
@@ -32,64 +51,84 @@ interface HabitChoicesProps {
   error?: string;
   /** The muted line under a habit's name; its time hint when absent. */
   detail?: (habit: PracticeHabit) => string | undefined;
+  /** «إضافة أخرى» under the list: a habit the member names ({@link OwnHabitDialog}). */
+  own?: OwnHabitChoice;
 }
 
 /**
- * «العادة»: the habits not added yet, one card each (a radio group: the arrow keys move the choice). The written habits
- * first; then, under «سائر الطاعات», every other good deed (owner round 7, `PracticeHabit.generic`) with a search field.
+ * «العادة»: the habits not added yet, one card each (a radio group: the arrow keys move the choice). One search field
+ * above the whole list (owner 2026-12-21) filters as the member types: the written habits first, then «سائر الطاعات»
+ * (owner round 7, `PracticeHabit.generic`). Under the list, «إضافة أخرى» names a habit that is not in it, starting from
+ * the search text; once named, it is the first card, chosen.
  */
-export function HabitChoices({ habits, value, onChange, error, detail }: HabitChoicesProps) {
+export function HabitChoices({ habits, value, onChange, error, detail, own }: HabitChoicesProps) {
   const t = useTranslations('practice.onboarding');
   const tDeeds = useTranslations('goodDeeds');
+  const tOwn = useTranslations('practice.addFlow.own');
   const english = useLocale() === 'en';
   const errorId = useId();
   const deedsId = useId();
   const [query, setQuery] = useState('');
-  const written = habits.filter((h) => !h.generic);
-  const fromDeeds = habits.filter((h) => h.generic);
   const comparable = (text: string) => (english ? text.toLowerCase() : normalizeArabicText(text));
   const needle = comparable(query.trim());
-  const shown = needle ? fromDeeds.filter((h) => comparable(english ? h.titleEn : h.titleAr).includes(needle)) : fromDeeds;
+  const matches = (h: PracticeHabit) => needle === '' || comparable(english ? h.titleEn : h.titleAr).includes(needle);
+  const written = habits.filter((h) => !h.generic && matches(h));
+  const fromDeeds = habits.filter((h) => h.generic && matches(h));
+  const ownTitle = own ? cleanCustomHabitTitle(own.title) : null;
   const card = (h: PracticeHabit) => (
     <HabitCard
       key={h.key}
-      habit={h}
       title={english ? h.titleEn : h.titleAr}
       detail={detail ? detail(h) : english ? h.timeHintEn : h.timeHintAr}
       checked={value === h.key}
-      onChange={onChange}
+      onChoose={() => onChange(h.key)}
     />
   );
   return (
-    <fieldset className="flex flex-col gap-3" aria-describedby={error ? errorId : undefined}>
+    <fieldset className="flex flex-col gap-4" aria-describedby={error ? errorId : undefined}>
       <legend className="sr-only">{t('what.title')}</legend>
-      {written.length > 0 ? <ul className="grid gap-3 sm:grid-cols-2">{written.map(card)}</ul> : null}
+      <label className="search-field">
+        <Search aria-hidden />
+        {/* Enter filters; it does not submit the step. */}
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => (event.key === 'Enter' ? event.preventDefault() : undefined)}
+          placeholder={tDeeds('searchPlaceholder')}
+          aria-label={tDeeds('searchPlaceholder')}
+          autoComplete="off"
+        />
+      </label>
+      {ownTitle && own ? (
+        <ul className={CARD_GRID}>
+          <HabitCard
+            title={ownTitle}
+            detail={tOwn('chosenHint', { unit: tOwn(own.unit) })}
+            checked={value === CUSTOM_HABIT_KEY}
+            onChoose={() => onChange(CUSTOM_HABIT_KEY)}
+          />
+        </ul>
+      ) : null}
+      {written.length > 0 ? <ul className={CARD_GRID}>{written.map(card)}</ul> : null}
       {fromDeeds.length > 0 ? (
-        <section aria-labelledby={deedsId} className="mt-4 flex flex-col gap-3">
+        <section aria-labelledby={deedsId} className="flex flex-col gap-3">
           <h3 id={deedsId} className="text-lg font-medium">
             {tDeeds('indexHeading')}
           </h3>
-          <label className="search-field">
-            <Search aria-hidden />
-            {/* Enter filters; it does not submit the step. */}
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => (event.key === 'Enter' ? event.preventDefault() : undefined)}
-              placeholder={tDeeds('searchPlaceholder')}
-              aria-label={tDeeds('searchPlaceholder')}
-              autoComplete="off"
-            />
-          </label>
-          {shown.length > 0 ? (
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{shown.map(card)}</ul>
-          ) : (
-            <p className="text-sm text-muted-foreground" role="status">
-              {tDeeds('noResults')}
-            </p>
-          )}
+          <ul className={CARD_GRID}>{fromDeeds.map(card)}</ul>
         </section>
+      ) : null}
+      {written.length === 0 && fromDeeds.length === 0 ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {tDeeds('noResults')}
+        </p>
+      ) : null}
+      {own ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-muted-foreground">{tOwn('notListed')}</span>
+          <OwnHabitDialog initialName={query.trim() || own.title} initialUnit={own.unit} onConfirm={own.onConfirm} />
+        </div>
       ) : null}
       {error ? (
         <p id={errorId} className="text-sm text-destructive" role="alert">
@@ -100,26 +139,25 @@ export function HabitChoices({ habits, value, onChange, error, detail }: HabitCh
   );
 }
 
+/** One grid for every choice card, so the written habits, «سائر الطاعات» and the member's own line up. */
+const CARD_GRID = 'grid gap-3 sm:grid-cols-2';
+
 interface HabitCardProps {
-  habit: PracticeHabit;
   title: string;
   detail: string | undefined;
   checked: boolean;
-  onChange: (key: string) => void;
+  onChoose: () => void;
 }
 
-function HabitCard({ habit, title, detail, checked, onChange }: HabitCardProps) {
+function HabitCard({ title, detail, checked, onChoose }: HabitCardProps) {
   return (
     <li>
-      <label
-        className={cn(
-          'flex h-full cursor-pointer items-start gap-3 rounded-xl border border-border bg-card has-[:checked]:border-primary has-[:checked]:bg-secondary/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-          habit.generic ? 'px-3.5 py-3' : 'p-4',
-        )}
-      >
-        <input type="radio" name="habit" className="mt-1.5 size-4 shrink-0 accent-primary" checked={checked} onChange={() => onChange(habit.key)} />
+      <label className="flex h-full min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 has-[:checked]:border-primary has-[:checked]:bg-secondary/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
+        <input type="radio" name="habit" className="mt-1.5 size-4 shrink-0 accent-primary" checked={checked} onChange={onChoose} />
         <span className="flex flex-col gap-1">
-          <span className={habit.generic ? 'text-base font-medium' : 'text-lg font-medium'}>{title}</span>
+          <span className="text-base font-medium" dir="auto">
+            {title}
+          </span>
           {detail ? <span className="text-sm text-muted-foreground">{detail}</span> : null}
         </span>
       </label>

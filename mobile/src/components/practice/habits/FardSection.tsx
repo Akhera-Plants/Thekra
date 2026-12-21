@@ -5,10 +5,13 @@
  * (practice-core `fard.ts`). The section title carries «المعينات» (FARD_EVIDENCE, public Quote ids read from the API) and
  * the «⋯» with the switch that hides the section (it is turned on again from «أضف» or the onboarding). No blame words:
  * an empty prayer is just empty. Each prayer carries its icon (row-icons.ts).
+ * «أول وقتها» (2026-12-19) answers with the whole row: it lights up for a moment, the prayer's icon rises and a second
+ * haptic follows the first (no movement with Reduce Motion). No verse under the row (owner, 2026-12-21): the verses of
+ * hastening belong to the «أول وقتها» reminder, whose words are reviewed at /admin/notifications.
  */
 
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 import { BookOpenText, EyeOff } from 'lucide-react-native';
@@ -29,7 +32,7 @@ import { usePracticeStore } from '@/lib/practice/practice-store';
 import { PRAYER_ICONS } from '@/lib/practice/row-icons';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { EvidenceList } from '@/components/practice/EvidenceList';
-import { space, useStyles, type Theme } from '@/theme';
+import { radius, space, useStyles, type Theme } from '@/theme';
 import { ActionMenu, BottomSheet, Icon, IconButton, SectionHeader, Text, toast } from '@/ui';
 import { FardMarkChip } from './FardMarkChip';
 
@@ -50,7 +53,11 @@ const makeStyles = (t: Theme) => ({
   last: { borderBottomWidth: 0 },
   name: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, flexGrow: 1 },
   chips: { flexDirection: 'row' as const, gap: space.xs },
+  glow: { position: 'absolute' as const, top: 0, bottom: 0, left: 0, right: 0, borderRadius: radius.control, backgroundColor: t.colors.primarySoft },
 });
+
+const SECOND_PULSE_MS = 180;
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 export function FardSection({ today }: { today: LocalDate }) {
   const { t } = useTranslation();
@@ -64,12 +71,16 @@ export function FardSection({ today }: { today: LocalDate }) {
   const marks = fardOn(store, today);
   // The prayer whose chip was just tapped, with a tap count: only that chip plays its moment, once per tap.
   const [lastTap, setLastTap] = useState<{ prayer: FardPrayer; tap: number } | null>(null);
+  const earlyPrayer = lastTap && marks[lastTap.prayer] === 'early' ? lastTap.prayer : null;
 
   function mark(prayer: FardPrayer, status: FardStatus) {
     const next = marks[prayer] === status ? null : status;
     setStore((s) => setFard(s, { date: today, prayer, status: next, today }));
     setLastTap((prev) => (next === null ? null : { prayer, tap: (prev?.tap ?? 0) + 1 }));
-    if (next === 'early') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    if (next === 'early') {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined), SECOND_PULSE_MS);
+    }
     else if (next === 'onTime') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
   }
 
@@ -79,8 +90,15 @@ export function FardSection({ today }: { today: LocalDate }) {
         title={labels.title}
         action={
           <View style={styles.actions}>
-            <IconButton icon={BookOpenText} label={t('habitsTab.fard.evidence')} tone="link" onPress={() => setEvidenceOpen(true)} />
+            <IconButton
+              icon={BookOpenText}
+              label={t('habitsTab.fard.evidence')}
+              tone="link"
+              onPress={() => setEvidenceOpen(true)}
+              labelOnLongPress
+            />
             <ActionMenu
+              labelOnLongPress
               items={[
                 {
                   label: t('habitsTab.fard.off'),
@@ -99,12 +117,7 @@ export function FardSection({ today }: { today: LocalDate }) {
       <View>
         {FARD_PRAYERS.map((prayer, i) => (
           <View key={prayer} style={[styles.row, i === FARD_PRAYERS.length - 1 && styles.last]}>
-            <View style={styles.name}>
-              <Icon icon={PRAYER_ICONS[prayer]} size={24} tone="link" strokeWidth={1.3} />
-              <Text variant="body" weight="medium">
-                {labels.prayers[prayer]}
-              </Text>
-            </View>
+            <FardPrayerName prayer={prayer} name={labels.prayers[prayer]} earlyTap={earlyPrayer === prayer ? lastTap?.tap ?? null : null} />
             <View style={styles.chips} accessibilityLabel={labels.prayers[prayer]}>
               {FARD_STATUSES.map((status) => (
                 <FardMarkChip
@@ -124,5 +137,46 @@ export function FardSection({ today }: { today: LocalDate }) {
         <EvidenceList ids={FARD_EVIDENCE} byId={evidence.data} loading={evidence.isLoading} error={evidence.isError} title="" />
       </BottomSheet>
     </View>
+  );
+}
+
+/** The prayer's icon and name; on «أول وقتها» the row lights up for a moment and the icon rises (not with Reduce Motion). */
+function FardPrayerName({ prayer, name, earlyTap }: { prayer: FardPrayer; name: string; earlyTap: number | null }) {
+  const styles = useStyles(makeStyles);
+  const progress = useMemo(() => new Animated.Value(1), []);
+  const [moving, setMoving] = useState(false);
+
+  useEffect(() => {
+    if (earlyTap === null) return;
+    let cancelled = false;
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduced) => {
+        if (cancelled || reduced) return;
+        setMoving(true);
+        progress.setValue(0);
+        Animated.timing(progress, { toValue: 1, duration: 900, easing: EASE_OUT, useNativeDriver: true }).start(() => setMoving(false));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [earlyTap, progress]);
+
+  const glowOpacity = progress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 0.9, 0] });
+  const iconScale = progress.interpolate({ inputRange: [0, 0.35, 0.7], outputRange: [1, 1.25, 1], extrapolate: 'clamp' });
+  const iconLift = progress.interpolate({ inputRange: [0, 0.35, 0.7], outputRange: [0, -2, 0], extrapolate: 'clamp' });
+
+  return (
+    <>
+      {moving ? <Animated.View pointerEvents="none" style={[styles.glow, { opacity: glowOpacity }]} /> : null}
+      <View style={styles.name}>
+        <Animated.View style={{ transform: [{ translateY: iconLift }, { scale: iconScale }] }}>
+          <Icon icon={PRAYER_ICONS[prayer]} size={24} tone="link" strokeWidth={1.3} />
+        </Animated.View>
+        <Text variant="body" weight="medium">
+          {name}
+        </Text>
+      </View>
+    </>
   );
 }

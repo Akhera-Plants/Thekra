@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, Plus, Waves } from 'lucide-react';
+import { Check, ChevronDown, Heart, Plus, Waves } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
@@ -351,6 +351,12 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
               </ul>
             </section>
           ) : null}
+
+          {/* Owner 2026-12-20, «سلامة القلب» (his words, no quoted text): the app also says it in the private reminder. */}
+          <p className="flex items-start gap-2 text-sm leading-7 text-muted-foreground">
+            <Heart className="mt-1.5 size-4 shrink-0 text-primary-text" aria-hidden />
+            {t('heartNote')}
+          </p>
 
           {entry.alternatives.length > 0 ? <Alternatives keys={entry.alternatives} habits={habits} /> : null}
 

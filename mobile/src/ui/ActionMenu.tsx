@@ -53,9 +53,12 @@ export function ActionMenu({
   open: controlledOpen,
   onOpenChange,
   hideTrigger,
+  labelOnLongPress,
 }: {
   items: ActionMenuItem[];
   label?: string;
+  /** The «⋯» button shows its label on a long press (IconButton `labelOnLongPress`). */
+  labelOnLongPress?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
@@ -84,7 +87,7 @@ export function ActionMenu({
   const menuLabel = label ?? t('common.moreActions');
   return (
     <>
-      {hideTrigger ? null : <IconButton icon={Ellipsis} label={menuLabel} tone="default" onPress={() => setOpen(true)} />}
+      {hideTrigger ? null : <IconButton icon={Ellipsis} label={menuLabel} tone="default" onPress={() => setOpen(true)} labelOnLongPress={labelOnLongPress} />}
       <BottomSheet visible={open} title={asking ? asking.confirm?.title ?? asking.label : menuLabel} onClose={close}>
         {asking ? (
           <View style={styles.confirm}>

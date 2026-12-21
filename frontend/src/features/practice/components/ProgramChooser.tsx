@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Lightbulb, Search } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
@@ -13,13 +13,13 @@ import { formatDigits } from '@/lib/format/digits';
 import { cn } from '@/lib/utils';
 import { TOPIC_DOMAINS } from '@/lib/topic-domains';
 import { Form, FormField, FormItem, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
 import { updateStore } from '@/lib/practice/local-store';
 import { newUuid } from '@/lib/practice/ids';
 import { chosenPath } from '@/lib/practice/programs';
 import { groupSinsForChooser, type SinOption } from '@/lib/practice/sin-choice';
 import type { SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
 import { z } from '@/lib/zod';
+import { OwnSinStart } from './OwnSinStart';
 
 const DOMAIN_ORDER = TOPIC_DOMAINS.map((domain) => domain.key);
 
@@ -38,6 +38,10 @@ interface ProgramChooserProps {
    * that name and only the category question is asked; the program gets a private `own:<id>` slug.
    */
   ownName?: string | null;
+  /** «إضافة أخرى» under the list (owner 2026-12-19, renamed 2026-12-21): names a sin that is not in it; the search text fills the name. */
+  onOwnName?: (name: string) => void;
+  /** Another program is running (owner 2026-12-20): a second or third may start, with a word that focus is better. */
+  alongside?: boolean;
   today: string;
   /** Called after the program is saved. */
   onDone: () => void;
@@ -55,7 +59,7 @@ interface ProgramChooserProps {
  * starts the common five stages. Saved in the account, encrypted (the page seals it). With `ownName` the list gives way
  * to that name (shown as plain text, never a heading or the tab title).
  */
-export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, today, onDone, onCancel, onStart }: ProgramChooserProps) {
+export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, onOwnName, alongside = false, today, onDone, onCancel, onStart }: ProgramChooserProps) {
   const t = useTranslations('leaveSin.choose');
   const locale = useLocale();
   const english = locale === 'en';
@@ -129,8 +133,14 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
           name="sin"
           render={({ field }) => (
             <FormItem>
-              <fieldset className="flex flex-col gap-3">
+              <fieldset className="flex flex-col gap-4">
                 <legend className="mb-2 text-2xl font-medium">{ownName !== null ? t('own.title') : t('title')}</legend>
+                {alongside ? (
+                  <p className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+                    <Lightbulb className="mt-1 size-4 shrink-0 text-primary-text" aria-hidden />
+                    {t('focusNote')}
+                  </p>
+                ) : null}
                 {ownName !== null ? (
                   <div className="flex flex-col gap-1 rounded-xl border border-primary bg-card p-4">
                     <span className="text-lg font-medium" dir="auto">
@@ -147,20 +157,26 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                   </div>
                 ) : (
                   <>
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                      <Input
+                    {/* The same search field as «العادة» (owner 2026-12-21): above the list, filtering as one types. */}
+                    <label className="search-field">
+                      <Search aria-hidden />
+                      <input
                         id={searchId}
                         type="search"
                         aria-label={t('search')}
                         placeholder={t('search')}
-                        className="h-11 ps-9"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
+                        onKeyDown={(event) => (event.key === 'Enter' ? event.preventDefault() : undefined)}
+                        autoComplete="off"
                       />
-                    </div>
+                    </label>
                     <div className="flex flex-col divide-y divide-border border-b border-border lg:block lg:columns-2 lg:gap-x-16">
-                      {groups.length === 0 ? <p className="p-2 text-muted-foreground">{t('noMatch')}</p> : null}
+                      {groups.length === 0 ? (
+                        <p className="py-3 text-sm text-muted-foreground" role="status">
+                          {t('noMatch')}
+                        </p>
+                      ) : null}
                       {groups.map((group) => {
                         const key = group.domain ?? 'other';
                         const titled = groups.length > 1 || Boolean(group.domain);
@@ -185,10 +201,10 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                                 </span>
                               </button>
                             ) : null}
-                            <ul id={panelId} hidden={!open} className="grid gap-2 pb-3 sm:grid-cols-2">
+                            <ul id={panelId} hidden={!open} className="grid gap-3 pb-4 sm:grid-cols-2">
                               {group.sins.map((option) => (
                                 <li key={option.slug}>
-                                  <label className="flex h-full min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 has-[:checked]:border-primary has-[:focus-visible]:border-primary">
+                                  <label className="flex h-full min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 has-[:checked]:border-primary has-[:checked]:bg-secondary/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
                                     <input
                                       type="radio"
                                       className="size-4 shrink-0 accent-primary"
@@ -201,7 +217,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                                         form.setValue('veryHard', '');
                                       }}
                                     />
-                                    <span className="text-base">{names.get(option.slug) ?? option.nameAr}</span>
+                                    <span className="text-base font-medium">{names.get(option.slug) ?? option.nameAr}</span>
                                   </label>
                                 </li>
                               ))}
@@ -210,6 +226,12 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                         );
                       })}
                     </div>
+                    {onOwnName ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm text-muted-foreground">{t('own.notListed')}</span>
+                        <OwnSinStart label={t('own.addOther')} onName={onOwnName} initialName={query} />
+                      </div>
+                    ) : null}
                   </>
                 )}
               </fieldset>

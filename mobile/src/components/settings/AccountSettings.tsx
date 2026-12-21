@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -182,7 +182,8 @@ function DeleteAccountDialog({ visible, password, onPasswordChange, error, delet
   const styles = useStyles(makeStyles);
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* نافذة Modal في أندرويد ترسم من الحافة إلى الحافة (Expo 57) فلا يصغّرها النظام؛ «padding» يرفع الحوار فوق لوحة المفاتيح. */}
+      <KeyboardAvoidingView style={styles.backdrop} behavior="padding">
         <View style={styles.dialog} accessibilityViewIsModal>
           <Text variant="heading" accessibilityRole="header">
             {t('settings.deleteAccount')}

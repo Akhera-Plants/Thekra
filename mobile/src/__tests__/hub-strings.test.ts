@@ -131,6 +131,8 @@ describe('practice strings', () => {
   it('names the reciter while a verse plays, in both languages', () => {
     expect(i18n.getFixedT('ar')('audio.reciting', { reciter: 'سعد الغامدي' })).toBe('بصوت سعد الغامدي');
     expect(i18n.getFixedT('en')('audio.reciting', { reciter: 'Saad Al-Ghamdi' })).toBe('Recited by Saad Al-Ghamdi');
+    expect(i18n.getFixedT('ar')('audio.change')).toBe('تغيير');
+    expect(i18n.getFixedT('en')('audio.changeLabel')).toBe('Change the reciter');
   });
 
   it('gives every Arabic counted string all six plural forms', () => {

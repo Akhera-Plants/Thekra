@@ -328,9 +328,17 @@ export function ownSinSlug(id: string): string {
  * to {@link OWN_SIN_NAME_MAX} characters. `null` when nothing is left (or it is not a string).
  */
 export function cleanOwnSinName(name: unknown): string | null {
-  if (typeof name !== 'string') return null;
-  const folded = name.replace(/\s+/g, ' ').replace(NAME_HIDDEN_CHARS, '').trim();
-  const cut = Array.from(folded).slice(0, OWN_SIN_NAME_MAX).join('').trim();
+  return cleanOwnText(name, OWN_SIN_NAME_MAX);
+}
+
+/**
+ * A name the member wrote (an own sin, a habit of their own): spaces and line breaks folded to one space, hidden
+ * characters dropped, trimmed, and cut to `max` characters (code points). `null` when nothing is left (or not a string).
+ */
+export function cleanOwnText(value: unknown, max: number): string | null {
+  if (typeof value !== 'string') return null;
+  const folded = value.replace(/\s+/g, ' ').replace(NAME_HIDDEN_CHARS, '').trim();
+  const cut = Array.from(folded).slice(0, max).join('').trim();
   return cut.length > 0 ? cut : null;
 }
 

@@ -242,7 +242,7 @@ export function usePresenceMarks(from: LocalDate, to: LocalDate, todayDate: Loca
   );
 }
 
-/** «وصلٌ بعد انقطاع» trial: the habit just logged after a gap, and its last day with a log before it. */
+/** «ترحيب حين تعود»: the habit just logged after a gap, and its last day with a log before it. */
 export interface HubReturn {
   planId: string;
   date: LocalDate;
@@ -259,18 +259,15 @@ export type HubLastLog =
  * complete habit it puts back the amount from before the hub's own log (`correctLog`), or clears the day when the
  * hub did not log it. A relative's check is «تواصلت معه» for that day; on a done one it removes that day's contact
  * (`updateRelative` records the tombstone). Every tick and untick can be undone inline, so a stray tap never loses
- * a logged amount. A light haptic on each tick, a success haptic when the tap finishes the day. For the «لحظة التسجيل»
- * trial it also keeps when a tap finished the day and the last return to a habit after a gap.
+ * a logged amount. A light haptic on each tick, a success haptic when the tap finishes the day. It also keeps the last
+ * return to a habit after a gap, for «ترحيب حين تعود».
  */
 export function useAgendaActions(date: LocalDate) {
   useCirclePresence(); // «حضرت اليوم» to the user's circles (صحبة), when sharing is on there
   const setStore = usePracticeStore((s) => s.setStore);
   const planDays = usePlanDays();
   const [lastLog, setLastLog] = useState<HubLastLog | null>(null);
-  // «تقبّل الله منك»: the time of the last tick (not an untick), so the screen shows it for a moment.
-  const [cheerAt, setCheerAt] = useState<number | null>(null);
-  // «لحظة التسجيل» trial: when a tap finished the day («سكون»), and the last return after a gap («وصل»).
-  const [finishedAt, setFinishedAt] = useState<number | null>(null);
+  // «ترحيب حين تعود»: the last return to a habit after a gap.
   const [returned, setReturned] = useState<HubReturn | null>(null);
   const before = useRef(new Map<string, number>());
 
@@ -286,8 +283,8 @@ export function useAgendaActions(date: LocalDate) {
   );
 
   /**
-   * Applies an edit. A tick answers with a light haptic and «تقبّل الله منك»; the tick that closes the day's last open
-   * task with a success haptic instead.
+   * Applies an edit. A tick answers with a light haptic; the tick that closes the day's last open task with a success
+   * haptic instead.
    */
   const apply = useCallback(
     (edit: (s: Store) => Store, tick = false) => {
@@ -295,11 +292,9 @@ export function useAgendaActions(date: LocalDate) {
       setStore(edit);
       if (finishedDay(prev, usePracticeStore.getState().store, date, planDays)) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setFinishedAt(Date.now());
       } else if (tick) {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
-      if (tick) setCheerAt(Date.now());
     },
     [date, setStore, planDays],
   );
@@ -361,7 +356,7 @@ export function useAgendaActions(date: LocalDate) {
     [date, apply, noteReturn],
   );
 
-  return { lastLog, cheerAt, finishedAt, returned, toggleHabit, toggleRelative, undo, logMinimum: logMinimumFor };
+  return { lastLog, returned, toggleHabit, toggleRelative, undo, logMinimum: logMinimumFor };
 }
 
 /**

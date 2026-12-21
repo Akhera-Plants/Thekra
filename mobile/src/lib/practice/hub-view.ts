@@ -82,7 +82,7 @@ export function parseHabitsTab(raw: unknown): HabitsTab {
 export const LAYOUT_HABITS_TABS = ['all', 'habits', 'prayers', 'tawba', 'periodic', 'record'] as const;
 export type LayoutHabitsTab = (typeof LAYOUT_HABITS_TABS)[number];
 
-/** The round-6 keys (and their old aliases) on the closest tab; «محاسبتي» opens inside «السجل». */
+/** The round-6 keys (and their old aliases) on the closest tab; «محاسبة النفس» opens inside «السجل». */
 const LAYOUT_TAB_OF: Readonly<Record<HabitsTab, LayoutHabitsTab>> = {
   today: 'all',
   habits: 'habits',
@@ -93,7 +93,7 @@ const LAYOUT_TAB_OF: Readonly<Record<HabitsTab, LayoutHabitsTab>> = {
 
 /**
  * The tab a link asks for: its own keys, or the round-6 keys mapped (`today` and the old `wird` open «الكل»; `people`
- * and `kinship` open «الأعمال الدورية»; `review` opens «السجل», which then shows «محاسبتي»); none (or unknown) opens
+ * and `kinship` open «الأعمال الدورية»; `review` opens «السجل», which then shows «محاسبة النفس»); none (or unknown) opens
  * «الكل».
  */
 export function parseLayoutHabitsTab(raw: unknown): LayoutHabitsTab {

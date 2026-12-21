@@ -123,6 +123,8 @@ export default function BranchesScreen() {
 
   const renderItem = useCallback<ListRenderItem<ImanBranchDto>>(({ item }) => <BranchRow branch={item} english={english} />, [english]);
   const handleRefresh = useCallback(() => void refetch(), [refetch]);
+  const handleClear = useCallback(() => setSearch(''), []);
+  const handleSearchEverywhere = useCallback(() => router.push({ pathname: '/search', params: { q: search.trim() } }), [search]);
 
   const header = (
     <View style={styles.header}>
@@ -137,7 +139,8 @@ export default function BranchesScreen() {
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
-        clearButtonMode="while-editing"
+        onClear={handleClear}
+        clearLabel={t('search.clear')}
       />
     </View>
   );
@@ -147,7 +150,13 @@ export default function BranchesScreen() {
   ) : isError ? (
     <ErrorState message={t('errors.network')} onRetry={handleRefresh} />
   ) : (
-    <EmptyState icon={SearchX} message={t('branches.noResults')} />
+    <EmptyState
+      icon={SearchX}
+      message={t('branches.noResults')}
+      hint={search.trim() ? t('search.noResultsHint') : undefined}
+      actionLabel={search.trim() ? t('search.everywhere') : undefined}
+      onAction={handleSearchEverywhere}
+    />
   );
 
   return (

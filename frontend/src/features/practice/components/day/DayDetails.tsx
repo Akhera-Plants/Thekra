@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useId, useMemo } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import {
   countsAsNotDone,
   dayDetails,
   dayLogState,
+  didItBox,
   diffDays,
   eveningOf,
   FARD_LABELS,
@@ -29,7 +30,6 @@ import {
   type WeeklyReview,
 } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
-import { ActionPair } from '@/components/shared/kit/action-pair';
 import { Button } from '@/components/shared/kit/button';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -39,6 +39,7 @@ import { updateStore } from '@/lib/practice/local-store';
 import { habitOf } from '@/lib/practice/plans';
 import { useSinNames } from '../../hooks/useSinNames';
 import type { WirdContext } from '../../hooks/useWirdContext';
+import { CheckControl } from '../hub/AgendaRows';
 import { CoveredGate } from '../lighten/CoveredGate';
 import { usePlanWords } from '../plan-words';
 import { cn } from '@/lib/utils';
@@ -162,7 +163,14 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
   const word = useDayLogWord();
   const { today, habits } = context;
   const words = usePlanWords(plan, habitOf(plan, habits));
-  const asking = row.state === 'ask';
+  const questionId = useId();
+  // Owner 2026-12-21: one «فعلتها» box that toggles, in place of «فعلتها / لم أفعل».
+  const box = didItBox(row.state, date, today);
+  const handleToggle = useCallback(() => {
+    const did = box !== true;
+    updateStore((s) => updatePlan(s, plan.id, (p) => (did ? answerDidIt(s, p, date, today) : answerDidNot(p, date, today))));
+    toast.success(tAsk(did ? 'savedDid' : 'savedDidNot'));
+  }, [box, plan.id, date, today, tAsk]);
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex items-start justify-between gap-3">
@@ -176,31 +184,12 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
         </div>
         <StateChip state={row.state} label={word(row.state)} />
       </div>
-      {asking ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm">{tAsk('question')}</p>
-          <ActionPair layout="hug">
-            <Button
-              size="sm"
-              onClick={() => {
-                updateStore((s) => updatePlan(s, plan.id, (p) => answerDidIt(s, p, date, today)));
-                toast.success(tAsk('savedDid'));
-              }}
-            >
-              {tAsk('did')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              tone="neutral"
-              onClick={() => {
-                updateStore((s) => updatePlan(s, plan.id, (p) => answerDidNot(p, date, today)));
-                toast.success(tAsk('savedDidNot'));
-              }}
-            >
-              {tAsk('didNot')}
-            </Button>
-          </ActionPair>
+      {box !== null ? (
+        <div className="-ms-2 flex items-center gap-1">
+          <CheckControl label={tAsk('did')} state={box} detailId={questionId} isEnabled onToggle={handleToggle} />
+          <p id={questionId} className="text-sm">
+            {row.state === 'ask' ? tAsk('question') : tAsk('did')}
+          </p>
         </div>
       ) : null}
       {row.reflection ? <ReflectionLines reflection={row.reflection} /> : null}

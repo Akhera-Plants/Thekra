@@ -20,6 +20,13 @@
 @media(max-width:1279px){.brand-message{display:none}}
 html:lang(en) .header-links{display:none}
 html:lang(en) .main-nav .menu-toggle{display:inline-flex}
+/* The global search button (2026-12-20) is one more control in the row; on a phone the gaps narrow so the row is
+   no wider than before it (375px, signed out: /en fits; the Arabic row already ran past the screen edge), and from
+   1024px the Arabic links and controls keep inside the page width (signed out at 1280px: 47px over without this).
+   «إنشاء حساب» waits a little longer to appear: at 1121px the row was 16px over even before the search button. */
+@media(min-width:1024px){.header-links{gap:14px}.site-public .main-nav{gap:14px}}
+@media(max-width:1160px){.site-public .header-auth .auth-register{display:none}}
+@media(max-width:480px){.site-public .main-nav{gap:4px}.site-public .main-nav .header-auth{margin-inline-start:0}}
 
 /* ── Home (owner, 2026-12): the reminder of the day sits under the doors, alone on its row; the text keeps
    a reading measure on a wide screen instead of running the full row. ── */

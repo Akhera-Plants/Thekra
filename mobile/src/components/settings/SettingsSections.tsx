@@ -6,13 +6,13 @@
  * deletion stays under «الحساب».
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { Database, Download, Mic } from 'lucide-react-native';
-import { RECITERS, chosenReciter, isLightenCovered, setLightenCovered, setReciter } from '@thekra/practice-core';
+import { chosenReciter, isLightenCovered, setLightenCovered } from '@thekra/practice-core';
 import { exportAccountData } from '@/lib/api/practice';
 import { shareExportFile } from '@/lib/export-file';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -21,11 +21,8 @@ import { switchDirectionIfNeeded, type SupportedLocale } from '@/lib/i18n';
 import { setApiLocale } from '@/lib/api-client';
 import { space, useStyles, useTheme, useThemePreference, type Theme, type ThemePreference } from '@/theme';
 import { VaultSignInNote, VaultStatusCard } from '@/components/practice/VaultCard';
-import { VerseAudioButton } from '@/components/VerseAudioButton';
-import { BottomSheet, CheckRow, ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
-
-/** The ayah every reciter is previewed with (al-Fatiha 1:2), read from the reciter's own files. */
-const PREVIEW_AYAH = { surah: 1, ayah: 2 } as const;
+import { ReciterSheet } from '@/components/VerseAudioButton';
+import { ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
 
 const QUERY_CACHE_KEY = 'thekra_query_cache';
 const LOCALE_STORAGE_KEY = 'thekra_locale';
@@ -39,9 +36,6 @@ const makeStyles = (t: Theme) => ({
   switchRow: { paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   last: { borderBottomWidth: 0 },
   choice: { gap: space.sm, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: t.colors.border },
-  reciterRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs },
-  reciterPick: { flex: 1, minWidth: 0 },
-  reciters: { gap: space.sm },
 });
 
 /** A group of hairline rows; on a group's own screen the page title names it, so `title` is left out there. */
@@ -182,38 +176,15 @@ export function AppearanceSection() {
  */
 function ReciterRow() {
   const { t, i18n } = useTranslation();
-  const styles = useStyles(makeStyles);
   const english = i18n.language === 'en';
   const reciter = usePracticeStore((s) => chosenReciter(s.store));
-  const setStore = usePracticeStore((s) => s.setStore);
   const [open, setOpen] = useState(false);
-
-  function choose(key: string) {
-    if (key !== reciter.key) {
-      setStore((s) => setReciter(s, key));
-      toast(t('settings.reciter.saved'));
-    }
-    setOpen(false);
-  }
+  const close = useCallback(() => setOpen(false), []);
 
   return (
     <>
       <ListRow icon={Mic} title={t('settings.reciter.title')} value={english ? reciter.en : reciter.ar} chevron onPress={() => setOpen(true)} />
-      <BottomSheet visible={open} title={t('settings.reciter.title')} onClose={() => setOpen(false)}>
-        <Text variant="small" tone="muted">
-          {t('settings.reciter.lead')}
-        </Text>
-        <View style={styles.reciters} accessibilityRole="radiogroup">
-          {RECITERS.map((r) => (
-            <View key={r.key} style={styles.reciterRow}>
-              <View style={styles.reciterPick}>
-                <CheckRow radio title={english ? r.en : r.ar} checked={r.key === reciter.key} onPress={() => choose(r.key)} />
-              </View>
-              <VerseAudioButton surah={PREVIEW_AYAH.surah} ayah={PREVIEW_AYAH.ayah} previewReciter={r.key} />
-            </View>
-          ))}
-        </View>
-      </BottomSheet>
+      <ReciterSheet visible={open} onClose={close} onChosen={close} />
     </>
   );
 }

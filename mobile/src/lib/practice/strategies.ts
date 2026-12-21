@@ -43,7 +43,7 @@ export function strategyTarget(action: StrategyAction, key?: string): StrategyTa
     case 'friends':
       return screen({ pathname: '/practice/kinship', params: { circle: 'friends' } });
     case 'pledges':
-      // No pledge page (F-08 a): «إذا… فإني…» is written in «محاسبتي».
+      // No pledge page (F-08 a): «إذا… فإني…» is written in «محاسبة النفس».
       return screen('/habits?tab=review');
     case 'evening':
       return screen('/habits?tab=review', { eveningReview: true });

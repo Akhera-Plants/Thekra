@@ -1,5 +1,5 @@
 /**
- * «وصلٌ بعد انقطاع»: under a habit ticked after two or more asked days without it (practice-core `returnAfterGap`), the
+ * «ترحيب حين تعود»: under a habit ticked after two or more asked days without it (practice-core `returnAfterGap`), the
  * last seven days as dots and a thin thread drawn (700 ms) from the last day with a log over the absent days to today,
  * which then fills. The absent days keep their plain look: no count, no red, no «فاتك». Then one line and a quiet link
  * to lighten the habit. With «تقليل الحركة» the thread and the line only fade in.

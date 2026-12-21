@@ -9,8 +9,11 @@ import {
   checkIn,
   createPlan,
   createRelative,
+  emptyOffsets,
   emptyStore,
   logDone,
+  prayerCacheKey,
+  setFard,
   startEbb,
   startProgram,
   type Plan,
@@ -21,6 +24,7 @@ import { DEFAULT_PREFS, type PracticePrefs } from '../lib/practice/prefs';
 import {
   MAX_PENDING,
   REMINDER_DAYS,
+  FARD_EARLY_ROUTE,
   SIN_REMINDER_TITLE,
   planDueOn,
   planReminders,
@@ -36,6 +40,7 @@ const texts: ReminderTexts = {
   kinshipBodyGeneric: (n) => `حان وقت التواصل مع ${n} من أقاربك`,
   kinshipBodyNames: (names) => `حان وقت التواصل مع: ${names}`,
   sinBody: 'لحظة لنفسك. افتح ذكرى.',
+  sinHeartBody: 'سلامة قلبك في أمرين.',
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'ورد اليوم',
@@ -247,13 +252,19 @@ describe('planReminders — privacy', () => {
         expect(r.kind).toBe('sin');
         expect(r.title).toBe(SIN_REMINDER_TITLE);
         expect(r.title).toBe('تذكرة من ذكرى');
-        expect(r.body).toBe(texts.sinBody);
+        expect(r.body).toBe(Number(r.id.slice(-2)) % 2 === 0 ? texts.sinHeartBody : texts.sinBody);
         const all = JSON.stringify(r);
         expect(all).not.toContain('nazar');
         expect(all).not.toContain('shashat');
         expect(all).not.toContain('ملاحظة');
       }
     }
+  });
+
+  it('«سلامة القلب» (owner 2026-12-20): the private reminder alternates its generic body with the heart line', () => {
+    const list = planReminders(input(storeWithProgram(), { sinReminders: true, sinReminderTime: '21:00' }));
+    expect(new Set(list.map((r) => r.body))).toEqual(new Set([texts.sinBody, texts.sinHeartBody]));
+    expect(list.every((r) => r.title === SIN_REMINDER_TITLE)).toBe(true);
   });
 
   it('no sin reminders unless enabled, and none today after today’s check-in', () => {
@@ -274,6 +285,37 @@ describe('planReminders — privacy', () => {
     const named = planReminders(input(store, { kinshipReminders: true, kinshipShowNames: true, kinshipTime: '18:00' }));
     expect(named[0]?.title).toBe('صلة الرحم');
     expect(named[0]?.body).toBe('حان وقت التواصل مع: خالتي');
+  });
+});
+
+describe('«أول وقتها» at the prayer time', () => {
+  const prayer = { city: 'Amman', offsets: emptyOffsets() };
+  const times = { fajr: '05:10', dhuhr: '11:40', asr: '14:30', maghrib: '16:55', isha: '18:20' };
+  const prayerCache = { key: prayerCacheKey(prayer), days: { [TODAY]: times } };
+  let tracked: Store = { ...emptyStore(), settings: { hijriOffset: 0, fardTracking: true } };
+  for (const date of [addDays(TODAY, -3), addDays(TODAY, -2), addDays(TODAY, -1)]) {
+    tracked = setFard(tracked, { date, prayer: 'asr', status: 'onTime', today: TODAY }, '2026-10-28T05:00:00.000Z');
+  }
+
+  it('rings at the city time of a prayer whose last three marks were not at its start', () => {
+    const list = planReminders(input(tracked, { habitReminders: false, prayer, prayerCache })).filter((r) => r.kind === 'fardEarly');
+    expect(list).toEqual([
+      { date: TODAY, time: '14:30', id: `thekra-practice:fardEarly:${TODAY}:asr`, kind: 'fardEarly', title: 'العصر: أول وقتها', body: 'دخل وقت العصر. بادِر إليها في أول وقتها.', route: FARD_EARLY_ROUTE },
+    ]);
+  });
+
+  it('stays silent without a city or with its switch off', () => {
+    expect(planReminders(input(tracked, { habitReminders: false })).some((r) => r.kind === 'fardEarly')).toBe(false);
+    expect(planReminders(input(tracked, { habitReminders: false, prayer, prayerCache, fardEarly: false })).some((r) => r.kind === 'fardEarly')).toBe(false);
+  });
+
+  it('says the words approved at «مراجعة التنبيهات», and nothing once the kind is stopped for everyone', () => {
+    const verse = '﴿وَعَجِلْتُ إِلَيْكَ رَبِّ لِتَرْضَىٰ﴾ [طه: 84]';
+    const copy = { disabled: [], texts: { fardEarly: [{ id: 'v', ar: { title: '{prayer}: أول وقتها', body: verse }, en: { body: 'Hasten' } }] } };
+    const list = planReminders(input(tracked, { habitReminders: false, prayer, prayerCache }, { copy })).filter((r) => r.kind === 'fardEarly');
+    expect(list.map((r) => [r.title, r.body])).toEqual([['العصر: أول وقتها', verse]]);
+    const stopped = { disabled: ['fardEarly' as const], texts: {} };
+    expect(planReminders(input(tracked, { habitReminders: false, prayer, prayerCache }, { copy: stopped })).some((r) => r.kind === 'fardEarly')).toBe(false);
   });
 });
 
