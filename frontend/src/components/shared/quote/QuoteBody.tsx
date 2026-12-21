@@ -5,12 +5,14 @@ import { cn } from '@/lib/utils';
 import { QuoteType } from '@/lib/types/enums';
 import { ArabicText } from '../ArabicText';
 import { stripOuterQuotes } from '@/lib/texts/quote-text';
+import { QuotedVerseText } from './QuotedVerseText';
 
 interface QuoteBodyProps {
   quote: {
     type: string;
     textAr: string;
     translation: { text: string } | null;
+    quotedVerses?: string[];
   };
   /** Home reminder is larger than a card. */
   size?: 'xl' | 'hero';
@@ -69,7 +71,7 @@ export function QuoteBody({ quote, size = 'xl', className, children }: QuoteBody
         )}
       >
         {/* A-04: quote marks that wrap the whole stored text are not drawn (the card already frames it). */}
-        {stripOuterQuotes(quote.textAr)}
+        <QuotedVerseText text={stripOuterQuotes(quote.textAr)} quotedVerses={quote.quotedVerses} />
         {children}
       </ArabicText>
       {locale === 'en' && scripture ? (

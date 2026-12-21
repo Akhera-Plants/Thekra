@@ -16,6 +16,7 @@ import { englishOnlyProvenance } from '@/lib/format/provenance';
 import { QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { cn } from '@/lib/utils';
+import { QuotedVerseText } from '@/components/shared/quote/QuotedVerseText';
 import { FeaturedText } from './FeaturedText';
 import { splitChain } from './today/chain';
 import { featuredVerseScale } from './today/verse-scale';
@@ -132,7 +133,7 @@ export function FeaturedReminder({ quote }: FeaturedReminderProps) {
         className={cn('featured-verse', scale, { quran: isQuran })}
         lang={english ? 'en' : 'ar'}
       >
-        {english ? <EnglishWithHonorific text={body} /> : body}
+        {english ? <EnglishWithHonorific text={body} /> : <QuotedVerseText text={body} quotedVerses={quote.quotedVerses} />}
       </FeaturedText>
       <div className="reading-bottom">
         <div className="source-stamp">
