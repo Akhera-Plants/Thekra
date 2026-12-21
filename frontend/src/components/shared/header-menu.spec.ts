@@ -7,8 +7,8 @@ import { AKHIRA_ITEM, CIRCLES_SHOWN, currentHeaderItem, HEADER_ACCOUNT, HEADER_L
 describe('header (round 6, C-07 b / C-05 a)', () => {
   it('has the links, «المزيد» and the account menu in the shared order', () => {
     expect(HEADER_LINKS.filter((i) => i !== AKHIRA_ITEM).map((i) => i.key)).toEqual([...WEB_HEADER.links]);
-    // «تذكّر الآخرة» sits right after «الطاعات» (owner round 7).
-    expect(HEADER_LINKS.map((i) => i.key)).toEqual(['home', 'good-deeds', 'akhira', 'sins', 'branches', 'habits']);
+    // Round 8, F2: الرئيسية، عاداتي، تذكّر الآخرة، الطاعات، التوبات، شعب الإيمان.
+    expect(HEADER_LINKS.map((i) => i.key)).toEqual(['home', 'habits', 'akhira', 'good-deeds', 'sins', 'branches']);
     // «صحبة» is hidden on the web for now (owner 2026-12-11).
     expect(CIRCLES_SHOWN).toBe(false);
     // «المقروء» sits right after «المحفوظات» (owner 2026-12-11).
@@ -29,9 +29,16 @@ describe('header (round 6, C-07 b / C-05 a)', () => {
       const feature = NAV_FEATURES.find((f) => f.key === entry.key);
       expect(feature, entry.key).toBeDefined();
       expect(entry.href?.replace(/#.*$/, '') ?? null).toBe(feature?.web);
+      if (entry.key === 'sins') continue;
       expect((ar.nav.menuItems as Record<string, string>)[entry.key], `ar ${entry.key}`).toBe(feature?.ar);
       expect((en.nav.menuItems as Record<string, string>)[entry.key], `en ${entry.key}`).toBe(feature?.en);
     }
+  });
+
+  it('names `sins` «التوبات» in the header only; its page keeps the shared name (round 8, F2)', () => {
+    expect(ar.nav.menuItems.sins).toBe('التوبات');
+    expect(en.nav.menuItems.sins).toBe('Repentance');
+    expect(NAV_FEATURES.find((f) => f.key === 'sins')?.ar).toBe(ar.nav.sins);
   });
 
   it('names «المقروء» as its page does (a web page the shared map does not list)', () => {

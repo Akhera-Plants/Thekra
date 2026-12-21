@@ -16,7 +16,7 @@
  * never anything about the user.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, View, type NativeSyntheticEvent, type TextLayoutEventData } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +30,7 @@ import { Button, ButtonPair, IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 import { Notice } from '@/ui/feedback';
+import { Popover } from '@/ui/Popover';
 import { AtharNote, hasAtharNote } from './AtharNote';
 import { GradeBadge } from './GradeBadge';
 import { VerseAudioButton, VerseReciterLine } from './VerseAudioButton';
@@ -52,8 +53,6 @@ interface QuoteCardProps {
   primaryExplain?: boolean;
   /** Show the read mark «مقروء» / «غير مقروء» (topic pages). */
   showRead?: boolean;
-  /** The text was opened (its page or its tafsir / sharh) or marked read: a list remembers where the reader stopped. */
-  onOpen?: () => void;
 }
 
 /** A list card shows the first lines of a long narration; «اقرأ كاملًا» opens the rest in place (as on the site). */
@@ -108,7 +107,7 @@ const makeStyles = (t: Theme) => ({
   bodyPressed: { opacity: 0.7 },
 });
 
-export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareable = true, detail, linkId, showRead = false, onOpen }: QuoteCardProps) {
+export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareable = true, detail, linkId, showRead = false }: QuoteCardProps) {
   const { t, i18n } = useTranslation();
   const styles = useStyles(makeStyles);
   const arabicUI = i18n.language !== 'en';
@@ -135,29 +134,26 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const showSourceInCapsule = Boolean(sourceName && !(hadithRef && sourceName && hadithRef.includes(sourceName)));
   const translation = arabicUI ? null : quote.translation?.text;
   const isWeak = grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU;
-  const handleOpenQuote = useCallback(() => {
-    onOpen?.();
-    router.push(`/quotes/${quote.id}`);
-  }, [quote.id, onOpen]);
-  const handleOpenStudy = useCallback(() => {
-    onOpen?.();
-    router.push(linkId ? { pathname: '/quotes/study/[id]', params: { id: quote.id, linkId } } : `/quotes/study/${quote.id}`);
-  }, [quote.id, linkId, onOpen]);
+  const handleOpenQuote = useCallback(() => router.push(`/quotes/${quote.id}`), [quote.id]);
+  const handleOpenStudy = useCallback(
+    () => router.push(linkId ? { pathname: '/quotes/study/[id]', params: { id: quote.id, linkId } } : `/quotes/study/${quote.id}`),
+    [quote.id, linkId],
+  );
   const [sharing, setSharing] = useState(false);
-  // The «أثر» pill opens what an athar is and whose saying this one is (beta notes, 2026-12; as on the website).
+  // The «أثر» pill opens what an athar is and whose saying this one is (beta notes, 2026-12; as on the website), in a
+  // panel over the card, so the text below it stays where it is (owner round 8, Q2).
   const atharNote = hasAtharNote(quote, arabicUI);
+  const atharPill = useRef<View>(null);
   const [atharOpen, setAtharOpen] = useState(false);
   const handleToggleAthar = useCallback(() => setAtharOpen((open) => !open), []);
+  const handleCloseAthar = useCallback(() => setAtharOpen(false), []);
   // Marks linked to an account are not shown or changed without its sign-in (a guest's own are).
   const access = usePracticeAccess();
   const showsRead = showRead && access === 'open';
   const read = usePracticeStore((s) => (showsRead ? (s.store.reads ?? []).some((m) => m.quoteId === quote.id.toLowerCase() && m.read) : false));
   const setStore = usePracticeStore((s) => s.setStore);
   const canMarkRead = showsRead && isQuoteId(quote.id);
-  const handleToggleRead = useCallback(() => {
-    setStore((s) => setRead(s, quote.id, !read));
-    if (!read) onOpen?.();
-  }, [setStore, quote.id, read, onOpen]);
+  const handleToggleRead = useCallback(() => setStore((s) => setRead(s, quote.id, !read)), [setStore, quote.id, read]);
   const [isLong, setIsLong] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const isCollapsed = !detail && isLong && !expanded;
@@ -200,6 +196,7 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
           <View style={styles.capsuleRow}>
             {atharNote ? (
               <Pressable
+                ref={atharPill}
                 onPress={handleToggleAthar}
                 accessibilityRole="button"
                 accessibilityLabel={`${typeLabel}${t('quoteCard.atharNote.toggle')}`}
@@ -303,10 +300,10 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
 
         <View style={styles.actions}>
           {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-            <VerseAudioButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} labelOnLongPress />
+            <VerseAudioButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} reciterOnLongPress />
           ) : null}
           {shareable && (isQuran || isHadith) ? (
-            <IconButton icon={Share2} label={t('share.action')} onPress={() => setSharing(true)} labelOnLongPress />
+            <IconButton icon={Share2} label={t('share.action')} onPress={() => setSharing(true)} />
           ) : null}
           {onToggleFavorite ? (
             <IconButton
@@ -314,13 +311,16 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
               label={isFavorite ? t('quoteCard.favoriteRemove') : t('quoteCard.favoriteAdd')}
               onPress={onToggleFavorite}
               active={isFavorite}
-              labelOnLongPress
             />
           ) : null}
         </View>
       </View>
 
-      {atharNote && atharOpen ? <AtharNote quote={quote} /> : null}
+      {atharNote ? (
+        <Popover visible={atharOpen} anchor={atharPill} label={typeLabel} onClose={handleCloseAthar}>
+          <AtharNote quote={quote} />
+        </Popover>
+      ) : null}
 
       {detail && isWeak ? <Notice>{t('quoteDetail.weakNotice')}</Notice> : null}
 

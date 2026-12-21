@@ -291,7 +291,7 @@ function HelpTools() {
       </h2>
       <Link
         href="/practice/strategies"
-        className="group flex min-h-16 items-center gap-3 rounded-xl border-y border-border px-2 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary-text">
           <Lightbulb className="size-5" strokeWidth={1.75} />

@@ -20,8 +20,13 @@ interface AtharNoteProps {
   quote: Pick<QuoteDto, 'atharSpeakerAr' | 'atharAttributionKind'>;
 }
 
+/** True when an athar's chip has a note to show: the definition (Arabic) or the speaker. */
+export function hasAtharNote(quote: Pick<QuoteDto, 'isAthar' | 'atharSpeakerAr'>, arabic: boolean): boolean {
+  return Boolean(quote.isAthar) && (arabic || Boolean(quote.atharSpeakerAr?.trim()));
+}
+
 /**
- * What the «أثر» chip opens above the books (beta notes, 2026-12): what an athar is, then whose saying this one is.
+ * What the «أثر» chip opens, above the books (beta notes, 2026-12): what an athar is, then whose saying this one is.
  * Athar carry no grade in our data, so none is shown.
  */
 export function AtharNote({ quote }: AtharNoteProps) {
@@ -33,7 +38,7 @@ export function AtharNote({ quote }: AtharNoteProps) {
   return (
     <div
       className={cn(
-        'mt-3 flex flex-col gap-2 text-[13px] leading-relaxed text-foreground md:text-[14px]',
+        'flex flex-col gap-2 text-[13px] leading-relaxed text-foreground md:text-[14px]',
         arabic && 'font-arabic-ui',
       )}
     >

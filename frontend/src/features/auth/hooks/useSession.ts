@@ -37,6 +37,7 @@ import {
   setVaultSession,
 } from '@/lib/practice/vault-flow';
 import type { UserDto } from '@/lib/api/auth';
+import { rememberSessionHint } from '@/features/auth/session-hint';
 import { queryKeys } from '@/lib/query-keys';
 
 interface SessionData {
@@ -54,8 +55,11 @@ async function fetchSession(): Promise<SessionData | null> {
     reportFailure('session restore', error);
     return null;
   }
+  // A refused or missing refresh cookie means a guest; a server failure (5xx) says nothing, so the hint stays.
+  if (!result.ok && result.status < 500) rememberSessionHint(false);
   if (!result.ok) return null;
   const { accessToken, user } = result.json?.data ?? {};
+  rememberSessionHint(Boolean(accessToken && user));
   if (!accessToken || !user) return null;
   // Prime the in-memory token immediately
   setAccessToken(accessToken);
@@ -97,6 +101,7 @@ export function useSession(): UseSessionReturn {
   const setSession = useCallback(
     (sessionData: SessionData) => {
       setAccessToken(sessionData.accessToken);
+      rememberSessionHint(true);
       queryClient.setQueryData(queryKeys.session, sessionData);
     },
     [queryClient],
@@ -128,6 +133,7 @@ export function useSession(): UseSessionReturn {
 
       // Clear in-memory token
       setAccessToken(null);
+      rememberSessionHint(false);
 
       // Delete the httpOnly cookie via route handler
       await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {

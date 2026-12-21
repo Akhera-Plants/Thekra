@@ -12,6 +12,7 @@ import { amiri, amiriQuran, plexArabic, sourceSans, thmanyahDisplay, thmanyahSan
 import { env } from '@/lib/env';
 import { AppProviders } from '@/lib/providers';
 import { routing } from '@/i18n/routing';
+import { SESSION_HINT_SCRIPT } from '@/features/auth/session-hint';
 
 const monoFont = Geist_Mono({
   subsets: ['latin'],
@@ -84,6 +85,8 @@ export default async function LocaleLayout({
         suppressHydrationWarning
         className={`flex min-h-full flex-col ${locale === 'ar' ? 'font-arabic-ui' : 'font-english'}`}
       >
+        {/* Before the header is painted: a browser signed in last time keeps the profile mark's place (F3). */}
+        <script dangerouslySetInnerHTML={{ __html: SESSION_HINT_SCRIPT }} />
         <NextIntlClientProvider messages={messages}>
           <AppProviders>
             <LocaleSync />

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { readingListKey } from '@thekra/practice-core';
 import { ReminderReader, type ReaderHighlight, type ReaderItem, type ReaderSection } from '@/components/shared/editorial/ReminderReader';
 import { ReaderStatus } from '@/components/shared/feedback/ReaderStatus';
 import { useTopicReader } from '@/components/shared/editorial/useTopicReader';
@@ -61,7 +60,6 @@ export function GoodDeedReader({ slug, lang, items, total, sections, heading, co
       total={total}
       sections={complete ? sections : reader.sections}
       intent="good-deed"
-      resumeList={readingListKey('deed', slug)}
       countsByKind={complete ? undefined : reader.countsByKind}
       onKindChange={complete ? undefined : reader.setKind}
       loadingNextPage={reader.isFetchingNextPage}

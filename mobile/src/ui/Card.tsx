@@ -305,6 +305,7 @@ export function ListRow({
   value,
   destructive,
   ltrTitle,
+  oneLine,
   last,
 }: {
   icon?: LucideIcon;
@@ -322,6 +323,8 @@ export function ListRow({
   destructive?: boolean;
   /** An email, a code or a URL as the title: left to right on ONE line, cut in the middle when too long (A-26). */
   ltrTitle?: boolean;
+  /** A long title on ONE line, cut at its end with «…» (round 8, F6: the good-deeds, sins and branches lists). */
+  oneLine?: boolean;
   /** The list's last row: no hairline under it, so a section divider after the list is not doubled (A-05). */
   last?: boolean;
 }) {
@@ -336,8 +339,8 @@ export function ListRow({
         <Text
           variant="body"
           tone={destructive ? 'destructive' : undefined}
-          numberOfLines={ltrTitle ? 1 : undefined}
-          ellipsizeMode={ltrTitle ? 'middle' : undefined}
+          numberOfLines={ltrTitle || oneLine ? 1 : undefined}
+          ellipsizeMode={ltrTitle ? 'middle' : oneLine ? 'tail' : undefined}
           style={ltrTitle ? { writingDirection: 'ltr' } : undefined}
         >
           {title}

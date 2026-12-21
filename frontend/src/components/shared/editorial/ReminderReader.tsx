@@ -1,19 +1,18 @@
 'use client';
 
-import { useCallback, useMemo, useState, useId, type ReactNode } from 'react';
+import { useMemo, useState, useId, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown } from 'lucide-react';
 import { QuoteCard } from '@/components/shared/quote/QuoteCard';
 import { QuoteCardSkeletonList } from '@/components/shared/quote/QuoteCardSkeleton';
-import { NarrationList, type NarrationReveal } from '@/components/shared/quote/NarrationList';
+import { NarrationList } from '@/components/shared/quote/NarrationList';
 import { Button } from '@/components/shared/kit/button';
 import { SegmentTabs } from '@/components/shared/kit/segment-tabs';
 import { ThemeChips, type ThemeChip } from '@/components/shared/editorial/ThemeChips';
-import { ResumeReading } from '@/components/shared/editorial/ResumeReading';
 import type { QuoteCardIntent } from '@/components/shared/quote/QuoteCard';
 import type { CountsByKind, QuoteDto } from '@/lib/types/api';
 import { QuoteType } from '@/lib/types/enums';
-import { useReadingSpot, useReadMarks } from '@/features/topic/hooks/useReadMarks';
+import { useReadMarks } from '@/features/topic/hooks/useReadMarks';
 import { useQuoteFavoriteProps } from '@/features/favorites/hooks/useQuoteFavoriteProps';
 import { cn } from '@/lib/utils';
 
@@ -81,11 +80,6 @@ interface ReminderReaderProps {
    * هذه الطاعة». With it, the section headings and «الميزان» become its sub-headings (h3).
    */
   heading?: string;
-  /**
-   * practice-core `readingListKey` of this list: the last text opened in it is kept in this browser and the list offers
-   * «تابع من حيث توقفت» (beta notes, 2026-12). Omitted (the sins' lists): nothing is kept.
-   */
-  resumeList?: string;
   labels: {
     showMore: string;
     tabAll: string;
@@ -156,7 +150,6 @@ export function ReminderReader({
   highlight = null,
   intro,
   heading,
-  resumeList,
   labels,
 }: ReminderReaderProps) {
   void _total;
@@ -164,17 +157,20 @@ export function ReminderReader({
   const [filter, setFilter] = useState<TypeFilter>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [localLoadingMore, setLocalLoadingMore] = useState(false);
-  const [readFilter, setReadFilter] = useState<ReadFilter>('all');
+  // «غير المقروء» first (owner round 8, Q4).
+  const [readFilter, setReadFilter] = useState<ReadFilter>('unread');
   const favoriteProps = useQuoteFavoriteProps();
   const reads = useReadMarks();
   const tReads = useTranslations('reads');
   const readFilterOn = reads.enabled && readFilter !== 'all';
-  const passesRead = (item: ReaderItem) => !readFilterOn || reads.isRead(item.quote.id) === (readFilter === 'read');
+  // The filter works on the marks as they were when the page opened or the filter changed: a text marked during the
+  // visit stays in place, so the list does not jump under the reader's hand (Q4).
+  const readFilterKey = `${reads.enabled}|${readFilter}`;
+  const [filterReads, setFilterReads] = useState({ key: '', ids: reads.ids });
+  if (filterReads.key !== readFilterKey) setFilterReads({ key: readFilterKey, ids: reads.ids });
+  const passesRead = (item: ReaderItem) =>
+    !readFilterOn || filterReads.ids.has(item.quote.id.toLowerCase()) === (readFilter === 'read');
   const listId = useId();
-  const { remember: rememberSpot } = useReadingSpot(resumeList);
-  /** «تابع من حيث توقفت» asks for a text shown only under «وروي بألفاظ أخرى» to be opened. */
-  const [reveal, setReveal] = useState<NarrationReveal | null>(null);
-  const handleReveal = useCallback((quoteId: string) => setReveal({ quoteId }), []);
 
   const baseSections = useMemo(
     () => withAtharSection(items, sections, labels.atharSection),
@@ -327,22 +323,10 @@ export function ReminderReader({
       intent={intent}
       clamp
       read={reads.enabled ? reads.isRead(item.quote.id) : undefined}
-      onToggleRead={
-        reads.enabled
-          ? (value) => {
-              reads.setRead(item.quote.id, value);
-              if (value) rememberSpot(item.quote.id);
-            }
-          : undefined
-      }
-      onOpenDetail={resumeList ? () => rememberSpot(item.quote.id) : undefined}
-      // The header stays on screen: «تابع من حيث توقفت» brings the card just under it.
-      className={resumeList ? 'scroll-mt-24' : undefined}
+      onToggleRead={reads.enabled ? (value) => reads.setRead(item.quote.id, value) : undefined}
       {...favoriteProps(item.quote)}
     />
   );
-  // «تابع من حيث توقفت» on the whole list only (no type tab, theme or read filter narrowing it).
-  const showResume = activeFilter === 'all' && !activeTheme && readFilter === 'all';
 
   return (
     <section
@@ -373,10 +357,11 @@ export function ReminderReader({
           )}
           listClassName="w-full sm:w-fit"
         />
-        {/* Owner round 7 (B2): the theme chips and the read filter are one group, parted by a bold green bar; the group
-            wraps on a phone (the bar stays with the read filter). Without chips the read filter stands alone. */}
+        {/* From md (owner round 7, B2): the theme chips and the read filter are one group, parted by a bold green bar.
+            Phone (owner round 8, Q3 and Q5): the chips are one row that scrolls sideways, the read filter is the row
+            under it, and no bar. Without chips the read filter stands alone. */}
         {showThemes || reads.enabled ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:gap-y-2">
             {showThemes ? (
               <ThemeChips
                 themes={themes!}
@@ -385,19 +370,19 @@ export function ReminderReader({
                 allLabel={labels.themeAll ?? labels.tabAll}
                 label={labels.themesLabel ?? labels.tabsLabel}
                 lang={themeLang}
-                className="flex-wrap overflow-visible py-0"
+                className="py-0 md:flex-wrap md:overflow-visible"
               />
             ) : null}
             {reads.enabled ? (
               <div className="flex shrink-0 items-center gap-3">
-                {showThemes ? <span aria-hidden className="h-8 w-[3px] shrink-0 rounded-full bg-primary" /> : null}
+                {showThemes ? <span aria-hidden className="hidden h-8 w-[3px] shrink-0 rounded-full bg-primary md:block" /> : null}
                 <SegmentTabs
                   aria-label={tReads('filterLabel')}
                   controls={listId}
                   items={[
-                    { value: 'all', label: tReads('all') },
                     { value: 'unread', label: tReads('unread') },
                     { value: 'read', label: tReads('read') },
+                    { value: 'all', label: tReads('all') },
                   ]}
                   value={readFilter}
                   onValueChange={(value) => setReadFilter(value as ReadFilter)}
@@ -406,16 +391,6 @@ export function ReminderReader({
               </div>
             ) : null}
           </div>
-        ) : null}
-        {resumeList && showResume ? (
-          <ResumeReading
-            list={resumeList}
-            itemIds={[...readHighlight, ...readSections.flatMap((section) => section.items)].map((item) => item.quote.id)}
-            canShowMore={canShowMore}
-            loadingMore={loadingMore}
-            onShowMore={handleShowMore}
-            onReveal={handleReveal}
-          />
         ) : null}
       </div>
 
@@ -432,7 +407,7 @@ export function ReminderReader({
               {highlight.title}
             </SectionHeading>
             {highlight.lead ? <p className="-mt-1 text-sm leading-7 text-muted-foreground">{highlight.lead}</p> : null}
-            <NarrationList items={readHighlight} renderItem={(item) => renderCard({ ...item, note: null })} reveal={reveal} />
+            <NarrationList items={readHighlight} renderItem={(item) => renderCard({ ...item, note: null })} />
           </section>
         ) : null}
         {showIntro ? intro : null}
@@ -446,7 +421,7 @@ export function ReminderReader({
                 {section.heading}
               </SectionHeading>
             ) : null}
-            <NarrationList items={section.items} renderItem={renderCard} reveal={reveal} />
+            <NarrationList items={section.items} renderItem={renderCard} />
           </section>
         ))}
       </div>

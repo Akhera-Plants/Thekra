@@ -7,23 +7,20 @@
  * The screen owns the query; this renders its states (skeletons, error, empty, refresh, next page).
  */
 
-import React, { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { RefreshControl, SectionList, View, type SectionListRenderItem } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions, type SectionListRenderItem } from 'react-native';
 import type { UseInfiniteQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { History } from 'lucide-react-native';
 import { readSet } from '@thekra/practice-core';
 import { useToggleFavorite } from '@/lib/api/favorites';
 import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { filterSectionsByRead, type ReadFilter, type TopicSection } from '@/lib/topics';
-import { useResumeReading } from '@/lib/use-resume-reading';
 import type { QuoteDto } from '@/lib/types/api';
 import type { QuoteType } from '@/lib/types/enums';
 import { QuoteCard } from '@/components/QuoteCard';
-import { GUTTER, space, useStyles, useTheme } from '@/theme';
+import { GUTTER, WIDE_MIN_WIDTH, space, useStyles, useTheme } from '@/theme';
 import {
-  Button,
   Chip,
   EmptyState,
   ErrorState,
@@ -110,11 +107,6 @@ interface TopicQuoteListProps {
   theme?: string | null;
   onThemeChange?: (key: string | null) => void;
   footer?: React.ReactNode;
-  /**
-   * practice-core `readingListKey` of this list: the last text opened in it is kept on the device and the list offers
-   * «تابع من حيث توقفت» (beta notes, 2026-12). Omitted (the sins' lists): nothing is kept.
-   */
-  resumeList?: string;
 }
 
 const makeStyles = () => ({
@@ -129,6 +121,10 @@ const makeStyles = () => ({
   footer: { gap: space['2xl'], paddingTop: space.lg },
   readGroup: { flexDirection: 'row' as const, alignItems: 'center' as const, flexWrap: 'wrap' as const, gap: space.sm },
   bar: { width: 3, height: 32, borderRadius: 2, marginHorizontal: space.xs },
+  filters: { gap: space.md },
+  /** The theme row runs to the screen's edges, so a chip half off the edge says the row scrolls. */
+  themeScroll: { marginHorizontal: -GUTTER },
+  themeRow: { flexDirection: 'row' as const, gap: space.sm, paddingHorizontal: GUTTER },
 });
 
 /**
@@ -138,25 +134,12 @@ const makeStyles = () => ({
 export const QuoteItem = memo(function QuoteItem({
   quote,
   linkId,
-  onOpen,
 }: {
   quote: QuoteDto;
   linkId?: string;
-  /** With the opened text's id: «تابع من حيث توقفت». */
-  onOpen?: (quoteId: string) => void;
 }) {
   const { isFavorite, toggle } = useToggleFavorite(quote.id);
-  const handleOpen = useCallback(() => onOpen?.(quote.id), [onOpen, quote.id]);
-  return (
-    <QuoteCard
-      quote={quote}
-      isFavorite={isFavorite}
-      onToggleFavorite={toggle}
-      linkId={linkId}
-      showRead
-      onOpen={onOpen ? handleOpen : undefined}
-    />
-  );
+  return <QuoteCard quote={quote} isFavorite={isFavorite} onToggleFavorite={toggle} linkId={linkId} showRead />;
 });
 
 function CardGap() {
@@ -194,7 +177,6 @@ export function TopicQuoteList({
   themes,
   theme = null,
   onThemeChange,
-  resumeList,
 }: TopicQuoteListProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -216,15 +198,22 @@ export function TopicQuoteList({
   const showTabs = tabs.length > 1;
 
   // «مقروء» / «غير مقروء» (round 6): a filter over the loaded texts; the marks are the member's (practice-core reads.ts).
-  const [readFilter, setReadFilter] = useState<ReadFilter>('all');
+  // «غير المقروء» first and chosen (owner round 8, Q4).
+  const [readFilter, setReadFilter] = useState<ReadFilter>('unread');
   const reads = usePracticeStore((s) => s.store.reads);
+  const isStoreRead = usePracticeStore((s) => s.hydrated);
   // Marks linked to an account are not shown without its sign-in (a guest's own are).
   const isReadShown = usePracticeAccess() === 'open';
   const readIds = useMemo(() => readSet({ reads: isReadShown ? reads : [] }), [reads, isReadShown]);
-  const shownSections = useMemo(() => filterSectionsByRead(sections, readFilter, readIds), [sections, readFilter, readIds]);
-  const readFilters: ReadFilter[] = ['all', 'unread', 'read'];
+  // The filter works on the marks as they were when the page opened or the filter changed: a text marked during the
+  // visit (or read and come back from) stays in place, so the list does not jump under the reader's hand (Q4).
+  const readFilterKey = `${isStoreRead}|${isReadShown}|${readFilter}`;
+  const [filterReads, setFilterReads] = useState({ key: '', ids: readIds });
+  if (filterReads.key !== readFilterKey) setFilterReads({ key: readFilterKey, ids: readIds });
+  const shownSections = useMemo(() => filterSectionsByRead(sections, readFilter, filterReads.ids), [sections, readFilter, filterReads.ids]);
+  const readFilters: ReadFilter[] = ['unread', 'read', 'all'];
   // The filter shows once a text of this page is read (before that every text is unread: nothing to filter).
-  const anyReadNow = readFilter !== 'all' || sections.some((sec) => sec.data.some((q) => readIds.has(q.id.toLowerCase())));
+  const anyReadNow = sections.some((sec) => sec.data.some((q) => readIds.has(q.id.toLowerCase())));
   // Once shown it stays while the page is open: a theme chip's list may hold none of the read texts.
   const [readShown, setReadShown] = useState(false);
   if (anyReadNow && !readShown) setReadShown(true);
@@ -232,23 +221,18 @@ export function TopicQuoteList({
 
   const shownThemes = (themes ?? []).filter((chip) => chip.count > 0 || chip.key === theme);
   const showThemes = Boolean(onThemeChange) && shownThemes.length > 0;
+  const isWide = useWindowDimensions().width >= WIDE_MIN_WIDTH;
 
-  const listRef = useRef<SectionList<QuoteDto, TopicSection>>(null);
-  const resumeReading = useResumeReading({
-    list: resumeList,
-    sections: shownSections,
-    listRef,
-    hasNextPage: Boolean(hasNextPage),
-    isFetchingNextPage,
-    fetchNextPage,
-  });
-  const { rememberOpened } = resumeReading;
   const renderItem = useCallback<SectionListRenderItem<QuoteDto, TopicSection>>(
-    ({ item, section }) => <QuoteItem quote={item} linkId={section.links[item.id]} onOpen={resumeList ? rememberOpened : undefined} />,
-    [resumeList, rememberOpened],
+    ({ item, section }) => <QuoteItem quote={item} linkId={section.links[item.id]} />,
+    [],
   );
-  // «تابع من حيث توقفت» on the whole list only (no type, theme or read filter narrowing it).
-  const showResume = resumeReading.canResume && filter === 'ALL' && theme === null && readFilter === 'all';
+  // Every loaded text is filtered out (all read, say): the next page may still hold some, and an empty list never
+  // reaches its end to ask for it.
+  const isFilteredEmpty = !isLoading && sections.length > 0 && shownSections.length === 0;
+  useEffect(() => {
+    if (isFilteredEmpty && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [isFilteredEmpty, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   const handleRefresh = useCallback(() => void refetch(), [refetch]);
   const handleRetryMore = useCallback(() => void fetchNextPage(), [fetchNextPage]);
@@ -256,41 +240,55 @@ export function TopicQuoteList({
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
+  const themeChips = (
+    <>
+      <Chip label={t('topic.themeAll')} selected={theme === null} onPress={() => onThemeChange?.(null)} />
+      {shownThemes.map((chip) => (
+        <Chip
+          key={chip.key}
+          label={chip.label}
+          count={chip.count}
+          selected={chip.key === theme}
+          onPress={() => onThemeChange?.(chip.key === theme ? null : chip.key)}
+        />
+      ))}
+    </>
+  );
+  const readChips = readFilters.map((key) => (
+    <Chip key={key} label={t(`reads.filter.${key}`)} selected={readFilter === key} onPress={() => setReadFilter(key)} />
+  ));
+
   const header = title ? (
     <View style={styles.header}>
       <PageHeader eyebrow={eyebrow} title={title} lead={lead ?? undefined} action={titleAction}>
         {meta}
       </PageHeader>
       {showTabs ? <SegmentTabs items={tabs} value={filter} onChange={onFilterChange} /> : null}
-      {/* Owner round 7 (B2): the sub-topic chips and the read filter are one group, parted by a bold green bar (the bar
-          stays with the read filter when the group wraps). */}
+      {/* Wide screens (owner round 7, B2): the sub-topic chips and the read filter are one group, parted by a bold green
+          bar. Phone (owner round 8, Q3 and Q5): the chips are one row that scrolls sideways, the read filter is the row
+          under it, and no bar. */}
       {showThemes || anyRead ? (
-        <Wrap>
-          {showThemes ? (
-            <>
-              <Chip label={t('topic.themeAll')} selected={theme === null} onPress={() => onThemeChange?.(null)} />
-              {shownThemes.map((chip) => (
-                <Chip
-                  key={chip.key}
-                  label={chip.label}
-                  count={chip.count}
-                  selected={chip.key === theme}
-                  onPress={() => onThemeChange?.(chip.key === theme ? null : chip.key)}
-                />
-              ))}
-            </>
-          ) : null}
-          {anyRead ? (
-            <View style={styles.readGroup}>
-              {showThemes ? <View style={[styles.bar, { backgroundColor: colors.primary }]} /> : null}
-              {readFilters.map((key) => (
-                <Chip key={key} label={t(`reads.filter.${key}`)} selected={readFilter === key} onPress={() => setReadFilter(key)} />
-              ))}
-            </View>
-          ) : null}
-        </Wrap>
+        isWide ? (
+          <Wrap>
+            {showThemes ? themeChips : null}
+            {anyRead ? (
+              <View style={styles.readGroup}>
+                {showThemes ? <View style={[styles.bar, { backgroundColor: colors.primary }]} /> : null}
+                {readChips}
+              </View>
+            ) : null}
+          </Wrap>
+        ) : (
+          <View style={styles.filters}>
+            {showThemes ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.themeScroll} accessibilityLabel={t('topic.themesLabel')}>
+                <View style={styles.themeRow}>{themeChips}</View>
+              </ScrollView>
+            ) : null}
+            {anyRead ? <Wrap>{readChips}</Wrap> : null}
+          </View>
+        )
       ) : null}
-      {showResume ? <Button variant="ghost" size="sm" icon={History} label={t('reads.resume')} onPress={resumeReading.resume} /> : null}
       {intro ? <View style={styles.intro}>{intro}</View> : null}
     </View>
   ) : isLoading ? (
@@ -309,6 +307,10 @@ export function TopicQuoteList({
     </View>
   ) : isError ? (
     <ErrorState onRetry={handleRefresh} />
+  ) : isFilteredEmpty && hasNextPage ? (
+    <View style={styles.stack}>
+      <QuoteCardSkeleton />
+    </View>
   ) : readFilter !== 'all' && sections.length > 0 ? (
     <EmptyState message={t(`reads.empty.${readFilter}`)} />
   ) : (
@@ -326,8 +328,6 @@ export function TopicQuoteList({
   return (
     <Screen edges={['bottom']} scroll={false} contentStyle={styles.frame}>
       <SectionList
-        ref={listRef}
-        onScrollToIndexFailed={resumeReading.onScrollToIndexFailed}
         sections={isLoading ? [] : shownSections}
         keyExtractor={keyExtractor}
         renderItem={renderItem}

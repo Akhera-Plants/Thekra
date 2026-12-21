@@ -208,6 +208,10 @@
     "branchEntryLabel": "شُعَب الإيمان",
     "branchEntryDescription": "معانٍ تبني القلب والعمل.",
     "branchCta": "ابدأ القراءة",
+    "akhiraOverline": "تذكرةٌ بالمآل",
+    "akhiraEntryLabel": "تذكّر الآخرة",
+    "akhiraEntryDescription": "آيات وأحاديث تذكّرك بالآخرة.",
+    "akhiraCta": "اقرأ في أخبار الآخرة",
     "todayHeading": "تذكرة مختارة"
   },
   "sinPicker": {
@@ -249,8 +253,7 @@
     "searchPlaceholder": "أي طاعة تبحث عنها؟",
     "empty": "لا توجد نتائج",
     "eyebrow": "خطوةٌ إلى الخير",
-    "lead": "اعرف فضلها، وخذ أول خطوة.",
-    "akhira": "تذكّر الآخرة"
+    "lead": "اعرف فضلها، وخذ أول خطوة."
   },
   "motivations": {
     "title": "المحفّزات",
@@ -2041,7 +2044,8 @@
     "unlock": "افتح القفل",
     "addToPlan": "أضف إلى خطتك",
     "inPlan": "مُضاف إلى خطتك",
-    "themeAll": "الكل"
+    "themeAll": "الكل",
+    "themesLabel": "موضوعات الباب"
   },
   "myReminders": {
     "title": "تذكيراتي",
@@ -2645,7 +2649,6 @@
     "markRead": "غير مقروء. اضغط لتعليمه مقروءًا",
     "markUnread": "مقروء. اضغط لتعليمه غير مقروء",
     "markAction": "تعليم كمقروء",
-    "resume": "تابع من حيث توقفت",
     "filter": {
       "all": "الكل",
       "unread": "غير المقروء",
