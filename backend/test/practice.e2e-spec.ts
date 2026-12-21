@@ -56,6 +56,7 @@ const PHASE2_PLAN_DEFAULTS = {
   startAmount: null,
   restartedOn: null,
   unitMinutes: null,
+  method: null,
 };
 const planOut = <T extends object>(plan: T) => ({ ...PHASE2_PLAN_DEFAULTS, ...plan });
 const relativeOut = <T extends object>(relative: T) => ({ circle: 'kin', ...relative });
