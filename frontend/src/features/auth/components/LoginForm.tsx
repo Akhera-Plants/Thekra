@@ -105,6 +105,7 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
               <FormControl>
                 <Input
                   type="password"
+                  reveal="password"
                   autoComplete="current-password"
                   placeholder={t('passwordPlaceholder')}
                   {...field}

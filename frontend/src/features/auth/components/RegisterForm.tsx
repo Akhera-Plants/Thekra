@@ -143,6 +143,7 @@ export function RegisterForm() {
               <FormControl>
                 <Input
                   type="password"
+                  reveal="password"
                   autoComplete="new-password"
                   placeholder={t('passwordPlaceholder')}
                   aria-describedby="password-rule"
