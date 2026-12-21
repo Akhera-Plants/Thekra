@@ -12,12 +12,10 @@ export function toWesternDigits(text: string): string {
     .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
 }
 
-/** «وقتها المتوقع» in «أضف» as typed («12», «١٢») → whole minutes from 0 to `max`, else null. */
-export function parseEstimateMinutes(text: string, max: number): number | null {
+/** «وقتها المتوقع» in «أضف» as typed («12», «١٢») → whole minutes; 0 when empty or not a whole number. */
+export function parseEstimateMinutes(text: string): number {
   const t = toWesternDigits(text).trim();
-  if (!/^\d+$/.test(t)) return null;
-  const n = Number(t);
-  return n <= max ? n : null;
+  return /^\d+$/.test(t) ? Number(t) : 0;
 }
 
 /** Largest single typed log entry (same cap as the web «سجّل» form). */

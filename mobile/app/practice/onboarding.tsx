@@ -36,7 +36,7 @@ import { planFromHabit, startAmount } from '@/lib/practice/plan-view';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
-import { HabitPicker } from '@/components/practice/add/AddFields';
+import { HabitPicker, OwnHabitAdd, type IOwnHabitChoice } from '@/components/practice/add/AddFields';
 import { TimeField } from '@/components/practice/editors';
 import { GUTTER, radius, space, useStyles, type Theme } from '@/theme';
 import { ButtonPair, CheckRow, PageHeader, Screen, Skeleton, SwitchRow, Text, toast } from '@/ui';
@@ -77,6 +77,8 @@ export default function OnboardingScreen() {
   const [ownTitle, setOwnTitle] = useState('');
   const [ownUnit, setOwnUnit] = useState<CustomHabitUnit>('times');
   const [time, setTime] = useState<LocalTime>(DEFAULT_TIME);
+  // The list's search, kept here so «إضافة أخرى» beside the title opens on it.
+  const [query, setQuery] = useState('');
   const habits = useMemo(() => (catalog.data?.habits ?? []).filter((h) => !h.people && h.kind !== 'periodic'), [catalog.data]);
   const habit = useMemo<CatalogHabit | undefined>(() => {
     if (habitKey !== CUSTOM_HABIT_KEY) return habits.find((h) => h.key === habitKey);
@@ -127,6 +129,21 @@ export default function OnboardingScreen() {
     else setStep(after);
   }
 
+  const own: IOwnHabitChoice = {
+    title: ownTitle,
+    unit: ownUnit,
+    onConfirm: (title, unit) => {
+      setOwnTitle(title);
+      setOwnUnit(unit);
+      setHabitKey(CUSTOM_HABIT_KEY);
+      setStep('time');
+    },
+    onChooseHabit: (key) => {
+      setHabitKey(key);
+      setStep('time');
+    },
+  };
+
   const index = goal === 'sin' && step === 'time' ? 1 : STEPS.indexOf(step);
   const total = goal === 'sin' ? 2 : goal === 'read' ? 1 : 3;
   const canNext = step === 'goal' ? goal !== null : step === 'pick' ? habit !== undefined : true;
@@ -155,7 +172,12 @@ export default function OnboardingScreen() {
 
         {step === 'pick' ? (
           <>
-            <PageHeader title={t('onboarding.pick.title')} lead={t('onboarding.pick.lead')} />
+            {/* «إضافة أخرى» opposite the title, always in view (owner round 8, W6). */}
+            <PageHeader
+              title={t('onboarding.pick.title')}
+              lead={t('onboarding.pick.lead')}
+              action={<OwnHabitAdd initialName={query.trim() || ownTitle} choice={own} habits={habits} locale={locale} isTaken={() => false} />}
+            />
             {catalog.isLoading ? (
               <Skeleton height={220} />
             ) : (
@@ -165,16 +187,9 @@ export default function OnboardingScreen() {
                 selectedKey={habitKey}
                 onSelect={setHabitKey}
                 hintOf={(h) => t('onboarding.pick.start', { amount: formatAmount(startAmount(h, 'far', startSuggestion), h.unit, h, locale, unitFallback) })}
-                own={{
-                  title: ownTitle,
-                  unit: ownUnit,
-                  onConfirm: (title, unit) => {
-                    setOwnTitle(title);
-                    setOwnUnit(unit);
-                    setHabitKey(CUSTOM_HABIT_KEY);
-                    setStep('time');
-                  },
-                }}
+                own={own}
+                query={query}
+                onQuery={setQuery}
               />
             )}
           </>

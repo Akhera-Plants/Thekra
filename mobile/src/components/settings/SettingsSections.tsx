@@ -194,6 +194,7 @@ function ReciterRow() {
 /**
  * «وقتك الحرّ في اليوم» (owner 2026-12-21): the one place to change the free minutes asked with the first habit, which
  * «أضف عادة» weighs the habits' time against. Shaped like «القارئ»: a tap opens the choices; choosing saves at once.
+ * The choices are numbers under the question that names the minutes, as in «أضف» (owner round 8, W3).
  */
 function FreeTimeRow() {
   const { t } = useTranslation();
@@ -218,9 +219,12 @@ function FreeTimeRow() {
         <Text variant="small" tone="muted">
           {t('settings.freeTime.lead')}
         </Text>
-        <View style={styles.choices} accessibilityRole="radiogroup">
+        <Text variant="heading" accessibilityRole="header">
+          {t('settings.freeTime.question')}
+        </Text>
+        <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t('settings.freeTime.question')}>
           {FREE_MINUTE_CHOICES.map((m) => (
-            <CheckRow key={m} radio title={minutes(m)} checked={m === free} onPress={() => choose(m)} />
+            <CheckRow key={m} radio title={String(m)} checked={m === free} onPress={() => choose(m)} />
           ))}
         </View>
       </BottomSheet>

@@ -18,7 +18,8 @@ import {
   estimatedMinutes,
   isEbbOn,
   isHijriSupported,
-  MAX_UNIT_MINUTES,
+  hasOwnTime,
+  MAX_HABIT_MINUTES,
   normalize,
   nextStep,
   relapseSuggestion,
@@ -142,16 +143,26 @@ export function startAmount(habit: CatalogHabit, distance: Distance, fallback: (
   return typeof v === 'number' && v > 0 ? v : fallback(distance);
 }
 
+/** What is wrong with a typed «وقتها المتوقع»: empty or zero, or past {@link MAX_HABIT_MINUTES} (owner round 8, W2). */
+export type EstimateProblem = 'required' | 'tooMuch';
+
 /**
- * «وقتها المتوقع» of «أضف» (owner 2026-12-21): the catalog's estimate for `amount` in minutes, whether what was typed is
- * not a whole number of minutes in range, and the new plan's minutes a unit (`typed` null: the estimate as offered).
+ * «وقتها المتوقع» of «أضف» (owner 2026-12-21), for a habit with a time of its own (practice-core `hasOwnTime`; owner
+ * round 8, W4 and W8): the catalog's estimate for `amount` in minutes, what is wrong with the typed minutes, and the new
+ * plan's minutes a unit (`typed` null: the estimate as offered). A habit without a time of its own has none of them.
  */
-export function setupEstimate(habit: CatalogHabit, amount: number, typed: string | null): { estimate: number; invalid: boolean; unitMinutes: number | undefined } {
-  const minutes = typed === null ? null : parseEstimateMinutes(typed, MAX_UNIT_MINUTES);
+export function setupEstimate(
+  habit: CatalogHabit,
+  amount: number,
+  typed: string | null,
+): { estimate: number; problem: EstimateProblem | null; unitMinutes: number | undefined } {
+  if (!hasOwnTime(habit)) return { estimate: 0, problem: null, unitMinutes: undefined };
+  const minutes = typed === null ? null : parseEstimateMinutes(typed);
+  const problem = minutes === null ? null : minutes === 0 ? 'required' : minutes > MAX_HABIT_MINUTES ? 'tooMuch' : null;
   return {
     estimate: estimatedMinutes(habit.unit, catalogUnitMinutes(habit.unitSeconds), amount),
-    invalid: typed !== null && minutes === null,
-    unitMinutes: chosenUnitMinutes(habit.unit, habit.unitSeconds, minutes, amount),
+    problem,
+    unitMinutes: chosenUnitMinutes(habit.unit, habit.unitSeconds, problem ? null : minutes, amount),
   };
 }
 

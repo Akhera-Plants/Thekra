@@ -13,6 +13,11 @@ describe('add steps', () => {
     expect(addSteps(true)).toEqual(['what', 'time', 'amount', 'review']);
   });
 
+  it('skips «القدر» when it has nothing to ask (owner round 8, W4)', () => {
+    expect(addSteps(false, false)).toEqual(['what', 'time', 'hardDay', 'review']);
+    expect(addSteps(true, false)).toEqual(['what', 'time', 'review']);
+  });
+
   it('opens a preselected habit on the second step', () => {
     expect(addSteps(false)[1]).toBe('time');
   });

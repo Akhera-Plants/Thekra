@@ -170,9 +170,13 @@ export type AddStep = 'what' | 'time' | 'amount' | 'hardDay' | 'review';
 
 const ADD_STEPS: readonly AddStep[] = ['what', 'time', 'amount', 'hardDay', 'review'];
 
-/** The steps of «أضف». A periodic act has no «يوم صعب» (it is a reminder, not a commitment). */
-export function addSteps(periodic: boolean): AddStep[] {
-  return periodic ? ADD_STEPS.filter((s) => s !== 'hardDay') : [...ADD_STEPS];
+/**
+ * The steps of «أضف». A periodic act has no «يوم صعب» (it is a reminder, not a commitment), and a habit with nothing to
+ * ask in «القدر» (`amountAsks` false: one start for everyone, no lower amount, no time of its own) skips it (owner
+ * round 8, W4).
+ */
+export function addSteps(periodic: boolean, amountAsks = true): AddStep[] {
+  return ADD_STEPS.filter((s) => (s !== 'hardDay' || !periodic) && (s !== 'amount' || amountAsks));
 }
 
 /** The «بعد ماذا» of the habit's loop: the first prayer the member chose in «الوقت» («بعد الفجر»), or ''. */

@@ -23,8 +23,8 @@ import {
   CUSTOM_HABIT_KEY,
   customHabitTemplate,
   defaultHabitKey,
+  hasOwnTime,
   LADDER,
-  MAX_UNIT_MINUTES,
   nowIso,
   selfMessageError,
   setHeartPrefs,
@@ -119,7 +119,10 @@ export default function AddHabitScreen() {
     }
   }, [habit, initialized]);
 
-  const steps = addSteps(periodic);
+  // «القدر» asks the distance, a lower amount or the time; with none of them it is skipped (owner round 8, W4).
+  const habitAmount = habit ? startAmount(habit, distance, startSuggestion) : 1;
+  const amountAsks = !habit || habit.start.far !== habit.start.near || LADDER.some((v) => v < habitAmount) || hasOwnTime(habit);
+  const steps = addSteps(periodic, amountAsks);
   const index = steps.indexOf(step);
   const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
   // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only after the stacks have
@@ -202,8 +205,8 @@ export default function AddHabitScreen() {
       return;
     }
     const estimate = setupEstimate(habit, amount, minutes);
-    if (estimate.invalid) {
-      setError(t('habitsHub.add.estimateError', { max: MAX_UNIT_MINUTES }));
+    if (estimate.problem) {
+      setError(t(estimate.problem === 'tooMuch' ? 'habitsHub.add.estimateTooMuch' : 'habitsHub.add.estimateRequired'));
       setStep('amount');
       return;
     }
@@ -269,6 +272,10 @@ export default function AddHabitScreen() {
             chooseHabit(CUSTOM_HABIT_KEY);
             setStep(steps[1] ?? 'review');
           },
+          onChooseHabit: (key) => {
+            chooseHabit(key);
+            setStep('time');
+          },
         }}
         onSelect={chooseHabit}
         onNext={() => {
@@ -288,7 +295,7 @@ export default function AddHabitScreen() {
     );
   }
 
-  const amount = startAmount(habit, distance, startSuggestion);
+  const amount = habitAmount;
   const edit =
     <T,>(set: (value: T) => void) =>
     (value: T) => {

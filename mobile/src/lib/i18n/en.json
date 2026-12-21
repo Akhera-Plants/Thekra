@@ -222,7 +222,6 @@
     "eyebrow": "Doing good",
     "virtueHeading": "Its merit and reward",
     "habitTitle": "Make it a habit",
-    "habitLead": "Start very small, keep at it, and increase only once it is steady.",
     "habitStart": "Start it",
     "neglectHeading": "What warns against leaving it",
     "pairVirtueHeading": "Virtue and reward",
@@ -327,7 +326,8 @@
     },
     "freeTime": {
       "title": "Your free time a day",
-      "lead": "After your obligations and work. We weigh your habits’ time against it when you add a habit.",
+      "lead": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
+      "question": "How many free minutes are in your day?",
       "unset": "Not set yet",
       "saved": "Free time saved: {{time}}."
     },
@@ -513,10 +513,13 @@
       "own": {
         "option": "A habit not in the list",
         "optionHint": "Name it yourself, then choose its time and amount like any habit.",
-        "notListed": "Not in the list?",
         "addOther": "Add another",
         "search": "Search for a deed",
         "noMatch": "No results.",
+        "inList": "This habit is in the list: “{{title}}”.",
+        "inPlans": "“{{title}}” is already in your habits.",
+        "choose": "Choose it",
+        "similar": "Similar habits in the list:",
         "nameLabel": "Habit name",
         "namePlaceholder": "Example: a walk after Asr",
         "unitLegend": "How do you track it?",
@@ -537,7 +540,8 @@
       "startAmountNear": "We start at an amount that fits your progress: {{amount}}",
       "startAmountSame": "{{amount}}, whether you are far from it or close.",
       "sameStartTitle": "The starting amount",
-      "nearNote": { "title": "Build on what you have", "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time.", "lead": "Choose an amount that fits your progress, keep at it, and increase only once it is steady." },
+      "nearNote": { "idea": "Start at an amount that fits how far you have come, not what you crave; more comes in its time." },
+      "tipsLabel": "Tips for the start",
       "startHint": "Forming the habit matters more than doing a lot. No increase before a month of steady practice, then one small step.",
       "slots": "Reminder times",
       "slotsHint": "Two times or more are better: if you miss the first, you catch the second.",
@@ -611,6 +615,7 @@
       "minutes_other": "{{count}} minutes",
       "load": "Your habits take about {{load}} on the busiest day of your week; your free time is {{free}}.",
       "over": "That is more than your free time. Lower this habit’s amount or put another off, so you can keep them up.",
+      "overOthers": "Your habits take more than your free time. Lower some of them or put one off, so you can keep them up.",
       "lower": "Lower the amount",
       "ok": "Your habits fit your time.",
       "notSet": "You have not set your free time yet.",
@@ -1016,7 +1021,7 @@
       "time": "Reminder time",
       "items": {
         "start-tiny": {
-          "idea": "Start with an amount so small it needs no effort.",
+          "idea": "Start so small it takes the least resolve, and beware the trap of adding more.",
           "example": "Two minutes of Quran instead of a whole juz.",
           "ask": "What is the smallest amount of {{habit}} you will start with?",
           "suggest": "I start with just {{amount}}, and add nothing until it settles."
@@ -2367,8 +2372,8 @@
       "fard": "Obligatory prayers",
       "fardHint": "Mark each prayer: at the start of its time, within it, or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
-      "freeQuestion": "How many free minutes do you have a day?",
-      "freeHint": "After your duties and work; usually two to five hours. We ask once; change it under More, then Language and appearance."
+      "freeQuestion": "How many free minutes are in your day? (optional)",
+      "freeHint": "What remains of your day after the obligatory prayers and daily work, usually between 120 and 300 minutes. We ask once; you can change it later under More, then Language and appearance."
     },
     "loop": {
       "after": "After what will you do it?",
@@ -2478,7 +2483,7 @@
     },
     "pick": {
       "title": "Choose one habit",
-      "lead": "We start with the smallest amount; it grows once it holds.",
+      "lead": "Start with a little you can keep up; a little kept up grows.",
       "start": "We start with {{amount}}"
     },
     "time": {
@@ -2876,6 +2881,12 @@
       "editReminders": "Edit times and days",
       "notifications": "Notifications",
       "notificationsHint": "Device permission and every habit’s reminders",
+      "reminder": {
+        "label": "Reminder for this habit",
+        "onHint": "It reaches you at its times on this device.",
+        "offHint": "No reminder for it; it stays in “Today” as it is.",
+        "allOff": "All habit reminders are off now. Turn them on in Notifications below."
+      },
       "editHabit": "Edit habit"
     },
     "minimum": {
@@ -2916,11 +2927,9 @@
       "leave": { "title": "Leave adding the habit?", "body": "What you chose in the steps won’t be saved.", "confirm": "Leave", "stay": "Keep adding" },
       "reviewTimes": "Its times",
       "reviewTime": "Expected time",
-      "reviewNoTime": "No time of its own",
       "estimateLabel": "Expected time, in minutes",
-      "estimateHint": "Our estimate for the starting amount ({{amount}}): about {{time}}. Change it if it takes you more or less.",
-      "estimateNone": "By our estimate this habit takes no time of its own. If it does take you some, write it here.",
-      "estimateError": "Write a number of minutes from 0 to {{max}}.",
+      "estimateRequired": "Write its time in minutes.",
+      "estimateTooMuch": "That is a lot of time for one habit; choose less.",
       "timeTitle": "When do you do {{habit}}?",
       "reminderTitle": "Reminder time for “{{habit}}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",

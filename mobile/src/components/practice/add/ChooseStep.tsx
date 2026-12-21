@@ -5,7 +5,7 @@
  * catalog loads.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,7 @@ import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-t
 import { space, useStyles } from '@/theme';
 import { ErrorText, ListRow, Notice, Screen, Section, Skeleton } from '@/ui';
 import { StepFrame, StepIndicator } from '@/components/practice/steps/StepFrame';
-import { HabitPicker, type IOwnHabitChoice } from '@/components/practice/add/AddFields';
+import { HabitPicker, OwnHabitAdd, type IOwnHabitChoice } from '@/components/practice/add/AddFields';
 
 const SKELETON_OPTIONS = ['a', 'b', 'c', 'd'];
 
@@ -35,7 +35,7 @@ interface IChooseStepProps<S extends string> {
   error: string | null;
   /** The label of the second action that picks a habit for the member. */
   pickForMeLabel: string;
-  /** «إضافة أخرى» under the list: a habit the member names. */
+  /** «إضافة أخرى» beside the title (owner round 8, W6): a habit the member names, or a listed one the name matches. */
   own: IOwnHabitChoice;
   onSelect: (key: string) => void;
   onNext: () => void;
@@ -48,6 +48,8 @@ export function ChooseStep<S extends string>(props: IChooseStepProps<S>) {
   const styles = useStyles(makeStyles);
   const available = habits.filter((h) => !planByHabit.has(h.key));
   const added = habits.filter((h) => planByHabit.has(h.key));
+  // The list's search, kept here so «إضافة أخرى» beside the title opens on it.
+  const [query, setQuery] = useState('');
   return (
     <StepFrame
       steps={steps}
@@ -55,6 +57,9 @@ export function ChooseStep<S extends string>(props: IChooseStepProps<S>) {
       labelOf={labelOf}
       eyebrow={t('practice.add.title')}
       title={t('practice.onboarding.what.title')}
+      titleAction={
+        <OwnHabitAdd initialName={query.trim() || own.title} choice={own} habits={habits} locale={locale} isTaken={(key) => planByHabit.has(key)} />
+      }
       lead={t('practice.onboarding.what.hint')}
       example={t('practice.onboarding.what.example')}
       nextLabel={t('practice.add.next')}
@@ -71,6 +76,8 @@ export function ChooseStep<S extends string>(props: IChooseStepProps<S>) {
         onSelect={onSelect}
         hintOf={(h) => pick(h, 'timeHint', locale) || t(`practice.basis.${h.basis}`)}
         own={own}
+        query={query}
+        onQuery={setQuery}
       />
       {error ? <ErrorText>{error}</ErrorText> : null}
       {added.length > 0 ? (

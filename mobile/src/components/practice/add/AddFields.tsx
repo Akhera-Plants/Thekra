@@ -4,12 +4,13 @@
  * arranged in the steps of habits-view.ts `addSteps`.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { CircleCheck, Lightbulb, LockKeyhole, Plus } from 'lucide-react-native';
 import {
+  catalogMatchesFor,
   cleanCustomHabitTitle,
   CUSTOM_HABIT_KEY,
   CUSTOM_HABIT_TITLE_MAX,
@@ -25,7 +26,7 @@ import { HARD_DAY_PLANS } from '@/lib/practice/habits-view';
 import type { Distance } from '@/lib/practice/plan-view';
 import { foldSearch } from '@/lib/practice/sin-program-view';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { BottomSheet, Button, CheckRow, Chip, ErrorText, Field, ForwardChevron, NextStep, Notice, Text, TextLink, Wrap } from '@/ui';
+import { BottomSheet, Button, CheckRow, Chip, ErrorText, Field, ForwardChevron, Icon, NextStep, Notice, Text, TextLink, Wrap } from '@/ui';
 
 const DISTANCES: Distance[] = ['far', 'near'];
 
@@ -33,7 +34,12 @@ const makeStyles = (t: Theme) => ({
   group: { gap: space.md },
   /** The same spacing as «تخفَّف»'s sin list, so both pickers line up. */
   options: { gap: space.sm },
-  notListed: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, columnGap: space.sm, rowGap: space.xs },
+  /** «القدر»'s tips: the bulb once, then the lines (as `Notice`'s row). */
+  tips: { flexDirection: 'row' as const, gap: space.sm, alignItems: 'flex-start' as const },
+  tipIcon: { marginTop: 4 },
+  tipList: { flex: 1, gap: space.xs },
+  tipRow: { flexDirection: 'row' as const, gap: space.xs },
+  tipText: { flex: 1 },
   summary: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   summaryTap: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   summaryText: { flex: 1, minWidth: 0, gap: 2 },
@@ -45,6 +51,8 @@ export interface IOwnHabitChoice {
   title: string;
   unit: CustomHabitUnit;
   onConfirm: (title: string, unit: CustomHabitUnit) => void;
+  /** A catalog habit chosen in place of a habit of the member's own (owner round 8, W6). */
+  onChooseHabit: (key: string) => void;
 }
 
 interface IHabitPickerProps {
@@ -54,18 +62,21 @@ interface IHabitPickerProps {
   onSelect: (key: string) => void;
   /** The muted line under a habit's name. */
   hintOf: (habit: CatalogHabit) => string;
-  own: IOwnHabitChoice;
+  /** The habit named with «إضافة أخرى» ({@link OwnHabitAdd}), the first row once named. */
+  own: Pick<IOwnHabitChoice, 'title' | 'unit'>;
+  /** The search text: kept by the screen, so «إضافة أخرى» beside the title opens on it. */
+  query: string;
+  onQuery: (query: string) => void;
 }
 
 /**
  * The habit list of «أضف» and of the first-run steps (owner 2026-12-21): one search field above it that filters as the
- * member types (as «تخفَّف»'s sin list does), and under it «إضافة أخرى», which names a habit that is not in the list
- * (starting from the search text). Once named, that habit is the first row, chosen.
+ * member types (as «تخفَّف»'s sin list does). «إضافة أخرى» sits beside the screen's title (owner round 8, W6); a habit
+ * named there is the first row, chosen.
  */
-export function HabitPicker({ habits, locale, selectedKey, onSelect, hintOf, own }: IHabitPickerProps) {
+export function HabitPicker({ habits, locale, selectedKey, onSelect, hintOf, own, query, onQuery }: IHabitPickerProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const [query, setQuery] = useState('');
   const needle = foldSearch(query);
   const shown = needle === '' ? habits : habits.filter((h) => foldSearch(pick(h, 'title', locale)).includes(needle));
   const ownTitle = cleanCustomHabitTitle(own.title);
@@ -74,7 +85,7 @@ export function HabitPicker({ habits, locale, selectedKey, onSelect, hintOf, own
       <Field
         label={t('practice.add.own.search')}
         value={query}
-        onChangeText={setQuery}
+        onChangeText={onQuery}
         autoCorrect={false}
         autoCapitalize="none"
         autoComplete="off"
@@ -100,28 +111,37 @@ export function HabitPicker({ habits, locale, selectedKey, onSelect, hintOf, own
           </Text>
         ) : null}
       </View>
-      <View style={styles.notListed}>
-        <Text variant="small" tone="muted">
-          {t('practice.add.own.notListed')}
-        </Text>
-        <OwnHabitAdd initialName={query.trim() || own.title} choice={own} />
-      </View>
     </View>
   );
+}
+
+interface IOwnHabitAddProps {
+  /** The field's text when the sheet opens: the search text, else the name already given. */
+  initialName: string;
+  choice: IOwnHabitChoice;
+  /** The catalog the name is compared with, the habits already added among them. */
+  habits: readonly CatalogHabit[];
+  locale: UiLocale;
+  /** True for a habit already in the member's habits: named, but not offered. */
+  isTaken: (key: string) => boolean;
 }
 
 /**
  * «إضافة أخرى»: a bottom sheet that asks only the habit's name and how it is tracked, then hands them to the flow, whose
  * later steps are the catalog habit's (practice-core `customHabitTemplate`). The name syncs in clear like any plan, so a
- * line sends a sin to «تخفَّف», where the name is encrypted.
+ * line sends a sin to «تخفَّف», where the name is encrypted. The name is compared with the catalog as it is typed
+ * (owner round 8, W6): a habit the list already has is offered instead, and the sheet's button chooses it.
  */
-function OwnHabitAdd({ initialName, choice }: { initialName: string; choice: IOwnHabitChoice }) {
+export function OwnHabitAdd({ initialName, choice, habits, locale, isTaken }: IOwnHabitAddProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [unit, setUnit] = useState<CustomHabitUnit>(choice.unit);
   const cleaned = cleanCustomHabitTitle(name);
+  const { exact, similar } = useMemo(() => catalogMatchesFor(name, habits), [name, habits]);
+  const offered = similar.filter((h) => !isTaken(h.key));
+  const exactTaken = exact !== null && isTaken(exact.key);
 
   const handleOpen = useCallback(() => {
     setName(cleanCustomHabitTitle(initialName) ?? '');
@@ -129,11 +149,22 @@ function OwnHabitAdd({ initialName, choice }: { initialName: string; choice: IOw
     setOpen(true);
   }, [initialName, choice.unit]);
   const handleClose = useCallback(() => setOpen(false), []);
+  const chooseHabit = useCallback(
+    (key: string) => {
+      setOpen(false);
+      choice.onChooseHabit(key);
+    },
+    [choice],
+  );
   const handleConfirm = useCallback(() => {
-    if (!cleaned) return;
+    if (!cleaned || exactTaken) return;
+    if (exact) {
+      chooseHabit(exact.key);
+      return;
+    }
     setOpen(false);
     choice.onConfirm(cleaned, unit);
-  }, [cleaned, unit, choice]);
+  }, [cleaned, unit, choice, exact, exactTaken, chooseHabit]);
   const handleSinLink = useCallback(() => {
     setOpen(false);
     router.push('/practice/sin-program');
@@ -146,7 +177,15 @@ function OwnHabitAdd({ initialName, choice }: { initialName: string; choice: IOw
         visible={open}
         title={t('practice.add.own.option')}
         onClose={handleClose}
-        footer={<Button label={t('practice.add.own.next')} size="lg" arrow onPress={handleConfirm} disabled={!cleaned} />}
+        footer={
+          <Button
+            label={exact ? t('practice.add.own.choose') : t('practice.add.own.next')}
+            size="lg"
+            arrow
+            onPress={handleConfirm}
+            disabled={!cleaned || exactTaken}
+          />
+        }
       >
         <Text tone="muted">{t('practice.add.own.optionHint')}</Text>
         <Field
@@ -161,16 +200,38 @@ function OwnHabitAdd({ initialName, choice }: { initialName: string; choice: IOw
           returnKeyType="done"
           onSubmitEditing={handleConfirm}
         />
-        <View style={styles.group}>
-          <Text variant="heading" accessibilityRole="header">
-            {t('practice.add.own.unitLegend')}
-          </Text>
-          <Wrap>
-            {CUSTOM_HABIT_UNITS.map((u) => (
-              <Chip key={u} label={t(`practice.add.own.${u}`)} selected={unit === u} onPress={() => setUnit(u)} />
-            ))}
-          </Wrap>
-        </View>
+        {exact ? (
+          <NextStep>
+            <Text variant="small">
+              {exactTaken ? t('practice.add.own.inPlans', { title: pick(exact, 'title', locale) }) : t('practice.add.own.inList', { title: pick(exact, 'title', locale) })}
+            </Text>
+          </NextStep>
+        ) : (
+          <>
+            {offered.length > 0 ? (
+              <View style={styles.group} accessibilityLiveRegion="polite">
+                <Text variant="small" tone="muted">
+                  {t('practice.add.own.similar')}
+                </Text>
+                <Wrap>
+                  {offered.map((h) => (
+                    <Chip key={h.key} label={pick(h, 'title', locale)} onPress={() => chooseHabit(h.key)} />
+                  ))}
+                </Wrap>
+              </View>
+            ) : null}
+            <View style={styles.group}>
+              <Text variant="heading" accessibilityRole="header">
+                {t('practice.add.own.unitLegend')}
+              </Text>
+              <Wrap>
+                {CUSTOM_HABIT_UNITS.map((u) => (
+                  <Chip key={u} label={t(`practice.add.own.${u}`)} selected={unit === u} onPress={() => setUnit(u)} />
+                ))}
+              </Wrap>
+            </View>
+          </>
+        )}
         <Notice icon={LockKeyhole}>{t('practice.add.own.sinNote')}</Notice>
         <TextLink label={t('practice.add.own.sinLink')} onPress={handleSinLink} />
       </BottomSheet>
@@ -215,15 +276,42 @@ export function ScheduleFields({ window, slots, onSlots, weekdays, onWeekdays, r
 
 const STRATEGY_TITLES = {
   'anchor-prayer': { ar: 'اربطها بصلاة', en: 'Tie it to a prayer' },
-  'start-tiny': { ar: 'ابدأ صغيرًا جدًا', en: 'Start very small' },
 } as const;
 
-/** «ابدأ صغيرًا جدًا» لمن هو بعيد عن العادة، و«ابنِ على ما عندك» لمن هو قريب منها (صاحب المشروع، 2026-12-20). */
-export function StrategyLine({ strategy }: { strategy: keyof typeof STRATEGY_TITLES | 'build-on-near' }) {
+/** A strategy line of «أضف»: «اربطها بصلاة» in «الوقت». */
+export function StrategyLine({ strategy }: { strategy: keyof typeof STRATEGY_TITLES }) {
   const { t, i18n } = useTranslation();
-  if (strategy === 'build-on-near') return <Notice icon={Lightbulb}>{`${t('practice.add.nearNote.title')}: ${t('practice.add.nearNote.idea')}`}</Notice>;
   const info = STRATEGY_TITLES[strategy];
   return <Notice icon={Lightbulb}>{`${i18n.language === 'en' ? info.en : info.ar}: ${t(`practice.strategies.items.${strategy}.idea`)}`}</Notice>;
+}
+
+/**
+ * The tips of «القدر» as one list under a bulb (owner round 8, W10): forming the habit over doing a lot, then the very
+ * small start, or for one already near the habit, building on what they have (owner 2026-12-20).
+ */
+export function AmountTips({ near }: { near: boolean }) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const tips = [t('practice.add.startHint'), near ? t('practice.add.nearNote.idea') : t('practice.strategies.items.start-tiny.idea')];
+  return (
+    <View style={styles.tips} accessibilityLabel={t('practice.add.tipsLabel')}>
+      <View style={styles.tipIcon}>
+        <Icon icon={Lightbulb} size={17} tone="link" />
+      </View>
+      <View style={styles.tipList}>
+        {tips.map((tip) => (
+          <View key={tip} style={styles.tipRow}>
+            <Text variant="small" tone="muted">
+              •
+            </Text>
+            <Text variant="small" tone="muted" style={styles.tipText}>
+              {tip}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 }
 
 interface IAmountFieldsProps {
@@ -253,7 +341,7 @@ export function AmountFields({ distance, onDistance, amount, floors, minimum, on
           ))}
         </View>
       )}
-      <NextStep title={t(startKey, { amount: amountLabel(amount) })}>{t('practice.add.startHint')}</NextStep>
+      <NextStep>{t(startKey, { amount: amountLabel(amount) })}</NextStep>
       {floors.length > 0 ? (
         <View style={styles.group}>
           <Text variant="heading" accessibilityRole="header">
@@ -276,25 +364,21 @@ export function AmountFields({ distance, onDistance, amount, floors, minimum, on
 interface IEstimateFieldProps {
   /** What the member typed; null while the estimate is left as offered. */
   value: string | null;
-  /** The catalog's estimate for the start amount, in minutes (0: none of its own). */
+  /** The catalog's estimate for the start amount, in minutes (at least one: practice-core `hasOwnTime`). */
   estimate: number;
-  /** The start amount in words («ركعتان»). */
-  amount: string;
   onChange: (text: string) => void;
   error?: string | null;
 }
 
-/** «وقتها المتوقع» in «القدر» (owner 2026-12-21): our estimate for the start amount, to keep or change. */
-export function EstimateField({ value, estimate, amount, onChange, error }: IEstimateFieldProps) {
+/**
+ * «وقتها المتوقع» in «القدر» (owner 2026-12-21), only for a habit with a time of its own: filled with our estimate for
+ * the start amount, to keep or change, with no line about the estimate (owner round 8, W1).
+ */
+export function EstimateField({ value, estimate, onChange, error }: IEstimateFieldProps) {
   const { t } = useTranslation();
-  const hint =
-    estimate > 0
-      ? t('habitsHub.add.estimateHint', { amount, time: t('practice.duties.minutes', { count: estimate }) })
-      : t('habitsHub.add.estimateNone');
   return (
     <Field
       label={t('habitsHub.add.estimateLabel')}
-      hint={hint}
       error={error}
       value={value ?? String(estimate)}
       onChangeText={onChange}
@@ -306,13 +390,15 @@ export function EstimateField({ value, estimate, amount, onChange, error }: IEst
   );
 }
 
-/** «كم دقيقة حرة لديك في اليوم؟»: practice-core `FREE_MINUTE_CHOICES` as chips (the first habit's question). */
-function FreeChoices({ value, onChange }: { value: number | null; onChange: (minutes: number) => void }) {
-  const { t } = useTranslation();
+/**
+ * «كم دقيقة فراغ في يومك؟»: practice-core `FREE_MINUTE_CHOICES` as chips, in «أضف» and in the settings. The question
+ * names the minutes, so each choice is the number alone (owner round 8, W3).
+ */
+export function FreeChoices({ value, onChange }: { value: number | null; onChange: (minutes: number) => void }) {
   return (
     <Wrap>
       {FREE_MINUTE_CHOICES.map((m) => (
-        <Chip key={m} label={t('practice.duties.minutes', { count: m })} selected={value === m} onPress={() => onChange(m)} />
+        <Chip key={m} label={String(m)} selected={value === m} onPress={() => onChange(m)} />
       ))}
     </Wrap>
   );
@@ -327,8 +413,11 @@ interface ILoadCheckProps {
   onChooseFree: (minutes: number) => void;
   /** The habits' minutes on the busiest day of the week, with this one added (practice-core `weekPeakLoad`). */
   load: number;
-  /** Opens «القدر», to lower the amount when the habits pass the free time. */
-  onLower: () => void;
+  /**
+   * Opens «القدر», to lower the amount when the habits pass the free time. Left out when lowering this habit cannot help:
+   * it takes no time of its own, or it has no «القدر» step.
+   */
+  onLower?: () => void;
 }
 
 /**
@@ -358,8 +447,8 @@ export function LoadCheck({ free, asked, onChooseFree, load, onLower }: ILoadChe
       {load > free ? (
         <NextStep>
           <View style={styles.group}>
-            <Text variant="small">{t('practice.duties.over')}</Text>
-            <Button label={t('practice.duties.lower')} variant="outline" size="sm" onPress={onLower} />
+            <Text variant="small">{onLower ? t('practice.duties.over') : t('practice.duties.overOthers')}</Text>
+            {onLower ? <Button label={t('practice.duties.lower')} variant="outline" size="sm" onPress={onLower} /> : null}
           </View>
         </NextStep>
       ) : (
