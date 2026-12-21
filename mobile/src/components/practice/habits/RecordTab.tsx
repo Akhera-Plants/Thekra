@@ -14,7 +14,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarCog, Check, ChevronLeft, ChevronRight, DoorOpen, LockKeyhole, Minus, Sparkles } from 'lucide-react-native';
+import { CalendarCog, Check, ChevronLeft, ChevronRight, DoorOpen, LockKeyhole, Sparkles, X } from 'lucide-react-native';
 import {
   activePrograms,
   addDays,
@@ -87,11 +87,14 @@ const makeStyles = (t: Theme) => ({
   cell: { width: CELL - 4, height: CELL - 4, borderRadius: 7, borderWidth: 1, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
   cellDone: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
   cellPartial: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
-  cellNot: { backgroundColor: t.colors.muted },
-  cellFuture: { opacity: 0.35 },
-  // A day still to come is not «ليس من أيامها»: a dashed box at full opacity, its edge a control token (3.3:1 on the
-  // page), with its own legend entry.
-  cellUpcoming: { borderStyle: 'dashed' as const, borderColor: t.colors.controlBorder },
+  // Owner round 8 (R2–R4): «لم تتم» a ✕ on the soft red (the light `muted` reads as green beside «تمّت»); «ليست
+  // مطلوبة» a clear solid edge (control token, 3.3:1) with a dot; a day still to come a dashed edge in the muted text
+  // colour (5.4:1), thicker, so it stays visible in light mode and at the legend's size.
+  cellNot: { backgroundColor: t.colors.destructiveSoft, borderColor: t.colors.destructiveSoft },
+  cellExcused: { backgroundColor: t.colors.muted },
+  cellNotAsked: { borderColor: t.colors.controlBorder },
+  notAskedDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: t.colors.controlBorder },
+  cellUpcoming: { borderStyle: 'dashed' as const, borderColor: t.colors.mutedForeground, borderWidth: 1.5 },
   legend: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.md },
   legendItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   weekly: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: space.sm },
@@ -254,6 +257,7 @@ function Cell({ state }: { state: DayLogState }) {
     future: t('habitsHub.week.future'),
   };
   const notDone = state === 'ask' || state === 'notDone' || state === 'markedNotDone';
+  const notAsked = state === 'beforeStart' || state === 'archived' || state === 'notAsked';
   return (
     <View
       accessible
@@ -263,13 +267,14 @@ function Cell({ state }: { state: DayLogState }) {
         state === 'done' && styles.cellDone,
         state === 'partial' && styles.cellPartial,
         notDone && styles.cellNot,
-        state === 'excused' && styles.cellNot,
-        (state === 'beforeStart' || state === 'archived' || state === 'notAsked') && styles.cellFuture,
+        state === 'excused' && styles.cellExcused,
+        notAsked && styles.cellNotAsked,
         state === 'future' && styles.cellUpcoming,
       ]}
     >
       {state === 'done' ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.4} /> : null}
-      {notDone ? <Icon icon={Minus} size={14} tone="muted" /> : null}
+      {notDone ? <Icon icon={X} size={14} tone="destructive" strokeWidth={2.2} /> : null}
+      {notAsked ? <View style={styles.notAskedDot} /> : null}
       {state === 'excused' ? (
         <Text variant="caption" tone="muted">
           {t('habitsHub.record.excusedShort')}

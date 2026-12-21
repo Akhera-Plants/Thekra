@@ -4,10 +4,11 @@ import en from '../../../../../messages/en.json';
 import { HABITS_TABS, habitsTabOf, habitsTabRoute } from './habits-tabs';
 
 describe('«عاداتي» tabs', () => {
-  it('are «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل», «الكل» first on /practice', () => {
+  it('are «الكل · عاداتي · فرائضي · توباتي · الأعمال الدورية · السجل», «الكل» first on /practice', () => {
     expect(HABITS_TABS.map((t) => t.key)).toEqual(['all', 'habits', 'prayers', 'tawba', 'periodic', 'record']);
-    expect(HABITS_TABS[0]).toEqual({ key: 'all', href: '/practice' });
-    expect(HABITS_TABS.map((t) => ar.practice.tabs[t.key])).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توبتي', 'الأعمال الدورية', 'السجل']);
+    expect(HABITS_TABS[0]).toMatchObject({ key: 'all', href: '/practice' });
+    expect(new Set(HABITS_TABS.map((t) => t.icon)).size).toBe(HABITS_TABS.length);
+    expect(HABITS_TABS.map((t) => ar.practice.tabs[t.key])).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'السجل']);
     for (const tab of HABITS_TABS) expect(en.practice.tabs[tab.key]).toBeTruthy();
   });
 

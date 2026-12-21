@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Repeat, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   addDays,
@@ -263,7 +263,10 @@ function WeekRow({
   );
 }
 
-/** One cell's mark: kept (filled ✓), part kept (half), «لم تتم» (a calm hollow square), excused (a dash), not asked (dot). */
+/**
+ * One cell's mark: kept (filled ✓), «تمّت جزئيًا» (half), «لم تتم» (✕ on the soft red: owner round 8, R4), excused (a
+ * dash), «ليست مطلوبة» (a dot in a square with a clear edge, R2).
+ */
 function Cell({ state }: { state: DayLogState }) {
   if (state === 'done')
     return (
@@ -272,11 +275,20 @@ function Cell({ state }: { state: DayLogState }) {
       </span>
     );
   if (state === 'partial') return <span aria-hidden className="block size-6 rounded-md border border-primary bg-[linear-gradient(to_top,var(--primary)_50%,transparent_50%)]" />;
-  if (countsAsNotDone(state)) return <span aria-hidden className="block size-6 rounded-md border border-muted-foreground/40" />;
+  if (countsAsNotDone(state))
+    return (
+      <span aria-hidden className="flex size-6 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+        <X className="size-3.5" strokeWidth={2.5} />
+      </span>
+    );
   if (state === 'excused') return <span aria-hidden className="block h-0.5 w-4 rounded-full bg-muted-foreground/50" />;
   if (state === 'open') return <span aria-hidden className="block size-6 rounded-md border border-dashed border-primary/60" />;
   if (state === 'archived' || state === 'beforeStart') return <span aria-hidden className="block size-6" />;
-  return <span aria-hidden className="block size-1.5 rounded-full bg-muted-foreground/40" />;
+  return (
+    <span aria-hidden className="flex size-6 items-center justify-center rounded-md border border-muted-foreground/70">
+      <span className="block size-1 rounded-full bg-muted-foreground/70" />
+    </span>
+  );
 }
 
 // ── شهر ──────────────────────────────────────────────────────────────────────────────────────────────────────

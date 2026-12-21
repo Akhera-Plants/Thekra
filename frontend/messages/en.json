@@ -2493,7 +2493,7 @@
       "all": "All",
       "habits": "My habits",
       "prayers": "My obligations",
-      "tawba": "My repentance",
+      "tawba": "My repentances",
       "periodic": "Periodic acts",
       "record": "Record"
     },
@@ -2554,7 +2554,6 @@
       "onTime": "Within its time",
       "qada": "Made up",
       "offLine": "Hidden for now. Show them to mark your five prayers.",
-      "guestLine": "Your prayers and make-ups are saved in this browser; <link>signing in</link> syncs them with your account.",
       "turnOn": "Show the obligatory prayers"
     },
     "evidenceButton": {
@@ -2829,13 +2828,13 @@
     "dayDetails": {
       "state": {
         "done": "Done",
-        "partial": "Part done",
+        "partial": "Partly done",
         "open": "Not logged yet",
         "ask": "Not done",
         "notDone": "Not done",
         "markedNotDone": "Not done",
         "excused": "Excused",
-        "notAsked": "Not asked",
+        "notAsked": "Not due",
         "archived": "Archived",
         "beforeStart": "Before it started",
         "future": "Not yet"
@@ -2900,12 +2899,12 @@
       "future": "Not yet",
       "legend": {
         "done": "Done",
-        "partial": "Part done",
+        "partial": "Partly done",
         "notDone": "Not done"
       },
       "status": {
         "done": "habits done",
-        "partial": "some done",
+        "partial": "Partly done",
         "notDone": "not done",
         "open": "today",
         "excused": "excused",
@@ -3143,7 +3142,7 @@
       "added": "Friday prayer added; it reminds you every Friday."
     },
     "tawba": {
-      "title": "My repentance",
+      "title": "My repentances",
       "lead": "A private place to help yourself leave one sin, step by step.",
       "start": "Start the program",
       "more": "Start another program",
@@ -3154,7 +3153,8 @@
       "label": "Keeping your data",
       "text": "Your data is saved in this browser only. Sign in to keep it in your account and reach it from any device.",
       "signIn": "Sign in",
-      "later": "Later"
+      "later": "Later",
+      "prayersLine": "Your prayers and make-ups are saved in this browser; <link>signing in</link> syncs them with your account."
     }
   },
   "calendarPage": {

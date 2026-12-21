@@ -1,5 +1,5 @@
 /**
- * «عاداتي» (owner round 6, §2; owner 2026-12-11): the tabs «الكل · عاداتي · فرائضي · توبتي · الأعمال الدورية · السجل»,
+ * «عاداتي» (owner round 6, §2; owner 2026-12-11): the tabs «الكل · عاداتي · فرائضي · توباتي · الأعمال الدورية · السجل»,
  * «الكل» first and open by default (the day's overview, without «صحبتك»). The tab is the `?tab=` param, so a deep link,
  * a notification or another screen can open it: the round-6 keys still open the closest tab (hub-view
  * `parseLayoutHabitsTab`: `today` and the old `wird` open «الكل», `?tab=review` opens «محاسبة النفس» under «السجل»). Six labels
@@ -14,7 +14,7 @@ import React, { useCallback, useRef } from 'react';
 import { View, type ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { LogIn, Mail } from 'lucide-react-native';
+import { CalendarDays, LayoutGrid, LogIn, Mail, Repeat, RotateCcw, Sprout, SunMoon, type LucideIcon } from 'lucide-react-native';
 import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { LAYOUT_HABITS_TABS, parseHabitsTab, parseLayoutHabitsTab, type LayoutHabitsTab } from '@/lib/practice/hub-view';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -33,6 +33,16 @@ import { space, useStyles, type Theme } from '@/theme';
 import { Button, EmptyState, PageHeader, Screen, Skeleton, UnderlineTabs, type SegmentItem } from '@/ui';
 
 const SKELETON_ROWS = ['r1', 'r2', 'r3'];
+
+/** One icon per tab (owner round 8, R5), the same on the site (`habits-tabs.ts`). */
+const TAB_ICONS: Record<LayoutHabitsTab, LucideIcon> = {
+  all: LayoutGrid,
+  habits: Sprout,
+  prayers: SunMoon,
+  tawba: RotateCcw,
+  periodic: Repeat,
+  record: CalendarDays,
+};
 
 const TAB_LABEL_KEYS: Record<LayoutHabitsTab, string> = {
   all: 'homeLayout.habitsTabs.all',
@@ -68,7 +78,7 @@ export default function HabitsScreen() {
   const tab = parseLayoutHabitsTab(params.tab);
   const showsReview = tab === 'record' && parseHabitsTab(params.tab) === 'review';
   const { today } = useHubDays();
-  const items: SegmentItem<LayoutHabitsTab>[] = LAYOUT_HABITS_TABS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]) }));
+  const items: SegmentItem<LayoutHabitsTab>[] = LAYOUT_HABITS_TABS.map((key) => ({ key, label: t(TAB_LABEL_KEYS[key]), icon: TAB_ICONS[key] }));
   const handleTab = useCallback((next: LayoutHabitsTab) => router.setParams({ tab: next }), []);
   const scrollRef = useRef<ScrollView>(null);
   // The device store first: the sign-in reminder decides once from the stored time when it last showed.

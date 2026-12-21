@@ -8,26 +8,37 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { create } from 'zustand';
 import { countChanges, localChanges } from '@thekra/practice-core';
 import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { signInReminderDue } from '@/lib/practice/prefs';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, type Theme } from '@/theme';
-import { ButtonPair, Card, Text } from '@/ui';
+import { ButtonPair, Card, Text, TextLink } from '@/ui';
 
 const makeStyles = (_t: Theme) => ({
   card: { gap: space.md },
+  line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md },
+  lineText: { flex: 1 },
 });
+
+/** Whether the card is on screen now, so «فرائضي» does not repeat its words in its own line below. */
+const useCardShown = create<{ shown: boolean }>(() => ({ shown: false }));
+
+function useIsGuest(): boolean {
+  const isSignedOut = useAuthStore((s) => s.user === null && !s.isLoading);
+  return usePracticeAccess() === 'open' && isSignedOut;
+}
 
 const signIn = () => openSignIn('/habits', 'sync');
 
 export function GuestSignInReminder() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const isSignedOut = useAuthStore((s) => s.user === null && !s.isLoading);
-  const isGuest = usePracticeAccess() === 'open' && isSignedOut;
+  const isGuest = useIsGuest();
   const store = usePracticeStore((s) => s.store);
   const lastShownAt = usePracticeStore((s) => s.prefs.signInReminderAt);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
@@ -42,6 +53,11 @@ export function GuestSignInReminder() {
     if (isVisible) setPrefs((p) => ({ ...p, signInReminderAt: new Date().toISOString() }));
   }, [isVisible, setPrefs]);
 
+  useEffect(() => {
+    useCardShown.setState({ shown: isVisible });
+    return () => useCardShown.setState({ shown: false });
+  }, [isVisible]);
+
   if (!isVisible) return null;
   return (
     <Card tone="muted" style={styles.card}>
@@ -51,5 +67,25 @@ export function GuestSignInReminder() {
         secondary={{ label: t('auth.later'), variant: 'ghost', onPress: handleLater }}
       />
     </Card>
+  );
+}
+
+/**
+ * «فرائضي» for a guest (owner round 8, R7): one line that what the tab holds is on this device and signing in syncs it.
+ * Hidden while the card above says the same.
+ */
+export function GuestPrayersLine() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const isGuest = useIsGuest();
+  const cardShown = useCardShown((s) => s.shown);
+  if (!isGuest || cardShown) return null;
+  return (
+    <View style={styles.line}>
+      <Text variant="small" tone="muted" style={styles.lineText}>
+        {t('homeLayout.fard.guestLine')}
+      </Text>
+      <TextLink label={t('auth.signInNow')} onPress={signIn} />
+    </View>
   );
 }

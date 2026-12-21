@@ -10,7 +10,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import { Check, X } from 'lucide-react-native';
+import { Check, X, type LucideIcon } from 'lucide-react-native';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { MIN_TARGET } from './Button';
 import { Icon } from './Icon';
@@ -132,6 +132,8 @@ export interface SegmentItem<K extends string> {
   key: K;
   label: string;
   count?: number;
+  /** A leading icon (`UnderlineTabs` only: the tabs of «عاداتي», owner round 8, R5). */
+  icon?: LucideIcon;
 }
 
 export function SegmentTabs<K extends string>({

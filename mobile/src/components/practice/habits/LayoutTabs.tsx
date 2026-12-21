@@ -5,7 +5,7 @@
  *   by weight and use): «الفرائض» (`FardGroup` of «الكل»), «فرائض دورية» (صلاة الجمعة: the member's own periodic act,
  *   periodic-suggestions.ts, drawn as the periodic tab draws an act), then «قضاء الصلوات» and «قضاء الصيام»
  *   (QadaSections.tsx). «أوقات الصلاة» is not shown for now (owner 2026-12-11; its screen stays);
- * - «توبتي»: the «تخفّف» rows (`LightenRow`) (covered, a tap asks the device lock first,
+ * - «توباتي»: the «تخفّف» rows (`LightenRow`) (covered, a tap asks the device lock first,
  *   `useProgramReveal`) with a quiet «ابدأ برنامجًا آخر», or the start button (a fresh-start mark before its label).
  *   Both open the sins list (`/sins`), the same list «الأبواب › تخفَّف من ذنب» opens (owner 2026-12-10). No sin name
  *   shows here before the unlock.
@@ -17,18 +17,17 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react-native';
 import { habitListRows, periodicActs, type LocalDate } from '@thekra/practice-core';
-import { openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { FARD_SUGGESTIONS, liveFardPlans, sameFardPlans } from '@/lib/practice/periodic-suggestions';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { FARD_PERIODIC_ICONS } from '@/lib/practice/row-icons';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
-import { useAuthStore } from '@/lib/stores/auth-store';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
 import { space, useStyles, type Theme } from '@/theme';
 import { Button, SectionHeader, Text, TextLink } from '@/ui';
 import { LightenRow } from './HabitsListTab';
 import { PlanActRow } from './PeriodicTab';
 import { SuggestionRow } from './PeriodicSuggestions';
+import { GuestPrayersLine } from './GuestSignInReminder';
 import { FastingQadaSection, PrayerQadaSection } from './QadaSections';
 import { FardGroup } from './TodayTab';
 
@@ -36,38 +35,17 @@ const makeStyles = (_t: Theme) => ({
   root: { gap: space['2xl'] },
   section: { gap: space.md },
   fardPeriodic: { gap: space.xs },
-  guestLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md },
-  guestText: { flex: 1 },
 });
-
-const signInFromPrayers = () => openSignIn('/habits', 'sync');
 
 export function PrayersTab({ today }: { today: LocalDate }) {
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.root}>
-      <GuestLine />
+      <GuestPrayersLine />
       <FardGroup today={today} showQada={false} />
       <FardPeriodicSection today={today} />
       <PrayerQadaSection />
       <FastingQadaSection />
-    </View>
-  );
-}
-
-/** For a guest only (owner round 8, R7): what this tab holds is on this device, and signing in syncs it. */
-function GuestLine() {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const isSignedOut = useAuthStore((s) => s.user === null && !s.isLoading);
-  const isGuest = usePracticeAccess() === 'open' && isSignedOut;
-  if (!isGuest) return null;
-  return (
-    <View style={styles.guestLine}>
-      <Text variant="small" tone="muted" style={styles.guestText}>
-        {t('homeLayout.fard.guestLine')}
-      </Text>
-      <TextLink label={t('auth.signInNow')} onPress={signInFromPrayers} />
     </View>
   );
 }
