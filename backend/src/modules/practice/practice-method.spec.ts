@@ -26,7 +26,7 @@ describe('PracticeMethodService («منهجية الزلّات» numbers)', () =
 
   it('saves a whole valid config and serves it', async () => {
     const service = new PracticeMethodService(fakePrisma());
-    await service.adminPut({ ...DEFAULT_METHOD_CONFIG, consecutiveSlips: 4, milestones: [21, 60, 90] });
+    await service.adminUpdate({ ...DEFAULT_METHOD_CONFIG, consecutiveSlips: 4, milestones: [21, 60, 90] });
     const { config, updatedAt } = await service.current();
     expect(config).toMatchObject({ consecutiveSlips: 4, milestones: [21, 60, 90] });
     expect(updatedAt).toBe('2026-12-22T10:00:00.000Z');
@@ -34,7 +34,7 @@ describe('PracticeMethodService («منهجية الزلّات» numbers)', () =
 
   it('refuses a broken config and keeps what was in force', async () => {
     const service = new PracticeMethodService(fakePrisma());
-    await expect(service.adminPut({ ...DEFAULT_METHOD_CONFIG, graceDays: 0 })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.adminUpdate({ ...DEFAULT_METHOD_CONFIG, graceDays: 0 })).rejects.toBeInstanceOf(BadRequestException);
     expect((await service.current()).config.graceDays).toBe(7);
   });
 });

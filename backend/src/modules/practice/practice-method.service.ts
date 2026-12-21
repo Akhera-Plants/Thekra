@@ -23,7 +23,7 @@ export class PracticeMethodService {
     return { ...(await this.current()), defaults: parseMethodConfig(DEFAULT_METHOD_CONFIG) };
   }
 
-  async adminPut(raw: Record<string, unknown>): Promise<{ config: MethodConfig; updatedAt: string }> {
+  async adminUpdate(raw: Record<string, unknown>): Promise<{ config: MethodConfig; updatedAt: string }> {
     const error = validateMethodConfig(raw);
     if (error) throw new BadRequestException({ code: 'PRACTICE_METHOD_INVALID', message: `Invalid config: ${error}`, details: { reason: error } });
     const config = parseMethodConfig(raw);
