@@ -506,3 +506,64 @@ export interface AuthTokensDto {
   refreshToken?: string;
   user: UserDto;
 }
+
+// ── Global search (GET /v1/search, backend src/modules/search) ───────────────
+
+/** The search filter chips. */
+export type SearchType = 'all' | 'texts' | 'good-deeds' | 'sins' | 'topics';
+
+export interface SearchSnippet {
+  text: string;
+  /** UTF-16 [start, end) ranges of `text` to mark. */
+  highlights: Array<[number, number]>;
+  clippedStart: boolean;
+  clippedEnd: boolean;
+}
+
+export interface SearchTextHit {
+  id: string;
+  type: QuoteType;
+  isAthar: boolean;
+  grade: HadithGrade | null;
+  sourceNameAr: string | null;
+  sourceName: string;
+  quran: { surahNameAr: string | null; surahName: string | null; ayahNumber: number | null } | null;
+  reference: string | null;
+  atharSpeakerAr: string | null;
+  snippet: SearchSnippet;
+}
+
+export interface SearchTopicHit {
+  kind: 'sin' | 'good-deed' | 'branch' | 'theme';
+  id: string;
+  titleAr: string;
+  titleEn: string | null;
+  contextAr: string | null;
+  contextEn: string | null;
+  quoteCount: number | null;
+  route: { section: 'sins' | 'good-deeds' | 'branches'; slug: string; theme: string | null };
+}
+
+export interface SearchCounts {
+  texts: number;
+  goodDeeds: number;
+  sins: number;
+  topics: number;
+}
+
+export interface SearchResponse {
+  texts: SearchTextHit[];
+  goodDeeds: SearchTopicHit[];
+  sins: SearchTopicHit[];
+  topics: SearchTopicHit[];
+}
+
+export interface SearchMeta {
+  query: string;
+  type: SearchType;
+  /** Every chip's count; only on a first page. */
+  counts: SearchCounts | null;
+  /** False for a one-letter query: texts are not searched. */
+  textsSearched: boolean;
+  nextCursor: string | null;
+}

@@ -2013,6 +2013,36 @@
     "habits": "Suggested habits",
     "filters": "Categories"
   },
+  "search": {
+    "open": "Search Thekra",
+    "placeholder": "A verse, hadith, deed or sin…",
+    "filters": "Result type",
+    "chips": {
+      "all": "All",
+      "texts": "Texts",
+      "goodDeeds": "Good deeds",
+      "sins": "Sins",
+      "topics": "Topics"
+    },
+    "more": "Show all ({{count}})",
+    "idleTitle": "Search verses, hadith and sayings, good deeds and sins",
+    "idleHint": "Arabic words match with or without vowel marks, whatever hamza you type.",
+    "noResults": "No results for “{{query}}”",
+    "noResultsHint": "Try a shorter word, or another word with the same meaning.",
+    "noResultsInChip": "Nothing here for “{{query}}”; {{chip}} has {{count}}.",
+    "clear": "Clear search",
+    "oneLetter": "Type two letters or more to search the texts too.",
+    "loadingMore": "Loading more texts",
+    "status": "Results: {{count}}",
+    "kinds": {
+      "sin": "Sin",
+      "good-deed": "Good deed",
+      "branch": "Branch of faith",
+      "theme": "Topic"
+    },
+    "athar": "Athar",
+    "everywhere": "Search all of Thekra"
+  },
   "loops": {
     "stepOf": "Step {{n}} of {{total}}",
     "next": "Next",

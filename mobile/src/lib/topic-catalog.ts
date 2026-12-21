@@ -70,17 +70,19 @@ function matchesFilter(entry: CatalogEntry, filter: CatalogFilter, options: Cata
   return entry.domainKey === filter;
 }
 
-/** The chips: «الكل», the quick filter when it has entries, then each domain that has entries, with counts. */
-export function catalogChips(entries: readonly CatalogEntry[], options: CatalogOptions = {}): CatalogChip[] {
-  const chips: CatalogChip[] = [{ key: 'all', count: entries.length }];
+/**
+ * The chips: «الكل», the quick filter when it has entries, then each domain that has entries. With a search text the
+ * counts are of the entries it finds (a chip it empties shows 0), so the numbers follow what the list shows.
+ */
+export function catalogChips(entries: readonly CatalogEntry[], options: CatalogOptions = {}, query = ''): CatalogChip[] {
+  const found = foldArabic(query) ? entries.filter((e) => matchesQuery(e, query)) : entries;
+  const chips: CatalogChip[] = [{ key: 'all', count: found.length }];
   const quick: CatalogFilter | null = options.kabira ? 'kabira' : options.habitDeeds ? 'habits' : null;
-  if (quick) {
-    const count = entries.filter((e) => matchesFilter(e, quick, options)).length;
-    if (count > 0) chips.push({ key: quick, count });
+  if (quick && entries.some((e) => matchesFilter(e, quick, options))) {
+    chips.push({ key: quick, count: found.filter((e) => matchesFilter(e, quick, options)).length });
   }
   for (const key of TOPIC_DOMAIN_KEYS) {
-    const count = entries.filter((e) => e.domainKey === key).length;
-    if (count > 0) chips.push({ key, count });
+    if (entries.some((e) => e.domainKey === key)) chips.push({ key, count: found.filter((e) => e.domainKey === key).length });
   }
   return chips;
 }
