@@ -141,6 +141,15 @@ export function groupBadgeCount(left: number | undefined): number | undefined {
   return left ? left : undefined;
 }
 
+/**
+ * «حصيلتي»: a habit's month and all-time amounts, or only «منذ البداية» when they are the same number (a habit begun
+ * this month; «هذا الشهر: 12 · منذ البداية: 12» repeats it; round 9 ت-21).
+ */
+export function tallyParts(month: number, total: number): { key: 'practice.tally.month' | 'practice.tally.total'; amount: number }[] {
+  const all = { key: 'practice.tally.total' as const, amount: total };
+  return month === total ? [all] : [{ key: 'practice.tally.month', amount: month }, all];
+}
+
 /** Splits items into the three bands (each keeps its order); empty bands are left out. */
 export function byBand<T>(items: readonly T[], bandOfItem: (item: T) => DayBand): { band: DayBand; items: T[] }[] {
   return DAY_BANDS.map((band) => ({ band, items: items.filter((i) => bandOfItem(i) === band) })).filter((g) => g.items.length > 0);

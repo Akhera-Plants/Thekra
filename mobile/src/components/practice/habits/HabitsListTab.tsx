@@ -48,6 +48,7 @@ import { planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { LimitSheet } from '@/components/practice/LimitSheet';
 import { ActionMenu, Button, EmptyState, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, Text, toast } from '@/ui';
+import { FreeTimeRow } from '@/components/settings/SettingsSections';
 import { ArchiveSheet, HabitAddChoiceSheet } from './HabitActions';
 
 const makeStyles = (t: Theme) => ({
@@ -156,13 +157,14 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
   );
 }
 
-/** «أدوات تعينك»: the strategies as an ordinary row at the bottom. */
+/** «أدوات تعينك»: «وقتك الحرّ في اليوم» and the strategies, as ordinary rows at the bottom. */
 function HelpTools() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.section}>
       <SectionHeader title={t('homeLayout.tools')} />
+      <FreeTimeRow />
       <ListRow icon={Lightbulb} title={t('habitsHub.strategies.open')} hint={t('habitsHub.strategies.hint')} last onPress={openStrategies} />
     </View>
   );

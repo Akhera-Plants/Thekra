@@ -1,7 +1,7 @@
 /**
  * The contents of the Settings group screens (app/settings/*): a titled group of hairline rows (`SettingsGroup`),
  * «الخصوصية والتشفير» (where «تخفَّف» is kept: always encrypted in the account; «إخفاء برامج التخفّف» in «العادات»; export,
- * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview, the free time a day; the home
+ * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview; the home
  * has a fixed order since owner 2026-12-11, so «خصّص الرئيسية» is gone). «عن ذكرى» is its own page (app/settings/about.tsx). «التنبيهات» has its own component (NotificationsSettings.tsx). No «delete all data» here (owner, 2026-11-01): «تخفَّف» keeps its own one-tap wipe, and the account
  * deletion stays under «الحساب».
  */
@@ -167,7 +167,6 @@ export function AppearanceSection() {
         />
       </View>
       <ReciterRow />
-      <FreeTimeRow />
     </SettingsGroup>
   );
 }
@@ -193,10 +192,11 @@ function ReciterRow() {
 
 /**
  * «وقتك الحرّ في اليوم» (owner 2026-12-21): the one place to change the free minutes asked with the first habit, which
- * «أضف عادة» weighs the habits' time against. Shaped like «القارئ»: a tap opens the slider of «أضف» (owner notes on
+ * «أضف عادة» weighs the habits' time against. It sits with the habits («عاداتي › عاداتي», round 9 ت-21), not under
+ * «اللغة والمظهر». Shaped like «القارئ»: a tap opens the slider of «أضف» (owner notes on
  * #56), and «احفظ» keeps the minutes.
  */
-function FreeTimeRow() {
+export function FreeTimeRow() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const free = usePracticeStore((s) => s.store.settings.freeMinutesPerDay ?? null);

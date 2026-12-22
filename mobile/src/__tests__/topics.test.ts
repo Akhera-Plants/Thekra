@@ -58,10 +58,16 @@ describe('topicMeta', () => {
     });
   });
 
-  it('shows the domain, «كبيرة» and «معاصر» as the website does', () => {
+  it('shows the domain, the texts, «كبيرة» and «معاصر»', () => {
     const t = i18n.getFixedT('ar');
-    expect(topicMeta({ domainKey: 'lisan', rank: 'KABIRA', isContemporary: true, quoteCount: 12 }, t)).toBe('اللسان والكلام · كبيرة · معاصر');
+    expect(topicMeta({ domainKey: 'lisan', rank: 'KABIRA', isContemporary: true, quoteCount: 12 }, t)).toBe('اللسان والكلام · 12 نصًا · كبيرة · معاصر');
     expect(topicMeta({ domainKey: 'unknown', rank: 'SAGHIRA', quoteCount: 0 }, t)).toBeUndefined();
+  });
+
+  it('gives every row of a grouped list the same kind of line: its texts first (round 9 ت-21)', () => {
+    const t = i18n.getFixedT('ar');
+    expect(topicMeta({ domainKey: 'lisan', rank: 'KABIRA', quoteCount: 5 }, t, true)).toBe('5 نصوص · كبيرة');
+    expect(topicMeta({ domainKey: 'lisan', quoteCount: 5 }, t, true)).toBe('5 نصوص');
   });
 
   it('counts texts with the Arabic plural forms, in Western digits', () => {
@@ -73,7 +79,7 @@ describe('topicMeta', () => {
     expect(meta(12)).toBe('12 نصًا');
     expect(meta(100)).toBe('100 نص');
     expect(topicMeta({ quoteCount: 1 }, i18n.getFixedT('en'))).toBe('1 text');
-    expect(topicMeta({ domainKey: 'mal', quoteCount: 3 }, i18n.getFixedT('en'))).toBe('Wealth and dealings');
+    expect(topicMeta({ domainKey: 'mal', quoteCount: 3 }, i18n.getFixedT('en'))).toBe('Wealth and dealings · 3 texts');
   });
 
   it('counts days for «كم يومًا في الأسبوع»', () => {

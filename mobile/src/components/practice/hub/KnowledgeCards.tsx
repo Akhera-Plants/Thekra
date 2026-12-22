@@ -24,6 +24,7 @@ import { useBranch } from '@/lib/api/branches';
 import { useEvidence, usePracticeCatalog } from '@/lib/api/practice';
 import { VerseRecitation } from '@/components/VerseAudioButton';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { tallyParts } from '@/lib/practice/hub-view';
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { GradeBadge } from '@/components/GradeBadge';
@@ -116,7 +117,9 @@ export function TallySection({ today }: { today: LocalDate }) {
                     {planTitleOf(plan, habits, locale)}
                   </Text>
                   <Text variant="small" tone="muted">
-                    {`${t('practice.tally.month', { amount: amount(row.month) })} · ${t('practice.tally.total', { amount: amount(row.total) })}`}
+                    {tallyParts(row.month, row.total)
+                      .map((part) => t(part.key, { amount: amount(part.amount) }))
+                      .join(' · ')}
                   </Text>
                 </View>
               );

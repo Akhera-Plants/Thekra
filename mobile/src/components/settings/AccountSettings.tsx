@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,12 +18,13 @@ import { syncPractice, useSyncStatus } from '@/lib/practice/sync-runner';
 import { nowTime } from '@/lib/practice/format';
 import { queryKeys } from '@/lib/query-keys';
 import { ApiError } from '@/lib/types/api';
-import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
+import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, Field, ListRow, Notice, Text, SectionDivider, ButtonPair, ProfileMark, confirm } from '@/ui';
 import { SettingsGroup } from './SettingsSections';
 
 const makeStyles = (t: Theme) => ({
   guest: { gap: space.md, paddingVertical: space.lg },
+  sync: { gap: space.sm, paddingVertical: space.md },
   danger: { gap: space.md, marginTop: space['2xl'] },
   backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'center' as const, padding: space.xl },
   dialog: {
@@ -126,7 +127,6 @@ export function AccountSettings() {
 function AccountSection({ accountDeleted }: { accountDeleted: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const { colors } = useTheme();
   const user = useAuthStore((s) => s.user);
   const syncStatus = useSyncStatus((s) => s.status);
   const lastOkAt = useSyncStatus((s) => s.lastOkAt);
@@ -145,14 +145,15 @@ function AccountSection({ accountDeleted }: { accountDeleted: boolean }) {
       {user ? (
         <>
           <ListRow leading={<ProfileMark size={28} />} title={user.email} ltrTitle hint={t('settings.signedIn')} />
-          <ListRow
-            icon={RefreshCw}
-            title={t('settings.syncNow')}
-            hint={syncHint}
-            chevron
-            onPress={syncing ? undefined : () => void syncPractice(user.id)}
-            trailing={syncing ? <ActivityIndicator size="small" color={colors.primary} /> : undefined}
-          />
+          {/* An action, not a page: a bordered button with no forward arrow (round 9 ت-21). */}
+          <View style={styles.sync}>
+            <Button label={t('settings.syncNow')} icon={RefreshCw} variant="outline" loading={syncing} onPress={() => void syncPractice(user.id)} />
+            {syncHint ? (
+              <Text variant="small" tone="muted">
+                {syncHint}
+              </Text>
+            ) : null}
+          </View>
         </>
       ) : (
         <View style={styles.guest}>

@@ -41,6 +41,7 @@ import {
   slipPath,
   stripDayOpens,
   stripMark,
+  tallyParts,
   TODAY_GROUPS,
 } from '../lib/practice/hub-view';
 
@@ -83,6 +84,11 @@ describe('«اليوم»', () => {
   it('opens on the habits group, with the three groups reachable from one row', () => {
     expect([...TODAY_GROUPS]).toEqual(['fard', 'habits', 'periodic']);
     expect(DEFAULT_TODAY_GROUP).toBe('habits');
+  });
+
+  it('«حصيلتي» says one number when the month and all time agree (round 9 ت-21)', () => {
+    expect(tallyParts(12, 12)).toEqual([{ key: 'practice.tally.total', amount: 12 }]);
+    expect(tallyParts(4, 12).map((p) => p.key)).toEqual(['practice.tally.month', 'practice.tally.total']);
   });
 
   it('shows no «0» on a group badge (round 9 ت-6)', () => {
