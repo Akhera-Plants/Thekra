@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { addDays, heavyDaysIn, type Plan, type Store } from '@thekra/practice-core';
+import { addDays, heavyDaysIn, planScheduleIn, type Plan, type PlanDayOptions, type Store } from '@thekra/practice-core';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { COMMITMENT_WEEKS, weeklyCommitment, type CommitmentBar } from '@/lib/practice/commitment';
@@ -19,13 +19,16 @@ const percent = (ratio: number) => Math.round(ratio * 100);
  * on the reading end, a faint line at 100%. Only the weeks since the habit began are drawn. Screen readers get the
  * same numbers as a list. A heavy day counts as done, as in «سجلّي». Plain SVG: no chart library.
  */
-export function CommitmentChart({ plan, store, today, label }: { plan: Plan; store: Store; today: string; label: string }) {
+export function CommitmentChart({ plan, store, today, planDays, label }: { plan: Plan; store: Store; today: string; planDays: PlanDayOptions; label: string }) {
   const t = useTranslations('practice.progress.chart');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   // Only the weeks since the habit began: none drawn as «قبل أن تبدأ» (round 9, و11).
   const bars = useMemo(
-    () => weeklyCommitment(plan, today, heavyDaysIn(store, addDays(today, -7 * COMMITMENT_WEEKS), today)).filter((bar): bar is CommitmentBar & { ratio: number } => bar.ratio !== null),
-    [plan, store, today],
+    () =>
+      weeklyCommitment(plan, today, heavyDaysIn(store, addDays(today, -7 * COMMITMENT_WEEKS), today), planScheduleIn(store, plan, planDays)).filter(
+        (bar): bar is CommitmentBar & { ratio: number } => bar.ratio !== null,
+      ),
+    [plan, store, today, planDays],
   );
   const last = bars[bars.length - 1];
   const barW = (W - GAP * (bars.length - 1)) / bars.length;

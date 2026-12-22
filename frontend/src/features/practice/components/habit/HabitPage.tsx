@@ -22,11 +22,11 @@ import {
   missedDayBefore,
   nextStep,
   planAsksOn,
+  planStatusIn,
   reflectionOf,
   relapseSuggestionFor,
   requiredOnDay,
   setReflection,
-  status as planStatus,
   type Plan,
 } from '@thekra/practice-core';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -289,7 +289,7 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
   const t = useTranslations('practice.habitPage');
   const tToday = useTranslations('practice.today');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
-  const { today, snapshot, habits } = context;
+  const { today, snapshot, habits, planDays } = context;
   const words = usePlanWords(plan, habitOf(plan, habits));
   const dateId = useId();
   const days = editableDays(plan, today);
@@ -413,7 +413,7 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
         <>
           <SectionDivider />
           <section aria-label={t('commitment')} className="flex flex-col gap-3">
-            <CommitmentChart plan={plan} store={snapshot.store} today={today} label={t('commitment')} />
+            <CommitmentChart plan={plan} store={snapshot.store} today={today} planDays={planDays} label={t('commitment')} />
           </section>
         </>
       ) : null}
@@ -499,7 +499,7 @@ function ReturnTab({ plan, context, title }: { plan: Plan; context: WirdContext;
   const missedYesterday = missedDayBefore(snapshot.store, plan, today, planDays);
   const offer = heart ? makeUpOffer(snapshot.store, plan, today, { ...planDays, heart }) : null;
   // A method habit's relapse is its own («منهجية الزلّات»): the old rule never lowers it (round 9, م8).
-  const relapse = !plan.method && planStatus(plan, today) === 'relapse';
+  const relapse = !plan.method && planStatusIn(snapshot.store, plan, today, planDays) === 'relapse';
   const back = relapseSuggestionFor(plan);
   const chosen = (heart?.makeUps ?? []).filter((m) => m.planId === plan.id).slice(-3).reverse();
   const loop = plan.loops?.find((l) => l.ifThen || l.obstacle);

@@ -135,6 +135,7 @@ export default function PlanScreen() {
   const styles = useStyles(makeStyles);
   const hydrated = usePracticeStore((s) => s.hydrated);
   const store = usePracticeStore((s) => s.store);
+  const planDays = usePlanDays();
   const plan = store.plans.find((p) => p.id === id);
   const setStore = usePracticeStore((s) => s.setStore);
   const catalog = usePracticeCatalog(locale);
@@ -159,7 +160,7 @@ export default function PlanScreen() {
   }
 
   const d = today();
-  const view = planView(plan, d);
+  const view = planView(plan, d, { store, planDays });
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amountLabel = (n: number) => formatAmount(n, plan.unit, habit, locale, unitFallback);
   const title = habit ? pick(habit, 'title', locale) : plan.title;
@@ -313,6 +314,8 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
+  const store = usePracticeStore((s) => s.store);
+  const planDays = usePlanDays();
   const setStore = usePracticeStore((s) => s.setStore);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
@@ -320,7 +323,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const [fixing, setFixing] = useState(false);
   const [relapseDismissed, setRelapseDismissed] = useState(false);
   const d = today();
-  const view = planView(plan, d);
+  const view = planView(plan, d, { store, planDays });
   const completion = habitCompletion(plan, d);
   const lines = milestoneLines(habitMilestones(plan, d));
   const update = (fn: (p: Plan) => Plan) => setStore((s) => updatePlan(s, plan.id, fn));
@@ -575,7 +578,7 @@ function ReturnTab({ plan, title, amountLabel }: TabProps & { amountLabel: (n: n
   const planDays = usePlanDays();
   const [mending, setMending] = useState(false);
   const d = today();
-  const view = planView(plan, d);
+  const view = planView(plan, d, { store, planDays });
   const mend = mendState({
     offer: makeUpOffer(store, plan, d, { ...planDays, heart }),
     missedYesterday: missedDayBefore(store, plan, d, planDays),

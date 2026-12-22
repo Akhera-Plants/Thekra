@@ -20,8 +20,8 @@ import { StoryLine } from '../hub/KnowledgeCards';
 export function HeartSlotCard({ ctx }: { ctx: HeartContext }) {
   const t = useTranslations('practice.heartSlot');
   const tIntention = useTranslations('practice.heart.intention');
-  const { heart, store, today, time, habits } = ctx;
-  const slot = useMemo(() => heartSlot(heart, store, today, time, limitOptions(habits)), [heart, store, today, time, habits]);
+  const { heart, store, today, time, habits, planDays } = ctx;
+  const slot = useMemo(() => heartSlot(heart, store, today, time, { ...limitOptions(habits), ...planDays }), [heart, store, today, time, habits, planDays]);
   // The slot of the open dialog stays fixed while it is open (a save makes the live slot move on).
   const [open, setOpen] = useState<HeartSlot | null>(null);
   if (!slot && !open) return null;

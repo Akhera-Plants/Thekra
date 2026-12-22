@@ -136,11 +136,12 @@ export function HeartSlotCard({ today }: { today: LocalDate }) {
   const heart = usePracticeStore((s) => s.heart);
   const locale = useUiLocale();
   const habits = usePracticeCatalog(locale).data?.habits;
+  const planDays = usePlanDays();
   const [open, setOpen] = useState(false);
   const time = nowTime();
   const slot = useMemo(
-    () => heartSlot(heart, store, today, time, { isPeriodicAct: (plan) => habitFor(plan, habits ?? [])?.kind === 'periodic' }),
-    [heart, store, today, time, habits],
+    () => heartSlot(heart, store, today, time, { ...planDays, isPeriodicAct: (plan) => habitFor(plan, habits ?? [])?.kind === 'periodic' }),
+    [heart, store, today, time, habits, planDays],
   );
   // The slot can move on while the sheet is open (a save closes it): keep the sheet of the card that opened it.
   const [sheet, setSheet] = useState<HeartSheet | null>(null);

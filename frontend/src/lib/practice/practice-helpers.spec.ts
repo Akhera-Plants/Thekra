@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDays,
   createRelative,
   dayAgenda,
   emptyStore,
@@ -181,6 +182,13 @@ describe('habit schedule (isPlanDueOn)', () => {
     expect(wed).toMatchObject({ isDueToday: false, isDue: false, nextSlot: null });
     const fri = planToday(make(), '2026-10-30', 5 * 60, schedule);
     expect(fri).toMatchObject({ isDueToday: true, isDue: true });
+  });
+
+  it('is no relapse on a Friday morning when every Friday was kept (cycle 2, ر2)', () => {
+    let p = make();
+    for (let d = '2026-10-02'; d < '2026-10-30'; d = addDays(d, 7)) p = logDone(p, d, 1);
+    expect(planToday(p, '2026-10-30', 5 * 60).isRelapse).toBe(true);
+    expect(planToday(p, '2026-10-30', 5 * 60, schedule).isRelapse).toBe(false);
   });
 
   it('lets the plan’s own rule win over the catalog rule, and is daily without either', () => {

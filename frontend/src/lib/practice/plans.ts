@@ -158,6 +158,8 @@ export interface PlanSchedule {
   hijriOffset?: number;
   /** Today's prayer times for anchored slots («بعد الفجر»…); default times when absent. */
   prayer?: PrayerTimes;
+  /** The member's excused days (practice-core `isExcused`): not asked days of the relapse rule. */
+  isExcused?: (date: LocalDate) => boolean;
 }
 
 export interface PlanToday {
@@ -188,6 +190,7 @@ export interface PlanToday {
 
 export function planToday(plan: Plan, today: LocalDate, nowMinutes: number, schedule: PlanSchedule = {}): PlanToday {
   const isDueToday = isPlanDueOn(plan, today, schedule.fallback, { hijriOffset: schedule.hijriOffset ?? 0 });
+  const asked = { fallback: schedule.fallback, hijriOffset: schedule.hijriOffset ?? 0, isExcused: schedule.isExcused };
   const required = requiredOn(plan, today);
   const done = plan.log[today] ?? 0;
   const remaining = Math.max(0, required - done);
@@ -196,11 +199,11 @@ export function planToday(plan: Plan, today: LocalDate, nowMinutes: number, sche
   const upcoming = times.filter((slot) => timeToMinutes(slot) > nowMinutes);
   const ageDays = diffDays(plan.createdOn, today);
   const monthStart = addDays(today, -(MONTH_DAYS - 1));
-  const ratio = adherence(plan, monthStart, today);
+  const ratio = adherence(plan, monthStart, today, [], asked);
   const step = nextStep(plan.amount);
   const increaseTo = step === null ? null : plan.ceiling !== undefined ? Math.min(step, plan.ceiling) : step;
   // A method habit's relapse is practice-core `runStatus` (the relapse sheet); the old 7-day rule is for the others.
-  const isRelapse = !plan.method && status(plan, today) === 'relapse';
+  const isRelapse = !plan.method && status(plan, today, asked) === 'relapse';
   const base = baseAmount(plan);
   const suggestion = relapseSuggestion(base);
   return {

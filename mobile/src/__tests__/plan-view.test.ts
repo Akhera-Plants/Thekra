@@ -2,7 +2,7 @@
  * The «صحّح السجل» stepper: minutes by 5 (by 1 under 5), counts by 1, inside 0..max.
  */
 
-import { createPlan, type LocalTime, type Plan } from '@thekra/practice-core';
+import { addDays, createPlan, emptyStore, logDone, type LocalTime, type Plan } from '@thekra/practice-core';
 import type { CatalogHabit } from '../lib/practice/catalog-types';
 import { activeDaysFrom } from '../lib/practice/habits-view';
 import { startingSlots } from '../lib/practice/deed-window';
@@ -144,6 +144,14 @@ describe('«العودة بعد انقطاع» (round 9, م8، ش-4)', () => {
 
   it('leaves a method habit to its own relapse', () => {
     expect(planView(quiet({ method: { from: '2026-11-01', runFrom: '2026-11-01' } }), '2026-11-20').relapse).toBe(false);
+  });
+
+  it('reads the catalog rule: a Friday habit kept every Friday is no relapse on Friday (cycle 2, ر2)', () => {
+    let p = quiet({ activeDaysPerWeek: 1, log: {}, createdOn: '2026-11-06' });
+    for (let d = '2026-11-06'; d < '2026-12-18'; d = addDays(d, 7)) p = logDone(p, d, 10);
+    const planDays = { hijriOffset: 0, defaultRuleOf: () => ({ kind: 'weekdays' as const, days: [5] }) };
+    expect(planView(p, '2026-12-18').relapse).toBe(true);
+    expect(planView(p, '2026-12-18', { store: emptyStore(), planDays }).relapse).toBe(false);
   });
 });
 

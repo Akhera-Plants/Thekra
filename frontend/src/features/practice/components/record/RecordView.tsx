@@ -426,9 +426,9 @@ function GardenTab({ context }: { context: WirdContext }) {
 
 function TallyTab({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.recordTab');
-  const { snapshot, today, habits, catalog } = context;
+  const { snapshot, today, habits, catalog, planDays } = context;
   const { store } = snapshot;
-  const rates = useMemo(() => commitmentRates(store, today, limitOptions(habits)), [store, today, habits]);
+  const rates = useMemo(() => commitmentRates(store, today, { ...limitOptions(habits), ...planDays }), [store, today, habits, planDays]);
   const qada = qadaProgress(store, today);
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">

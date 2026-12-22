@@ -28,6 +28,7 @@ import {
   minimumOf,
   normalize,
   nextStep,
+  planScheduleIn,
   relapseSuggestionFor,
   requiredOn,
   startEbb,
@@ -40,6 +41,7 @@ import {
   type LocalDate,
   type LocalTime,
   type Plan,
+  type PlanDayOptions,
   type PlanUnit,
   type RakahCount,
   type Rule,
@@ -71,14 +73,19 @@ export interface PlanView {
   inSeason: boolean;
 }
 
-export function planView(stored: Plan, today: LocalDate): PlanView {
+/**
+ * `scope`: the store and the plan days (`usePlanDays`), so the relapse and the month band count the days the habit
+ * really asks: its catalog rule, the Hijri offset and the excused days (practice-core `planScheduleIn`).
+ */
+export function planView(stored: Plan, today: LocalDate, scope?: { store: Pick<Store, 'settings'>; planDays: PlanDayOptions }): PlanView {
   // A season whose date has passed is over (practice-core `normalize`); computed here, not written back, because
   // a season's end is derived from the date on every device (practice-core README, Store v2).
   const plan = normalize(stored, today);
+  const asked = scope ? planScheduleIn(scope.store, plan, scope.planDays) : {};
   const required = requiredOn(plan, today);
   const done = plan.log[today] ?? 0;
   const from = addDays(today, -(MONTH_DAYS - 1));
-  const ratio = adherence(plan, from, today);
+  const ratio = adherence(plan, from, today, [], asked);
   const start = plan.createdOn > from ? plan.createdOn : from;
   let daysDone = 0;
   for (const [d, v] of Object.entries(plan.log)) if (v > 0 && d >= start && d <= today) daysDone++;
@@ -88,14 +95,14 @@ export function planView(stored: Plan, today: LocalDate): PlanView {
   // A method habit's relapse is practice-core `runStatus` (the relapse sheet); the old 7-day rule is for the others.
   // Offered only when it lowers the plan and keeps its «القدر الأدنى» (round 9, ش-4).
   const relapseAmount = relapseSuggestionFor(plan);
-  const relapse = !plan.method && status(plan, today) === 'relapse' && relapseAmount < base;
+  const relapse = !plan.method && status(plan, today, asked) === 'relapse' && relapseAmount < base;
   return {
     required,
     done,
     doneToday: done >= required,
     remaining: Math.max(0, required - done),
     daysDone,
-    targetDays: Math.max(1, Math.round(targetDaysIn(plan, start, today))),
+    targetDays: Math.max(1, Math.round(targetDaysIn(plan, start, today, asked))),
     band: adherenceBand(ratio, diffDays(plan.createdOn, today)),
     canIncrease: inc,
     // What practice-core `increase` will set: one ladder step, capped at the ceiling.
