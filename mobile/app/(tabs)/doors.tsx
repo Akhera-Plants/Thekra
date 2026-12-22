@@ -44,7 +44,7 @@ export default function DoorsScreen() {
   const isReadShown = usePracticeAccess() === 'open';
   const readCount = useMemo(() => (isReadShown ? readSet({ reads }).size : 0), [reads, isReadShown]);
   return (
-    <Screen>
+    <Screen tabRoot>
       <AppHeader />
       <PageHeader
         title={t('tabs.doors')}

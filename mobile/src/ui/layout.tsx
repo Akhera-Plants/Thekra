@@ -4,7 +4,7 @@
  * `SheetScreen` frames a route presented as a native form sheet.
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,7 +16,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Sprout, X } from 'lucide-react-native';
@@ -86,6 +86,8 @@ export interface ScreenProps {
   keyboard?: boolean;
   /** The scrolling page, for a screen that scrolls itself (the coach marks of «عاداتي» reach an element below the fold). */
   scrollRef?: React.Ref<ScrollView>;
+  /** A tab's own page: a press on its tab while it is current scrolls it back to the top (round 9 ت-25). */
+  tabRoot?: boolean;
 }
 
 export function Screen({ keyboard, ...props }: ScreenProps) {
@@ -107,14 +109,30 @@ function KeyboardFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle, scrollRef }: Omit<ScreenProps, 'keyboard'>) {
+/** Listens for a press on the current tab and scrolls the page to its top (react-navigation `useScrollToTop`). */
+function ScrollsToTopOnTabPress({ target }: { target: React.RefObject<ScrollView | null> }) {
+  useScrollToTop(target);
+  return null;
+}
+
+function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle, scrollRef, tabRoot }: Omit<ScreenProps, 'keyboard'>) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const ownRef = useRef<ScrollView | null>(null);
+  const setScrollRef = useCallback(
+    (node: ScrollView | null) => {
+      ownRef.current = node;
+      if (typeof scrollRef === 'function') scrollRef(node);
+      else if (scrollRef) (scrollRef as React.RefObject<ScrollView | null>).current = node;
+    },
+    [scrollRef],
+  );
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
+      {tabRoot && scroll ? <ScrollsToTopOnTabPress target={ownRef} /> : null}
       {scroll ? (
         <ScrollView
-          ref={scrollRef}
+          ref={setScrollRef}
           contentContainerStyle={[styles.scroll, contentStyle]}
           keyboardShouldPersistTaps="handled"
           refreshControl={
