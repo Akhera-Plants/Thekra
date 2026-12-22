@@ -21,7 +21,8 @@ describe('Rate limiting (e2e)', () => {
   let app: INestApplication<App>;
   const previous = process.env['THROTTLE_IN_TEST'];
   const previousSecret = process.env['AUTH_PROXY_SECRET'];
-  const secret = 'e2e-auth-proxy-secret';
+  // The app reads AUTH_PROXY_SECRET when its module loads: CI sets one in the job env (ci.yml), so use it when present.
+  const secret = previousSecret?.trim() || 'e2e-auth-proxy-secret';
   const fromVisitor = (ip: string, sentSecret = secret) => ({
     'X-Thekra-Client-IP': ip,
     'X-Thekra-Proxy-Secret': sentSecret,
