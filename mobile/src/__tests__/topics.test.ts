@@ -7,7 +7,7 @@
 import i18next from 'i18next';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
-import { buildTopicSections, topicMeta } from '../lib/topics';
+import { buildTopicSections, showsTypeTabs, topicMeta } from '../lib/topics';
 import type { QuoteDto, TopicText } from '../lib/types/api';
 
 const text = (id: string): TopicText => ({ link: { id: `l-${id}`, relevanceScore: null, note: null }, quote: { id } as QuoteDto });
@@ -80,5 +80,21 @@ describe('topicMeta', () => {
     const t = i18n.getFixedT('ar');
     expect([2, 3, 7].map((count) => t('practice.add.daysCount', { count }))).toEqual(['يومان', '3 أيام', '7 أيام']);
     expect(i18n.getFixedT('en')('practice.add.daysCount', { count: 3 })).toBe('3 days');
+  });
+});
+
+describe('showsTypeTabs (round 9 ت-5)', () => {
+  it('hides the empty tabs of a branch with no texts', () => {
+    expect(showsTypeTabs({ tabCount: 5, countsKnown: false, hasTexts: false, filtered: false })).toBe(false);
+  });
+
+  it('keeps them on a contemporary topic whose counts cover nothing but whose texts load', () => {
+    expect(showsTypeTabs({ tabCount: 5, countsKnown: false, hasTexts: true, filtered: false })).toBe(true);
+  });
+
+  it('keeps them under a chosen type, and with known counts', () => {
+    expect(showsTypeTabs({ tabCount: 5, countsKnown: false, hasTexts: false, filtered: true })).toBe(true);
+    expect(showsTypeTabs({ tabCount: 3, countsKnown: true, hasTexts: false, filtered: false })).toBe(true);
+    expect(showsTypeTabs({ tabCount: 1, countsKnown: true, hasTexts: true, filtered: false })).toBe(false);
   });
 });

@@ -41,6 +41,15 @@ export function topicMeta(entry: TopicMetaEntry, t: Translate, omitDomain = fals
 }
 
 /**
+ * Whether a topic page shows its type tabs (round 9 ت-5). Counts that cover nothing (a contemporary topic's texts come
+ * from derived topics) do not prove the page empty, so the tabs stay once its texts load; a chosen type keeps them as
+ * the way back to «الكل». A page with no texts at all (an empty branch) shows no empty tabs over its empty message.
+ */
+export function showsTypeTabs(page: { tabCount: number; countsKnown: boolean; hasTexts: boolean; filtered: boolean }): boolean {
+  return page.tabCount > 1 && (page.countsKnown || page.hasTexts || page.filtered);
+}
+
+/**
  * Catalogue search folding, the website's `foldArabic` (frontend `lib/search/topic-themes.ts`): tashkeel, tatweel,
  * hamza seats, ta marbuta, alif maqsura and punctuation, so «شعب الايمان» finds «شُعَب الإيمان».
  */
