@@ -9,7 +9,7 @@
  *   habit's age (a habit missed 7 of 21 days is at 14 of 66, not 21). 100% only once the member marked the habit
  *   «راسخة»; before that it stops at 99%.
  * - **`hardest-passed` «تعدّيت أصعب فترة»**: the first hold of the ladder ({@link HOLD_DAYS}, 28 days: «اثبت على البداية
- *   شهرًا قبل أي زيادة») kept with at least {@link HARDEST_ADHERENCE} (50%, the «جيد» band) of its asked days logged.
+ *   شهرًا قبل أي زيادة») kept with at least {@link HARDEST_ADHERENCE} (50%, the `good` band) of its asked days logged.
  * - **`habit-made` «صنعت العادة»**: the habit was marked «راسخة» (`establishedOn`), offered by `graduationReady`.
  * - **share** «شارك تطورك مع الصحبة»: suggested for {@link SHARE_SUGGEST_DAYS} days after a milestone (the client shows it
  *   only to a member of a circle).

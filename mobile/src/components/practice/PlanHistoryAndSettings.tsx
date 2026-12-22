@@ -22,7 +22,6 @@ const SAVED_FLASH_MS = 1500;
 
 const makeStyles = (t: Theme) => ({
   group: { gap: space.md },
-  tight: { gap: space.xs },
   dots: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   dot: {
     width: 22,
@@ -63,17 +62,13 @@ export function MonthPanel({ plan, view, today: d }: MonthPanelProps) {
   const daysText = t('practice.monthDays', { done: String(view.daysDone), count: view.targetDays });
   return (
     <Section title={t('practice.monthTitle')}>
-      <View style={styles.tight}>
-        <Text variant="body">
-          <Text variant="body" weight="medium" tone="link">
-            {t(`practice.band.${view.band}`)}
-          </Text>
-          {` · ${daysText}`}
+      {/* The band describes the days, it does not grade them (the principle «وهو شهيد», round 9 د17). */}
+      <Text variant="body">
+        <Text variant="body" weight="medium" tone="link">
+          {t(`practice.band.${view.band}`)}
         </Text>
-        <Text variant="small" tone="muted">
-          {t(`practice.band.${view.band}Hint`)}
-        </Text>
-      </View>
+        {` · ${daysText}`}
+      </Text>
       <View style={styles.dots} accessibilityLabel={daysText}>
         {days.map((day) => {
           const done = (plan.log[day] ?? 0) > 0;

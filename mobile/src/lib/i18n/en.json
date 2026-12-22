@@ -475,12 +475,9 @@
     "monthDays_one": "You logged {{done}} of 1 day",
     "monthDays_other": "You logged {{done}} of {{count}} days",
     "band": {
-      "excellent": "Excellent",
-      "good": "Good, keep going",
-      "gentle": "Step by step",
-      "excellentHint": "You kept most of your days.",
-      "goodHint": "At the beginning this is normal and good.",
-      "gentleHint": "Come back today, even with a little."
+      "excellent": "You did most of your days",
+      "good": "You did some of your days",
+      "gentle": "Come back today, even with a little"
     },
     "increase": {
       "title": "You can go up one step",

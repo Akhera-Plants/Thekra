@@ -507,12 +507,9 @@
     "monthDays_many": "سجّلت في {{done}} من {{count}} يومًا",
     "monthDays_other": "سجّلت في {{done}} من {{count}} يوم",
     "band": {
-      "excellent": "ممتاز",
-      "good": "جيد، واصل",
-      "gentle": "خطوة خطوة",
-      "excellentHint": "حافظت على أكثر أيامك.",
-      "goodHint": "في البدايات هذا طبيعي وحسن.",
-      "gentleHint": "ارجع اليوم ولو بالقليل."
+      "excellent": "أتممت أكثر أيامك",
+      "good": "أتممت بعض أيامك",
+      "gentle": "ارجع اليوم ولو بالقليل"
     },
     "increase": {
       "title": "يمكنك أن تزيد خطوة",

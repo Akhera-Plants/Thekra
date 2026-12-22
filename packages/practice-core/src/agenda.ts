@@ -270,7 +270,7 @@ export interface MonthSummary {
   presentDays: number;
   /** Mean adherence of the plans over the window (0…1), or null without plans. */
   adherence: number | null;
-  /** The kind band of that adherence («ممتاز / جيد / برفق»), or null without plans. */
+  /** The band of that adherence, shown as a description without a verdict («أتممت أكثر أيامك»…), or null without plans. */
   band: AdherenceBand | null;
 }
 

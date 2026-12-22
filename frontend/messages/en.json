@@ -1780,9 +1780,9 @@
         "title": "This month",
         "presentDays": "{count, plural, =0 {Start today with any amount; every amount counts} one {Present on one day of the last {total}} other {Present on {n} days of the last {total}}}",
         "band": {
-          "excellent": "Excellent",
-          "good": "Good",
-          "gentle": "Gently"
+          "excellent": "You did most of your days",
+          "good": "You did some of your days",
+          "gentle": "Come back today, even with a little"
         }
       },
       "fix": {
