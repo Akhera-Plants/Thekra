@@ -20,6 +20,7 @@ import {
   updateBetaNote,
   uploadBetaNoteScreenshot,
 } from '@/lib/api/beta-notes';
+import { isPrivateNoteScreen } from '@/lib/beta-notes-privacy';
 import { queryKeys } from '@/lib/query-keys';
 import { useBetaNotesStore } from '@/lib/stores/beta-notes-store';
 import { ApiError } from '@/lib/types/api';
@@ -33,11 +34,6 @@ import { MarkingOverlay } from './MarkingOverlay';
 const ABOVE_TAB_BAR = 68 + space.md;
 const SHOT_WIDTH = 540;
 const QUERY_PARAM = 'beta-notes';
-/**
- * Screens of «تخفّف»: a note there is saved without a screenshot, which would show the sin and its program; the server
- * refuses one as well (round 9, W1-15).
- */
-const PRIVATE_NOTE_PATHS = ['/practice/sin-program', '/practice/moment', '/practice/loops'];
 
 type Mode = 'idle' | 'marking' | 'capturing';
 type OpenSheet = { kind: 'new' } | { kind: 'edit'; note: BetaNote } | { kind: 'list' } | null;
@@ -105,6 +101,7 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
   const path = usePathname();
+  const { tab } = useGlobalSearchParams<{ tab?: string }>();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>('idle');
   const [points, setPoints] = useState<BetaNotePoint[]>([]);
@@ -168,14 +165,14 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
     setPoints([]);
   }, []);
   const handleWrite = useCallback(async () => {
-    if (!PRIVATE_NOTE_PATHS.includes(path)) {
+    if (!isPrivateNoteScreen(path, tab)) {
       setMode('capturing');
       await nextFrame();
       setScreenshot(await takeScreenshot(screen));
     }
     setMode('idle');
     setSheet({ kind: 'new' });
-  }, [screen, path]);
+  }, [screen, path, tab]);
   const handleSave = useCallback(
     (draft: BetaNoteDraft) => {
       save.mutate(draft, {

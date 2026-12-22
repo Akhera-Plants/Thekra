@@ -30,10 +30,11 @@ export const BETA_NOTE_QUOTA = {
 const DAY_MS = 86_400_000;
 
 /**
- * Screens of «تخفّف» (the sin program: the app's sin-program, moment and loops, the site's leave-sin pages). A note
- * there is kept as text only: no screenshot and no text of the marked element, which could name the sin (W1-15).
+ * Screens that name the member's sins: «تخفّف» (the app's sin-program, moment and loops, the site's leave-sin pages) and
+ * the site's «توباتي» page (the app's «توباتي» tab sends `/habits` and skips the screenshot itself). A note there is kept
+ * as text only: no screenshot and no text of the marked element, which could name the sin (W1-15).
  */
-const PRIVATE_NOTE_PATH = /^(?:\/(?:ar|en))?\/practice\/(?:sin-program|moment|loops|leave-sin)(?:[-/?#]|$)/;
+const PRIVATE_NOTE_PATH = /^(?:\/(?:ar|en))?\/practice\/(?:sin-program|moment|loops|leave-sin|tawba)(?:[-/?#]|$)/;
 
 export function isPrivateNotePath(path: string): boolean {
   return PRIVATE_NOTE_PATH.test(path);

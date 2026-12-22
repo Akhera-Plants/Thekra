@@ -9,11 +9,11 @@ function paragraph(): Element {
 }
 
 describe('beta notes anchors on «تخفّف» pages (W1-15)', () => {
-  it('knows the leave-sin pages and nothing else', () => {
-    for (const path of ['/practice/leave-sin', '/practice/leave-sin/program', '/practice/leave-sin-moment']) {
+  it('knows the leave-sin and «توباتي» pages by prefix, and nothing else', () => {
+    for (const path of ['/practice/leave-sin', '/practice/leave-sin/program', '/practice/leave-sin-moment', '/practice/tawba', '/practice/tawba/x']) {
       expect(isPrivateNotePath(path)).toBe(true);
     }
-    for (const path of ['/practice/habits', '/sins/ghiba', '/practice/leave']) expect(isPrivateNotePath(path)).toBe(false);
+    for (const path of ['/practice/habits', '/sins/ghiba', '/practice/leave', '/practice/tawbah']) expect(isPrivateNotePath(path)).toBe(false);
   });
 
   it('keeps only the selector on a private page, never the element text', () => {

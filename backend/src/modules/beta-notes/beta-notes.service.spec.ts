@@ -117,8 +117,10 @@ describe('BetaNotesService', () => {
       .catch((e: unknown) => e);
     expect(statusOf(error)).toBe(400);
     expect(prisma.betaNote.updateMany).not.toHaveBeenCalled();
-    for (const path of ['/practice/moment', '/practice/loops', '/en/practice/leave-sin']) expect(isPrivateNotePath(path)).toBe(true);
-    for (const path of ['/practice/habits', '/ar/sins/ghiba', '/practice/leave']) expect(isPrivateNotePath(path)).toBe(false);
+    for (const path of ['/practice/moment', '/practice/loops', '/en/practice/leave-sin', '/ar/practice/tawba']) {
+      expect(isPrivateNotePath(path)).toBe(true);
+    }
+    for (const path of ['/practice/habits', '/ar/sins/ghiba', '/practice/leave', '/practice/tawbah']) expect(isPrivateNotePath(path)).toBe(false);
   });
 
   it('keeps the first screenshot and refuses a second', async () => {

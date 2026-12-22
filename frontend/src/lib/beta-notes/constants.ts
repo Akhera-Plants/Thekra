@@ -21,7 +21,7 @@ export const MARKABLE_SELECTOR =
 export const ANCHOR_TEXT_MAX = 160;
 
 /**
- * Pages of «تخفّف» (leaving a sin). A note there keeps only where it points, never the marked element's text, which
- * could name the sin; the server drops it as well (round 9, W1-15).
+ * Pages that name the member's sins: «تخفّف» (leaving a sin) and «توباتي». A note there keeps only where it points,
+ * never the marked element's text; the server drops it as well (round 9, W1-15). Matched by prefix (`isPrivateNotePath`).
  */
-export const PRIVATE_NOTE_PATH_PREFIXES = ['/practice/leave-sin'] as const;
+export const PRIVATE_NOTE_PATH_PREFIXES = ['/practice/leave-sin', '/practice/tawba'] as const;
