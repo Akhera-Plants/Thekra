@@ -4,6 +4,7 @@
 import {
   addDays,
   currentStage,
+  isPeopleRight,
   pathFor,
   stagesFor,
   summary,
@@ -34,10 +35,11 @@ export function allProgramEvidenceIds(sinPrograms: PracticeCatalog['sinPrograms'
 }
 
 /**
- * Gradual only when the catalog allows it for this sin AND the user said leaving at once is very hard.
+ * Gradual only when the catalog allows it for this sin AND the user said leaving at once is very hard. Never for people's
+ * rights, whatever the catalog says.
  */
 export function chosenPath(entry: SinProgramEntry, veryHard: boolean): Path {
-  return pathFor(entry.gradualAllowed && veryHard);
+  return pathFor(entry.gradualAllowed && veryHard && !isPeopleRight(entry));
 }
 
 export interface ProgramView {

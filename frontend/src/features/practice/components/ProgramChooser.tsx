@@ -65,6 +65,7 @@ interface ProgramChooserProps {
  */
 export function ProgramChooser({ entries, common, sins, names, preselected, ownName = null, onOwnName, alongside = false, today, onDone, onCancel, onStart }: ProgramChooserProps) {
   const t = useTranslations('leaveSin.choose');
+  const tRights = useTranslations('practice.rights');
   const locale = useLocale();
   const english = locale === 'en';
   const searchId = useId();
@@ -291,7 +292,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
           />
         ) : null}
 
-        {written?.gradualAllowed ? (
+        {written?.gradualAllowed && entry?.category !== 'haqq_ibad' ? (
           <FormField
             control={form.control}
             name="veryHard"
@@ -318,7 +319,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
           />
         ) : entry ? (
           <>
-            <p className="next-step !mt-0">{entry.category === 'haqq_ibad' ? t('peopleRights') : t('cutOnly')}</p>
+            <p className="next-step !mt-0">{entry.category === 'haqq_ibad' ? tRights('lead') : t('cutOnly')}</p>
             {entry.category === 'haqq_ibad' && common.peopleRightsRuling ? <PeopleRightsRuling ruling={common.peopleRightsRuling} /> : null}
           </>
         ) : null}

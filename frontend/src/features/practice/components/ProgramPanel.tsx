@@ -18,6 +18,7 @@ import {
   hasTriggers,
   hopeTextFor,
   isOwnSin,
+  isPeopleRight,
   shortestTextId,
   limitForToday,
   programCounters,
@@ -100,6 +101,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
   const tStages = useTranslations('leaveSin.stages');
   const tFix = useTranslations('leaveSin.fixit');
   const tLoops = useTranslations('practice.loops');
+  const tRights = useTranslations('practice.rights');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const english = locale === 'en';
   const { userId, vault } = useSinVault();
@@ -126,7 +128,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
   // A sin the member named in the app has no texts and no sin page to link to.
   const textIds = isOwnSin(program.sinSlug) ? [] : programTextIds(entry, common, view.stage);
   const shownName = name ?? t('unnamed');
-  const pathLong = program.path === 'gradual' ? t('pathGradual') : program.category === 'haqq_ibad' ? t('pathPeople') : t('pathCut');
+  const pathLong = program.path === 'gradual' ? t('pathGradual') : isPeopleRight(program) ? tRights('lead') : t('pathCut');
 
   /**
    * Ends this program only; its check-ins and notes leave this device at once. With an encrypted copy in the account (or
@@ -289,7 +291,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
               ))}
             </ol>
             <p className="eyebrow">
-              {t('stageOf', { n: formatDigits(view.stageIndex + 1), total: formatDigits(view.stageCount) })} ·{' '}
+              {isPeopleRight(program) ? null : <>{t('stageOf', { n: formatDigits(view.stageIndex + 1), total: formatDigits(view.stageCount) })} · </>}
               {formatGregorian(view.stageSince, locale)}
             </p>
             <h3 id={`stage-${program.sinSlug}`} className="text-xl font-medium">

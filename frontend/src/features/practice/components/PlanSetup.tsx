@@ -52,6 +52,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { useHeart } from '../hooks/useHeart';
 import { useMinutesText } from '../hooks/useMinutesText';
+import { usePracticeCatalog } from '../hooks/usePracticeCatalog';
 import { useStepHistory } from '../hooks/useStepHistory';
 import { FirstHabitFinish } from './add/FirstHabitFinish';
 import { OwnHabitDialog } from './add/OwnHabitDialog';
@@ -72,6 +73,7 @@ import {
 import { amountLabel } from './amount-label';
 import { DayChips } from './DayChips';
 import { StoryLine } from './hub/KnowledgeCards';
+import { PeopleRightsRuling } from './PeopleRightsRuling';
 import { SlotChips, useWindowRange, WindowLine } from './SlotPicker';
 import { StepFrame, type StepAction } from './steps/StepFrame';
 
@@ -106,7 +108,7 @@ interface PlanSetupProps {
 /** The steps for `habit` at `distance` (see {@link STEPS}); every step while no habit is chosen yet. */
 function stepsFor(habit: PracticeHabit | undefined, distance: Distance): readonly AddStep[] {
   if (!habit) return STEPS;
-  // A habit of leaving a sin asks its count and near target, and has no «يوم صعب» (nothing to lighten in it).
+  // A habit of leaving a sin asks its count and near target (people's rights: what is owed, and no number), and has no «يوم صعب» (nothing to lighten in it).
   if (habit.slips) return STEPS.filter((s) => s !== 'time' && s !== 'hardDay');
   const periodic = isPeriodicTemplate(habit);
   const ownTime = hasOwnTime(habit);
@@ -143,6 +145,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const tSetup = useTranslations('practice.setup');
   const tAdd = useTranslations('practice.addFlow');
   const tStrategy = useTranslations('practice.strategies');
+  const tRights = useTranslations('practice.rights');
+  const rightsRuling = usePracticeCatalog().data?.sinPrograms.common.peopleRightsRuling;
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const english = locale === 'en';
   const heart = useHeart();
@@ -158,7 +162,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     STEPS,
   );
   const step = stepHistory.step;
-  const [finished, setFinished] = useState(false);
+  /** The first habit is saved; whether its last screen has cards is kept, as the saved habit leaves the choices. */
+  const [finished, setFinished] = useState<{ hasCards: boolean } | null>(null);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   // «العادة»'s search, kept here so «إضافة أخرى» beside the title opens on it.
   const [query, setQuery] = useState('');
@@ -203,7 +208,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
             if (typed === 0) ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.required') });
             else if (typed > MAX_HABIT_MINUTES) ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.tooMuch') });
           }
-          if (habit.slips) {
+          // People's rights are not measured by a number: nothing is asked (owner, 2026-12-22).
+          if (habit.slips && habit.slips.category !== 'haqq_ibad') {
             const current = v.current === null || v.current === '' ? null : Number(v.current);
             if (current === null || current > MAX_DAY_SLIPS) ctx.addIssue({ code: 'custom', path: ['current'], message: tAdd('method.currentRequired') });
             else if (current > 0 && (v.target === '' || Number(v.target ?? 0) >= current)) {
@@ -252,7 +258,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const worshipMethod = method && !habit?.slips && !habit?.generic;
   const current = values.current === null || values.current === '' ? undefined : Number(values.current);
   const startAmount = habit?.slips ? 1 : worshipMethod && values.target !== null ? Number(values.target) : offeredStart;
-  const slipCategory = habit?.slips?.category;
+  const isRight = habit?.slips?.category === 'haqq_ibad';
   const slipTarget = values.target !== null && values.target !== '' ? Number(values.target) : 0;
   const chosenMinimum = Math.min(values.minimum ?? Math.min(startAmount, EBB_AMOUNT), startAmount);
   // «وقتها المتوقع» (owner 2026-12-21): our estimate for the start amount, kept or changed. Only a habit with a time of its
@@ -332,14 +338,14 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     });
     // The optional line to oneself joins «رسائلي إلى نفسي», tied to this habit.
     if (!periodic && cleanSelfMessage(values.message) && !messagesFull) updateHeart((h) => addSelfMessage(h, { id: newUuid(), text: values.message, planId: plan.id }));
-    if (firstHabit) setFinished(true);
+    if (firstHabit) setFinished({ hasCards: !isRight });
     else {
       toast.success(tSetup('added', { title }));
       onDone();
     }
   }
 
-  if (finished) return <FirstHabitFinish onDone={onDone} />;
+  if (finished) return <FirstHabitFinish hasCards={finished.hasCards} onDone={onDone} />;
 
   // «السابق» يرجع في سجل المتصفح كزرّ الرجوع فيه؛ و«إلغاء» على الخطوة الأولى يسأل قبل الخروج إن أُدخل شيء.
   const back = (s: AddStep): StepAction | null => {
@@ -362,7 +368,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     />
   ) : null;
   const suggested: StepAction = { label: tAdd('saveSuggested'), onClick: () => void goFrom(step, 'review') };
-  const frame = { steps, step, labelOf: (s: AddStep) => tAdd(`steps.${s}`), label: tAdd('steps.label'), headingRef, nextLabel: tSetup('next'), back: back(step) };
+  const frame = { steps, step, labelOf: (s: AddStep) => (isRight && s === 'amount' ? tRights('step') : tAdd(`steps.${s}`)), label: tAdd('steps.label'), headingRef, nextLabel: tSetup('next'), back: back(step) };
 
   if (step === 'what' || !habit) {
     return (
@@ -440,6 +446,14 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     );
   }
 
+  if (step === 'amount' && isRight) {
+    return (
+      <StepFrame {...frame} eyebrow={title} title={tRights('owed')} lead={tRights('lead')} onNext={() => void goFrom('amount')}>
+        {rightsRuling ? <PeopleRightsRuling ruling={rightsRuling} /> : null}
+      </StepFrame>
+    );
+  }
+
   if (step === 'amount' && habit.slips) {
     const slip = english ? habit.slips.en : habit.slips.ar;
     return (
@@ -449,7 +463,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           current={values.current ?? ''}
           onCurrent={(v) => form.setValue('current', v, { shouldValidate: form.formState.isSubmitted || form.formState.errors.current !== undefined })}
           target={values.target ?? '0'}
-          onTarget={slipCategory === 'haqq_ibad' ? undefined : (v) => set('target', v)}
+          onTarget={(v) => set('target', v)}
           currentError={form.formState.errors.current?.message}
           targetError={form.formState.errors.target?.message}
         />
@@ -528,10 +542,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   /** «عددك الآن» and, for a sin, «هدفك القريب» with its final goal. */
   function methodRows(amountStep: AddStep | undefined): ReviewRow<AddStep>[] {
     if (!habit?.slips) return worshipMethod && amountStep ? [{ label: tAdd('method.currentWorship'), value: current ? words(current) : tAdd('method.none'), step: amountStep }] : [];
-    const currentRow: ReviewRow<AddStep> = { label: tAdd('method.currentSlips'), value: formatDigits(current ?? 0), step: 'amount' };
-    // A sin that wrongs people has no near target to choose (round 9, م1).
-    if (slipCategory === 'haqq_ibad') return [currentRow];
-    return [currentRow, { label: tAdd('method.targetSlips'), value: formatDigits(slipTarget ?? 0), step: 'amount' }];
+    if (isRight) return [];
+    return [{ label: tAdd('method.currentSlips'), value: formatDigits(current ?? 0), step: 'amount' }, { label: tAdd('method.targetSlips'), value: formatDigits(slipTarget ?? 0), step: 'amount' }];
   }
 
   const free = freeMinutes ?? values.free;

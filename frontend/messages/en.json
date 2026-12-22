@@ -346,6 +346,7 @@
     "rowsLabel": "Settings pages",
     "groups": {
       "experience": "Experience",
+      "habits": "Habits and prayers",
       "account": "Account and data"
     },
     "reciter": {
@@ -2181,10 +2182,6 @@
         "programs_full": "You have reached the limit of sins you are leaving. End one to start another."
       }
     },
-    "excuse": {
-      "day": "Excused (sick or travelling)",
-      "hint": "An excused day neither breaks nor adds to the streak."
-    },
     "circles": {
       "kin": {
         "title": "Ties of kinship",
@@ -3165,6 +3162,15 @@
       "dialogNote": "The day's details: habits, what you wrote, and the obligatory prayers.",
       "nothingWritten": "You wrote nothing about this day."
     },
+    "rights": {
+      "step": "What is owed",
+      "lead": "What you owe another person is not a matter of numbers: you hold back from it, and if you fall into it you give back what you can.",
+      "clear": "I kept clear of it",
+      "happened": "I fell into it",
+      "owed": "What you owe the person",
+      "give": "I gave back what I could",
+      "given": "You gave back what you could, and we hope Allah accepts your repentance."
+    },
     "asks": {
       "title": "Fill in missed days",
       "question": "Not logged on its day. Did you do it?",
@@ -3441,7 +3447,6 @@
         "targetWorshipHint": "Choose an amount you can keep every day, even if it is small.",
         "slipsTitle": "How often do you slip in it now?",
         "goal": "The goal is to leave it entirely; we start with a near target you can reach.",
-        "goalIbad": "When it wrongs other people, the goal starts on the first day: no slip at all.",
         "slipIs": "A slip here: {slip}.",
         "currentSlips": "How many in a day now",
         "actsNotThoughts": "Count what you said or did, not what crossed your mind and you pushed away.",
@@ -3563,7 +3568,6 @@
       "unnamed": "Program",
       "veryHardYes": "Yes, very hard",
       "veryHardNo": "No, I can leave it now",
-      "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, and the program helps you not go back to it.",
       "cutOnly": "Here the program is for leaving it, helped by means and alternatives.",
       "start": "Start",
       "cancel": "Cancel",
@@ -3588,7 +3592,6 @@
       "unnamed": "Your program",
       "pathGradual": "A gradual path: going step by step does not lift the sin, but it lessens the harm step by step until you leave it.",
       "pathCut": "Leaving path: leave it now; the program helps with means and alternatives.",
-      "pathPeople": "People’s rights: leave it or lighten it with real effort.",
       "gradualTitle": "Gradual steps",
       "stageOf": "Stage {n} of {total}",
       "stageRule": "You stay in each stage at least {days} days, and move on to the next when you log your state on 4 of them; there is nothing against you if you stay.",

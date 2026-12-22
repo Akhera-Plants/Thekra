@@ -33,7 +33,7 @@ interface RowShellProps {
   lead: ReactNode;
   href: Href;
   title: ReactNode;
-  detail: ReactNode;
+  detail?: ReactNode;
   detailId?: string;
   isMuted?: boolean;
   undo?: ReactNode;
@@ -44,7 +44,7 @@ interface RowShellProps {
 }
 
 /** One line of the day: the control (or icon) at the start, then a link to the item's own page. */
-function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing, tourStep }: RowShellProps) {
+export function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing, tourStep }: RowShellProps) {
   return (
     <li className="flex flex-col py-2" data-tour={tourStep}>
       <div className="flex items-center gap-2">
@@ -55,9 +55,11 @@ function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, 
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className={cn('text-base leading-7 font-medium break-words', isMuted && 'text-muted-foreground')}>{title}</span>
-            <span id={detailId} className="text-sm leading-6 text-muted-foreground">
-              {detail}
-            </span>
+            {detail ? (
+              <span id={detailId} className="text-sm leading-6 text-muted-foreground">
+                {detail}
+              </span>
+            ) : null}
           </span>
           <DirectionalArrow className="size-4 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />
         </Link>
@@ -131,7 +133,7 @@ function InlineUndo({ kind, onUndo }: { kind: UndoKind; onUndo: () => void }) {
   );
 }
 
-function IconLead({ children }: { children: ReactNode }) {
+export function IconLead({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden

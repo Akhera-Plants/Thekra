@@ -11,6 +11,7 @@ import {
   clearSlips,
   dayLogState,
   didItBox,
+  isPeopleRight,
   isSlipsPlan,
   logSlips,
   methodConfig,
@@ -29,6 +30,7 @@ import { updateStore } from '@/lib/practice/local-store';
 import { habitOf } from '@/lib/practice/plans';
 import type { WirdContext } from '../../hooks/useWirdContext';
 import { CheckControl, SlipCounter } from '../hub/AgendaRows';
+import { RightDayChoice } from '../wird/PeopleRight';
 import { usePlanWords } from '../plan-words';
 
 /**
@@ -137,6 +139,16 @@ function AskRow({ plan, date, context, onAnswered }: IAskRowProps) {
     toast.success(t(did ? 'savedDid' : 'savedDidNot'));
   }, [box, plan.id, plan.slips, date, today, onAnswered, slipsPlan, handleSlips, t]);
   if (box === null) return null;
+  if (isPeopleRight(plan)) {
+    return (
+      <li className="flex flex-col gap-2 py-3">
+        <p className="text-base leading-7 font-medium" lang={words.titleLang}>
+          {words.title}
+        </p>
+        <RightDayChoice plan={plan} title={words.title} date={date} today={today} onAnswered={() => onAnswered(plan.id, date)} />
+      </li>
+    );
+  }
   const slips = plan.slips?.[date];
   return (
     <li className="flex items-center gap-2 py-1">

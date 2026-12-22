@@ -4,7 +4,19 @@ import { useState, type ReactNode } from 'react';
 import { Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { addDays, isSlipsPlan, MAKE_UP_TEXTS, markMadeUp, markReturned, unmarkMadeUp, updatePlan, type LocalDate, type MadeUp, type Plan } from '@thekra/practice-core';
+import {
+  addDays,
+  isSlipsPlan,
+  MAKE_UP_TEXTS,
+  markMadeUp,
+  markReturned,
+  RIGHT_GIVEN,
+  unmarkMadeUp,
+  updatePlan,
+  type LocalDate,
+  type MadeUp,
+  type Plan,
+} from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatGregorian } from '@/lib/practice/format';
@@ -15,7 +27,7 @@ import { EvidenceButton } from '../EvidenceButton';
 import { ChoiceChips } from '../steps/Chips';
 
 /** Long enough to read what became of the day, and to take it back. */
-const MESSAGE_MS = 8000;
+export const MESSAGE_MS = 8000;
 
 type HabitMap = ReadonlyMap<string, PracticeHabit>;
 
@@ -120,7 +132,7 @@ export function MakeUpSection({ plan, title, missed, habits, today, onDone }: IM
   );
 }
 
-function MissedDate({ date, today }: { date: LocalDate; today: LocalDate }) {
+export function MissedDate({ date, today }: { date: LocalDate; today: LocalDate }) {
   const t = useTranslations('practice.today.editLog');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   if (date === today) return t('today');
@@ -157,9 +169,10 @@ interface IMadeUpLineProps {
   onUndo?: () => void;
 }
 
-/** What a missed day became, in the record: made up on a later day, or a slip followed by a good deed; «تراجع» while given. */
+/** What a missed day became, in the record: made up on a later day, or a slip followed by a good deed or by giving a right back; «تراجع» while given. */
 export function MadeUpLine({ madeUp, habits, onUndo }: IMadeUpLineProps) {
   const t = useTranslations('practice.hub.fix');
+  const tRights = useTranslations('practice.rights');
   const tToday = useTranslations('practice.today');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const titleOf = useHabitTitle(habits);
@@ -167,7 +180,7 @@ export function MadeUpLine({ madeUp, habits, onUndo }: IMadeUpLineProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm leading-7">
       <p className="min-w-0 flex-1 basis-56">
-        {madeUp.by === undefined ? t('madeUp') : t('returned')}
+        {madeUp.by === undefined ? t('madeUp') : madeUp.by === RIGHT_GIVEN ? tRights('given') : t('returned')}
         <span className="block text-muted-foreground">{[deed, formatGregorian(madeUp.on, locale, true)].filter(Boolean).join(' · ')}</span>
       </p>
       {onUndo ? (

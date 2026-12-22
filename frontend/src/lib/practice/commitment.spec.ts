@@ -48,6 +48,10 @@ describe('hasFullWeek (و11)', () => {
     expect(hasFullWeek(plan('b', '2026-10-28'), TODAY)).toBe(false);
     expect(hasFullWeek(plan('c', '2026-10-27'), TODAY)).toBe(true);
   });
+
+  it('never comes for people’s rights, which have no share', () => {
+    expect(hasFullWeek({ createdOn: '2026-01-01', unit: 'slips', deedSlug: 'hifz-al-lisan' }, TODAY)).toBe(false);
+  });
 });
 
 describe('commitment chart scale label (round 9, ر2)', () => {

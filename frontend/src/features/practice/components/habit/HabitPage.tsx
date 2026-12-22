@@ -15,6 +15,7 @@ import {
   habitMilestones,
   increase,
   isArchived,
+  isPeopleRight,
   isSlipsPlan,
   logForDay,
   logSlips,
@@ -67,6 +68,7 @@ import { changePlan, usePlanWords } from '../plan-words';
 import { HabitsTabBar } from '../tabs/HabitsTabBar';
 import { ChosenMakeUp, FixButton } from '../wird/FixDialog';
 import { SlipReturnButton } from '../wird/MakeUpSection';
+import { RightDayEntry, RightOwedButton } from '../wird/PeopleRight';
 import { HabitReminderSwitch } from './HabitReminderSwitch';
 import { HabitSettingsForm } from './HabitSettingsForm';
 
@@ -105,6 +107,7 @@ export function HabitPage({ id }: { id: string }) {
 function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit | undefined; context: WirdContext }) {
   const t = useTranslations('practice.habitPage');
   const tToday = useTranslations('practice.today');
+  const tRights = useTranslations('practice.rights');
   const tDays = useTranslations('practice.weekdaysShort');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const router = useRouter();
@@ -112,7 +115,10 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
   const words = usePlanWords(plan, habit);
   const { today, snapshot, habits } = context;
   const requested = params.get('tab');
-  const [tab, setTab] = useState<HabitTab>(TABS.includes(requested as HabitTab) ? (requested as HabitTab) : 'follow');
+  // «العودة بعد انقطاع» lowers an amount and counts missed days: people's rights have neither.
+  const isRight = isPeopleRight(plan);
+  const tabs: readonly HabitTab[] = isRight ? TABS.filter((key) => key !== 'return') : TABS;
+  const [tab, setTab] = useState<HabitTab>(tabs.includes(requested as HabitTab) ? (requested as HabitTab) : 'follow');
   const [fixing, setFixing] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -142,7 +148,11 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
         {/* Under 480px the actions go under the line, so «10 مرات في اليوم» keeps one line (round 9, و24). */}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-[30rem]:basis-full">
           {/* A habit of slips has a target, not an amount: «مرة واحدة» said nothing (round 9, video #66). */}
-          <p className="text-2xl font-medium">{isSlipsPlan(plan) ? <SlipsTarget plan={plan} /> : words.amount(plan.amount)}</p>
+          {isRight ? (
+            <p className="text-base leading-8">{tRights('lead')}</p>
+          ) : (
+            <p className="text-2xl font-medium">{isSlipsPlan(plan) ? <SlipsTarget plan={plan} /> : words.amount(plan.amount)}</p>
+          )}
           <p className="text-sm leading-7 text-muted-foreground">
             {archived
               ? t('archivedSince', { date: formatGregorian(plan.pausedOn as string, locale) })
@@ -216,7 +226,7 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
           className="min-w-0"
           fadeEdges
           listClassName="mb-6 w-full gap-0 overflow-x-auto [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden [&>button]:px-2 sm:[&>button]:px-3"
-          items={TABS.map((key) => ({ value: key, label: t(`tabs.${key}`) }))}
+          items={tabs.map((key) => ({ value: key, label: t(`tabs.${key}`) }))}
         >
           <SegmentTabsContent value="follow" className="outline-none">
             <FollowTab plan={plan} context={context} />
@@ -357,6 +367,11 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
         </div>
         {archived ? (
           <p className="text-sm leading-7 text-muted-foreground">{t('archivedNoLog')}</p>
+        ) : isPeopleRight(plan) ? (
+          <div className="flex flex-col gap-3">
+            <RightDayEntry plan={plan} title={words.title} date={date} today={today} habits={habits} />
+            <RightOwedButton plan={plan} title={words.title} today={today} />
+          </div>
         ) : isSlipsPlan(plan) ? (
           <SlipsLog plan={plan} date={date} today={today} title={words.title} />
         ) : (
@@ -404,40 +419,44 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
         <ReflectionForm key={date} plan={plan} date={date} context={context} />
       </section>
 
-      <SectionDivider />
-
-      <section aria-labelledby="habit-progress" className="flex flex-col gap-3">
-        <h2 id="habit-progress" className="text-xl font-medium">
-          {t('progressTitle')}
-        </h2>
-        {/* Nothing logged yet: no «0% من طريق العادة» (round 9, ر13). */}
-        {completion && completion.percent > 0 ? (
-          <p className="flex items-center gap-3">
-            <span aria-hidden className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted">
-              <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
-            </span>
-            <span className="shrink-0 text-base tabular-nums">{t('completion', { n: formatDigits(completion.percent) })}</span>
-          </p>
-        ) : null}
-        {completion && completion.doneDays > 0 && (
-          <p className="text-sm leading-7 text-muted-foreground">
-            {(plan.method ? completion.established : completion.keptDays >= completion.targetDays)
-              ? t('keptDaysReady', { count: completion.doneDays, n: formatDigits(completion.doneDays) })
-              : t('keptDays', { count: completion.doneDays, n: formatDigits(completion.doneDays), target: formatDigits(completion.targetDays) })}
-          </p>
-        )}
-        {milestones.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {milestones.map((m) => (
-              <li key={m.key} className="rounded-full bg-secondary px-3 py-1 text-sm text-primary-text">
-                {t(`milestones.${m.key}`)} · {formatGregorian(m.on, locale)}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <LastDays plan={plan} today={today} context={context} />
-        {!archived && nextAmount !== null && nextAmount > plan.amount ? <IncreaseOffer plan={plan} context={context} next={nextAmount} /> : null}
-      </section>
+      {/* No completion: people's rights, which are not measured, so the section goes with its title. */}
+      {completion ? (
+        <>
+          <SectionDivider />
+          <section aria-labelledby="habit-progress" className="flex flex-col gap-3">
+            <h2 id="habit-progress" className="text-xl font-medium">
+              {t('progressTitle')}
+            </h2>
+            {/* Nothing logged yet: no «0% من طريق العادة» (round 9, ر13). */}
+            {completion.percent > 0 ? (
+              <p className="flex items-center gap-3">
+                <span aria-hidden className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted">
+                  <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
+                </span>
+                <span className="shrink-0 text-base tabular-nums">{t('completion', { n: formatDigits(completion.percent) })}</span>
+              </p>
+            ) : null}
+            {completion.doneDays > 0 && (
+              <p className="text-sm leading-7 text-muted-foreground">
+                {(plan.method ? completion.established : completion.keptDays >= completion.targetDays)
+                  ? t('keptDaysReady', { count: completion.doneDays, n: formatDigits(completion.doneDays) })
+                  : t('keptDays', { count: completion.doneDays, n: formatDigits(completion.doneDays), target: formatDigits(completion.targetDays) })}
+              </p>
+            )}
+            {milestones.length > 0 ? (
+              <ul className="flex flex-wrap gap-2">
+                {milestones.map((m) => (
+                  <li key={m.key} className="rounded-full bg-secondary px-3 py-1 text-sm text-primary-text">
+                    {t(`milestones.${m.key}`)} · {formatGregorian(m.on, locale)}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <LastDays plan={plan} today={today} context={context} />
+            {!archived && nextAmount !== null && nextAmount > plan.amount ? <IncreaseOffer plan={plan} context={context} next={nextAmount} /> : null}
+          </section>
+        </>
+      ) : null}
 
       {hasFullWeek(plan, today) ? (
         <>

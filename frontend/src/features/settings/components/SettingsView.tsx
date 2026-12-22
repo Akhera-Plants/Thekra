@@ -55,8 +55,9 @@ function webRoute(key: string): string {
 }
 
 /**
- * «الإعدادات» (owner round 6, C-03a: the reference's two columns, our visuals and content). On a wide screen two groups
- * side by side — «التجربة» (التنبيهات، أوقات الصلاة، القارئ، اللغة، المظهر) and «الحساب والبيانات» (الحساب، تصدير
+ * «الإعدادات» (owner round 6, C-03a: the reference's two columns, our visuals and content). On a wide screen the groups
+ * side by side — «التجربة» (التنبيهات، القارئ، اللغة، المظهر), «العادات والفرائض» (أوقات الصلاة، وقتك الحرّ، الجنس; owner,
+ * round 10) and «الحساب والبيانات» (الحساب، تصدير
  * البيانات، «تخفّف» المشفّر، إخفاء برامج التخفّف، عن ذكرى) — and one column on a phone. Rows are parted by hairlines only
  * (no ornamental divider between rows). «منطقة الحذف» is the last group, folded (W-27). «خصّص الرئيسية» is gone: the
  * home is fixed (owner 2026-12-11, as in the app). «أوقات الصلاة» is kept in this browser, so a guest has it too; the
@@ -90,10 +91,7 @@ export function SettingsView() {
           {member ? (
             <LinkRow icon={Bell} label={t('rows.notifications')} hint={t('rows.notificationsHint')} href={webRoute('notifications')} />
           ) : null}
-          {mounted ? <PrayerRow /> : null}
           {snapshot ? <ReciterRow /> : null}
-          {snapshot ? <FreeTimeRow /> : null}
-          {snapshot ? <GenderRow /> : null}
           <li>
             <Row icon={Languages} label={t('language')}>
               <LocaleSwitcher label={tLocale('label')} />
@@ -112,6 +110,14 @@ export function SettingsView() {
             </Row>
           </li>
         </Group>
+
+        {mounted ? (
+          <Group id="habits" title={t('groups.habits')}>
+            <PrayerRow />
+            {snapshot ? <FreeTimeRow /> : null}
+            {snapshot ? <GenderRow /> : null}
+          </Group>
+        ) : null}
 
         <Group id="account" title={t('groups.account')}>
           {member ? (

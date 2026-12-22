@@ -56,7 +56,7 @@ export interface PracticeHabit {
   generic?: true;
   /**
    * «منهجية الزلّات»: a habit of leaving a sin, counted by slips at the end of the day; what one slip is, and `haqq_ibad`
-   * when the sin wrongs people (its near target is 0 from the first day).
+   * when the sin wrongs people (never measured by a number: practice-core `isPeopleRight`).
    */
   slips?: { ar: string; en: string; category?: SinCategory };
   /** What becomes of its day that passed without it (practice-core `make-up.ts`). Absent in a catalog served before it. */

@@ -11,6 +11,7 @@ import {
   FLOWER_KINDS,
   gardenBeds,
   isOwnSin,
+  isPeopleRight,
   ownSinName,
   type HabitBed,
   type Plan,
@@ -92,7 +93,10 @@ export function RecordGarden({ context, from, to, current, empty }: RecordGarden
   const [picked, setPicked] = useState<Picked | null>(null);
   // The program flowers count only while their beds are open: a total with hidden flowers in it would give them away.
   const [programsShown, setProgramsShown] = useState(false);
-  const planted = flowerCount(habitBeds) + (programsShown ? flowerCount(programBeds) : 0);
+  // People's rights are not counted: their flowers stand in their bed, with no number beside it nor in the month's total.
+  const rights = new Set([...store.plans.filter(isPeopleRight).map((p) => p.id), ...store.programs.filter(isPeopleRight).map((p) => p.sinSlug)]);
+  const planted =
+    flowerCount(habitBeds.filter((b) => !rights.has(b.planId))) + (programsShown ? flowerCount(programBeds.filter((b) => !rights.has(b.sinSlug))) : 0);
   const pick = (key: string, date: string | null) =>
     setPicked((p) => (date === null ? null : { key, date, tap: (p?.tap ?? 0) + 1 }));
   const shared = { picked, planted, current, onPick: pick };
@@ -150,6 +154,7 @@ function HabitGardenBed({ bed, plan, context, ...shared }: BedShared & { bed: Ha
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const t = useTranslations('practice.recordTab.garden');
   const key = habitBedKey(bed);
+  const isRight = isPeopleRight(plan);
   const picked = shared.picked?.key === key ? shared.picked : null;
   // An old run (before a relapse) keeps its row, with its performed days; the new one says it is a new count.
   const runLine = bed.run?.archived
@@ -159,11 +164,12 @@ function HabitGardenBed({ bed, plan, context, ...shared }: BedShared & { bed: Ha
       : undefined;
   const slip = picked !== null && bed.slipDays?.includes(picked.date);
   return (
-    <Bed bedKey={key} title={words.title} titleLang={words.titleLang} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(bed.planId)} {...shared}>
+    <Bed bedKey={key} title={words.title} titleLang={words.titleLang} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(bed.planId)} isUncounted={isRight} {...shared}>
       {picked ? (
         <GardenNote
           line={t.rich(slip ? 'note.slip' : 'note.habit', { title: words.title, date: noteDate(picked.date, locale), bdi: (chunks) => <bdi lang={words.titleLang}>{chunks}</bdi> })}
           {...shared}
+          planted={isRight ? 0 : shared.planted}
           onClose={() => shared.onPick(key, null)}
         />
       ) : null}
@@ -199,11 +205,12 @@ function ProgramGardenBeds({ beds, programs, onShown, ...shared }: BedShared & {
             ? t('run.current')
             : undefined;
         const date = picked ? noteDate(picked.date, locale) : '';
+        const isRight = programs.some((p) => p.sinSlug === bed.sinSlug && isPeopleRight(p));
         const showsName = picked !== null && named === `${key}:${picked.date}`;
         const name = showsName ? nameOf(bed.sinSlug) : '';
         const title = programCount > 1 ? t('programTitleNumbered', { n: formatDigits(bed.index + 1) }) : t('programTitle');
         return (
-          <Bed key={key} bedKey={key} title={title} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(`program-${bed.index}`)} {...shared}>
+          <Bed key={key} bedKey={key} title={title} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(`program-${bed.index}`)} isUncounted={isRight} {...shared}>
             {picked ? (
               <GardenNote
                 line={
@@ -215,6 +222,7 @@ function ProgramGardenBeds({ beds, programs, onShown, ...shared }: BedShared & {
                 }
                 action={showsName || slip ? null : { label: t('showName'), onClick: () => setNamed(`${key}:${picked.date}`) }}
                 {...shared}
+                planted={isRight ? 0 : shared.planted}
                 onClose={() => {
                   setNamed(null);
                   shared.onPick(key, null);
@@ -238,6 +246,8 @@ interface BedProps extends BedShared {
   /** «يوم زلّة»: no flower and no break, a small mark in its place. */
   slipDays?: readonly string[];
   kind: number;
+  /** People's rights: the flowers alone, without their number. */
+  isUncounted: boolean;
   children: ReactNode;
 }
 
@@ -245,12 +255,12 @@ interface BedProps extends BedShared {
  * One bed: its name and count, then its flowers on a ground line. The whole bed is one button (one stop for the keyboard
  * and the screen reader, a large target); a pointer tap picks the flower under it, the keyboard the latest flower.
  */
-function Bed({ bedKey, title, titleLang, subtitle, flowers, slipDays = [], kind, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, titleLang, subtitle, flowers, slipDays = [], kind, isUncounted, picked, onPick, children }: BedProps) {
   const t = useTranslations('practice.recordTab.garden');
   const count = flowers.length;
   const flowerWords = count > 0 ? t('flowers', { count, n: formatDigits(count) }) : '';
   const slipWords = slipDays.length > 0 ? t('slipDays', { count: slipDays.length, n: formatDigits(slipDays.length) }) : '';
-  const countWords = [flowerWords, slipWords].filter(Boolean).join(' · ');
+  const countWords = isUncounted ? '' : [flowerWords, slipWords].filter(Boolean).join(' · ');
   const days = [...flowers, ...slipDays].sort();
   const slipMark = (date: string) => (
     <span
@@ -291,7 +301,7 @@ function Bed({ bedKey, title, titleLang, subtitle, flowers, slipDays = [], kind,
         <button
           type="button"
           onClick={handleClick}
-          aria-label={t('bedLabel', { title, flowers: countWords })}
+          aria-label={countWords ? t('bedLabel', { title, flowers: countWords }) : title}
           aria-expanded={chosen !== null}
           className="block w-full cursor-pointer rounded-lg border-b border-border pb-1 text-start transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
@@ -307,6 +317,7 @@ function Bed({ bedKey, title, titleLang, subtitle, flowers, slipDays = [], kind,
 
 interface GardenNoteProps {
   line: ReactNode;
+  /** The month's flowers; 0 leaves the line out (none, or a flower of people's rights). */
   planted: number;
   current: boolean;
   action?: { label: string; onClick: () => void } | null;
@@ -322,7 +333,7 @@ function GardenNote({ line, planted, current, action, onClose }: GardenNoteProps
     <div role="status" className="flex items-start gap-2 rounded-xl bg-muted/60 px-4 py-3 motion-safe:animate-reveal-up">
       <p className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-7 text-pretty">
         <span className="font-medium">{line}</span>
-        <span className="text-muted-foreground">{garden}</span>
+        {planted > 0 ? <span className="text-muted-foreground">{garden}</span> : null}
         {action ? (
           <button type="button" onClick={action.onClick} className="outline-button button-wrap self-start px-3 text-sm">
             {action.label}

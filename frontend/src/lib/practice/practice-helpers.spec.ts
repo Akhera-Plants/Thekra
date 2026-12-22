@@ -105,6 +105,16 @@ describe('calendar view-model', () => {
 describe('plan view-model', () => {
   const today = '2026-10-28';
 
+  it('adds a habit of people’s rights with no count and no band', () => {
+    const right = planFromHabit(
+      { ...habit, deed: 'hifz-al-lisan', slips: { ar: 'غيبة', en: 'backbiting', category: 'haqq_ibad' } },
+      { distance: 'near', slots: ['21:00'], activeDaysPerWeek: 7, current: 4, target: 2 },
+      today,
+    );
+    expect(right.method).toEqual({ from: today, runFrom: today, target: 0 });
+    expect(planToday(right, today, 0).band).toBeNull();
+  });
+
   it('starts from the catalog amount for the distance and keeps two slots', () => {
     const plan = planFromHabit(habit, { distance: 'far', slots: ['21:00', '06:00'], activeDaysPerWeek: 3 }, today);
     expect(plan.amount).toBe(2);
@@ -367,6 +377,7 @@ describe('sin program helpers', () => {
     expect(chosenPath(allah, false)).toBe('cut');
     expect(chosenPath(ibad, true)).toBe('cut');
     expect(chosenPath({ ...allah, gradualAllowed: false }, true)).toBe('cut');
+    expect(chosenPath({ ...ibad, gradualAllowed: true }, true)).toBe('cut');
   });
 
   it('counts check-ins without streaks and lists no restore-rights stage for people’s rights', () => {

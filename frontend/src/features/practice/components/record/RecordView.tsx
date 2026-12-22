@@ -245,7 +245,7 @@ function WeekRow({
   states: DayLogState[];
   days: string[];
   habits: ReadonlyMap<string, PracticeHabit>;
-  word: (s: DayLogState) => string;
+  word: ReturnType<typeof useDayLogWord>;
   /** Adds «انشغالات طارئة» to a heavy day's label. */
   withHeavy: (label: string, date: string) => string;
   today: string;
@@ -262,7 +262,7 @@ function WeekRow({
       </th>
       {states.map((state, i) => {
         const d = days[i] as string;
-        const label = withHeavy(`${formatGregorian(d, locale, true)}: ${word(state)}`, d);
+        const label = withHeavy(`${formatGregorian(d, locale, true)}: ${word(state, plan, d)}`, d);
         return (
           <td key={d} className="px-0.5 py-2 text-center">
             {d > today ? (

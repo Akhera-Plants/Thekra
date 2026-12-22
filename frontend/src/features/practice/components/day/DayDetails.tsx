@@ -16,6 +16,8 @@ import {
   diffDays,
   eveningOf,
   isDayEditable,
+  isPeopleRight,
+  peopleRightDay,
   FARD_LABELS,
   FARD_PRAYERS,
   programDayDetails,
@@ -47,6 +49,7 @@ import { CoveredGate } from '../lighten/CoveredGate';
 import { usePlanWords } from '../plan-words';
 import { useDayStateName } from '../wird/DayStateMenu';
 import { MadeUpLine } from '../wird/MakeUpSection';
+import { RightDayEntry } from '../wird/PeopleRight';
 import { cn } from '@/lib/utils';
 
 /** The weekly review that covers `date` (the week of seven days ending on its review day), if saved. */
@@ -54,10 +57,14 @@ export function weeklyReviewFor(heart: HeartData, date: string): WeeklyReview | 
   return heart.weekly.find((w) => w.weekOf >= date && diffDays(date, w.weekOf) <= 6);
 }
 
-/** The words of a day's state for one habit (calm: «لم تتم», never «فاتتك»). */
+/** The words of a day's state for one habit (calm: «لم تتم», never «فاتتك»); people's rights have two of their own. */
 export function useDayLogWord() {
   const t = useTranslations('practice.dayDetails.state');
-  return (state: DayLogState) => t(state);
+  const tRights = useTranslations('practice.rights');
+  return (state: DayLogState, plan?: Plan, date?: string) => {
+    const right = plan && date && isPeopleRight(plan) ? peopleRightDay(plan, date) : null;
+    return right ? tRights(right) : t(state);
+  };
 }
 
 interface DayDetailsProps {
@@ -83,7 +90,8 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
   const details = useMemo(() => dayDetails(store, date, today, planDays), [store, date, today, planDays]);
   // A day the habit did not ask for still shows when something was logged or written on it (round 7, C4).
   const rows = details.habits.filter((h) => (h.state !== 'notAsked' && h.state !== 'archived') || h.done > 0 || h.reflection !== null);
-  const slipped = rows.filter((h) => countsAsNotDone(h.state));
+  // «تعلّم من الخطأ» counts days and lowers amounts: people's rights have neither.
+  const slipped = rows.filter((h) => countsAsNotDone(h.state) && !store.plans.some((p) => p.id === h.planId && isPeopleRight(p)));
   const fardMarked = FARD_PRAYERS.flatMap((prayer) => {
     const status = details.fard[prayer];
     return status ? [{ prayer, status }] : [];
@@ -172,7 +180,8 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
   // Owner 2026-12-21: one «فعلتها» box that toggles, in place of «فعلتها / لم أفعل».
   // A day made up, or answered with a good deed, has that answer and its «تراجع» in place of the box.
   const { madeUp } = row;
-  const box = madeUp ? null : didItBox(row.state, date, today);
+  const isRight = isPeopleRight(plan);
+  const box = madeUp || isRight ? null : didItBox(row.state, date, today);
   const handleUndoMadeUp = useCallback(() => updateStore((s) => updatePlan(s, plan.id, (p) => unmarkMadeUp(p, date))), [plan.id, date]);
   const handleToggle = useCallback(() => {
     const did = box !== true;
@@ -186,11 +195,11 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
           <Link href={`/practice/habits/${plan.id}`} className="text-base leading-7 font-medium break-words hover:underline" lang={words.titleLang}>
             {words.title}
           </Link>
-          {row.done > 0 ? (
+          {row.done > 0 && !isRight ? (
             <span className="text-sm text-muted-foreground">{t('amount', { done: words.amount(row.done), required: words.amount(row.required) })}</span>
           ) : null}
         </div>
-        <StateChip state={row.state} label={word(row.state)} />
+        <StateChip state={row.state} label={word(row.state, plan, date)} />
       </div>
       {box !== null ? (
         <div className="-ms-2 flex items-center gap-1">
@@ -200,7 +209,8 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
           </p>
         </div>
       ) : null}
-      {madeUp ? <MadeUpLine madeUp={madeUp} habits={habits} onUndo={isDayEditable(madeUp.on, today) ? handleUndoMadeUp : undefined} /> : null}
+      {isRight && isDayEditable(date, today) ? <RightDayEntry plan={plan} title={words.title} date={date} today={today} habits={habits} /> : null}
+      {madeUp && !(isRight && isDayEditable(date, today)) ? <MadeUpLine madeUp={madeUp} habits={habits} onUndo={isDayEditable(madeUp.on, today) ? handleUndoMadeUp : undefined} /> : null}
       {row.reflection ? <ReflectionLines reflection={row.reflection} /> : null}
     </li>
   );

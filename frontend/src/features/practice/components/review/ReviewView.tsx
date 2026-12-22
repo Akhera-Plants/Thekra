@@ -12,6 +12,7 @@ import {
   eveningOf,
   intentionOf,
   intentionState,
+  isPeopleRight,
   reviewDayOf,
   reviewHistory,
   reviewSteps,
@@ -311,7 +312,7 @@ function LearnSection({ context, from, to }: { context: WirdContext; from: strin
   const slipped = useMemo(() => {
     const { isPeriodicAct } = limitOptions(habits);
     const scored = store.plans
-      .filter((p) => !isPeriodicAct?.(p))
+      .filter((p) => !isPeriodicAct?.(p) && !isPeopleRight(p))
       .map((plan) => {
         let missed = 0;
         for (let d = from; d <= to; d = addDays(d, 1)) if (countsAsNotDone(dayLogState(store, plan, d, today, planDays))) missed++;

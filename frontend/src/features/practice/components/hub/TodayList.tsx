@@ -19,6 +19,7 @@ import {
   type PlanDayOptions,
   type Store,
   clearSlips,
+  isPeopleRight,
   isSlipsPlan,
   logSlips,
 } from '@thekra/practice-core';
@@ -32,6 +33,7 @@ import type { TaskItem, WirdDay } from '@/lib/practice/wird';
 import type { PracticeHabit, ScheduleBasis } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useAgendaActions } from '../../hooks/useAgendaActions';
+import { RightRow } from '../wird/PeopleRight';
 import { HabitRow, OccasionLine, ProgramRow, RelativeRow, SlipsRow } from './AgendaRows';
 import { AfterLog, type HubReturn } from './AfterLog';
 import { StoryLine } from './KnowledgeCards';
@@ -119,6 +121,9 @@ export function TodayList({
     const plan = store.plans.find((p) => p.id === item.planId);
     if (!plan) return null;
     const missed = isToday ? (missedDayOf?.(plan) ?? null) : null;
+    if (isPeopleRight(plan)) {
+      return <RightRow key={`habit-${item.planId}`} plan={plan} habit={habitOf(plan, habits)} date={date} today={today} isEnabled={isLoggable} habits={habits} />;
+    }
     if (isSlipsPlan(plan)) {
       return (
         <SlipsRow

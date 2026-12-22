@@ -24,6 +24,7 @@ import {
   eachDay,
   isHijriSupported,
   isEbbOn,
+  isPeopleRight,
   isPlanDueOn,
   LADDER,
   nextStep,
@@ -106,7 +107,8 @@ export function planFromHabit(habit: PracticeHabit, choice: PlanChoice, today: L
       activeDaysPerWeek: 7,
       ...sortedSlots(choice.slots),
       createdOn: today,
-      method: newMethod(today, { current: choice.current ?? 0, target: choice.target ?? 0 }),
+      // People's rights: the target is none, and no count is asked or kept (practice-core `isPeopleRight`).
+      method: newMethod(today, habit.slips.category === 'haqq_ibad' ? { target: 0 } : { current: choice.current ?? 0, target: choice.target ?? 0 }),
     });
   }
   const amount = choice.amount ?? habit.start[choice.distance];
@@ -182,7 +184,8 @@ export interface PlanToday {
   holdUntil: LocalDate;
   isRelapse: boolean;
   relapseTo: number | null;
-  band: AdherenceBand;
+  /** Null for people's rights: they are not measured. */
+  band: AdherenceBand | null;
   ageDays: number;
   /** Days with anything logged in the last {@link MONTH_DAYS}. */
   doneDaysInMonth: number;
@@ -199,7 +202,6 @@ export function planToday(plan: Plan, today: LocalDate, nowMinutes: number, sche
   const upcoming = times.filter((slot) => timeToMinutes(slot) > nowMinutes);
   const ageDays = diffDays(plan.createdOn, today);
   const monthStart = addDays(today, -(MONTH_DAYS - 1));
-  const ratio = adherence(plan, monthStart, today, [], asked);
   const step = nextStep(plan.amount);
   const increaseTo = step === null ? null : plan.ceiling !== undefined ? Math.min(step, plan.ceiling) : step;
   // A method habit's relapse is practice-core `runStatus` (the relapse sheet); the old 7-day rule is for the others.
@@ -220,7 +222,7 @@ export function planToday(plan: Plan, today: LocalDate, nowMinutes: number, sche
     holdUntil: addDays(plan.amountChangedOn, methodConfig().holdDays),
     isRelapse,
     relapseTo: isRelapse && suggestion < base ? suggestion : null,
-    band: adherenceBand(ratio, ageDays),
+    band: isPeopleRight(plan) ? null : adherenceBand(adherence(plan, monthStart, today, [], asked), ageDays),
     ageDays,
     doneDaysInMonth: eachDay(maxOf(monthStart, plan.createdOn), today).filter((d) => (plan.log[d] ?? 0) > 0).length,
   };

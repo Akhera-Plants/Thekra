@@ -12,6 +12,7 @@ import {
   habitCompletion,
   habitListRows,
   habitMilestones,
+  isPeopleRight,
   isSlipsPlan,
   LIMITS,
   shareSuggestion,
@@ -201,6 +202,8 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
   const daysLine = useDaysLine(plan, habit);
   // A habit of slips says its target, not «مرة واحدة» (round 9, video #66).
   const slipsTarget = useSlipsDetail(plan, undefined);
+  // People's rights are not measured: their row says the days alone.
+  const amount = isPeopleRight(plan) ? null : isSlipsPlan(plan) ? slipsTarget : words.amount(plan.amount);
   const completion = habitCompletion(plan, today);
   const milestones = habitMilestones(plan, today);
   // «صحبة» is in the app: the line is the same suggestion as there, without a web page to open (hidden for now).
@@ -219,7 +222,7 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
           <span className="text-lg leading-7 font-medium break-words" lang={words.titleLang}>
             {words.title}
           </span>
-          <span className="text-sm leading-6 text-muted-foreground">{[isSlipsPlan(plan) ? slipsTarget : words.amount(plan.amount), daysLine].filter(Boolean).join(' · ')}</span>
+          <span className="text-sm leading-6 text-muted-foreground">{[amount, daysLine].filter(Boolean).join(' · ')}</span>
           {/* A habit with nothing logged yet shows no «0%» line (round 9, ر13). */}
           {completion && completion.percent > 0 ? (
             <span className="flex items-center gap-2">

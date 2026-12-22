@@ -8,6 +8,7 @@ import {
   addDays,
   adherence,
   diffDays,
+  isPeopleRight,
   type LocalDate,
   type Plan,
   type PlanDueOptions,
@@ -46,8 +47,8 @@ export function weeklyCommitment(
 
 /**
  * The chart has something to say once one whole week has passed since the habit began; before that its bars would all
- * be «قبل أن تبدأ» or one partial 0% (round 9, و11), so the habit page leaves it out.
+ * be «قبل أن تبدأ» or one partial 0% (round 9, و11), so the habit page leaves it out. People's rights have no share at all.
  */
-export function hasFullWeek(plan: Pick<Plan, 'createdOn'>, today: LocalDate): boolean {
-  return diffDays(plan.createdOn, today) >= 6;
+export function hasFullWeek(plan: Pick<Plan, 'createdOn' | 'unit' | 'deedSlug'>, today: LocalDate): boolean {
+  return !isPeopleRight(plan) && diffDays(plan.createdOn, today) >= 6;
 }
