@@ -8,7 +8,7 @@
  *
  * W1-1 (round 9): the site's /api/auth/* handlers reach the API from one Vercel function, so they pass the
  * visitor's IP in X-Thekra-Client-IP with AUTH_PROXY_SECRET. The limiter trusts that header only with the
- * right secret, and sign-in has a second limit per email.
+ * right secret, and wrong passwords pause sign-in per email and address (LoginAttempts).
  */
 
 import { randomUUID } from 'node:crypto';
@@ -73,16 +73,24 @@ describe('Rate limiting (e2e)', () => {
     await request(server).post('/v1/auth/register').set(fromVisitor('192.0.2.99', 'not-the-secret')).send({}).expect(429);
   });
 
-  it('POST /v1/auth/login → 429 after 10 attempts on one email from many addresses', async () => {
+  it('wrong passwords from one address pause sign-in there only, never for the member elsewhere', async () => {
     const server = app.getHttpServer();
-    const body = { email: 'One-Account@thekra.test', password: 'wrong-password' };
-    for (let i = 0; i < 10; i++) {
-      await request(server).post('/v1/auth/login').set(fromVisitor(`100.64.0.${i + 1}`)).send(body).expect(401);
+    // The per-minute limit would answer first; this case is about the failure count per email and address.
+    process.env['THROTTLE_IN_TEST'] = 'false';
+    try {
+      const email = `locked-${randomUUID()}@thekra.test`;
+      const password = 'right-password-123';
+      await request(server).post('/v1/auth/register').send({ email, password, displayName: 'Member' }).expect(201);
+      const attacker = fromVisitor('203.0.113.66');
+      for (let i = 0; i < 10; i++) {
+        await request(server).post('/v1/auth/login').set(attacker).send({ email, password: 'wrong-password' }).expect(401);
+      }
+      await request(server).post('/v1/auth/login').set(attacker).send({ email, password: 'wrong-password' }).expect(429);
+      await request(server).post('/v1/auth/login').set(attacker).send({ email: email.toUpperCase(), password }).expect(429);
+      await request(server).post('/v1/auth/login').set(fromVisitor('198.51.100.66')).send({ email, password }).expect(200);
+    } finally {
+      process.env['THROTTLE_IN_TEST'] = 'true';
     }
-    const sameAccount = { ...body, email: ' one-account@THEKRA.test ' };
-    await request(server).post('/v1/auth/login').set(fromVisitor('100.64.1.1')).send(sameAccount).expect(429);
-    const otherAccount = { ...body, email: 'another-account@thekra.test' };
-    await request(server).post('/v1/auth/login').set(fromVisitor('100.64.1.1')).send(otherAccount).expect(401);
   });
 
   it('POST /v1/quotes/:id/reports → 429 after 5 reports per minute', async () => {

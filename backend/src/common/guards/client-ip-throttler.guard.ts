@@ -1,11 +1,12 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
-import { type ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import {
   InjectThrottlerOptions,
   InjectThrottlerStorage,
+  DEFAULT_IPV6_SUBNET_PREFIX,
   ThrottlerGuard,
   normalizeIp,
   type ThrottlerModuleOptions,
@@ -21,25 +22,6 @@ import {
 export const CLIENT_IP_HEADER = 'x-thekra-client-ip';
 export const PROXY_SECRET_HEADER = 'x-thekra-proxy-secret';
 
-/** Second limit on sign-in, per email: guessing spread over many addresses still stops. */
-export const ACCOUNT_THROTTLER = 'account';
-export const ACCOUNT_THROTTLE = { name: ACCOUNT_THROTTLER, ttl: 15 * 60_000, limit: 10 };
-
-const ACCOUNT_THROTTLED = 'thekra:account-throttled';
-
-/** Puts a route under the per-email limit (ACCOUNT_THROTTLE); the body's `email` is the key. */
-export const ThrottleByAccount = () => SetMetadata(ACCOUNT_THROTTLED, true);
-
-export function isAccountThrottled(context: ExecutionContext): boolean {
-  return Reflect.getMetadata(ACCOUNT_THROTTLED, context.getHandler()) === true;
-}
-
-export function accountTracker(req: Record<string, unknown>): string {
-  const body = req['body'] as { email?: unknown } | undefined;
-  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
-  return `email:${email}`;
-}
-
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
 }
@@ -49,32 +31,44 @@ function header(req: Record<string, unknown>, name: string): string | undefined 
   return typeof value === 'string' ? value : undefined;
 }
 
+/** The caller's IP for rate limits: the visitor's when the site's handler vouches for it, else the socket's. */
 @Injectable()
-export class ClientIpThrottlerGuard extends ThrottlerGuard {
+export class ClientIpResolver {
   private readonly proxySecret: Buffer | null;
 
-  constructor(
-    @InjectThrottlerOptions() options: ThrottlerModuleOptions,
-    @InjectThrottlerStorage() storageService: ThrottlerStorage,
-    reflector: Reflector,
-    config: ConfigService,
-  ) {
-    super(options, storageService, reflector);
+  constructor(config: ConfigService) {
     const secret = config.get<string>('AUTH_PROXY_SECRET')?.trim();
     this.proxySecret = secret ? digest(secret) : null;
   }
 
-  protected override async getTracker(req: Record<string, unknown>): Promise<string> {
-    const forwarded = this.trustedClientIp(req);
-    if (forwarded) return normalizeIp(forwarded, this.ipv6SubnetPrefix);
-    return super.getTracker(req);
-  }
-
-  private trustedClientIp(req: Record<string, unknown>): string | null {
+  /** The vouched-for visitor IP, or null when the request did not come through the site's handlers. */
+  forwarded(req: Record<string, unknown>): string | null {
     if (!this.proxySecret) return null;
     const sent = header(req, PROXY_SECRET_HEADER);
     if (!sent || !timingSafeEqual(digest(sent), this.proxySecret)) return null;
     const ip = header(req, CLIENT_IP_HEADER)?.trim();
     return ip && isIP(ip) ? ip : null;
+  }
+
+  resolve(req: Record<string, unknown>, ipv6SubnetPrefix = DEFAULT_IPV6_SUBNET_PREFIX): string {
+    const ip = this.forwarded(req) ?? (typeof req['ip'] === 'string' ? req['ip'] : '');
+    return ip ? normalizeIp(ip, ipv6SubnetPrefix) : '';
+  }
+}
+
+@Injectable()
+export class ClientIpThrottlerGuard extends ThrottlerGuard {
+  constructor(
+    @InjectThrottlerOptions() options: ThrottlerModuleOptions,
+    @InjectThrottlerStorage() storageService: ThrottlerStorage,
+    reflector: Reflector,
+    private readonly clientIp: ClientIpResolver,
+  ) {
+    super(options, storageService, reflector);
+  }
+
+  protected override async getTracker(req: Record<string, unknown>): Promise<string> {
+    if (this.clientIp.forwarded(req)) return this.clientIp.resolve(req, this.ipv6SubnetPrefix);
+    return super.getTracker(req);
   }
 }

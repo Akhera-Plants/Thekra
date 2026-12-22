@@ -6,6 +6,8 @@ import { UsersModule } from '../users/users.module.js';
 import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { LoginAttempts } from './login-attempts.js';
+import { ClientIpResolver } from '../../common/guards/client-ip-throttler.guard.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
@@ -28,6 +30,8 @@ import { RolesGuard } from './guards/roles.guard.js';
   providers: [
     AuthService,
     AccountService,
+    LoginAttempts,
+    ClientIpResolver,
     JwtStrategy,
     JwtRefreshStrategy,
     JwtAuthGuard,
