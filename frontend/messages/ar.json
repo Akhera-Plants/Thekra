@@ -626,7 +626,7 @@
       "messageHeading": "الرسالة وقت الإبلاغ",
       "snapshotGone": "لم تُحفظ كلمات الرسالة",
       "roundLabel": "عنوان الجولة",
-      "roundStart": "بدأ جولة {kind} ({minutes} دقيقة)",
+      "roundStart": "بدأ جولة {kind} ({minutes, plural, one {دقيقة واحدة} two {دقيقتان} few {{minutes} دقائق} many {{minutes} دقيقة} other {{minutes} دقيقة}})",
       "roundEnd": "أنهى جولة {kind}: {outcome}",
       "outcomeDone": "تمّت",
       "outcomeNotDone": "لم تتم",
@@ -699,7 +699,7 @@
       "emptyPending": "لا روابط تنتظر قرارك",
       "emptyHidden": "لا روابط مخفية",
       "loadError": "تعذّر تحميل الروابط",
-      "total": "{count} رابط"
+      "total": "{count, plural, =0 {لا روابط} one {رابط واحد} two {رابطان} few {{count} روابط} many {{count} رابطًا} other {{count} رابط}}"
     },
     "forbidden": {
       "title": "ممنوع الوصول",
@@ -774,7 +774,7 @@
     },
     "dashboard": {
       "title": "لوحة التحكم",
-      "subtitle": "المعاصي والأعمال الصالحة التي لديها أقل من {threshold} اقتباسات مرتبطة",
+      "subtitle": "المعاصي والأعمال الصالحة التي لديها أقل من {threshold, plural, one {نص واحد مرتبط} two {نصّين مرتبطين} few {{threshold} نصوص مرتبطة} many {{threshold} نصًّا مرتبطًا} other {{threshold} نص مرتبط}}",
       "sinsSection": "معاصٍ تحتاج اقتباسات",
       "deedsSection": "أعمال صالحة تحتاج اقتباسات",
       "allSinsCovered": "جميع المعاصي لديها اقتباسات كافية",
@@ -856,7 +856,7 @@
       "alreadyLinked": "مرتبطة",
       "selectAll": "تحديد الكل",
       "selectRow": "تحديد هذا الصف",
-      "bulkLink": "ربط {count} اقتباسات",
+      "bulkLink": "{count, plural, one {ربط نص واحد} two {ربط نصّين} few {ربط {count} نصوص} many {ربط {count} نصًّا} other {ربط {count} نص}}",
       "classifiedBy": "مصدر التصنيف",
       "classifiedBook": "الكتاب",
       "classifiedReviewer": "المراجعة",
@@ -970,7 +970,7 @@
       "tags": "الوسوم",
       "practiceMethod": "أرقام المنهجية",
       "sync": "المزامنة",
-      "highOpen": "{count} بلاغ عالٍ مفتوح",
+      "highOpen": "{count, plural, =0 {لا بلاغات عالية مفتوحة} one {بلاغ عالٍ واحد مفتوح} two {بلاغان عاليان مفتوحان} few {{count} بلاغات عالية مفتوحة} many {{count} بلاغًا عاليًا مفتوحًا} other {{count} بلاغ عالٍ مفتوح}}",
       "backToSite": "العودة إلى الموقع",
       "account": "الحساب",
       "logout": "تسجيل الخروج",
@@ -983,7 +983,7 @@
       "reminderSets": "مجموعات التذكير",
       "circleReports": "بلاغات الصحبة",
       "linkConcerns": "روابط بلا علاقة",
-      "reportsOpen": "{count} بلاغ ينتظر",
+      "reportsOpen": "{count, plural, =0 {لا بلاغات تنتظر} one {بلاغ واحد ينتظر} two {بلاغان ينتظران} few {{count} بلاغات تنتظر} many {{count} بلاغًا ينتظر} other {{count} بلاغ ينتظر}}",
       "betaNotes": "ملاحظات المختبِرين",
       "users": "المستخدمون",
       "notifications": "مراجعة التنبيهات"
@@ -1018,7 +1018,7 @@
       "colShare": "المنشور من المستورد",
       "notApplicable": "لا ينطبق",
       "topicsTitle": "موضوعات تحتاج نصوصًا",
-      "topicsDescription": "أقل من {threshold} نصوص مرتبطة. افتح الموضوع لتربط له.",
+      "topicsDescription": "أقل من {threshold, plural, one {نص واحد مرتبط} two {نصّين مرتبطين} few {{threshold} نصوص مرتبطة} many {{threshold} نصًّا مرتبطًا} other {{threshold} نص مرتبط}}. افتح الموضوع لتربط له.",
       "sinsCol": "معاصٍ",
       "deedsCol": "طاعات",
       "allCovered": "كلها مغطاة",
@@ -1029,7 +1029,7 @@
       "empty": "لا مصادر بعد"
     },
     "table": {
-      "rows": "{count} صف",
+      "rows": "{count, plural, =0 {لا صفوف} one {صف واحد} two {صفّان} few {{count} صفوف} many {{count} صفًّا} other {{count} صف}}",
       "page": "صفحة {page} من {total}",
       "prev": "السابقة",
       "next": "التالية",
@@ -1079,7 +1079,7 @@
       "facetBook": "الكتاب",
       "empty": "لا بلاغات بهذه التصفية",
       "error": "تعذّر تحميل البلاغات",
-      "total": "{count} بلاغ",
+      "total": "{count, plural, =0 {لا بلاغات} one {بلاغ واحد} two {بلاغان} few {{count} بلاغات} many {{count} بلاغًا} other {{count} بلاغ}}",
       "stripped": "الإسناد مطويّ للعرض",
       "fullText": "النص كاملًا",
       "candidates": "المرشحات من الصحيحين",
@@ -1103,7 +1103,7 @@
     "quotesDesk": {
       "title": "النصوص",
       "description": "افتح أي صف لترى مسار النص ولماذا هو منشور أو مخفي.",
-      "total": "{count} نص",
+      "total": "{count, plural, =0 {لا نصوص} one {نص واحد} two {نصّان} few {{count} نصوص} many {{count} نصًّا} other {{count} نص}}",
       "search": "ابحث في المتن…",
       "facetType": "النوع",
       "facetGrade": "الحكم",
@@ -1149,7 +1149,7 @@
       "empty": "لا روابط تنتظر",
       "loadError": "تعذّر تحميل الروابط",
       "reason": "سبب الاقتراح",
-      "total": "{count} رابط"
+      "total": "{count, plural, =0 {لا روابط} one {رابط واحد} two {رابطان} few {{count} روابط} many {{count} رابطًا} other {{count} رابط}}"
     },
     "reminderSets": {
       "title": "مجموعات التذكير",
@@ -1160,7 +1160,7 @@
       "editItems": "نصوص المجموعة",
       "itemsTitle": "نصوص «{title}»",
       "itemsHelp": "معرّف نص في كل سطر، بالترتيب الذي يُعرض به.",
-      "invalidIds": "{count, plural, one {معرّف واحد غير صالح} two {معرّفان غير صالحين} few {# معرّفات غير صالحة} other {# معرّفًا غير صالح}}",
+      "invalidIds": "{count, plural, one {معرّف واحد غير صالح} two {معرّفان غير صالحين} few {# معرّفات غير صالحة} many {# معرّفًا غير صالح} other {# معرّف غير صالح}}",
       "notAllowed": "بعض النصوص ليست آية أو حديثًا صحيحًا أو حسنًا منشورًا، فلم يُحفظ شيء.",
       "hidden": "غير منشور الآن",
       "items": "النصوص",
@@ -1177,7 +1177,7 @@
     "notifications": {
       "title": "مراجعة التنبيهات",
       "helper": "كل تنبيه يرسله التطبيق والموقع كما يظهر في الهاتف. النص الجديد أو المعدَّل لا يُرسل حتى تعتمده، ويبقى السابق يُرسل إلى حينها. يصل التغيير إلى التطبيق حين يُفتح، وإلى إشعارات المتصفح عند مزامنته التالية.",
-      "waitingCount": "{count, plural, one {نص واحد بانتظار اعتمادك} two {نصان بانتظار اعتمادك} few {# نصوص بانتظار اعتمادك} other {# نصًا بانتظار اعتمادك}}",
+      "waitingCount": "{count, plural, one {نص واحد بانتظار اعتمادك} two {نصّان بانتظار اعتمادك} few {# نصوص بانتظار اعتمادك} many {# نصًّا بانتظار اعتمادك} other {# نص بانتظار اعتمادك}}",
       "appName": "{locale, select, en {Thekra} other {ذكرى}}",
       "now": "{locale, select, en {now} other {الآن}}",
       "sendsToAll": "يُرسل إلى الجميع",
@@ -1338,7 +1338,7 @@
         "REVIEWER": "مراجع",
         "ADMIN": "مشرف"
       },
-      "total": "{count} حساب",
+      "total": "{count, plural, =0 {لا حسابات} one {حساب واحد} two {حسابان} few {{count} حسابات} many {{count} حسابًا} other {{count} حساب}}",
       "empty": "لا حسابات بعد.",
       "loadError": "تعذّر تحميل المستخدمين."
     }
@@ -1819,7 +1819,7 @@
       "notDueToday": "اليوم استراحة من هذه العادات ({n})",
       "notDueDay": "استراحة في هذا اليوم ({n})",
       "heavyDayHint": "أقل قدر فقط اليوم، وتعود خطتك غدًا وحدها.",
-      "streakFresh": "ابدأ مداومة جديدة اليوم · أطول مداومة: {n}",
+      "streakFresh": "ابدأ مداومة جديدة اليوم · أيام أطول مداومة: {n}",
       "more": "المزيد لليوم",
       "habitsToday": "عادات اليوم"
     },
@@ -3139,7 +3139,7 @@
         "years": "سنوات",
         "months": "أشهر",
         "result": "نحو {n} صلاة",
-        "range": "اكتب مدة من شهر إلى {max} سنة.",
+        "range": "اكتب مدة من شهر إلى {max} سنةً.",
         "note": "حسبناه بخمس صلوات لكل يوم من المدة. هذا تقدير يعينك على الترتيب، وليس حكمًا شرعيًا، فعدّله قبل الحفظ ومتى شئت.",
         "use": "استعمل هذا العدد",
         "cancel": "إلغاء"
@@ -3172,7 +3172,7 @@
       "title": "العادات",
       "add": "أضف عادة",
       "limitLine": "{max} عادات على الأكثر",
-      "count": "عندك {n}",
+      "count": "عندك {n} منها",
       "empty": "لا عادة بعد. ابدأ بعادة صغيرة تداوم عليها.",
       "percent": "{n}%",
       "milestones": {
@@ -3185,7 +3185,7 @@
       "delete": "احذفها",
       "deleteNamed": "احذف «{title}»",
       "lightenType": "تخفَّف",
-      "lightenDays": "{n} يومًا من الثبات",
+      "lightenDays": "{count, plural, =0 {أول يوم من الثبات} one {يوم واحد من الثبات} two {يومان من الثبات} few {{n} أيام من الثبات} many {{n} يومًا من الثبات} other {{n} يوم من الثبات}}",
       "archiveTitle": "الأرشيف",
       "archiveLead": "{n} من {max}. العادة في الأرشيف بلا تذكيرات، وسجلها محفوظ.",
       "archiveEmpty": "لا شيء في الأرشيف.",
@@ -3377,8 +3377,8 @@
     "offset": {
       "label": "تعديل التاريخ الهجري",
       "none": "بلا تعديل (أم القرى)",
-      "plus": "+{n} يوم",
-      "minus": "−{n} يوم",
+      "plus": "{n, select, 1 {+يوم واحد} 2 {+يومان} other {+{n} أيام}}",
+      "minus": "{n, select, 1 {−يوم واحد} 2 {−يومان} other {−{n} أيام}}",
       "hint": "إن بدأ الشهر الهجري في بلدك قبل تقويم أم القرى أو بعده، عدّل التاريخ هنا.",
       "action": "ضبط الهجري"
     },
@@ -3604,7 +3604,7 @@
         },
         "tap": "{phrase}، العدد {n}. اضغط للعدّ",
         "rewardStart": "كل ذكر حسنة: × {min} … إلى × {max} إن قبله الله",
-        "reward": "{min} حسنة … إلى {max} إن قبله الله",
+        "reward": "{count, plural, one {حسنة واحدة} two {حسنتان} few {{min} حسنات} other {{min} حسنة}} … إلى {max} إن قبله الله",
         "reset": "ابدأ العدّ من جديد",
         "lead": "عُدّ ما تذكر، والأجر عند الله."
       },

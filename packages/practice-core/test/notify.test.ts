@@ -156,6 +156,7 @@ describe('prefs and words', () => {
     expect(arabicActs(2)).toBe('عملان');
     expect(NOTIFY_TEXTS.ar.digestBody(5)).toBe('عندك 5 أعمال اليوم');
     expect(NOTIFY_TEXTS.ar.digestBody(12)).toBe('عندك 12 عملًا اليوم');
+    expect([100, 103, 150].map(arabicActs)).toEqual(['100 عمل', '103 أعمال', '150 عملًا']);
     expect(NOTIFY_TEXTS.en.digestBody(1)).toBe('You have 1 act today');
     expect(JSON.stringify(NOTIFY_TEXTS)).not.toMatch(/فشل|قصّرت|fail|guilt/i);
   });

@@ -699,7 +699,7 @@
       "emptyPending": "No links waiting for your decision",
       "emptyHidden": "No hidden links",
       "loadError": "Could not load the links",
-      "total": "{count} links"
+      "total": "{count, plural, one {{count} link} other {{count} links}}"
     },
     "forbidden": {
       "title": "Access Forbidden",
@@ -774,7 +774,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "subtitle": "Sins and good deeds with fewer than {threshold} linked quotes",
+      "subtitle": "Sins and good deeds with fewer than {threshold} linked texts",
       "sinsSection": "Sins needing quotes",
       "deedsSection": "Good deeds needing quotes",
       "allSinsCovered": "All sins have enough quotes",
@@ -970,7 +970,7 @@
       "tags": "Tags",
       "practiceMethod": "Method numbers",
       "sync": "Sync",
-      "highOpen": "{count} open high flags",
+      "highOpen": "{count, plural, one {{count} open high flag} other {{count} open high flags}}",
       "backToSite": "Back to the site",
       "account": "Account",
       "logout": "Sign out",
@@ -983,7 +983,7 @@
       "reminderSets": "Reminder sets",
       "circleReports": "Circle reports",
       "linkConcerns": "Unrelated links",
-      "reportsOpen": "{count} reports waiting",
+      "reportsOpen": "{count, plural, one {{count} report waiting} other {{count} reports waiting}}",
       "betaNotes": "Tester notes",
       "users": "Users",
       "notifications": "Notification review"
@@ -1029,7 +1029,7 @@
       "empty": "No sources yet"
     },
     "table": {
-      "rows": "{count} rows",
+      "rows": "{count, plural, one {{count} row} other {{count} rows}}",
       "page": "Page {page} of {total}",
       "prev": "Previous",
       "next": "Next",
@@ -1079,7 +1079,7 @@
       "facetBook": "Book",
       "empty": "No flags match these filters",
       "error": "Could not load flags",
-      "total": "{count} flags",
+      "total": "{count, plural, one {{count} flag} other {{count} flags}}",
       "stripped": "Isnad folded for display",
       "fullText": "Full text",
       "candidates": "Candidates from the Sahihayn",
@@ -1103,7 +1103,7 @@
     "quotesDesk": {
       "title": "Texts",
       "description": "Open any row to see the text trail and why it is published or hidden.",
-      "total": "{count} texts",
+      "total": "{count, plural, one {{count} text} other {{count} texts}}",
       "search": "Search the matn…",
       "facetType": "Type",
       "facetGrade": "Grade",
@@ -1149,7 +1149,7 @@
       "empty": "No links waiting",
       "loadError": "Could not load links",
       "reason": "Why proposed",
-      "total": "{count} links"
+      "total": "{count, plural, one {{count} link} other {{count} links}}"
     },
     "reminderSets": {
       "title": "Reminder sets",
@@ -1338,7 +1338,7 @@
         "REVIEWER": "Reviewer",
         "ADMIN": "Admin"
       },
-      "total": "{count} accounts",
+      "total": "{count, plural, one {{count} account} other {{count} accounts}}",
       "empty": "No accounts yet.",
       "loadError": "Couldn't load users."
     }
@@ -1819,7 +1819,7 @@
       "notDueToday": "Today is a rest from these habits ({n})",
       "notDueDay": "A rest on this day ({n})",
       "heavyDayHint": "Only the smallest amount today; your plan returns by itself tomorrow.",
-      "streakFresh": "Start a new streak today · Longest streak: {n}",
+      "streakFresh": "Start a new streak today · Days of your longest streak: {n}",
       "more": "More for today",
       "habitsToday": "Today's habits"
     },
@@ -3172,7 +3172,7 @@
       "title": "Habits",
       "add": "Add a habit",
       "limitLine": "{max} habits at most",
-      "count": "you have {n}",
+      "count": "you have {n} of them",
       "empty": "No habit yet. Start with a small one you can keep.",
       "percent": "{n}%",
       "milestones": {
@@ -3185,7 +3185,7 @@
       "delete": "Delete it",
       "deleteNamed": "Delete «{title}»",
       "lightenType": "Lighten",
-      "lightenDays": "{n} days held",
+      "lightenDays": "{count, plural, =0 {First day held} one {1 day held} other {{n} days held}}",
       "archiveTitle": "Archive",
       "archiveLead": "{n} of {max}. An archived habit has no reminders; its history is kept.",
       "archiveEmpty": "Nothing in the archive.",
@@ -3377,8 +3377,8 @@
     "offset": {
       "label": "Hijri date adjustment",
       "none": "No adjustment (Umm al-Qura)",
-      "plus": "+{n} day",
-      "minus": "−{n} day",
+      "plus": "{n, select, 1 {+1 day} other {+{n} days}}",
+      "minus": "{n, select, 1 {−1 day} other {−{n} days}}",
       "hint": "If the Hijri month in your country starts before or after Umm al-Qura, adjust it here.",
       "action": "Hijri date"
     },

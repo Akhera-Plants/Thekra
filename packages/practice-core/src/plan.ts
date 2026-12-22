@@ -423,13 +423,18 @@ export function formatRakahs(n: number, lang: 'ar' | 'en'): string {
   return n <= 10 ? `${n} ركعات` : `${n} ركعة`;
 }
 
-/** Arabic counted nouns the catalog's unit labels start with: one, two, 3–10, then 11 and up. */
-const ARABIC_COUNTED: Record<string, readonly [string, string, string]> = {
-  دقيقة: ['دقيقة واحدة', 'دقيقتان', 'دقائق'],
-  مرة: ['مرة واحدة', 'مرتان', 'مرات'],
+/**
+ * Arabic counted nouns the catalog's unit labels start with: one, two, the plural after 3–10, and the singular
+ * after 11–99 (accusative: «يومًا»). From 100 the noun itself follows («100 يوم»).
+ */
+const ARABIC_COUNTED: Record<string, readonly [string, string, string, string]> = {
+  دقيقة: ['دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة'],
+  مرة: ['مرة واحدة', 'مرتان', 'مرات', 'مرة'],
+  يوم: ['يوم واحد', 'يومان', 'أيام', 'يومًا'],
+  زيارة: ['زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'],
 };
 
-/** «دقيقتان», «5 دقائق», «20 دقيقة»; «3 مرات في اليوم». Null when the label does not start with a known noun. */
+/** «دقيقتان», «5 دقائق», «20 دقيقة», «يومان», «15 يومًا»; «3 مرات في اليوم». Null when the noun is not known. */
 function arabicCounted(amount: number, label: string): string | null {
   const [noun, ...rest] = label.split(' ');
   const forms = ARABIC_COUNTED[noun ?? ''];
@@ -437,7 +442,18 @@ function arabicCounted(amount: number, label: string): string | null {
   const tail = rest.length > 0 ? ` ${rest.join(' ')}` : '';
   if (amount === 1) return forms[0] + tail;
   if (amount === 2) return forms[1] + tail;
-  return `${amount} ${amount <= 10 ? forms[2] : noun}${tail}`;
+  const lastTwo = amount % 100;
+  const counted = lastTwo >= 3 && lastTwo <= 10 ? forms[2] : lastTwo >= 11 ? forms[3] : noun;
+  return `${amount} ${counted}${tail}`;
+}
+
+/** "once", "3 times a day", "1 minute": English labels that start with "times" or "minutes". Null otherwise. */
+function englishCounted(amount: number, label: string): string | null {
+  const [noun, ...rest] = label.split(' ');
+  const tail = rest.length > 0 ? ` ${rest.join(' ')}` : '';
+  if (noun === 'times') return amount === 1 ? `once${tail}` : `${amount} times${tail}`;
+  if (noun === 'minutes') return amount === 1 ? `1 minute${tail}` : `${amount} minutes${tail}`;
+  return null;
 }
 
 /**
@@ -454,7 +470,7 @@ export function formatPlanAmount(
   if (rakah) return formatRakahs(rakahsOf(amount, rakah), lang);
   const n = String(amount);
   if (!label) return n;
-  const counted = lang === 'ar' ? arabicCounted(amount, label) : null;
+  const counted = lang === 'ar' ? arabicCounted(amount, label) : englishCounted(amount, label);
   if (counted) return counted;
   if (unit === 'times') return amount === 1 ? label : `${n} × ${label}`;
   return `${n} ${label}`;

@@ -730,7 +730,7 @@
       "streakLabel_one": "1-day streak",
       "streakLabel_other": "{{count}}-day streak",
       "empty": "Nothing is required of you today",
-      "streakFresh": "Start a new streak today · Longest streak: {{n}}",
+      "streakFresh": "Start a new streak today · Days of your longest streak: {{n}}",
       "notDueToday_one": "Not asked today",
       "notDueToday_other": "Not asked today ({{count}})",
       "notDueDay_one": "Not asked on this day",
@@ -2270,7 +2270,8 @@
       "tap": "{{phrase}}, count {{n}}. Tap to count",
       "tapHint": "Tap to count",
       "rewardStart": "Each dhikr is a good deed: × {{min}} … up to × {{max}}, if Allah accepts it",
-      "reward": "{{count}} × 10 = {{min}} good deeds … up to {{count}} × 700 = {{max}}, if Allah accepts them",
+      "reward_one": "{{count}} × 10 = {{min}} good deeds … up to {{count}} × 700 = {{max}}, if Allah accepts them",
+      "reward_other": "{{count}} × 10 = {{min}} good deeds … up to {{count}} × 700 = {{max}}, if Allah accepts them",
       "reset": "Start the count again"
     },
     "wird": {

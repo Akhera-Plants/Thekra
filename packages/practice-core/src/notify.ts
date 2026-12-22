@@ -565,6 +565,7 @@ export const NOTIFY_TEXTS = {
 export function arabicActs(n: number): string {
   if (n === 1) return 'عمل واحد';
   if (n === 2) return 'عملان';
-  if (n >= 3 && n <= 10) return `${n} أعمال`;
-  return `${n} عملًا`;
+  const lastTwo = n % 100;
+  if (lastTwo >= 3 && lastTwo <= 10) return `${n} أعمال`;
+  return lastTwo >= 11 ? `${n} عملًا` : `${n} عمل`;
 }

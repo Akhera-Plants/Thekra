@@ -360,7 +360,9 @@ describe('the policy words match practice-core (one wording on every client)', (
       expect(notify.eveningBody).toBe(NOTIFY_TEXTS[lang].eveningBody);
       expect(notify.fridayTitle).toBe(NOTIFY_TEXTS[lang].fridayTitle);
       expect(notify.fridayBody).toBe(NOTIFY_TEXTS[lang].fridayBody);
-      expect(notify.digestBody_other!.replace('{{count}}', '12')).toBe(NOTIFY_TEXTS[lang].digestBody(12));
+      // Arabic 12 is the `many` form («12 عملًا»); `other` is 100 and up to 102 («100 عمل»).
+      expect((notify.digestBody_many ?? notify.digestBody_other)!.replace('{{count}}', '12')).toBe(NOTIFY_TEXTS[lang].digestBody(12));
+      expect(notify.digestBody_other!.replace('{{count}}', '100')).toBe(NOTIFY_TEXTS[lang].digestBody(100));
     }
   });
 });

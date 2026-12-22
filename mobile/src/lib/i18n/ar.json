@@ -97,7 +97,7 @@
         "result_few": "نحو {{count}} صلوات",
         "result_many": "نحو {{count}} صلاة",
         "result_other": "نحو {{count}} صلاة",
-        "range": "اكتب مدة من شهر إلى {{max}} سنة.",
+        "range": "اكتب مدة من شهر إلى {{max}} سنةً.",
         "note": "حسبناه بخمس صلوات لكل يوم من المدة. هذا تقدير يعينك على الترتيب، وليس حكمًا شرعيًا، فعدّله قبل الحفظ ومتى شئت.",
         "use": "استعمل هذا العدد"
       }
@@ -559,7 +559,7 @@
       "digestBody_two": "عندك عملان اليوم",
       "digestBody_few": "عندك {{count}} أعمال اليوم",
       "digestBody_many": "عندك {{count}} عملًا اليوم",
-      "digestBody_other": "عندك {{count}} عملًا اليوم"
+      "digestBody_other": "عندك {{count}} عمل اليوم"
     },
     "weekdays": {
       "0": "الأحد",
@@ -794,7 +794,7 @@
       "streakLabel_many": "مداومة {{count}} يومًا",
       "streakLabel_other": "مداومة {{count}} يوم",
       "empty": "لا شيء مطلوب منك اليوم",
-      "streakFresh": "ابدأ مداومة جديدة اليوم · أطول مداومة: {{n}}",
+      "streakFresh": "ابدأ مداومة جديدة اليوم · أيام أطول مداومة: {{n}}",
       "notDueToday_zero": "ليست مطلوبة اليوم",
       "notDueToday_one": "ليست مطلوبة اليوم",
       "notDueToday_two": "ليستا مطلوبتين اليوم",
@@ -2388,7 +2388,12 @@
       "tap": "{{phrase}}، العدد {{n}}. اضغط للعدّ",
       "tapHint": "اضغط للعدّ",
       "rewardStart": "كل ذكر حسنة: × {{min}} … إلى × {{max}} إن قبله الله",
-      "reward": "{{count}} × 10 = {{min}} حسنة … إلى {{count}} × 700 = {{max}} إن قبله الله",
+      "reward_zero": "{{count}} × 10 = {{min}} حسنة … إلى {{count}} × 700 = {{max}} إن قبله الله",
+      "reward_one": "{{count}} × 10 = {{min}} حسنات … إلى {{count}} × 700 = {{max}} إن قبله الله",
+      "reward_two": "{{count}} × 10 = {{min}} حسنة … إلى {{count}} × 700 = {{max}} إن قبله الله",
+      "reward_few": "{{count}} × 10 = {{min}} حسنة … إلى {{count}} × 700 = {{max}} إن قبله الله",
+      "reward_many": "{{count}} × 10 = {{min}} حسنة … إلى {{count}} × 700 = {{max}} إن قبله الله",
+      "reward_other": "{{count}} × 10 = {{min}} حسنة … إلى {{count}} × 700 = {{max}} إن قبله الله",
       "reset": "ابدأ العدّ من جديد"
     },
     "wird": {
@@ -2855,7 +2860,7 @@
       "run_two": "لم تتم يومين متتاليين",
       "run_few": "لم تتم {{count}} أيام متتالية",
       "run_many": "لم تتم {{count}} يومًا متتاليًا",
-      "run_other": "لم تتم {{count}} يومًا متتاليًا",
+      "run_other": "لم تتم {{count}} يوم متتالية",
       "noHard": "لم تكتب ما صعّب عليك. اكتبه في صفحة العادة ليظهر هنا.",
       "empty": "لا شيء مكتوب بعد. سؤال «ما الذي صعّب عليك؟» في صفحة كل عادة.",
       "yourPlan": "خطتك إن عاقك شيء",
@@ -2994,7 +2999,7 @@
       "silatLine_two": "شخصان · مستحق اليوم: {{due}}",
       "silatLine_few": "{{count}} أشخاص · مستحق اليوم: {{due}}",
       "silatLine_many": "{{count}} شخصًا · مستحق اليوم: {{due}}",
-      "silatLine_other": "{{count}} شخصًا · مستحق اليوم: {{due}}",
+      "silatLine_other": "{{count}} شخص · مستحق اليوم: {{due}}",
       "openPeople": "افتح القوائم",
       "custom": "عمل من عندك",
       "customHint": "اسم تختاره، وموعد يتكرر، وتذكير",
@@ -3015,13 +3020,13 @@
       "inDays_two": "بعد يومين",
       "inDays_few": "بعد {{count}} أيام",
       "inDays_many": "بعد {{count}} يومًا",
-      "inDays_other": "بعد {{count}} يومًا",
+      "inDays_other": "بعد {{count}} يوم",
       "overdue_zero": "اليوم",
       "overdue_one": "موعده أمس",
       "overdue_two": "موعده قبل يومين",
       "overdue_few": "موعده قبل {{count}} أيام",
       "overdue_many": "موعده قبل {{count}} يومًا",
-      "overdue_other": "موعده قبل {{count}} يومًا"
+      "overdue_other": "موعده قبل {{count}} يوم"
     },
     "rule": {
       "daily": "كل يوم",
@@ -3030,13 +3035,13 @@
       "everyNDays_two": "كل يومين",
       "everyNDays_few": "كل {{count}} أيام",
       "everyNDays_many": "كل {{count}} يومًا",
-      "everyNDays_other": "كل {{count}} يومًا",
+      "everyNDays_other": "كل {{count}} يوم",
       "everyNWeeks_zero": "كل أسبوع",
       "everyNWeeks_one": "كل أسبوع",
       "everyNWeeks_two": "كل أسبوعين",
       "everyNWeeks_few": "كل {{count}} أسابيع",
       "everyNWeeks_many": "كل {{count}} أسبوعًا",
-      "everyNWeeks_other": "كل {{count}} أسبوعًا",
+      "everyNWeeks_other": "كل {{count}} أسبوع",
       "monthlyDay": "كل شهر، يوم {{day}}",
       "hijriMonthDays": "الأيام {{days}} من كل شهر هجري",
       "yearly": "مرة في السنة"
@@ -3068,7 +3073,7 @@
       "daysLeft_two": "بقي يومان بهذا القدر",
       "daysLeft_few": "بقيت {{count}} أيام بهذا القدر",
       "daysLeft_many": "بقي {{count}} يومًا بهذا القدر",
-      "daysLeft_other": "بقي {{count}} يومًا بهذا القدر",
+      "daysLeft_other": "بقي {{count}} يوم بهذا القدر",
       "finishOn": "تتمّه نحو {{date}}",
       "finished": "أتممت ما عليك.",
       "onPace": "أنت على القدر الذي اخترته.",
