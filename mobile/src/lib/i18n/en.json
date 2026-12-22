@@ -301,6 +301,7 @@
     "syncOk": "Synced",
     "syncOffline": "No connection; we will try later",
     "syncError": "Sync failed",
+    "syncRefused": "Some of your data could not be synced.",
     "syncNote": "Your habits sync with your account; “Lighten” syncs only encrypted, if you choose.",
     "exportData": "Export my data",
     "exportFailed": "Could not export the data.",

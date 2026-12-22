@@ -330,7 +330,7 @@ describe('«أول وقتها» at the prayer time', () => {
   it('rings at the city time of a prayer whose last three marks were not at its start', () => {
     const list = planReminders(input(tracked, { habitReminders: false, prayer, prayerCache })).filter((r) => r.kind === 'fardEarly');
     expect(list).toEqual([
-      { date: TODAY, time: '14:30', id: `thekra-practice:fardEarly:${TODAY}:asr`, kind: 'fardEarly', title: 'العصر: أول وقتها', body: 'دخل وقت العصر. بادِر إليها في أول وقتها.', route: FARD_EARLY_ROUTE },
+      { date: TODAY, time: '14:30', id: `thekra-practice:fardEarly:${TODAY}:asr`, kind: 'fardEarly', title: 'العصر: أول وقتها', body: 'دخل وقت العصر، فبادِر إليها في أول وقتها.', route: FARD_EARLY_ROUTE },
     ]);
   });
 

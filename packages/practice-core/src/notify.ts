@@ -542,7 +542,7 @@ export const NOTIFY_TEXTS = {
     intentionTitle: 'نية اليوم',
     intentionBody: 'دقيقة تجدّد فيها نيتك لهذا اليوم',
     fardEarlyTitle: (prayer: FardPrayer) => `${FARD_LABELS.ar.prayers[prayer]}: أول وقتها`,
-    fardEarlyBody: (prayer: FardPrayer) => `دخل وقت ${FARD_LABELS.ar.prayers[prayer]}. بادِر إليها في أول وقتها.`,
+    fardEarlyBody: (prayer: FardPrayer) => `دخل وقت ${FARD_LABELS.ar.prayers[prayer]}، فبادِر إليها في أول وقتها.`,
   },
   en: {
     wirdTitle: "Today's practice",

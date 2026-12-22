@@ -244,7 +244,7 @@ describe('planPushes with prayer anchors', () => {
     };
     const out = run(tracked, { anchorTimes });
     expect(out.map((p) => [p.key, p.title, p.body, p.url, p.tag])).toEqual([
-      ['fardEarly:2026-10-29:dhuhr', 'الظهر: أول وقتها', 'دخل وقت الظهر. بادِر إليها في أول وقتها.', '/practice', 'fard-early-dhuhr'],
+      ['fardEarly:2026-10-29:dhuhr', 'الظهر: أول وقتها', 'دخل وقت الظهر، فبادِر إليها في أول وقتها.', '/practice', 'fard-early-dhuhr'],
     ]);
     expect(out[0]?.fireAt.toISOString()).toBe('2026-10-29T08:45:00.000Z');
     expect(run(tracked)).toEqual([]);
