@@ -271,7 +271,7 @@
     },
     "lightenCover": {
       "label": "Hide Lighten programs",
-      "hint": "They show in “Habits” as a covered row until your privacy code opens them."
+      "hint": "They show in “My habits” as a covered row until your privacy code opens them."
     },
     "freeTime": {
       "label": "Your free time a day",
@@ -3727,8 +3727,8 @@
       "noCode": "Your program is on this device only and shows in “My habits”. Set a privacy code to keep it in your account, locked and hidden.",
       "withCode": "Your programs are kept in your account, locked with your code.",
       "saveCode": "Save the code",
-      "saved": "Your program is kept in your account, locked, and hidden in “Habits”.",
-      "coverLabel": "Hide Lighten in “Habits” and “My record”",
+      "saved": "Your program is kept in your account, locked, and hidden in “My habits”.",
+      "coverLabel": "Hide Lighten in “My habits” and “My record”",
       "coverHint": "It shows as a covered row that names nothing, opened with the privacy code.",
       "coverOn": "Lighten is hidden.",
       "coverOff": "Lighten is shown.",
