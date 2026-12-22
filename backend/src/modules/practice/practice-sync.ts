@@ -409,7 +409,7 @@ function parseSettings(raw: unknown, now: Date): SettingsChange {
   if (reciter !== null && !isReciterKey(reciter)) throw new ItemError('reciter must be null or a known reciter key');
   const reviewDay = raw['reviewDay'] ?? null;
   if (reviewDay !== null && !isWeekday(reviewDay)) throw new ItemError('reviewDay must be null or an integer 0…6');
-  // The reason of a legal bar never reaches the server: no client sends it, and one that would is not stored.
+  // The reason of an excused day is not kept, whichever it is: an older app still sends illness and travel, and it is dropped.
   const dayStates = rawStates === null ? [] : withoutPrivateReasons(parseDayStates(rawStates));
   const rawFasting = raw['fastingQada'];
   if (rawFasting !== undefined && rawFasting !== null) check(validateFastingQada(rawFasting));
@@ -1122,7 +1122,7 @@ export async function readPracticeChanges(
   };
 }
 
-/** A stored `dayStates` value in the canonical field order, never a legal bar's; null for none or bad data. */
+/** A stored `dayStates` value in the canonical field order, never an excused day's reason (older rows hold some); null for none or bad data. */
 export function dayStatesOf(value: unknown): DayStateEntry[] | null {
   if (value === null || value === undefined || validateDayStates(value) !== null) return null;
   const list = syncedDays(withoutPrivateReasons(parseDayStates(value)));

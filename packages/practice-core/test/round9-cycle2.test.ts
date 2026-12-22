@@ -106,7 +106,10 @@ describe('ر4: excused days that travel stay within what older app builds accept
   it('sends the newest 60 of each list', () => {
     expect(MAX_SYNCED_EXCUSED_DAYS).toBe(60);
     expect(sent?.excusedDays).toEqual(days.slice(20));
-    expect(sent?.dayStates).toEqual(states.slice(20));
+    // An excused day's reason does not travel (round 10); a busy day's state does.
+    expect(sent?.dayStates).toBe(null);
+    const busy: DayStateEntry[] = days.map((date) => ({ date, state: 'busy' }));
+    expect(localChanges({ ...local, settings: { hijriOffset: 1, dayStates: busy, updatedAt: NOW } }).settings?.dayStates).toEqual(busy.slice(20));
   });
 
   it('acks the echo and keeps the older days on this device', () => {

@@ -537,7 +537,7 @@ describe('round 6 (docs/plan/2026-11-09-owner-round-6.md, sync contract «Round 
       },
     });
     expect(request.settings).toMatchObject({
-      dayStates: [{ date: '2026-10-27', state: 'busy' }, { date: '2026-10-28', state: 'sick' }],
+      dayStates: [{ date: '2026-10-27', state: 'busy' }],
       qada: QADA,
       lightenCovered: false,
       reciter: 'husary',
@@ -681,13 +681,15 @@ describe('round 8: «قضاء الصيام» (R7)', () => {
     expect(() => parseSyncRequest(settings({ gender: 'other' }))).toThrow(BadRequestException);
   });
 
-  it('never keeps the reason of a legal bar: its date stays an excused day only', () => {
-    const states = [{ date: '2026-12-19', state: 'travel' }, { date: '2026-12-20', state: 'shari' }];
-    const sent = parseSyncRequest(settings({ excusedDays: ['2026-12-19', '2026-12-20'], dayStates: states }));
-    expect(sent.settings).toMatchObject({ excusedDays: ['2026-12-19', '2026-12-20'], dayStates: [states[0]] });
-    expect(JSON.stringify(sent)).not.toContain('shari');
-    expect(dayStatesOf(states)).toEqual([states[0]]);
-    expect(dayStatesOf([states[1]])).toBeNull();
+  it('takes an excused day from an older app without its reason, and serves no reason stored before', () => {
+    const reasons = ['sick', 'travel', 'shari'].map((state) => ({ date: '2026-12-20', state }));
+    const [ill, away, barred] = reasons.map((entry) => parseSyncRequest(settings({ excusedDays: ['2026-12-20'], dayStates: [entry] })));
+    expect(ill!.settings).toMatchObject({ excusedDays: ['2026-12-20'], dayStates: null });
+    expect(ill).toEqual(barred);
+    expect(away).toEqual(barred);
+    for (const entry of reasons) expect(dayStatesOf([entry])).toBeNull();
+    const busy = { date: '2026-12-19', state: 'busy' };
+    expect(dayStatesOf([busy, reasons[0]])).toEqual([busy]);
   });
 
   describe('a day made up later, or a return after a slip (owner 2026-12-22)', () => {

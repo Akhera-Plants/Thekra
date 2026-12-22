@@ -72,7 +72,7 @@ describe('the gender and the states of «حال يومي»', () => {
   });
 });
 
-describe('the reason of a «مانع شرعي» day stays on the device', () => {
+describe('the reason of an excused day stays on the device', () => {
   const day = '2026-12-20';
   const hers = setDayState(updateSettings(emptyStore(), { gender: 'female' }, NOW), day, 'shari', TODAY, NOW);
 
@@ -82,6 +82,35 @@ describe('the reason of a «مانع شرعي» day stays on the device', () => 
       expect(JSON.stringify(body)).toContain(day);
     }
     expect(dayStateOn(hers, day).state).toBe('shari');
+  });
+
+  it('a day of illness, of travel and of a legal bar send the same body, but for the date', () => {
+    const base = store(habit('q', '2026-12-01'));
+    const sent = (state: 'sick' | 'travel' | 'shari', on: string) => {
+      const s = setDayState(updateSettings(base, { gender: 'female' }, NOW), on, state, TODAY, NOW);
+      return [localChanges(s, { includeAcked: true }), exportForSync(s), settingsContent(s.settings)].map((x) => JSON.stringify(x));
+    };
+    for (const on of [day, TODAY]) {
+      expect(sent('sick', on)).toEqual(sent('shari', on));
+      expect(sent('travel', on)).toEqual(sent('shari', on));
+    }
+    expect(sent('sick', day).map((x) => x.replaceAll(day, 'D'))).toEqual(sent('shari', '2026-12-19').map((x) => x.replaceAll('2026-12-19', 'D')));
+    expect(sent('sick', day).join()).not.toMatch(/sick|travel|shari/);
+    // «انشغالات طارئة» is no excuse: it still travels.
+    expect(localChanges(setDayState(base, day, 'busy', TODAY, NOW)).settings?.dayStates).toEqual([{ date: day, state: 'busy' }]);
+  });
+
+  it('a reason an older server serves is not shown on another device, and stays on the one that chose it', () => {
+    const ill = setDayState(emptyStore(), day, 'sick', TODAY, NOW);
+    const body = answer(ill, at(9));
+    const older = { ...body, settings: { ...body.settings, dayStates: [{ date: day, state: 'sick' }] } };
+    const other = applyServerChanges(emptyStore(), older);
+    expect(other.settings.dayStates).toBeUndefined();
+    expect(dayStateOn(other, day)).toMatchObject({ excused: true, legacy: true });
+    expect(localChanges(other).settings).toBeUndefined();
+    const own = applyServerChanges(updateSettings(ill, {}, NOW), older);
+    expect(dayStateOn(own, day)).toMatchObject({ state: 'sick', legacy: false });
+    expect(localChanges(own).settings).toBeUndefined();
   });
 
   it('is acknowledged, and keeps the reason after the pull', () => {
@@ -94,11 +123,11 @@ describe('the reason of a «مانع شرعي» day stays on the device', () => 
     let other = applyServerChanges(emptyStore(), answer(setDayState(hers, '2026-12-19', 'shari', TODAY, NOW), at(9)));
     expect(isExcused(other, day)).toBe(true);
     expect(other.settings.dayStates).toBeUndefined();
-    other = setDayState(updateSettings(other, { hijriOffset: 1 }, at(10)), '2026-12-19', 'travel', TODAY, at(11));
+    other = setDayState(updateSettings(other, { hijriOffset: 1 }, at(10)), '2026-12-19', 'busy', TODAY, at(11));
     const back = applyServerChanges(setDayState(hers, '2026-12-19', 'shari', TODAY, NOW), answer(other, at(12)));
     expect(back.settings.hijriOffset).toBe(1);
     expect(dayStateOn(back, day).state).toBe('shari');
-    expect(dayStateOn(back, '2026-12-19').state).toBe('travel');
+    expect(dayStateOn(back, '2026-12-19').state).toBe('busy');
     expect(localChanges(back).settings).toBeUndefined();
     // The other device takes the excuse back: its reason goes with it.
     const freed = applyServerChanges(back, answer(setDayState(other, day, 'normal', TODAY, at(13)), at(14)));

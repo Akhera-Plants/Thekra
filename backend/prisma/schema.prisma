@@ -986,14 +986,14 @@ model PracticeSettings {
   hijriOffset       Int      @default(0)
   reminderTimes     String[]
   freeMinutesPerDay Int?
-  /// «عذر» days (sick or travelling), YYYY-MM-DD ascending, at most 60. Neither break nor add to the streak.
+  /// «عذر» days, whatever the reason, YYYY-MM-DD ascending, at most 60. Neither break nor add to the streak.
   excusedDays       String[] @default([])
   /// «خصّص الرئيسية» (round 5): practice-core HomeSectionPref[] ({key, visible} in order); null = the defaults.
   homeSections      Json?
   /// «الفرائض» (round 5): the five-prayer rows are on. Off by default.
   fardTracking      Boolean  @default(false)
-  /// «حال يومي» (round 6): practice-core DayStateEntry[] ({date, state} ascending, state sick|busy|travel); null = none.
-  /// A legal bar («مانع شرعي») never reaches the server: its date is in excusedDays only.
+  /// «حال يومي» (round 6): practice-core DayStateEntry[] ({date, state} ascending, state busy); null = none. The reason of
+  /// an excused day is never stored: its date is in excusedDays only. Rows before 2026-12-22 may hold sick|travel: not served.
   dayStates         Json?
   /// «قضاء الفوائت» (round 6): practice-core QadaPlan ({owed, perDay, startedOn}); null = none.
   qada              Json?

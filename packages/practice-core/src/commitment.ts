@@ -81,7 +81,7 @@ export function meanCommitment(rates: readonly CommitmentRate[]): number | null 
 /**
  * `'excused'` when the day before `today` was a day of illness or travel: its state `sick` or `travel`. The hadith
  * (Bukhari 2996) names illness and travel only (round 9, م2 and م3): a day of a legal bar (`shari`), a busy day and an old
- * «يومي ثقيل» give null, and so does an excused day whose reason this device does not know (it may be a `shari` day of
+ * «يومي ثقيل» give null, and so does an excused day whose reason this device does not know (set on
  * another device, `withoutPrivateReasons`).
  */
 export function excuseOfYesterday(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate): 'excused' | null {

@@ -620,7 +620,8 @@ describe('round 6 sync and storage', () => {
   it('a store with every new field survives serialize/parse and a full sync round trip to an empty device', () => {
     let s = storeOf(setMinimum(plan('a'), 3, NOW));
     s = updatePlan(s, 'a', (p) => ({ ...p, restartedOn: '2026-11-01' }), at(1));
-    s = setDayState(s, TODAY, 'travel', TODAY, at(2));
+    s = setDayState(s, TODAY, 'busy', TODAY, at(2));
+    s = setDayState(s, '2026-11-07', 'travel', TODAY, at(2));
     s = setQadaPlan(s, { owed: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, any: 0 }, perDay: 2, startedOn: TODAY }, at(3));
     s = setReciter(setLightenCovered(s, false, at(4)), 'sudais', at(5));
     s = setReflection(s, { planId: 'a', date: TODAY, today: TODAY, helped: 'نعم' }, at(6));
@@ -641,7 +642,7 @@ describe('round 6 sync and storage', () => {
     };
     const other = applyServerChanges(emptyStore(), response);
     expect(other.plans[0]).toMatchObject({ minimum: 3, startAmount: 10, restartedOn: '2026-11-01' });
-    expect(other.settings).toMatchObject({ dayStates: [{ date: TODAY, state: 'travel' }], excusedDays: [TODAY], lightenCovered: false, reciter: 'sudais' });
+    expect(other.settings).toMatchObject({ dayStates: [{ date: TODAY, state: 'busy' }], excusedDays: ['2026-11-07'], lightenCovered: false, reciter: 'sudais' });
     expect(other.settings.qada?.perDay).toBe(2);
     expect(other.reflections).toEqual(s.reflections);
     expect(other.qadaLogs).toEqual(s.qadaLogs);

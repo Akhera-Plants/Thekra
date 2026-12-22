@@ -24,7 +24,7 @@ import { DEFAULT_REVIEW_DAY, isIsoTime, isValidDate, isValidTime, isWeekday, iso
 import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { compareFardMarks, FARD_PRAYERS, fardKey, isFardPrayer, isFardStatus, type FardMark, type FardPrayer, type FardStatus } from './fard.js';
 import { cloneHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
-import { cloneDayStates, parseDayStates, validateDayStates, withoutPrivateReasons, type DayStateEntry } from './day-state.js';
+import { cloneDayStates, DAY_STATE_INFO, parseDayStates, validateDayStates, withoutPrivateReasons, type DayStateEntry } from './day-state.js';
 import {
   cloneFastingQada,
   cloneQadaPlan,
@@ -136,7 +136,7 @@ export interface WireSettings {
   homeSections?: HomeSectionPref[] | null;
   /** «الفرائض» switch (round 5): absent (an older client) = off. */
   fardTracking?: boolean;
-  /** «حال يومي» (round 6): null or absent = none. */
+  /** «حال يومي» (round 6): `busy` days only, an excused day's reason stays on its device; null or absent = none. */
   dayStates?: DayStateEntry[] | null;
   /** «قضاء الفوائت» plan (round 6): null or absent = none. */
   qada?: QadaPlan | null;
@@ -312,8 +312,8 @@ const tombVersion = (t: Tombstone): Version => ({ time: isoMillis(t.deletedAt), 
  * `fardTracking` only when on, so settings without them keep the content older clients and acks know. Round 6 adds, in
  * this order and each only when set: `dayStates` (not empty), `qada`, `lightenCovered` (only when `false`), `reciter`.
  * The beta notes (2026-12) add `reviewDay` last, only when it is not Friday; round 8 then adds `fastingQada`, only when
- * set, and round 10 `gender`, only when set. A `shari` day travels as its date in `excusedDays` only, so its state is no
- * part of the version (`withoutPrivateReasons`).
+ * set, and round 10 `gender`, only when set. An excused day travels as its date in `excusedDays` only, so its
+ * reason is no part of the version (`withoutPrivateReasons`).
  */
 export function settingsContent(s: {
   hijriOffset: number;
@@ -349,7 +349,7 @@ export function settingsContent(s: {
   if (s.gender) out.gender = s.gender;
   return JSON.stringify(out);
 }
-/** The «حال يومي» entries that travel: the newest ones, never a `shari` day's; null for none. */
+/** The «حال يومي» entries that travel: the newest ones, never an excused day's; null for none. */
 function wireDayStates(list: readonly DayStateEntry[] | null | undefined): DayStateEntry[] | null {
   const states = syncedDays(withoutPrivateReasons(list ?? []));
   return states.length > 0 ? cloneDayStates(states) : null;
@@ -634,7 +634,7 @@ function wireVersion(w: Record<string, unknown>, content: string): Version | nul
 /**
  * `incoming` settings with the days `local` holds before the ones that travelled (MAX_SYNCED_EXCUSED_DAYS): a full
  * synced list means older days may exist, and they are this device's to keep. A shorter list is the whole list.
- * A `shari` day never travels with its reason: `local`'s stays on every day still excused with no other state.
+ * An excused day never travels with its reason: `local`'s stays on every day still excused with no other state.
  */
 function keepOlderDays(incoming: Settings, local: Settings): Settings {
   const out = { ...incoming };
@@ -649,7 +649,7 @@ function keepOlderDays(incoming: Settings, local: Settings): Settings {
     out.dayStates = parseDayStates([...(local.dayStates ?? []).filter((e) => e.date < first), ...states]);
   }
   const reasons = (local.dayStates ?? []).filter(
-    (e) => e.state === 'shari' && out.excusedDays?.includes(e.date) && !out.dayStates?.some((x) => x.date === e.date),
+    (e) => DAY_STATE_INFO[e.state].excused && out.excusedDays?.includes(e.date) && !out.dayStates?.some((x) => x.date === e.date),
   );
   if (reasons.length > 0) out.dayStates = parseDayStates([...(out.dayStates ?? []), ...reasons]);
   return out;
@@ -722,7 +722,8 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (days.length > 0) incoming.excusedDays = days;
       if (Array.isArray(home)) incoming.homeSections = cloneHomeSections(home as HomeSectionPref[]);
       if (fardOn === true) incoming.fardTracking = true;
-      const states = parseDayStates(ds);
+      // A reason an older server still serves is not shown here.
+      const states = withoutPrivateReasons(parseDayStates(ds));
       if (states.length > 0) incoming.dayStates = states;
       if (qada) incoming.qada = qada;
       if (covered === false) incoming.lightenCovered = false;

@@ -10,13 +10,14 @@
  * | `travel` | سفر | yes | yes |
  * | `shari` | مانع شرعي (كالحيض) | yes | yes |
  *
- * `shari` is offered to women only ({@link dayStatesFor}, `settings.gender`) and its reason never leaves the device
- * (owner, 2026-12-22): the server gets the date in `excusedDays`, as any excuse, and never the entry
- * ({@link withoutPrivateReasons}). Another device therefore sees an excused day with no state.
+ * `shari` is offered to women only ({@link dayStatesFor}, `settings.gender`). The reason of an excused day (`sick`,
+ * `travel`, `shari`) never leaves the device, whichever it is (2026-12-22): the server gets the date in `excusedDays` and
+ * never the entry ({@link withoutPrivateReasons}). Were illness and travel sent, a day without a reason would say `shari`
+ * by itself. Another device therefore sees «يوم عذر» with no state.
  *
  * Data (synced with the settings record, sync contract «Round 6»):
- * - `settings.dayStates`: the hard days and their state, ascending, at most {@link MAX_EXCUSED_DAYS}.
- * - `settings.excusedDays` keeps its meaning: `sick` and `travel` days are in it too, so older clients still skip them.
+ * - `settings.dayStates`: the hard days and their state, ascending, at most {@link MAX_EXCUSED_DAYS}; only `busy` travels.
+ * - `settings.excusedDays`: every excused day, whatever its reason.
  * - `busy` on today also starts the plans' one-day ebb («يومي ثقيل», `Plan.ebb`), so older clients ask the minimum.
  *
  * Old data stays readable: an excused day without a state reads as `sick` with `legacy: true` (the old «عذر (مرض أو
@@ -104,9 +105,9 @@ export function validateDayStates(raw: unknown): string | null {
   return null;
 }
 
-/** The entries that may leave the device: every state but `shari`, whose reason stays on it. */
+/** The entries that may leave the device: `busy` only. An excused day goes as a date in `excusedDays`, its reason stays. */
 export function withoutPrivateReasons(list: readonly DayStateEntry[]): DayStateEntry[] {
-  return list.filter((e) => e.state !== 'shari');
+  return list.filter((e) => !DAY_STATE_INFO[e.state].excused);
 }
 
 /** Copies in the canonical field order (Postgres `jsonb` reorders object keys). */

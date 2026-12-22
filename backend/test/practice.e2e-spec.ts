@@ -600,7 +600,8 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     const data = first.body.data;
     // jsonb reorders keys; the server returns the canonical order the device sent.
     expect(JSON.stringify(data.settings.qada)).toBe(JSON.stringify(qada));
-    expect(data.settings).toMatchObject({ dayStates: settings.dayStates, lightenCovered: false, reciter: 'sudais', reviewDay: 4 });
+    // The reason of the excused day («سفر», from an older app) is dropped; the day stays excused.
+    expect(data.settings).toMatchObject({ excusedDays: ['2026-10-28'], dayStates: [settings.dayStates[0]], lightenCovered: false, reciter: 'sudais', reviewDay: 4 });
     expect(data.plans[0]).toMatchObject({ minimum: 2, startAmount: 1, restartedOn: '2026-10-28', unitMinutes: 2.5 });
     expect(data.reflections).toEqual([{ planId: PLAN_ID, date: '2026-10-28', helped: 'صحبة', hard: null, note: 'يوم هادئ', clientUpdatedAt: T(10) }]);
     expect(data.qadaLogs).toEqual([{ date: '2026-10-28', prayer: 'fajr', count: 2, clientUpdatedAt: T(10) }]);
@@ -657,7 +658,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(exported.body.data.practice.reflections).toHaveLength(1);
   });
 
-  it('round 10: the gender survives an older app, and the reason of a legal bar is stored and served nowhere', async () => {
+  it('round 10: the gender survives an older app, and the reason of an excused day is stored and served nowhere', async () => {
     const { auth, userId } = await register();
     const base = { hijriOffset: 0, reminderTimes: [], excusedDays: ['2026-12-20'] };
     const shari = [{ date: '2026-12-20', state: 'shari' }];
@@ -667,6 +668,12 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     const exported = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
     expect(JSON.stringify(exported.body)).not.toContain('shari');
     expect(JSON.stringify(await prisma.practiceSettings.findUnique({ where: { userId } }))).not.toContain('shari');
+    // A reason stored before this rule stays in the row, and is not served; the day is still excused.
+    await prisma.practiceSettings.update({ where: { userId }, data: { dayStates: [{ date: '2026-12-20', state: 'sick' }] } });
+    const pulled = await sync(auth, { since: null, changes: {} }).expect(200);
+    expect(pulled.body.data.settings).toMatchObject({ excusedDays: ['2026-12-20'], dayStates: null });
+    const after = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
+    expect(JSON.stringify(after.body.data.practice.settings)).not.toContain('sick');
     const cleared = await sync(auth, { since: null, changes: { settings: { ...base, gender: null, clientUpdatedAt: T(30) } } }).expect(200);
     expect(cleared.body.data.settings.gender).toBeNull();
   });
@@ -734,7 +741,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
   it('cycle 2 (ر4): at most the newest 60 excused and «حال يومي» days are kept and served, what older apps accept', async () => {
     const { auth } = await register();
     const dates = Array.from({ length: 100 }, (_, i) => new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10));
-    const states = dates.map((date) => ({ date, state: 'travel' }));
+    const states = dates.map((date) => ({ date, state: 'busy' }));
     const base = { hijriOffset: 0, reminderTimes: [] };
     const res = await sync(auth, { since: null, changes: { settings: { ...base, excusedDays: dates, dayStates: states, clientUpdatedAt: T(10) } } }).expect(200);
     expect(res.body.data.settings.excusedDays).toEqual(dates.slice(40));

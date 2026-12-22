@@ -94,7 +94,7 @@ export interface Settings {
   fardTracking?: true;
   /**
    * «حال يومي» (round 6, `day-state.ts`): the hard days and their state, ascending, at most {@link MAX_EXCUSED_DAYS}.
-   * `sick` / `travel` days are also in {@link excusedDays}. Absent or empty: none.
+   * `sick` / `travel` / `shari` days are also in {@link excusedDays}, and their reason stays on this device. Absent or empty: none.
    */
   dayStates?: DayStateEntry[];
   /** «قضاء الفوائت» (round 6, `qada.ts`): the owed prayers and the pace. Absent: none. */
@@ -604,7 +604,7 @@ export function serializeStore(store: Store): string {
   return JSON.stringify(parseStore(store as unknown));
 }
 
-/** What may leave the device in clear: everything except sin programs (and sync bookkeeping) and the reason of a `shari` day. */
+/** What may leave the device in clear: everything except sin programs (and sync bookkeeping) and the reason of an excused day. */
 export function exportForSync(store: Store): SyncPayload {
   const clean = parseStore(store as unknown);
   const settings = { ...clean.settings };
