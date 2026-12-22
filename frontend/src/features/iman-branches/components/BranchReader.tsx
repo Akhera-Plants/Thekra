@@ -133,6 +133,7 @@ export function BranchReader({ number, lang, items: initialItems, total, countsB
         else void continuation.fetchNextPage();
       }}
       busy={busy}
+      failed={failed}
       labels={labels}
     />
     <ReaderStatus

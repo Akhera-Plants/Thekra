@@ -70,6 +70,7 @@ export function GoodDeedReader({ slug, lang, items, total, sections, heading, co
       onThemeChange={reader.setTheme}
       themeLang={lang === 'en' ? 'en' : 'ar'}
       busy={reader.busy}
+      failed={reader.failed}
       labels={{
         showMore: t('showMore'),
         tabAll: t('typeAll'),

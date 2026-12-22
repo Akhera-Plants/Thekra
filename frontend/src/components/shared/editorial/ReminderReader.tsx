@@ -14,6 +14,7 @@ import type { CountsByKind, QuoteDto } from '@/lib/types/api';
 import { QuoteType } from '@/lib/types/enums';
 import { useReadMarks } from '@/features/topic/hooks/useReadMarks';
 import { useQuoteFavoriteProps } from '@/features/favorites/hooks/useQuoteFavoriteProps';
+import { isReadFilterEmpty } from '@/lib/reading';
 import { cn } from '@/lib/utils';
 
 export interface ReaderItem {
@@ -71,6 +72,8 @@ interface ReminderReaderProps {
   themeLang?: 'ar' | 'en';
   /** True while the parent fetches a new filter; the current list stays, dimmed. */
   busy?: boolean;
+  /** The first page of the current filter failed (the parent shows the error under the list). */
+  failed?: boolean;
   /** «الميزان»: first in the tab content (see {@link ReaderHighlight}). */
   highlight?: ReaderHighlight | null;
   /** More text for «الكل» only, after the highlight and before the list (a branch's explanation). */
@@ -147,6 +150,7 @@ export function ReminderReader({
   onThemeChange,
   themeLang = 'ar',
   busy = false,
+  failed = false,
   highlight = null,
   intro,
   heading,
@@ -411,7 +415,7 @@ export function ReminderReader({
           </section>
         ) : null}
         {showIntro ? intro : null}
-        {readFilterOn && readSections.length === 0 && readHighlight.length === 0 ? (
+        {isReadFilterEmpty({ filterOn: readFilterOn, shown: readSections.length + readHighlight.length, busy, failed }) ? (
           <p className="py-6 text-center text-muted-foreground">{readFilter === 'read' ? tReads('noneRead') : tReads('noneUnread')}</p>
         ) : null}
         {readSections.map((section) => (
