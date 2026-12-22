@@ -115,10 +115,15 @@ Before it touches anything, `push` refuses when:
 - the dump's sha256 differs from the manifest;
 - Neon's PostgreSQL major version is older than the dump's;
 - Neon lacks `_prisma_migrations`, or its applied migrations differ from `backend/prisma/migrations`. In that case, deploy this commit's API first.
+- Neon has **any user account**. Every table is replaced, so members' accounts, plans and encrypted «تخفّف»
+  vaults would be deleted for good (the server never holds the vault keys). `--yes` does not skip this. Since
+  testers have accounts, `push` cannot update production content any more; a content-only update path is an
+  owner decision (round 9, decision 28).
 
 The URL is never printed: only `host/database` is shown.
 
-If Neon already has users, `push` warns that they will be deleted: every table is replaced.
+Before the restore, `push` saves a `pg_dump` of the target to `~/thekra-backups/neon-<UTC time>.dump`; if that
+fails, nothing is changed.
 
 The restore runs as `pg_restore --clean --if-exists --no-owner --no-acl --single-transaction
 --exit-on-error`. One transaction means any error leaves Neon as it was. pg_restore follows
