@@ -79,6 +79,10 @@ export function VerseAudioButton({
           borderRadius: radius.full,
           alignItems: 'center',
           justifyContent: 'center',
+          // Ringed like the IconButtons beside it on the card (owner: every button is bordered; round 9 ت-15).
+          borderWidth: 1,
+          borderColor: colors.controlBorder,
+          backgroundColor: colors.card,
         },
         pressed && { backgroundColor: colors.accent },
       ]}

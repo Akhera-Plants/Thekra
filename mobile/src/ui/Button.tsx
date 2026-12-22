@@ -286,7 +286,11 @@ export function TextLink({
  */
 export const ignoreLongPress = () => undefined;
 
-/** A round 48×48 icon button (share, favorite, steppers): Android's minimum target. A long press does nothing. */
+/**
+ * A round 48×48 icon button (share, favorite, steppers): Android's minimum target. A long press does nothing. It has a
+ * ring by default (owner: every button is bordered; round 9 ت-15); `bordered={false}` only where the glyph is itself a
+ * ring («؟») or the header's Back stands where the platform draws its own bare arrow.
+ */
 export function IconButton({
   icon,
   label,
@@ -294,7 +298,7 @@ export function IconButton({
   tone = 'muted',
   active,
   disabled,
-  bordered,
+  bordered = true,
 }: {
   icon: LucideIcon;
   label: string;
@@ -302,7 +306,7 @@ export function IconButton({
   tone?: 'muted' | 'link' | 'default';
   active?: boolean;
   disabled?: boolean;
-  /** A hairline ring (steppers), instead of a bare glyph. */
+  /** The hairline ring (default); false leaves a bare glyph. */
   bordered?: boolean;
 }) {
   const styles = useStyles(makeStyles);

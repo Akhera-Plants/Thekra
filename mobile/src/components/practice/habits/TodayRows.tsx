@@ -80,7 +80,7 @@ export const TodayHabitRow = memo(function TodayHabitRow({
             <Text variant="small" tone="muted" style={styles.count} accessibilityLabel={t('habitsHub.today.counterLabel', { done: item.done, required: item.required })}>
               {`${item.done} / ${item.required}`}
             </Text>
-            <IconButton icon={Plus} label={t('habitsHub.today.addOne', { habit: title })} onPress={() => onAddOne(item)} disabled={!canLog} bordered />
+            <IconButton icon={Plus} label={t('habitsHub.today.addOne', { habit: title })} onPress={() => onAddOne(item)} disabled={!canLog} />
           </View>
         ) : null}
       </View>
@@ -115,13 +115,13 @@ export function SlipCounter({ slips, title, disabled, onCount }: ISlipCounterPro
     <View style={styles.counter}>
       {slips ? (
         <>
-          <IconButton icon={Minus} label={t('habitsHub.today.slips.remove')} onPress={() => onCount(slips - 1)} disabled={disabled} bordered />
+          <IconButton icon={Minus} label={t('habitsHub.today.slips.remove')} onPress={() => onCount(slips - 1)} disabled={disabled} />
           <Text variant="small" weight="medium" style={styles.count}>
             {String(slips)}
           </Text>
         </>
       ) : null}
-      <IconButton icon={Plus} label={t('habitsHub.today.slips.add', { habit: title })} onPress={() => onCount((slips ?? 0) + 1)} disabled={disabled} bordered />
+      <IconButton icon={Plus} label={t('habitsHub.today.slips.add', { habit: title })} onPress={() => onCount((slips ?? 0) + 1)} disabled={disabled} />
     </View>
   );
 }

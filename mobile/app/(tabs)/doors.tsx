@@ -50,12 +50,12 @@ export default function DoorsScreen() {
         title={t('tabs.doors')}
         action={
           <View style={styles.actions}>
-            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" bordered onPress={openSaved} />
+            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" onPress={openSaved} />
             <IconButton
               icon={BookCheck}
               label={t('reads.page.buttonLabel', { count: readCount })}
               tone="default"
-              bordered
+             
               onPress={openReads}
             />
           </View>

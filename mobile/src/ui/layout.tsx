@@ -234,7 +234,7 @@ export function useStackScreenOptions() {
 /** The header's Back on the web: a 48×48 target named in the UI language (A-09, A-19). */
 function BackButton({ label }: { label: string }) {
   const { rtl } = useTheme();
-  return <IconButton icon={rtl ? ArrowRight : ArrowLeft} label={label} tone="default" onPress={() => router.back()} />;
+  return <IconButton icon={rtl ? ArrowRight : ArrowLeft} label={label} tone="default" onPress={() => router.back()} bordered={false} />;
 }
 
 /**

@@ -63,7 +63,7 @@ const makeStyles = (t: Theme) => ({
   texts: { flex: 1, minWidth: 0, gap: 2 },
   actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, paddingStart: 56 + space.md },
   grow: { flex: 1 },
-  link: { minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: space.sm, borderRadius: radius.control },
+  link: { minHeight: 48, justifyContent: 'center' as const, paddingHorizontal: space.sm, borderRadius: radius.control },
   linkPressed: { backgroundColor: t.colors.accent },
   stack: { gap: space.md },
 });
@@ -249,7 +249,7 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   );
 }
 
-/** «تعديل» as a link (C-24 a): primary words, a 44px target. Also used by the people rows of «صلة الرحم والأحباب». */
+/** «تعديل» as a link (C-24 a): primary words, a 48dp target (round 9 ت-15). Also used by the people rows of «صلة الرحم والأحباب». */
 export function EditLink({ onPress, label }: { onPress: () => void; label: string }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);

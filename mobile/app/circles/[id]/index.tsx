@@ -35,7 +35,7 @@ function HeaderActions({ circle, onInvite }: { circle: CircleDetail; onInvite: (
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       {circle.me.isOwner ? <Button label={t('circles.inviteButton')} icon={UserPlus} variant="outline" size="sm" onPress={onInvite} /> : null}
-      <IconButton icon={Settings2} label={t('circles.settings')} tone="link" bordered onPress={openSettings} />
+      <IconButton icon={Settings2} label={t('circles.settings')} tone="link" onPress={openSettings} />
     </View>
   );
 }

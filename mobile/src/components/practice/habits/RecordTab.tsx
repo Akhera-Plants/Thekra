@@ -398,7 +398,7 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
           <Text variant="small" tone="muted" style={styles.grow}>
             {todayHijri ? t('calendar.todayHijri', { date: todayHijri }) : ''}
           </Text>
-          <IconButton icon={CalendarCog} label={t('calendar.offset')} onPress={() => setAdjusting(true)} bordered />
+          <IconButton icon={CalendarCog} label={t('calendar.offset')} onPress={() => setAdjusting(true)} />
         </View>
       ) : null}
       <Text variant="caption" tone="muted">
