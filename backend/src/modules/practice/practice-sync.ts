@@ -41,6 +41,10 @@ import {
   PEOPLE_CIRCLES,
   settingsContent,
   syncedDays,
+  withoutPrivateReasons,
+  GENDERS,
+  isGender,
+  type Gender,
   CLOCK_SKEW_MS,
   cloneHabitLoop,
   cloneHabitMethod,
@@ -126,6 +130,8 @@ export interface SettingsWire {
    * build): the stored record is kept, never cleared by it.
    */
   fastingQada?: FastingQada | null;
+  /** Owner 2026-12-22: null = not answered. `undefined` (an older client): the stored answer is kept, as `fastingQada`. */
+  gender?: Gender | null;
   /** The device time of the edit (last-writer-wins key). */
   clientUpdatedAt: string;
   /** The server time of the last write. */
@@ -395,9 +401,12 @@ function parseSettings(raw: unknown, now: Date): SettingsChange {
   if (reciter !== null && !isReciterKey(reciter)) throw new ItemError('reciter must be null or a known reciter key');
   const reviewDay = raw['reviewDay'] ?? null;
   if (reviewDay !== null && !isWeekday(reviewDay)) throw new ItemError('reviewDay must be null or an integer 0…6');
-  const dayStates = rawStates === null ? [] : parseDayStates(rawStates);
+  // The reason of a legal bar never reaches the server: no client sends it, and one that would is not stored.
+  const dayStates = rawStates === null ? [] : withoutPrivateReasons(parseDayStates(rawStates));
   const rawFasting = raw['fastingQada'];
   if (rawFasting !== undefined && rawFasting !== null) check(validateFastingQada(rawFasting));
+  const gender = raw['gender'];
+  if (gender !== undefined && gender !== null && !isGender(gender)) throw new ItemError(`gender must be null or one of ${GENDERS.join(', ')}`);
   return {
     hijriOffset,
     reminderTimes: [...reminderTimes],
@@ -414,6 +423,7 @@ function parseSettings(raw: unknown, now: Date): SettingsChange {
     // Friday is stored as null, as practice-core keeps it (absent).
     reviewDay: reviewDay === DEFAULT_REVIEW_DAY ? null : reviewDay,
     ...(rawFasting === undefined ? {} : { fastingQada: rawFasting === null ? null : parseFastingQada(rawFasting) }),
+    ...(gender === undefined ? {} : { gender }),
     clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now),
   };
 }
@@ -1060,6 +1070,7 @@ export async function readPracticeChanges(
           reciter: isReciterKey(settings.reciter) ? settings.reciter : null,
           reviewDay: isWeekday(settings.reviewDay) ? settings.reviewDay : null,
           fastingQada: parseFastingQada(settings.fastingQada),
+          gender: isGender(settings.gender) ? settings.gender : null,
           clientUpdatedAt: settings.clientUpdatedAt.toISOString(),
           updatedAt: settings.updatedAt.toISOString(),
         }
@@ -1094,10 +1105,10 @@ export async function readPracticeChanges(
   };
 }
 
-/** A stored `dayStates` value in the canonical field order; null for none or bad data. */
+/** A stored `dayStates` value in the canonical field order, never a legal bar's; null for none or bad data. */
 export function dayStatesOf(value: unknown): DayStateEntry[] | null {
   if (value === null || value === undefined || validateDayStates(value) !== null) return null;
-  const list = syncedDays(parseDayStates(value));
+  const list = syncedDays(withoutPrivateReasons(parseDayStates(value)));
   return list.length > 0 ? cloneDayStates(list) : null;
 }
 

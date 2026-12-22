@@ -21,7 +21,7 @@ import { addDays } from './dates.js';
 import { heavyDaysIn } from './day-state.js';
 import { adherence, isPaused, type Plan, type PlanDueOptions } from './plan.js';
 import { planScheduleIn, type PlanDayOptions } from './agenda.js';
-import { isExcused, type Store } from './storage.js';
+import type { Store } from './storage.js';
 import { withCustomPeriodic } from './periodic.js';
 import type { LocalDate } from './dates.js';
 
@@ -81,15 +81,15 @@ export function meanCommitment(rates: readonly CommitmentRate[]): number | null 
 }
 
 /**
- * `'excused'` when the day before `today` was a day of illness or travel: its state `sick` or `travel`, or an old «عذر»
- * day with no state. The hadith (Bukhari 2996) names illness and travel only (round 9, م2 and م3): a day of a legal bar
- * (`shari`), a busy day and an old «يومي ثقيل» give null.
+ * `'excused'` when the day before `today` was a day of illness or travel: its state `sick` or `travel`. The hadith
+ * (Bukhari 2996) names illness and travel only (round 9, م2 and م3): a day of a legal bar (`shari`), a busy day and an old
+ * «يومي ثقيل» give null, and so does an excused day whose reason this device does not know (it may be a `shari` day of
+ * another device, `withoutPrivateReasons`).
  */
 export function excuseOfYesterday(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate): 'excused' | null {
   const yesterday = addDays(today, -1);
   const entry = store.settings.dayStates?.find((e) => e.date === yesterday);
-  if (entry) return entry.state === 'sick' || entry.state === 'travel' ? 'excused' : null;
-  return isExcused(store, yesterday) ? 'excused' : null;
+  return entry?.state === 'sick' || entry?.state === 'travel' ? 'excused' : null;
 }
 
 /**

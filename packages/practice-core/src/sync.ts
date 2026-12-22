@@ -24,7 +24,7 @@ import { DEFAULT_REVIEW_DAY, isIsoTime, isValidDate, isValidTime, isWeekday, iso
 import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { compareFardMarks, FARD_PRAYERS, fardKey, isFardPrayer, isFardStatus, type FardMark, type FardPrayer, type FardStatus } from './fard.js';
 import { cloneHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
-import { cloneDayStates, parseDayStates, validateDayStates, type DayStateEntry } from './day-state.js';
+import { cloneDayStates, parseDayStates, validateDayStates, withoutPrivateReasons, type DayStateEntry } from './day-state.js';
 import {
   cloneFastingQada,
   cloneQadaPlan,
@@ -61,6 +61,7 @@ import {
 import type { Rule } from './rules.js';
 import {
   cleanExcusedDays,
+  isGender,
   MAX_SYNCED_EXCUSED_DAYS,
   syncedDays,
   contactId,
@@ -68,6 +69,7 @@ import {
   relativeFields,
   setTombLog,
   withLog,
+  type Gender,
   type Settings,
   type Store,
   type Tombstone,
@@ -136,6 +138,8 @@ export interface WireSettings {
   reviewDay?: number | null;
   /** «قضاء الصيام» (owner round 8, R7): null = none. Absent (an older client or server) = not sent. */
   fastingQada?: FastingQada | null;
+  /** Owner 2026-12-22: null = not answered. Absent (an older client or server) = not sent. */
+  gender?: Gender | null;
   clientUpdatedAt: IsoTime;
 }
 
@@ -206,6 +210,7 @@ export interface ServerSettings {
   reciter?: string | null;
   reviewDay?: number | null;
   fastingQada?: FastingQada | null;
+  gender?: Gender | null;
   clientUpdatedAt?: IsoTime;
   updatedAt?: IsoTime;
 }
@@ -296,7 +301,8 @@ const tombVersion = (t: Tombstone): Version => ({ time: isoMillis(t.deletedAt), 
  * `fardTracking` only when on, so settings without them keep the content older clients and acks know. Round 6 adds, in
  * this order and each only when set: `dayStates` (not empty), `qada`, `lightenCovered` (only when `false`), `reciter`.
  * The beta notes (2026-12) add `reviewDay` last, only when it is not Friday; round 8 then adds `fastingQada`, only when
- * set.
+ * set, and round 10 `gender`, only when set. A `shari` day travels as its date in `excusedDays` only, so its state is no
+ * part of the version (`withoutPrivateReasons`).
  */
 export function settingsContent(s: {
   hijriOffset: number;
@@ -311,6 +317,7 @@ export function settingsContent(s: {
   reciter?: string | null;
   reviewDay?: number | null;
   fastingQada?: FastingQada | null;
+  gender?: Gender | null;
 }): string {
   const out: Record<string, unknown> = {
     hijriOffset: s.hijriOffset,
@@ -321,13 +328,20 @@ export function settingsContent(s: {
   if (s.excusedDays && s.excusedDays.length > 0) out.excusedDays = syncedDays(s.excusedDays);
   if (s.homeSections && s.homeSections.length > 0) out.homeSections = cloneHomeSections(s.homeSections);
   if (s.fardTracking === true) out.fardTracking = true;
-  if (s.dayStates && s.dayStates.length > 0) out.dayStates = cloneDayStates(syncedDays(s.dayStates));
+  const states = wireDayStates(s.dayStates);
+  if (states) out.dayStates = states;
   if (s.qada) out.qada = cloneQadaPlan(s.qada);
   if (s.lightenCovered === false) out.lightenCovered = false;
   if (s.reciter) out.reciter = s.reciter;
   if (isWeekday(s.reviewDay) && s.reviewDay !== DEFAULT_REVIEW_DAY) out.reviewDay = s.reviewDay;
   if (s.fastingQada) out.fastingQada = cloneFastingQada(s.fastingQada);
+  if (s.gender) out.gender = s.gender;
   return JSON.stringify(out);
+}
+/** The «حال يومي» entries that travel: the newest ones, never a `shari` day's; null for none. */
+function wireDayStates(list: readonly DayStateEntry[] | null | undefined): DayStateEntry[] | null {
+  const states = syncedDays(withoutPrivateReasons(list ?? []));
+  return states.length > 0 ? cloneDayStates(states) : null;
 }
 const settingsVersion = (s: Settings): Version => ({ time: isoMillis(s.updatedAt), deleted: false, content: settingsContent(s) });
 
@@ -412,12 +426,13 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
       excusedDays: syncedDays(s.excusedDays ?? []),
       homeSections: s.homeSections ? cloneHomeSections(s.homeSections) : null,
       fardTracking: s.fardTracking === true,
-      dayStates: s.dayStates && s.dayStates.length > 0 ? cloneDayStates(syncedDays(s.dayStates)) : null,
+      dayStates: wireDayStates(s.dayStates),
       qada: s.qada ? cloneQadaPlan(s.qada) : null,
       lightenCovered: s.lightenCovered !== false,
       reciter: s.reciter ?? null,
       reviewDay: s.reviewDay ?? null,
       fastingQada: s.fastingQada ? cloneFastingQada(s.fastingQada) : null,
+      gender: s.gender ?? null,
       clientUpdatedAt: toIso(isoMillis(s.updatedAt)),
     };
     budget--;
@@ -604,6 +619,7 @@ function wireVersion(w: Record<string, unknown>, content: string): Version | nul
 /**
  * `incoming` settings with the days `local` holds before the ones that travelled (MAX_SYNCED_EXCUSED_DAYS): a full
  * synced list means older days may exist, and they are this device's to keep. A shorter list is the whole list.
+ * A `shari` day never travels with its reason: `local`'s stays on every day still excused with no other state.
  */
 function keepOlderDays(incoming: Settings, local: Settings): Settings {
   const out = { ...incoming };
@@ -617,6 +633,10 @@ function keepOlderDays(incoming: Settings, local: Settings): Settings {
     const first = (states[0] as DayStateEntry).date;
     out.dayStates = parseDayStates([...(local.dayStates ?? []).filter((e) => e.date < first), ...states]);
   }
+  const reasons = (local.dayStates ?? []).filter(
+    (e) => e.state === 'shari' && out.excusedDays?.includes(e.date) && !out.dayStates?.some((x) => x.date === e.date),
+  );
+  if (reasons.length > 0) out.dayStates = parseDayStates([...(out.dayStates ?? []), ...reasons]);
   return out;
 }
 
@@ -675,8 +695,10 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const reviewDayValid = reviewDay === undefined || reviewDay === null || isWeekday(reviewDay);
     const fasting = w.fastingQada === null || w.fastingQada === undefined ? null : parseFastingQada(w.fastingQada);
     const fastingValid = w.fastingQada === null || w.fastingQada === undefined || fasting !== null;
+    const gender = w.gender;
+    const genderValid = gender === undefined || gender === null || isGender(gender);
     if (
-      valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid && reviewDayValid && fastingValid
+      valid && excusedValid && homeValid && fardValid && dsValid && qadaValid && coveredValid && reciterValid && reviewDayValid && fastingValid && genderValid
     ) {
       const incoming: Settings = { hijriOffset: off, updatedAt: time };
       if ((w.reminderTimes as LocalTime[]).length > 0) incoming.reminderTimes = [...(w.reminderTimes as LocalTime[])];
@@ -692,6 +714,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (isReciterKey(reciter)) incoming.reciter = reciter;
       if (isWeekday(reviewDay) && reviewDay !== DEFAULT_REVIEW_DAY) incoming.reviewDay = reviewDay;
       if (fasting) incoming.fastingQada = fasting;
+      if (isGender(gender)) incoming.gender = gender;
       const vIn = settingsVersion(incoming);
       if (loses(settingsVersion(settings), vIn)) settings = keepOlderDays(incoming, settings);
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);

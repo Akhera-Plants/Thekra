@@ -657,6 +657,20 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(exported.body.data.practice.reflections).toHaveLength(1);
   });
 
+  it('round 10: the gender survives an older app, and the reason of a legal bar is stored and served nowhere', async () => {
+    const { auth, userId } = await register();
+    const base = { hijriOffset: 0, reminderTimes: [], excusedDays: ['2026-12-20'] };
+    const shari = [{ date: '2026-12-20', state: 'shari' }];
+    await sync(auth, { since: null, changes: { settings: { ...base, gender: 'female', dayStates: shari, clientUpdatedAt: T(10) } } }).expect(200);
+    const old = await sync(auth, { since: null, changes: { settings: { ...base, hijriOffset: 1, clientUpdatedAt: T(20) } } }).expect(200);
+    expect(old.body.data.settings).toMatchObject({ hijriOffset: 1, gender: 'female', excusedDays: ['2026-12-20'], dayStates: null });
+    const exported = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
+    expect(JSON.stringify(exported.body)).not.toContain('shari');
+    expect(JSON.stringify(await prisma.practiceSettings.findUnique({ where: { userId } }))).not.toContain('shari');
+    const cleared = await sync(auth, { since: null, changes: { settings: { ...base, gender: null, clientUpdatedAt: T(30) } } }).expect(200);
+    expect(cleared.body.data.settings.gender).toBeNull();
+  });
+
   it('round 8: «قضاء الصيام» syncs with the settings; an older app that omits it keeps it', async () => {
     const { auth } = await register();
     const record = { owed: 10, done: 3, startedOn: '2026-12-21' };

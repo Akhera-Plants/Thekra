@@ -3,6 +3,7 @@ import { compareVersions, createPlan, CUSTOM_HABIT_KEY, planFields, relativeFiel
 import {
   containsProgramsKey,
   fardWins,
+  dayStatesOf,
   homeSectionsOf,
   MAX_SYNC_ITEMS,
   parseSyncRequest,
@@ -670,6 +671,23 @@ describe('round 8: «قضاء الصيام» (R7)', () => {
     for (const bad of [{ ...record, done: 11 }, { ...record, owed: 0 }, { ...record, startedOn: 'x' }, 'ten']) {
       expect(() => parseSyncRequest(settings({ fastingQada: bad }))).toThrow(BadRequestException);
     }
+  });
+
+  it('gender (owner 2026-12-22): last in the content, null as not answered, absent (an older app) as not sent', () => {
+    const sent = parseSyncRequest(settings({ gender: 'female' }));
+    expect(settingsVersion(sent.settings!).content).toBe(settingsContent({ hijriOffset: 0, gender: 'female' }));
+    expect(parseSyncRequest(settings({ gender: null })).settings?.gender).toBeNull();
+    expect(parseSyncRequest(settings({})).settings).not.toHaveProperty('gender');
+    expect(() => parseSyncRequest(settings({ gender: 'other' }))).toThrow(BadRequestException);
+  });
+
+  it('never keeps the reason of a legal bar: its date stays an excused day only', () => {
+    const states = [{ date: '2026-12-19', state: 'travel' }, { date: '2026-12-20', state: 'shari' }];
+    const sent = parseSyncRequest(settings({ excusedDays: ['2026-12-19', '2026-12-20'], dayStates: states }));
+    expect(sent.settings).toMatchObject({ excusedDays: ['2026-12-19', '2026-12-20'], dayStates: [states[0]] });
+    expect(JSON.stringify(sent)).not.toContain('shari');
+    expect(dayStatesOf(states)).toEqual([states[0]]);
+    expect(dayStatesOf([states[1]])).toBeNull();
   });
 
   describe('«منهجية الزلّات» (owner 2026-12-21)', () => {

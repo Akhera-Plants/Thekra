@@ -942,6 +942,7 @@ model PracticeSettings {
   /// «الفرائض» (round 5): the five-prayer rows are on. Off by default.
   fardTracking      Boolean  @default(false)
   /// «حال يومي» (round 6): practice-core DayStateEntry[] ({date, state} ascending, state sick|busy|travel); null = none.
+  /// A legal bar («مانع شرعي») never reaches the server: its date is in excusedDays only.
   dayStates         Json?
   /// «قضاء الفوائت» (round 6): practice-core QadaPlan ({owed, perDay, startedOn}); null = none.
   qada              Json?
@@ -953,6 +954,8 @@ model PracticeSettings {
   reviewDay         Int?
   /// «قضاء الصيام» (owner round 8, R7): practice-core FastingQada ({owed, done, startedOn}); null = none.
   fastingQada       Json?
+  /// Owner 2026-12-22: male | female, asked with «الفرائض» («مانع شرعي» is offered to women only); null = not answered.
+  gender            String?
   clientUpdatedAt   DateTime
   updatedAt         DateTime @updatedAt
 }

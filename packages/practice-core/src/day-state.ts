@@ -10,6 +10,10 @@
  * | `travel` | سفر | yes | yes |
  * | `shari` | مانع شرعي (كالحيض) | yes | yes |
  *
+ * `shari` is offered to women only ({@link dayStatesFor}, `settings.gender`) and its reason never leaves the device
+ * (owner, 2026-12-22): the server gets the date in `excusedDays`, as any excuse, and never the entry
+ * ({@link withoutPrivateReasons}). Another device therefore sees an excused day with no state.
+ *
  * Data (synced with the settings record, sync contract «Round 6»):
  * - `settings.dayStates`: the hard days and their state, ascending, at most {@link MAX_EXCUSED_DAYS}.
  * - `settings.excusedDays` keeps its meaning: `sick` and `travel` days are in it too, so older clients still skip them.
@@ -32,6 +36,7 @@ import {
   MAX_EXCUSED_DAYS,
   updatePlan,
   updateSettings,
+  type Settings,
   type Store,
 } from './storage.js';
 
@@ -41,6 +46,11 @@ export type DayState = (typeof DAY_STATES)[number];
 /** A state that is stored (every state but `normal`). */
 export type HardDayState = Exclude<DayState, 'normal'>;
 export const HARD_DAY_STATES: readonly HardDayState[] = ['sick', 'busy', 'travel', 'shari'];
+
+/** The states «حال يومي» offers this member: `shari` to a woman only; not asked yet, or a man: the other four. */
+export function dayStatesFor(settings: Pick<Settings, 'gender'>): DayState[] {
+  return DAY_STATES.filter((state) => state !== 'shari' || settings.gender === 'female');
+}
 
 export interface DayStateEntry {
   date: LocalDate;
@@ -94,6 +104,11 @@ export function validateDayStates(raw: unknown): string | null {
   return null;
 }
 
+/** The entries that may leave the device: every state but `shari`, whose reason stays on it. */
+export function withoutPrivateReasons(list: readonly DayStateEntry[]): DayStateEntry[] {
+  return list.filter((e) => e.state !== 'shari');
+}
+
 /** Copies in the canonical field order (Postgres `jsonb` reorders object keys). */
 export function cloneDayStates(list: readonly DayStateEntry[]): DayStateEntry[] {
   return list.map((e) => ({ date: e.date, state: e.state }));
@@ -105,7 +120,10 @@ export interface DayStateView {
   excused: boolean;
   /** The habits ask their «القدر الأدنى». */
   minimum: boolean;
-  /** Read from round-5 data: an «عذر» day (`sick`) or a «يومي ثقيل» ebb (`busy`) without a stored state. */
+  /**
+   * No stored state: an «عذر» day (read as `sick`: round-5 data, or a day excused on another device whose reason stayed
+   * there) or a «يومي ثقيل» ebb (`busy`). Show an excused one as «يوم عذر» only: its reason is not known here.
+   */
   legacy: boolean;
 }
 

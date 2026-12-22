@@ -164,6 +164,7 @@ describe('localChanges', () => {
       reciter: null,
       reviewDay: null,
       fastingQada: null,
+      gender: null,
       clientUpdatedAt: at(3),
     });
     expect(c.plans).toEqual([

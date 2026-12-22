@@ -27,7 +27,7 @@ import type { PrayerAnchor } from './prayer.js';
 import { parseFardMarks, type FardMark } from './fard.js';
 import { homeSectionsToStore, parseHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
 import { cleanOwnSinName, cloneSinLoop, isOwnSin, sanitizeCheckIn, validateCheckIn, validateProgram, validateSinLoop, type CheckIn, type SinProgram } from './sin-program.js';
-import { parseDayStates, validateDayStates, type DayStateEntry } from './day-state.js';
+import { parseDayStates, validateDayStates, withoutPrivateReasons, type DayStateEntry } from './day-state.js';
 import {
   cloneQadaPlan,
   parseFastingQada,
@@ -66,6 +66,13 @@ export function syncedDays<T>(list: readonly T[]): T[] {
  * habit's running count still reads them ({@link excuseKeepFrom}).
  */
 export const EXCUSE_WINDOW_DAYS = 90;
+
+export const GENDERS = ['male', 'female'] as const;
+export type Gender = (typeof GENDERS)[number];
+
+export function isGender(value: unknown): value is Gender {
+  return typeof value === 'string' && (GENDERS as readonly string[]).includes(value);
+}
 
 export interface Settings {
   /** −2…+2, see `hijri.ts`. */
@@ -107,6 +114,11 @@ export interface Settings {
    * was the device-local `HeartPrefs.reviewDay` (`adoptHeartReviewDay` moves it once).
    */
   reviewDay?: number;
+  /**
+   * Owner 2026-12-22: asked when «الفرائض» is shown, for the one thing that differs: «مانع شرعي» is offered to women only
+   * (`dayStatesFor`). Absent: not answered.
+   */
+  gender?: Gender;
   /** ISO time of the last local edit. Absent while the settings were never edited (any synced version wins). */
   updatedAt?: IsoTime;
 }
@@ -379,6 +391,7 @@ function parseSettings(raw: unknown, upgradeTime: IsoTime | null): Settings {
   if (s.lightenCovered === false) settings.lightenCovered = false;
   if (isReciterKey(s.reciter)) settings.reciter = s.reciter;
   if (isWeekday(s.reviewDay) && s.reviewDay !== DEFAULT_REVIEW_DAY) settings.reviewDay = s.reviewDay;
+  if (isGender(s.gender)) settings.gender = s.gender;
   if (isIsoTime(s.updatedAt)) settings.updatedAt = s.updatedAt;
   else if (upgradeTime !== null && (settings.hijriOffset !== 0 || (settings.reminderTimes?.length ?? 0) > 0)) {
     // A v1 store whose settings were changed from the defaults: give them a version so they sync.
@@ -584,10 +597,14 @@ export function serializeStore(store: Store): string {
   return JSON.stringify(parseStore(store as unknown));
 }
 
-/** What may leave the device in clear: everything except sin programs (and sync bookkeeping). */
+/** What may leave the device in clear: everything except sin programs (and sync bookkeeping) and the reason of a `shari` day. */
 export function exportForSync(store: Store): SyncPayload {
   const clean = parseStore(store as unknown);
-  const out: SyncPayload = { v: clean.v, plans: clean.plans, relatives: clean.relatives, settings: clean.settings, tombstones: clean.tombstones };
+  const settings = { ...clean.settings };
+  const states = withoutPrivateReasons(settings.dayStates ?? []);
+  if (states.length > 0) settings.dayStates = states;
+  else delete settings.dayStates;
+  const out: SyncPayload = { v: clean.v, plans: clean.plans, relatives: clean.relatives, settings, tombstones: clean.tombstones };
   if (clean.fard) out.fard = clean.fard;
   if (clean.reflections) out.reflections = clean.reflections;
   if (clean.qadaLogs) out.qadaLogs = clean.qadaLogs;
@@ -765,6 +782,7 @@ export function updateSettings(store: Store, patch: Partial<Omit<Settings, 'upda
   if ('lightenCovered' in patch && patch.lightenCovered !== undefined && patch.lightenCovered !== false) throw new RangeError('Invalid lightenCovered');
   if ('reciter' in patch && patch.reciter !== undefined && !isReciterKey(patch.reciter)) throw new RangeError('Invalid reciter');
   if ('reviewDay' in patch && patch.reviewDay !== undefined && !isWeekday(patch.reviewDay)) throw new RangeError('Invalid reviewDay');
+  if ('gender' in patch && patch.gender !== undefined && !isGender(patch.gender)) throw new RangeError('Invalid gender');
   return { ...store, settings: { ...parsed, updatedAt: now } };
 }
 

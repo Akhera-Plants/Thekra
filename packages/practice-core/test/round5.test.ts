@@ -357,7 +357,7 @@ describe('commitment (moved from the clients)', () => {
 
   it('measures the 30 days before the excused day, above 60% only', () => {
     const p = plan('a', { log: everyDay('2026-10-01', '2026-11-05') });
-    let s = toggleExcusedDay(storeOf(p), '2026-11-06', today, NOW);
+    let s = setDayState(storeOf(p), '2026-11-06', 'sick', today, NOW);
     expect(excuseOfYesterday(s, today)).toBe('excused');
     expect(meanCommitment(commitmentRates(s, '2026-11-06'))).toBe(1);
     expect(usualDeedDue(s, today)).toBe(true);
@@ -367,7 +367,7 @@ describe('commitment (moved from the clients)', () => {
     // Half the days logged: below the threshold.
     const half: Record<string, number> = {};
     for (let d = '2026-10-06'; d <= '2026-11-05'; d = addDays(d, 2)) half[d] = 10;
-    s = toggleExcusedDay(storeOf(plan('a', { log: half })), '2026-11-06', today, NOW);
+    s = setDayState(storeOf(plan('a', { log: half })), '2026-11-06', 'sick', today, NOW);
     expect(usualDeedDue(s, today)).toBe(false);
   });
 
@@ -450,7 +450,7 @@ describe('heartSlot', () => {
   });
 
   it('«عملك المعتاد يُكتب لك» the morning after an excuse, under the intention card', () => {
-    const excused = toggleExcusedDay(store, '2026-11-04', today, NOW);
+    const excused = setDayState(store, '2026-11-04', 'sick', today, NOW);
     const heart = setHeartPrefs(emptyHeart(), { intentionOfferDismissed: true, fridayReview: false });
     expect(heartSlot(heart, excused, today, '08:00')).toEqual({ kind: 'usual-deed', reason: 'excused' });
     expect(heartSlot(heart, excused, today, '12:00')).toBeNull();
