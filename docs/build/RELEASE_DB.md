@@ -21,7 +21,7 @@ one carries a comment explaining it.
 | --- | --- |
 | Every `User` row | The local accounts are development seeds: `user@thekra.local` and `admin@thekra.local`, both with the published password `password123456`. Anything else is someone who registered locally. Production gets a fresh admin from `admin:create`. |
 | Every `Favorite` row | Each row is one user's saved quote (personal data). It is the only table with a foreign key to `User`. |
-| Refresh tokens / sessions | Nothing to remove: refresh tokens are stateless JWTs, and there is no token or session table. |
+| Refresh tokens / sessions | `RefreshToken` rows (round 9) belong to the local accounts: deleted with them (`clean.sql`). |
 | Every `SyncLog` row | Run history of local content-sync jobs: timings and error text from the developer's machine. The API only shows it on admin routes. |
 | Every `QuoteReport` row | Local «أبلغ عن خطأ» reports (round 6): one row per report with a keyed reporter hash, used only for dedupe and limits. Production keeps its own. The `QuoteFlag` summaries stay. |
 | `QuoteFlag.resolvedBy` values | These hold local user ids, which would point at nobody in production. Today every value is already NULL. The flags themselves stay. |

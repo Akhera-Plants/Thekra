@@ -899,8 +899,31 @@ model User {
   circleReportsFiled    CircleReport[]     @relation("CircleReportReporter")
   circleReportsAbout    CircleReport[]     @relation("CircleReportReported")
   betaNotes             BetaNote[]
+  /// Round 9 (W1-4): refresh tokens in use; rotating, logging out or reusing a revoked one revokes them.
+  refreshTokens         RefreshToken[]
+  /// Round 9 (W1-4): carried by access tokens and checked on admin routes; raised when a refresh token is reused.
+  tokenVersion          Int                @default(0)
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
+}
+
+/// One issued refresh token (round 9, W1-4). Each sign-in starts a family; every refresh revokes the token used and
+/// issues the next in the same family. A revoked token seen again (outside a short grace for parallel page loads)
+/// means it was copied, so the whole family is revoked. Logout revokes the family. Rows cascade with the user.
+model RefreshToken {
+  /// The token's `jti` claim.
+  jti        String    @id
+  familyId   String
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  /// Set when the token was revoked by its own refresh (not by logout or reuse): the grace applies only then.
+  replacedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([familyId])
+  @@index([userId])
 }
 
 /// Practice sync (docs/plan/2026-10-practice-sync-contract.md). Plans and relatives use the client's UUID as id;

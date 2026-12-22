@@ -5,12 +5,14 @@
  * Decisions verified:
  * - Unknown email and wrong password produce identical 401 INVALID_CREDENTIALS
  * - Register returns 409 EMAIL_ALREADY_REGISTERED on duplicate
- * - Refresh issues a new token pair (rotating refresh)
+ * - Refresh issues a new token pair (rotating refresh); the old token is revoked, its reuse revokes the family,
+ *   logout revokes the family (round 9, W1-4)
  * - /auth/me requires a valid access token
  * - 401 vs 403 distinction: 401 on missing token, 403 on wrong role
  */
 
 import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -170,6 +172,63 @@ describe('Auth endpoints (e2e)', () => {
       expect(refreshRes.body.data.refreshToken).not.toBe(refreshToken);
     });
 
+    const loginTokens = async () =>
+      (
+        await request(app.getHttpServer())
+          .post('/v1/auth/login')
+          .send({ email: 'e2e-user@thekra.test', password: TEST_PASSWORD })
+          .expect(200)
+      ).body.data as { accessToken: string; refreshToken: string };
+    const refresh = (refreshToken: string) =>
+      request(app.getHttpServer()).post('/v1/auth/refresh').send({ refreshToken });
+    /** Moves a rotation out of the parallel-load grace, as if it happened a minute ago. */
+    const ageRotations = () =>
+      prisma.refreshToken.updateMany({
+        where: { replacedAt: { not: null } },
+        data: { replacedAt: new Date(Date.now() - 60_000) },
+      });
+
+    it('the same token twice: 401 the second time, and the whole family is revoked', async () => {
+      const { refreshToken } = await loginTokens();
+      const rotated = (await refresh(refreshToken).expect(200)).body.data.refreshToken as string;
+      await ageRotations();
+      const reused = await refresh(refreshToken).expect(401);
+      expect(reused.body.error.code).toBe('INVALID_REFRESH_TOKEN');
+      await refresh(rotated).expect(401);
+    });
+
+    it('two page loads refreshing with one token at the same moment both succeed', async () => {
+      const { refreshToken } = await loginTokens();
+      await refresh(refreshToken).expect(200);
+      await refresh(refreshToken).expect(200);
+    });
+
+    it('logout with the access token (the app) revokes the session', async () => {
+      const { accessToken, refreshToken } = await loginTokens();
+      await request(app.getHttpServer()).post('/v1/auth/logout').set('Authorization', `Bearer ${accessToken}`).expect(204);
+      await refresh(refreshToken).expect(401);
+    });
+
+    it('logout with the refresh token (the site) revokes the session, within the grace too', async () => {
+      const { refreshToken } = await loginTokens();
+      const rotated = (await refresh(refreshToken).expect(200)).body.data.refreshToken as string;
+      await request(app.getHttpServer()).post('/v1/auth/logout').send({ refreshToken: rotated }).expect(204);
+      await refresh(rotated).expect(401);
+      await refresh(refreshToken).expect(401);
+    });
+
+    it('a token from before the table (no family) still refreshes, into a tracked family', async () => {
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: 'e2e-user@thekra.test' } });
+      const jwt = app.get(JwtService);
+      const legacy = jwt.sign(
+        { sub: user.id, email: user.email, role: user.role, jti: undefined },
+        { secret: process.env['JWT_REFRESH_SECRET'] ?? 'thekra-refresh-secret-change-in-production', expiresIn: 3600 },
+      );
+      const next = (await refresh(legacy).expect(200)).body.data.refreshToken as string;
+      expect(await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } })).toBeGreaterThan(0);
+      await refresh(next).expect(200);
+    });
+
     it('401 INVALID_REFRESH_TOKEN on garbage token', async () => {
       const res = await request(app.getHttpServer())
         .post('/v1/auth/refresh')
@@ -247,9 +306,8 @@ describe('Auth endpoints (e2e)', () => {
         .expect(204);
     });
 
-    it('401 UNAUTHENTICATED without token', async () => {
-      const res = await request(app.getHttpServer()).post('/v1/auth/logout').expect(401);
-      expect(res.body.error.code).toBe('UNAUTHENTICATED');
+    it('204 without any token (nothing to revoke; the client signs out anyway)', async () => {
+      await request(app.getHttpServer()).post('/v1/auth/logout').expect(204);
     });
   });
 
@@ -274,6 +332,21 @@ describe('Auth endpoints (e2e)', () => {
         .send({ name: 'Test', nameAr: 'اختبار', slug: 'test-role-check' })
         .expect(403);
       expect(res.body.error.code).toBe('FORBIDDEN');
+    });
+
+    it('401 on admin routes once the account\'s tokenVersion moved (reuse caught, or a demotion)', async () => {
+      const loginRes = await request(app.getHttpServer())
+        .post('/v1/auth/login')
+        .send({ email: 'e2e-admin@thekra.test', password: TEST_PASSWORD })
+        .expect(200);
+      const { accessToken } = loginRes.body.data;
+      await prisma.user.update({ where: { email: 'e2e-admin@thekra.test' }, data: { tokenVersion: { increment: 1 } } });
+      const res = await request(app.getHttpServer())
+        .post('/v1/admin/sins')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ name: 'Version', nameAr: 'نسخة', slug: 'auth-test-token-version' })
+        .expect(401);
+      expect(res.body.error.code).toBe('UNAUTHENTICATED');
     });
 
     it('ADMIN user can access admin routes', async () => {

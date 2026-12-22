@@ -6,6 +6,7 @@ import { AuthService } from './auth.service.js';
 import { UsersService } from '../users/users.service.js';
 import type { User } from '@prisma/client';
 import type { EnvironmentVariables } from '../../config/env.validation.js';
+import type { RefreshTokenStore } from './refresh-token.store.js';
 
 // ── Minimal stubs ────────────────────────────────────────────────────────────
 
@@ -17,6 +18,7 @@ const mockUser: User = {
   role: 'USER' as never,
   lastLoginAt: null,
   circlesEnabledAt: null,
+  tokenVersion: 0,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -53,17 +55,27 @@ function makeJwt(): JwtService {
   } as unknown as JwtService;
 }
 
+function makeStore(): RefreshTokenStore {
+  return {
+    issue: vi.fn().mockResolvedValue({ jti: 'jti-1', familyId: 'fam-1' }),
+    consume: vi.fn().mockResolvedValue('fam-1'),
+    revokeFamily: vi.fn().mockResolvedValue(undefined),
+  } as unknown as RefreshTokenStore;
+}
+
 // ── Tests ────────────────────────────────────────────────────────────────────
 
 describe('AuthService', () => {
   let users: ReturnType<typeof makeUsers>;
   let jwt: JwtService;
+  let store: RefreshTokenStore;
   let svc: AuthService;
 
   beforeEach(async () => {
     users = makeUsers();
     jwt = makeJwt();
-    svc = new AuthService(users, jwt, makeConfig());
+    store = makeStore();
+    svc = new AuthService(users, jwt, makeConfig(), store);
   });
 
   // ── register ─────────────────────────────────────────────────────────────
@@ -161,6 +173,26 @@ describe('AuthService', () => {
       });
 
       await expect(svc.refresh('bad-token')).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('throws 401 INVALID_REFRESH_TOKEN when the store refuses the token (revoked or reused)', async () => {
+      const payload = { sub: 'user-uuid-1', email: 'test@example.com', role: 'USER', jti: 'old', fam: 'fam-1' };
+      vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue(payload);
+      vi.mocked(users.findById).mockResolvedValue(mockUser);
+      vi.mocked(store.consume).mockResolvedValue(null);
+
+      const error = await svc.refresh('reused-token').catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(UnauthorizedException);
+      expect((error as UnauthorizedException).getResponse()).toMatchObject({ code: 'INVALID_REFRESH_TOKEN' });
+      expect(store.issue).not.toHaveBeenCalled();
+    });
+
+    it('keeps the family when rotating', async () => {
+      vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ sub: 'user-uuid-1', email: 'e', role: 'USER', jti: 'old', fam: 'fam-7' });
+      vi.mocked(users.findById).mockResolvedValue(mockUser);
+      vi.mocked(store.consume).mockResolvedValue('fam-7');
+      await svc.refresh('valid');
+      expect(store.issue).toHaveBeenCalledWith('user-uuid-1', 'fam-7', expect.any(Date));
     });
 
     it('throws 401 when user no longer exists', async () => {

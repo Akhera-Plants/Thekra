@@ -6,13 +6,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash as argon2hash, verify as argon2verify } from 'argon2';
-import { randomUUID } from 'node:crypto';
 import type { EnvironmentVariables } from '../../config/env.validation.js';
 import type { JwtPayload } from '../../common/decorators/current-user.decorator.js';
 import { UsersService } from '../users/users.service.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import { ARGON2_OPTIONS, DUMMY_PASSWORD_HASH } from './password-hash.js';
+import { RefreshTokenStore, type RefreshClaims } from './refresh-token.store.js';
 
 export interface TokenPair {
   accessToken: string;
@@ -31,6 +31,13 @@ export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
+}
+
+function invalidRefreshToken(): UnauthorizedException {
+  return new UnauthorizedException({
+    code: 'INVALID_REFRESH_TOKEN',
+    message: 'Refresh token is invalid or expired.',
+  });
 }
 
 /** Convert a vercel/ms string like '15m' or '30d' to seconds. */
@@ -54,6 +61,7 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<EnvironmentVariables>,
+    private readonly refreshTokens: RefreshTokenStore,
   ) {
     this.accessSecret =
       config.get<string>('JWT_ACCESS_SECRET') ??
@@ -90,7 +98,7 @@ export class AuthService {
     });
 
     void this.users.touchLastLogin(user.id);
-    const tokens = this.issueTokens(user.id, user.email, user.role);
+    const tokens = await this.issueTokens(user);
     return { user: this.safeUser(user), ...tokens };
   }
 
@@ -110,57 +118,57 @@ export class AuthService {
     }
 
     void this.users.touchLastLogin(user.id);
-    const tokens = this.issueTokens(user.id, user.email, user.role);
+    const tokens = await this.issueTokens(user);
     return { user: this.safeUser(user), ...tokens };
   }
 
   /**
-   * Rotating refresh: validates the old refresh token and issues a new pair.
-   * Phase 4 is stateless so old refresh tokens are not actively revoked —
-   * documented honestly; revocation table deferred to Phase 5.
+   * Rotating refresh (round 9, W1-4): the token used is revoked and the next one joins its family. A revoked token
+   * seen again revokes the whole family (RefreshTokenStore.consume).
    */
   async refresh(rawRefreshToken: string): Promise<TokenPair> {
-    let payload: JwtPayload;
-    try {
-      payload = this.jwt.verify<JwtPayload>(rawRefreshToken, {
-        secret: this.refreshSecret,
-      });
-    } catch {
-      throw new UnauthorizedException({
-        code: 'INVALID_REFRESH_TOKEN',
-        message: 'Refresh token is invalid or expired.',
-      });
-    }
-
+    const payload = this.verifyRefreshToken(rawRefreshToken);
     // Confirm the user still exists (e.g. account deleted between refreshes).
-    const user = await this.users.findById(payload.sub);
-    if (!user) {
-      throw new UnauthorizedException({
-        code: 'INVALID_REFRESH_TOKEN',
-        message: 'Refresh token is invalid or expired.',
-      });
-    }
+    const user = payload ? await this.users.findById(payload.sub) : null;
+    const familyId = user && payload ? await this.refreshTokens.consume(payload) : null;
+    if (!user || !familyId) throw invalidRefreshToken();
+    return this.issueTokens(user, familyId);
+  }
 
-    return this.issueTokens(user.id, user.email, user.role);
+  /** Logout: revokes the session's refresh-token family, named by the access token or by the refresh token itself. */
+  async logout(accessFamily: string | undefined, rawRefreshToken: string | undefined): Promise<void> {
+    const families = new Set<string>();
+    if (accessFamily) families.add(accessFamily);
+    const fromRefresh = rawRefreshToken ? this.verifyRefreshToken(rawRefreshToken)?.fam : undefined;
+    if (fromRefresh) families.add(fromRefresh);
+    for (const familyId of families) await this.refreshTokens.revokeFamily(familyId);
   }
 
   // ── Internal helpers ──────────────────────────────────────────────────────
 
-  private issueTokens(userId: string, email: string, role: string): TokenPair {
-    const jwtPayload: JwtPayload = { sub: userId, email, role };
+  private verifyRefreshToken(raw: string): (JwtPayload & RefreshClaims) | null {
+    try {
+      return this.jwt.verify<JwtPayload & RefreshClaims>(raw, { secret: this.refreshSecret });
+    } catch {
+      return null;
+    }
+  }
+
+  private async issueTokens(
+    user: { id: string; email: string; role: string; tokenVersion: number },
+    familyId: string | null = null,
+  ): Promise<TokenPair> {
+    const expiresAt = new Date(Date.now() + this.refreshTtlSeconds * 1000);
+    const issued = await this.refreshTokens.issue(user.id, familyId, expiresAt);
+    const jwtPayload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
     // expiresIn must be a number (seconds) for @nestjs/jwt v12 strict types
-    const accessToken = this.jwt.sign(jwtPayload, {
-      secret: this.accessSecret,
-      expiresIn: this.accessTtlSeconds,
-    });
-    // jti makes each refresh token unique even within the same second so
-    // "rotating" pairs are observably distinct for mobile SecureStore swaps.
+    const accessToken = this.jwt.sign(
+      { ...jwtPayload, ver: user.tokenVersion, fam: issued.familyId },
+      { secret: this.accessSecret, expiresIn: this.accessTtlSeconds },
+    );
     const refreshToken = this.jwt.sign(
-      { ...jwtPayload, jti: randomUUID() },
-      {
-        secret: this.refreshSecret,
-        expiresIn: this.refreshTtlSeconds,
-      },
+      { ...jwtPayload, jti: issued.jti, fam: issued.familyId },
+      { secret: this.refreshSecret, expiresIn: this.refreshTtlSeconds },
     );
     return { accessToken, refreshToken, expiresIn: this.accessTtlSeconds };
   }

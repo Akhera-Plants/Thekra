@@ -3,7 +3,7 @@
  *
  * POST  /api/auth/session  — login (email+password → access token in JSON,
  *                            refresh token in httpOnly cookie)
- * DELETE /api/auth/session — logout (clears the cookie, calls backend logout)
+ * DELETE /api/auth/session — logout (clears the cookie; the backend revokes the refresh token's family)
  *
  * The access token is returned in the JSON response body so the client can
  * store it in memory only (never localStorage).
@@ -117,18 +117,19 @@ export async function DELETE(request: Request) {
   const cookieStore = await cookies();
   const rt = cookieStore.get(COOKIE_NAME)?.value;
 
-  // Best-effort: tell the backend to revoke the refresh token
+  // Best-effort: the API revokes this session's refresh tokens. The cookie names the session; an access token is
+  // forwarded when the caller sent one.
   if (rt) {
-    // We need the access token from the Authorization header
-    const authorization = request.headers.get('Authorization') ?? '';
+    const authorization = request.headers.get('Authorization');
     try {
       await fetch(`${API_URL}/v1/auth/logout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: authorization,
+          ...(authorization ? { Authorization: authorization } : {}),
           ...clientIpHeaders(request),
         },
+        body: JSON.stringify({ refreshToken: rt }),
       });
     } catch {
       // ignore — we clear the cookie regardless

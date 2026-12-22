@@ -42,6 +42,7 @@ const TABLES = [
   'PracticeSettings',
   'SinVault',
   'Favorite',
+  'RefreshToken',
   'SyncLog',
   'QuoteTag',
   'SinQuote',

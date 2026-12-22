@@ -20,6 +20,8 @@ import { AccountService } from './account.service.js';
 import { AuthService } from './auth.service.js';
 import { DeleteAccountDto } from './dto/delete-account.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard.js';
+import { LogoutDto } from './dto/logout.dto.js';
 import { LoginAttempts } from './login-attempts.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
@@ -129,16 +131,15 @@ export class AuthController {
   /**
    * #23 POST /v1/auth/logout
    *
-   * Phase 4 is stateless — no token revocation table yet.
-   * The client is responsible for dropping its tokens.
-   * Documented honestly: this becomes a real revocation in Phase 5
-   * once a RefreshToken table is added (backend-plan §9).
+   * Revokes the session's refresh tokens (round 9, W1-4): the family named by the access token (the app) or by the
+   * refresh token in the body (the site's route handler, which holds the cookie). Always 204, so a stale session
+   * still signs out on the client.
    */
   @Post('logout')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Throttle(MEMBER_THROTTLE)
   @HttpCode(HttpStatus.NO_CONTENT)
-  logout(): void {
-    // Stateless logout — client drops tokens. No body.
+  async logout(@CurrentUser() user: JwtPayload | undefined, @Body() dto: LogoutDto): Promise<void> {
+    await this.authService.logout(user?.fam, dto.refreshToken);
   }
 }
