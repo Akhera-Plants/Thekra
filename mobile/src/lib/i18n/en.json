@@ -1444,7 +1444,7 @@
     }
   },
   "calendar": {
-    "title": "Seasons of good",
+    "title": "Occasions",
     "todayHijri": "Today: {{date}}",
     "offset": "Hijri date adjustment",
     "offsetHint": "If the month starts earlier or later in your country than in the Umm al-Qura calendar.",

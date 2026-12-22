@@ -3368,7 +3368,7 @@
     }
   },
   "calendarPage": {
-    "title": "Seasons of good",
+    "title": "Occasions",
     "lead": "Tie each season to a good habit, or plan around it.",
     "upcoming": "Coming occasions",
     "empty": "No occasions in the coming year.",
@@ -3411,7 +3411,7 @@
     "makeHabit": "Make it a habit",
     "subscribe": "Subscribe to the calendar",
     "download": "Download the calendar file",
-    "tabsLabel": "Seasons of good sections"
+    "tabsLabel": "Occasions sections"
   },
   "leaveSin": {
     "title": "Lighten",
