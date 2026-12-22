@@ -1,4 +1,4 @@
-/** The «shown once» flag of the onboarding (owner round 5, F-26 a), on this device. */
+/** The «shown once» flag of the onboarding (owner round 5, F-26 a), on this device; sign-out removes it (`wipeAll`). */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 

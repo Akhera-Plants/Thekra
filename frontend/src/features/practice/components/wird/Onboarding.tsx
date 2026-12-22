@@ -11,6 +11,7 @@ import { ActionPair } from '@/components/shared/kit/action-pair';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { formatDigits } from '@/lib/format/digits';
 import { updateStore } from '@/lib/practice/local-store';
+import { ONBOARDING_DONE_KEY } from '@/lib/practice/screen-stores';
 import { planFromHabit } from '@/lib/practice/plans';
 import { isPeriodicTemplate } from '@/lib/practice/limits';
 import type { PracticeHabit } from '@/lib/types/practice';
@@ -22,13 +23,15 @@ import { amountLabel } from '../amount-label';
 import { StepBack } from '../steps/StepFrame';
 import { TimeField } from '../TimeField';
 
-/** Per-device: the three steps show once (a second device of the same member already has habits, so they never show). */
-const DONE_KEY = 'thekra.practice.onboarding.v1';
+/**
+ * The three steps show once per account on this browser (sign-out and account deletion remove the mark); a member who
+ * already has a habit never sees them, on any device.
+ */
 const listeners = new Set<() => void>();
 
 function readDone(): boolean {
   try {
-    return window.localStorage.getItem(DONE_KEY) === '1';
+    return window.localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
   } catch {
     return false;
   }
@@ -36,7 +39,7 @@ function readDone(): boolean {
 
 export function markOnboardingDone(): void {
   try {
-    window.localStorage.setItem(DONE_KEY, '1');
+    window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
   } catch {
     // Storage blocked: the steps may show again on the next visit; nothing else depends on it.
   }
@@ -67,7 +70,7 @@ const DEFAULT_TIME = '10:00';
  *    or «ابدأ تخفَّف».
  * 3. Its reminder time; the habit is saved here (with its first suggested time when this step is skipped), so «السابق»
  *    at the top of steps 2 and 3 never leaves a habit behind.
- * Then «ورد اليوم» with the habit in it. Shown once per device, and never to a member who already has a habit.
+ * Then «ورد اليوم» with the habit in it. Shown once per account on this browser, and never to a member who already has a habit.
  */
 export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]; today: string }) {
   const t = useTranslations('practice.start');
