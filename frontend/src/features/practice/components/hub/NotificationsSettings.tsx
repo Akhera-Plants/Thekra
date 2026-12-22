@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   activePeriodicActs,
   fardEnabled,
+  QUIET_END,
+  QUIET_START,
   isPaused,
   listedStrategies,
   reviewDayOf,
@@ -39,7 +41,7 @@ import { useWirdContext } from '../../hooks/useWirdContext';
 import { usePlanWords } from '../plan-words';
 import { PracticeLoading } from '../PracticeLoading';
 import { PushRemindersCard } from '../PushRemindersCard';
-import { TimePicker } from '../TimeField';
+import { TimePicker, useClockText } from '../TimeField';
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
@@ -179,6 +181,7 @@ export function NotificationsSettings() {
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const context = useWirdContext();
   const heart = useHeart();
+  const clock = useClockText();
   const [tab, setTab] = useState<NotifyTab>('habits');
   if (!context || !heart) return <PracticeLoading />;
   const notify = notificationPrefsOf(context.snapshot.prefs);
@@ -353,7 +356,7 @@ export function NotificationsSettings() {
         </h2>
         <StatusLine anyOn={anyOn} />
         <PushRemindersCard />
-        <p className="text-sm leading-7 text-muted-foreground">{t('quiet')}</p>
+        <p className="text-sm leading-7 text-muted-foreground">{t('quiet', { from: clock(QUIET_START), to: clock(QUIET_END) })}</p>
         {/* «تذكير على حاسوبك» once the owner publishes the extension (F-25 b); hidden until then. */}
         {EXTENSION_STORE_URL ? (
           <a

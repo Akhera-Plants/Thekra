@@ -2159,7 +2159,7 @@
       "occasionHint": "The evening before, such as the Day of Arafah or the white days",
       "extension": "Reminders on your computer",
       "extensionHint": "Thekra's browser extension",
-      "quiet": "At most four reminders a day, and nothing between 23:00 and 05:00 except the night prayer and times you set yourself.",
+      "quiet": "At most four reminders a day, and nothing from {from} to {to} except the night prayer and times you set yourself.",
       "status": {
         "allOff": "All reminders are off now.",
         "pushOff": "Nothing reaches this browser until you turn on browser notifications.",
