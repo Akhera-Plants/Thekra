@@ -4,6 +4,7 @@
  */
 
 import {
+  annotateCheckIn,
   applyServerChanges,
   buildSyncRequest,
   checkIn,
@@ -14,6 +15,7 @@ import {
   localChanges,
   logDone,
   parseStore,
+  setDayState,
   startProgram,
   updatePlan,
   updateSettings,
@@ -95,6 +97,16 @@ describe('sync body', () => {
     expect(body.changes.plans).toEqual([
       { id: PLAN_ID, clientUpdatedAt: '2026-10-28T11:00:00.000Z', deletedAt: '2026-10-28T11:00:00.000Z' },
     ]);
+    expectNoSinData(body);
+  });
+
+  it('the reason of a legal bar and a return after a sin stay on the device', () => {
+    let s = setDayState(updateSettings(store(), { gender: 'female' }, NOW), '2026-10-27', 'shari', '2026-10-28', NOW);
+    s = { ...s, programs: s.programs.map((p) => annotateCheckIn(p, '2026-10-27', { returned: { on: '2026-10-28', by: 'sadaqah-weekly' } })) };
+    const body = buildSyncRequest(s);
+    const json = JSON.stringify(body);
+    expect(json).toContain('2026-10-27');
+    for (const word of ['shari', 'returned', 'sadaqah-weekly']) expect(json).not.toContain(word);
     expectNoSinData(body);
   });
 

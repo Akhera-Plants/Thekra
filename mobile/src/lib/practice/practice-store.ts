@@ -344,7 +344,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   },
 
   wipeAll: async () => {
-    const prefs: PracticePrefs = { ...get().prefs, sinReminders: false, rememberVaultKey: false, deviceFastingQada: null };
+    const prefs: PracticePrefs = { ...get().prefs, sinReminders: false, rememberVaultKey: false, genderPostponed: false, deviceFastingQada: null };
     pendingProgramSlug = null;
     pendingOwnSinName = null;
     momentSourceSlug = undefined;

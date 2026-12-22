@@ -349,6 +349,13 @@
       "saved": "Free time saved: {{time}}.",
       "save": "Save"
     },
+    "gender": {
+      "title": "Gender",
+      "question": "We ask so the prayers page shows what applies to you. You can change it in Settings.",
+      "male": "Male",
+      "female": "Female",
+      "later": "Later"
+    },
     "lightenCovered": {
       "label": "Cover my “Lighten” programs",
       "hint": "They show in “Habits” as a covered row, opened with your fingerprint or code.",
@@ -726,7 +733,7 @@
       "programOpen": "Open your private program",
       "dayEmpty": "Nothing is asked of you on this day.",
       "futureNote": "A coming day: you can see it now and log it on the day.",
-      "pastNote": "View only: logging here covers the last 7 days.",
+      "pastNote": "View only: each day can be logged for {{days}} after it.",
       "habitsTrack": "My habits",
       "habitsCount_zero": "No habit yet",
       "habitsCount_one": "1 habit",
@@ -1034,6 +1041,7 @@
       "fardEarlyHint": "Arrives at the time of a prayer you have not prayed at its start the last three times. Needs your city in Prayer times.",
       "reviewDay": "Day",
       "privateHint": "Arrives with a generic title that reveals nothing",
+      "unlogged": "Remind me if I haven't logged my day",
       "strategyWeekly": "Remind me of a strategy every week"
     },
     "tally": {
@@ -1414,7 +1422,7 @@
       "walk_with_dhikr": "Walk a little with a short dhikr when you feel tight"
     },
     "fixit": {
-      "lead": "Four short steps, now.",
+      "lead": "Short steps, now.",
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
@@ -1422,8 +1430,6 @@
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{{habit}}»",
       "habitLogged": "Logged in «{{habit}}».",
-      "goodDeed": "I did a good deed now",
-      "goodDeedHint": "Charity, dhikr, two rak'ahs or kindness.",
       "goodDeedDone": "The good deed is marked.",
       "step3": "What came before it?",
       "step4": "A small limit for tomorrow",
@@ -2115,9 +2121,7 @@
         "action": "Log {{amount}} today"
       },
       "makeUp": {
-        "title": "Make up what you missed",
-        "body": "What you missed yesterday can still be logged today.",
-        "action": "Log {{amount}} for yesterday"
+        "title": "What you missed"
       },
       "lighter": {
         "title": "Lighten the amount",
@@ -2593,6 +2597,9 @@
       "count": "Count: {{count}}",
       "empty": "You have not marked a text as read yet",
       "emptyHint": "You find “Mark as read” under every text on the topic pages.",
+      "doorsLabel": "Doors of what you read",
+      "topicsLabel": "Topics of “{{door}}”",
+      "doorsError": "The texts could not be sorted by door right now, so all of them are shown.",
       "buttonLabel": "Read: {{count}}"
     }
   },
@@ -2669,29 +2676,41 @@
       "button": "My day",
       "lead": "Choose what describes your day. On a hard day every habit asks only its minimum.",
       "states": {
-        "shari": "Legal bar (e.g. menstruation)",
+        "excused": "An excused day",
         "normal": "A normal day",
         "sick": "Seriously ill",
         "busy": "Sudden demands",
         "travel": "Travelling"
       },
       "hints": {
-        "shari": "Your streak is kept, no reminders ring today, and nothing you are barred from is asked of you.",
         "normal": "Every habit at its usual amount.",
         "sick": "Your streak is not broken and no reminders ring today, so do the minimum if you can.",
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
         "travel": "Your streak is not broken and no reminders ring today, so do the minimum if you can."
       },
+      "shari": {
+        "action": "I am excused from prayer",
+        "message": "Allah has excused you, so no prayers are asked of you today. Remember Him and call on Him as you wish until you return to your prayer.",
+        "privacy": "Your reason stays on this device only."
+      },
+      "excuseMessage": "You were sincere in your effort, then an excuse held you back. We hope what you intended is written for you.",
       "forgiveShari": "Your day is kept; rest in it without blame.",
       "forgive": "Go easy on yourself today, and keep to the minimum.",
       "lighten": "As for what you are lightening, hold firm in leaving it today, even on a hard day.",
       "messages": {
-        "shari": "No blame on you on such a day.",
         "normal": "Your day is back to normal: each habit asks its usual amount.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
         "busy": "A crowded day: the minimum of each habit is enough, and it keeps your streak.",
         "travel": "Safe travels, God willing. Do what you can of your habits; your streak stays unbroken until you return."
       }
+    },
+    "makeUp": {
+      "later": "Make it up",
+      "late": "If you made it up in its time, log it.",
+      "laterDone": "You made it up, and its day counts.",
+      "substitute": "Choose a good deed instead",
+      "substituteDone": "The day stays a slip in your record, and you returned after it with a good deed.",
+      "afterSlip": "Return with a good deed"
     },
     "ask": {
       "entered": "Day entered",
@@ -2701,7 +2720,12 @@
       "openCount": "Fill in missed days ({{n}})",
       "did": "I did it",
       "yesterday": "Yesterday",
-      "note": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {{days}} days.",
+      "note": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {{days}}.",
+      "days_one": "1 day",
+      "days_other": "{{count}} days",
+      "left_zero": "A day you haven't logged. You can log it until the end of today.",
+      "left_one": "A day you haven't logged. 1 day left to log it.",
+      "left_other": "A day you haven't logged. {{count}} days left to log it.",
       "allFilled": "All missed days are filled in.",
       "close": "Done"
     },

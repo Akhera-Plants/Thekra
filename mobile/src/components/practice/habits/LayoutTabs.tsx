@@ -2,7 +2,7 @@
  * Two tabs of «عاداتي» (docs/research/ui-alternatives/directions/t2.html); «الكل» is `TodayTab`, «عاداتي» is
  * `HabitsListTab`, «الأعمال الدورية» is `PeriodicTab` and «السجل» is `RecordTab`. Each one reuses their parts:
  * - «فرائضي» (owner round 8, R6/R8: four sections of one shape, each title with its one action opposite it, ordered
- *   by weight and use): «الفرائض» (`FardGroup` of «الكل»), then «قضاء الصلوات» and «قضاء الصيام» (QadaSections.tsx). «فرائض
+ *   by weight and use; on a day of a legal bar its message stands in their place, ShariExcuse.tsx): «الفرائض» (`FardGroup` of «الكل»), then «قضاء الصلوات» and «قضاء الصيام» (QadaSections.tsx). «فرائض
  *   دورية» (صلاة الجمعة) left this tab (owner, after round 8): an added one stays in «الأعمال الدورية». «أوقات الصلاة» is not shown for now (owner 2026-12-11; its screen stays);
  * - «توباتي»: the «تخفّف» rows (`LightenRow`) (covered, a tap asks the device lock first,
  *   `useProgramReveal`) with a quiet «ابدأ برنامجًا آخر», or the start button (a fresh-start mark before its label).
@@ -15,7 +15,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react-native';
-import { habitListRows, type LocalDate } from '@thekra/practice-core';
+import { dayStateOn, habitListRows, type LocalDate } from '@thekra/practice-core';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
 import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
@@ -25,6 +25,7 @@ import { Button, SectionHeader, Text, TextLink } from '@/ui';
 import { LightenRow } from './HabitsListTab';
 import { GuestPrayersLine } from './GuestSignInReminder';
 import { FastingQadaSection, PrayerQadaSection } from './QadaSections';
+import { GenderQuestion, ShariExcuse } from './ShariExcuse';
 import { FardGroup } from './TodayTab';
 
 const makeStyles = (_t: Theme) => ({
@@ -34,10 +35,19 @@ const makeStyles = (_t: Theme) => ({
 
 export function PrayersTab({ today }: { today: LocalDate }) {
   const styles = useStyles(makeStyles);
+  const isShariDay = usePracticeStore((s) => dayStateOn(s.store, today).state === 'shari');
   return (
     <View style={styles.root}>
       <GuestPrayersLine />
-      <FardGroup today={today} showQada={false} />
+      <GenderQuestion />
+      {isShariDay ? (
+        <ShariExcuse today={today} />
+      ) : (
+        <View style={styles.section}>
+          <FardGroup today={today} showQada={false} />
+          <ShariExcuse today={today} />
+        </View>
+      )}
       <PrayerQadaSection />
       <FastingQadaSection />
     </View>

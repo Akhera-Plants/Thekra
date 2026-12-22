@@ -196,6 +196,20 @@ export function reviewWeekOf(date: LocalDate, reviewDay: number): LocalDate {
 
 // ── «حال يومي» ─────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** The hadith shown with an excuse, by Quote id: the general one, and the one of a legal bar. */
+export const EXCUSE_HADITH = {
+  general: '6780de76-d2ee-453e-bb59-6a5c1aec1cf9',
+  shari: '9566d563-21d6-4939-bead-6824dcb9b37d',
+} as const;
+/** Always read together, whatever the excuse: a request for one of them alone would tell the server the reason. */
+export const EXCUSE_HADITH_IDS: readonly string[] = Object.values(EXCUSE_HADITH);
+
+/** The name of a day's state. An excused day whose reason is not known here, and a legal bar outside «فرائضي», are «يوم عذر» only. */
+export function dayStateNameKey(view: DayStateView): string {
+  const isReasonHidden = view.state === 'shari' || (view.legacy && view.excused);
+  return `habitsHub.dayState.states.${isReasonHidden ? 'excused' : view.state}`;
+}
+
 /** The gentle line under the day's title on a hard day (the habits; «تخفّف» has its own line), or null. */
 export function dayStateLineKey(view: DayStateView): string | null {
   if (view.state === 'normal') return null;

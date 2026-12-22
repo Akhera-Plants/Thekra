@@ -121,6 +121,8 @@ export interface PracticePrefs {
    * ignored.
    */
   signInReminderAt: string | null;
+  /** «لاحقًا» was the answer to the gender question of «فرائضي»: it is not asked again there (the settings still have it). */
+  genderPostponed: boolean;
   /**
    * «قضاء الصيام» an older build kept on this device only (stored as `fastingQada`). Its sign-out did not clear it, so
    * it may be another member's: it is never uploaded by itself. A signed-in member is asked once to save it to their
@@ -168,6 +170,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   prayerCache: null,
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
   signInReminderAt: null,
+  genderPostponed: false,
   deviceFastingQada: null,
   fardPeriodicPlans: {},
 };
@@ -229,6 +232,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     prayerCache: parsePrayerCache(raw.prayerCache),
     todayText: parseTodayTextSource(raw.todayText),
     signInReminderAt: typeof raw.signInReminderAt === 'string' && !Number.isNaN(Date.parse(raw.signInReminderAt)) ? raw.signInReminderAt : null,
+    genderPostponed: bool('genderPostponed'),
     deviceFastingQada: parseFastingQada(raw.deviceFastingQada ?? raw.fastingQada),
     fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
     roles: Array.isArray(raw.roles)
