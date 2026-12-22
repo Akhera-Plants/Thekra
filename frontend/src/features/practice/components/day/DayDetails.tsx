@@ -313,7 +313,7 @@ export function LearnFromSlip({ plan, store, today, context, habitTitle }: { pla
         ) : null}
         <li>{t('wayBack', { amount: words.amount(back) })}</li>
       </ul>
-      <Link href="/practice/strategies" className="text-link self-start text-sm">
+      <Link href="/practice/strategies" className="outline-button button-wrap self-start px-3 text-sm">
         {t('strategies')}
       </Link>
     </div>

@@ -237,7 +237,7 @@ export function RecitationReciter({ surah, ayah, className }: { surah: number; a
           <button
             type="button"
             aria-label={t('changeLabel')}
-            className="-my-2 inline-flex min-h-11 items-center px-1 font-medium text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="-my-2 inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium text-primary-text hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
           >
             {t('change')}
           </button>

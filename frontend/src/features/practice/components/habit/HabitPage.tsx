@@ -221,7 +221,7 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
                   <h2 className="text-xl font-medium">{t('loopTitle')}</h2>
                   <p className="text-sm leading-7 text-muted-foreground">{t('loopLead')}</p>
                 </div>
-                <Link href="/practice/strategies" className="text-link text-sm">
+                <Link href="/practice/strategies" className="outline-button button-wrap self-start px-3 text-sm">
                   {t('strategy')}
                 </Link>
               </div>
@@ -233,7 +233,7 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
               <h2 className="text-xl font-medium">{t('remindersTitle')}</h2>
               <HabitReminderSwitch plan={plan} habit={habit} context={context} />
               <HabitSettingsForm plan={plan} habit={habit} today={today} amountLabel={words.amount} />
-              <Link href="/settings/notifications" className="text-link self-start text-sm">
+              <Link href="/settings/notifications" className="outline-button button-wrap self-start px-3 text-sm">
                 {t('allNotifications')}
               </Link>
             </div>
@@ -667,7 +667,7 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
           {t('written')}
         </li>
       </ul>
-      <Link href="/practice/record" className="text-link self-start text-sm">
+      <Link href="/practice/record" className="outline-button button-wrap self-start px-3 text-sm">
         {t('openRecord')}
       </Link>
       <HabitDayDialog context={context} plan={plan} date={openDay} onClose={() => setOpenDay(null)} />

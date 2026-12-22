@@ -35,8 +35,8 @@ const makeStyles = (t: Theme) => ({
   main: { flex: 1, minWidth: 0, flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md, paddingVertical: space.lg, minHeight: 64 },
   pressed: { opacity: 0.7 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
-  link: { minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: space.sm, borderRadius: radius.control },
-  linkPressed: { backgroundColor: t.colors.accent },
+  link: { minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: space.md, borderRadius: radius.control, borderWidth: 1, borderColor: t.colors.controlBorder, backgroundColor: t.colors.card },
+  linkPressed: { backgroundColor: t.colors.accent, borderColor: t.colors.ring },
 });
 
 interface ISuggestionRowProps {

@@ -83,7 +83,7 @@ const makeStyles = (t: Theme) => ({
   },
   lineText: { flex: 1, minWidth: 0 },
   badge: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: t.colors.muted },
-  more: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const },
+  more: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const, paddingHorizontal: space.md, borderRadius: radius.control, borderWidth: 1, borderColor: t.colors.controlBorder, backgroundColor: t.colors.card },
 });
 
 type T = (key: string, opts?: Record<string, unknown>) => string;

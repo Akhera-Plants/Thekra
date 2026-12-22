@@ -328,7 +328,7 @@ function GardenNote({ line, planted, current, action, onClose }: GardenNoteProps
         <span className="font-medium">{line}</span>
         <span className="text-muted-foreground">{garden}</span>
         {action ? (
-          <button type="button" onClick={action.onClick} className="min-h-11 self-start text-sm text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+          <button type="button" onClick={action.onClick} className="outline-button button-wrap self-start px-3 text-sm">
             {action.label}
           </button>
         ) : null}
@@ -337,7 +337,7 @@ function GardenNote({ line, planted, current, action, onClose }: GardenNoteProps
         type="button"
         onClick={onClose}
         aria-label={tApp('close')}
-        className="-me-2 -mt-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className="-me-2 -mt-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
       >
         <X aria-hidden className="size-4" />
       </button>

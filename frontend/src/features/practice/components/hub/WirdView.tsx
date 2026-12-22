@@ -274,7 +274,7 @@ function Upcoming({ context }: { context: WirdContext }) {
     <section aria-labelledby="today-upcoming" className="flex flex-col gap-3">
       <TitleRow
         action={
-          <Link href="/practice/periodic" className="text-link inline-flex min-h-11 min-w-11 items-center justify-center text-sm">
+          <Link href="/practice/periodic" className="outline-button px-3 text-sm">
             {t('all')}
           </Link>
         }

@@ -184,7 +184,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {noCode ? (
             <p className="flex flex-wrap items-center gap-x-2 text-sm leading-7 text-muted-foreground">
               <span>{tPrivacy('deviceOnly')}</span>
-              <button type="button" className="text-link touch-44 !min-h-0" onClick={() => setPrivacyOpen(true)}>
+              <button type="button" className="outline-button button-wrap px-3 text-sm" onClick={() => setPrivacyOpen(true)}>
                 {tPrivacy('hideWithCode')}
               </button>
             </p>

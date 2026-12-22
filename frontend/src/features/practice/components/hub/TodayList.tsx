@@ -210,7 +210,7 @@ export function TodayList({
         <div className="flex flex-col items-start gap-1">
           <p className="text-muted-foreground">{isToday ? t('empty') : tDay('empty')}</p>
           {canAdd ? (
-            <Link href={{ pathname: '/practice', query: { add: '1' } }} className="text-link">
+            <Link href={{ pathname: '/practice', query: { add: '1' } }} className="outline-button button-wrap px-3 text-sm">
               {t('addHabit')}
             </Link>
           ) : null}

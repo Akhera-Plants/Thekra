@@ -38,7 +38,7 @@ function TawbaBody({ context, hasVault }: { context: WirdContext; hasVault: bool
     <section aria-labelledby="tawba-title" className="flex flex-col gap-3">
       <TitleRow
         action={
-          <Link href={SINS_LIST} className="text-link inline-flex min-h-11 items-center px-2 text-sm">
+          <Link href={SINS_LIST} className="outline-button px-3 text-sm">
             {t('more')}
           </Link>
         }
