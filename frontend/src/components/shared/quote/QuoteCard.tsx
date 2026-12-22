@@ -415,7 +415,15 @@ export function QuoteCard({
         </header>
 
         <div ref={bodyRef} id={`quote-${quote.id}-text`} className="min-w-0 overflow-visible">
-          <QuoteBody quote={quote} className={isClamped ? 'line-clamp-4' : undefined} />
+          {/* Four whole lines, the last fading when more follows: never «…» in the middle of a word (round 9, ت-4). */}
+          <QuoteBody
+            quote={quote}
+            className={
+              isClamped
+                ? cn('max-h-[calc(4lh+0.25rem)] overflow-hidden', cut && '[mask-image:linear-gradient(to_bottom,#000_calc(100%-1lh),transparent)]')
+                : undefined
+            }
+          />
         </div>
 
         {clamp && cut ? (

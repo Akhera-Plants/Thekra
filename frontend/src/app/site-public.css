@@ -95,16 +95,16 @@
 /* Long featured reminder: smaller type, a few lines, then «اقرأ النص كاملًا». */
 .featured-verse.is-medium,
 .featured-verse.is-long{
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
+  display:block;
   overflow:hidden;
+  max-height:calc(var(--clamp) * 1lh);
   text-align:start;
 }
-.featured-verse.is-medium{font-size:26px;line-height:1.85;-webkit-line-clamp:5}
-.featured-verse.is-long{font-size:21px;line-height:1.8;-webkit-line-clamp:6}
+.featured-verse.is-medium{font-size:26px;line-height:1.85;--clamp:5}
+.featured-verse.is-long{font-size:21px;line-height:1.8;--clamp:6}
 @media(max-width:650px){
-  .featured-verse.is-medium{font-size:22px;-webkit-line-clamp:6}
-  .featured-verse.is-long{font-size:18px;-webkit-line-clamp:7}
+  .featured-verse.is-medium{font-size:22px;--clamp:6}
+  .featured-verse.is-long{font-size:18px;--clamp:7}
 }
 
 /* The decorative background art (page-edge arabesques, the olive and pathway drawings) was removed
@@ -114,16 +114,18 @@
    --fit-lines to the whole lines that fit; stacked (≤650px) the scale clamps above apply. */
 .featured-body{position:relative;display:flex;flex-direction:column;justify-content:center;margin-block:10px 16px;min-width:0}
 .featured-body>.featured-verse,.featured-full>.featured-verse{margin-block:0;overflow-wrap:break-word}
-.featured-body>.featured-verse{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.featured-body>.featured-verse{display:block;overflow:hidden;max-height:calc(var(--clamp) * 1lh)}
+/* A cut text fades out on its last line instead of ending in «…» mid-word, a verse above all (round 9, ت-4). */
+.featured-body>.featured-verse[data-cut]{mask-image:linear-gradient(to bottom,#000 calc(100% - 1lh),transparent)}
 @media(min-width:651px){
   .featured-reminder,.good-deed{min-height:300px}
   .featured-body{flex:1 1 0;min-height:0}
-  .featured-body>.featured-verse{-webkit-line-clamp:var(--fit-lines,3)}
+  .featured-body>.featured-verse{--clamp:var(--fit-lines,3)}
 }
 .site-public .featured-more{margin-inline-start:auto;flex:0 1 auto;min-width:0;text-align:end;min-height:44px;padding:4px 2px;border:0;background:none;cursor:pointer;font-size:13px;line-height:1.4;color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .site-public .featured-more:hover{text-decoration-thickness:2px}
 .featured-full{position:absolute;z-index:6;inset-block-start:-10px;inset-inline:-14px;max-height:min(30rem,70vh);overflow:auto;overscroll-behavior:contain;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 36px var(--featured-full-shadow)}
-.featured-full>.featured-verse.is-whole{display:block;-webkit-line-clamp:unset;overflow:visible}
+.featured-full>.featured-verse.is-whole{display:block;max-height:none;overflow:visible}
 .featured-full:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 @media(max-width:650px){.featured-full{inset-inline:-10px;max-height:min(26rem,62vh)}}
 /* English typography (Source Sans 3, 2026-11-01): every English surface uses the English face, even where
