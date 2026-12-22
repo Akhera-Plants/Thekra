@@ -1,4 +1,4 @@
-import { stripOuterQuotes, verseSourceLine } from '@/lib/quote-text';
+import { collapsedText, stripOuterQuotes, verseSourceLine } from '@/lib/quote-text';
 import { ayahAudioUrl } from '@/lib/audio/recitation';
 
 describe('stripOuterQuotes (A-04)', () => {
@@ -41,5 +41,24 @@ describe('ayahAudioUrl (F-03)', () => {
     expect(ayahAudioUrl(0, 1)).toBeNull();
     expect(ayahAudioUrl(115, 1)).toBeNull();
     expect(ayahAudioUrl(2, 0)).toBeNull();
+  });
+});
+
+describe('collapsedText (round 9 ت-4: no cut inside a word)', () => {
+  const lines = ['وَمَآ ءَاتَىٰكُمُ ٱلرَّسُولُ فَخُذُوهُ ', 'وَمَا نَهَىٰكُمْ عَنْهُ فَٱنتَهُوا۟ ', 'وَٱتَّقُوا۟ ٱللَّهَ ', 'إِنَّ ٱللَّهَ شَدِيدُ ', 'ٱلْعِقَابِ'];
+
+  it('leaves a text that fits alone', () => {
+    expect(collapsedText(lines.slice(0, 4), 4, true)).toBeNull();
+  });
+
+  it('ends a verse on its last whole word, with no ellipsis', () => {
+    const cut = collapsedText(lines, 4, true);
+    expect(cut).toBe('وَمَآ ءَاتَىٰكُمُ ٱلرَّسُولُ فَخُذُوهُ وَمَا نَهَىٰكُمْ عَنْهُ فَٱنتَهُوا۟ وَٱتَّقُوا۟ ٱللَّهَ إِنَّ ٱللَّهَ شَدِيدُ');
+    expect(cut).not.toMatch(/…|\.\.$/);
+  });
+
+  it('ends a hadith on a whole word and «…»', () => {
+    const hadith = ['إنما الأعمال بالنيات وإنما ', 'لكل امرئ ما نوى فمن كانت ', 'هجرته إلى الله ورسوله ', 'فهجرته إلى الله ورسوله ', 'ومن كانت هجرته لدنيا'];
+    expect(collapsedText(hadith, 4, false)).toBe('إنما الأعمال بالنيات وإنما لكل امرئ ما نوى فمن كانت هجرته إلى الله ورسوله فهجرته إلى الله…');
   });
 });

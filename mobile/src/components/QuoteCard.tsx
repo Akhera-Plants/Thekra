@@ -34,7 +34,7 @@ import { Popover } from '@/ui/Popover';
 import { AtharNote, hasAtharNote } from './AtharNote';
 import { GradeBadge } from './GradeBadge';
 import { VerseAudioButton, VerseReciterLine } from './VerseAudioButton';
-import { stripOuterQuotes } from '@/lib/quote-text';
+import { collapsedText, stripOuterQuotes } from '@/lib/quote-text';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { atharSpeakerLine, collectorReferences, gradeCitationLine, type QuoteShareLabels } from '@/lib/share/quote-share';
@@ -154,16 +154,22 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const setStore = usePracticeStore((s) => s.setStore);
   const canMarkRead = showsRead && isQuoteId(quote.id);
   const handleToggleRead = useCallback(() => setStore((s) => setRead(s, quote.id, !read)), [setStore, quote.id, read]);
-  const [isLong, setIsLong] = useState(false);
+  const [measuredLines, setMeasuredLines] = useState<string[]>([]);
   const [expanded, setExpanded] = useState(false);
+  const isLong = measuredLines.length > COLLAPSED_LINES;
   const isCollapsed = !detail && isLong && !expanded;
   const handleMeasure = useCallback(
-    (e: NativeSyntheticEvent<TextLayoutEventData>) => setIsLong(e.nativeEvent.lines.length > COLLAPSED_LINES),
+    (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+      const lines = e.nativeEvent.lines.map((line) => line.text);
+      setMeasuredLines((prev) => (prev.length === lines.length && prev.every((line, i) => line === lines[i]) ? prev : lines));
+    },
     [],
   );
   const handleToggleExpanded = useCallback(() => setExpanded((value) => !value), []);
   const text = stripOuterQuotes(quote.textAr);
   const variant = isQuran ? 'quran' : 'reading';
+  // Cut between words (round 9 ت-4): a verse ends on a whole word with no ellipsis, a hadith on a whole word and «…».
+  const shownText = (isCollapsed && collapsedText(measuredLines, COLLAPSED_LINES, isQuran)) || text;
 
   const body = (
     <>
@@ -182,7 +188,7 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
       ) : null}
       {/* Alignment follows the text itself (Arabic starts on the right in either app direction). */}
       <Text variant={variant} textBreakStrategy="highQuality" numberOfLines={isCollapsed ? COLLAPSED_LINES : undefined}>
-        {text}
+        {shownText}
       </Text>
       {translation && !isCollapsed ? <Text variant="body">{translation}</Text> : null}
     </>

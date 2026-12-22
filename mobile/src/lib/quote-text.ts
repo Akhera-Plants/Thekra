@@ -37,6 +37,20 @@ export function stripOuterQuotes(text: string): string {
   return s;
 }
 
+/**
+ * The first `maxLines` laid-out lines of a long text, for a collapsed card (round 9 ت-4). A line ends where the layout
+ * wrapped it, so the cut falls between words, never inside one. A verse ends on its last whole word with no ellipsis
+ * (nothing is added to the Quran); other texts drop the last word of the cut and end in «…», which keeps the mark on
+ * the same line. `null` when the text fits.
+ */
+export function collapsedText(lines: readonly string[], maxLines: number, verse: boolean): string | null {
+  if (lines.length <= maxLines) return null;
+  const kept = lines.slice(0, maxLines).join('').trimEnd();
+  if (verse) return kept;
+  const lastSpace = kept.search(/\s\S*$/);
+  return `${lastSpace > 0 ? kept.slice(0, lastSpace).trimEnd() : kept}…`;
+}
+
 /** «هود: 114» / «Hud 11:114»: the source line under a verse shown on its own (A-16). */
 export function verseSourceLine(
   quran: { surahNameAr?: string | null; surahName?: string | null; surahNumber?: number | null; ayahNumber?: number | null } | null | undefined,
