@@ -8,7 +8,10 @@
  *   the second slot comes only when the first did not lead to a log (the clients re-plan after every change).
  * - Periodic people lists (صلة الرحم…): one generic reminder per due day at the user's time; an overdue person reminds at
  *   the next time from now, then weekly (a sick person every {@link SICK_VISIT_EVERY_DAYS} days) while still due.
- * - Evening nudge (opt-in, off by default): at most once a day, only while a habit asked that day is not done.
+ * - What is not logged (owner 2026-12-22; on by default, `unloggedReminder`): one a day at `eveningTime`. On the last day
+ *   a past day can still be logged (`unloggedDays`) it speaks of that day (`unlogged`), otherwise of today while a habit
+ *   asked today is not done (`evening`). «محاسبة المساء» (`eveningNudge`, opt-in) alone plans only the second. Both name no
+ *   habit and no sin.
  * - Weekly review reminder (on by default): on the user's review day (`reviewDay`, Friday by default) at `fridayTime`,
  *   unless saved.
  * - The private moment reminder (the sin program's generic check-in): unchanged, generic, never a name.
@@ -53,6 +56,7 @@ import { anchorRingsNextDay, anchorRingTime, prayerRingsNextDay, type PrayerTime
 import { isForbiddenFastingDay, occurrences, type Rule } from './rules.js';
 import { FASTING_DEED } from './plan.js';
 import { streakDay } from './streak.js';
+import { unloggedDays } from './day-log.js';
 import type { AgendaOccasion } from './agenda.js';
 
 /** No reminder chosen by the policy rings from this time… */
@@ -67,10 +71,10 @@ export const DAILY_CAP = 4;
 export const PERIODIC_REPEAT_DAYS = 7;
 
 /** `strategy` is planned again since round 6 (C-19); `intention` is new in round 6. */
-export type NotificationKind = 'habit' | 'periodic' | 'evening' | 'friday' | 'private' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest';
+export type NotificationKind = 'habit' | 'periodic' | 'evening' | 'friday' | 'private' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest' | 'unlogged';
 
 /** The kinds {@link notificationPlan} plans (when `kinds` is not given). */
-export const NOTIFICATION_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'private', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest'];
+export const NOTIFICATION_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'private', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest', 'unlogged'];
 
 /** Every switch and time of «التنبيهات». Device-local on each client (the web sends it with its push subscription). */
 export interface NotificationPrefs {
@@ -81,7 +85,10 @@ export interface NotificationPrefs {
   periodicTime: LocalTime;
   /** «بقي من يومك قليل…»: opt-in, off by default. */
   eveningNudge: boolean;
+  /** Also the time of `unloggedReminder`. */
   eveningTime: LocalTime;
+  /** What is not logged yet, today or on a day whose time to be logged ends today (2026-12-22): on by default. */
+  unloggedReminder: boolean;
   /** The weekly review reminder (the keys keep their first name, Friday's): on by default. */
   fridayReview: boolean;
   fridayTime: LocalTime;
@@ -118,6 +125,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   periodicTime: '18:00',
   eveningNudge: false,
   eveningTime: '21:00',
+  unloggedReminder: true,
   fridayReview: true,
   fridayTime: '17:00',
   reviewDay: 5,
@@ -148,13 +156,13 @@ export interface NotificationGroup {
  * draw it — and the weekly review) · «الاستراتيجيات».
  */
 export const NOTIFICATION_GROUPS: readonly NotificationGroup[] = [
-  { key: 'habits', prefs: ['habits', 'fardEarly', 'mutedPlans', 'privateMoment', 'privateTime'] },
+  { key: 'habits', prefs: ['habits', 'unloggedReminder', 'fardEarly', 'mutedPlans', 'privateMoment', 'privateTime'] },
   { key: 'periodic', prefs: ['periodic', 'periodicTime', 'mutedActs', 'occasions', 'occasionTime'] },
   { key: 'heart', prefs: ['intentionReminder', 'intentionTime', 'eveningNudge', 'eveningTime', 'fridayReview', 'fridayTime', 'reviewDay'] },
   { key: 'strategies', prefs: ['strategies', 'strategyDay', 'strategyTime'] },
 ];
 
-const PREF_BOOLS = ['habits', 'periodic', 'eveningNudge', 'fridayReview', 'privateMoment', 'occasions', 'intentionReminder', 'fardEarly'] as const;
+const PREF_BOOLS = ['habits', 'periodic', 'eveningNudge', 'unloggedReminder', 'fridayReview', 'privateMoment', 'occasions', 'intentionReminder', 'fardEarly'] as const;
 const PREF_TIMES = ['periodicTime', 'eveningTime', 'fridayTime', 'privateTime', 'occasionTime', 'strategyTime', 'intentionTime'] as const;
 
 const ids = (raw: unknown): string[] =>
@@ -187,7 +195,7 @@ export function isQuietTime(time: LocalTime): boolean {
 
 export interface PlannedNotification {
   kind: NotificationKind;
-  /** `habit:<planId>:<date>:<time>`, `periodic:<date>`, `evening:<date>`, `friday:<date>`, `private:<date>`, `digest:<date>`. */
+  /** `habit:<planId>:<date>:<time>`, `periodic:<date>`, `evening:<date>`, `unlogged:<date>`, `friday:<date>`, `private:<date>`, `digest:<date>`. */
   key: string;
   date: LocalDate;
   time: LocalTime;
@@ -205,6 +213,8 @@ export interface PlannedNotification {
   strategy?: string;
   /** `fardEarly`: the prayer whose time it is. */
   prayer?: FardPrayer;
+  /** `unlogged`: the past day not logged, whose last day to be logged is the entry's `date`. */
+  unloggedDate?: LocalDate;
 }
 
 export interface NotificationPlanInput {
@@ -357,13 +367,22 @@ function periodicEntries(input: NotificationPlanInput, end: LocalDate): PlannedN
  * slips above its target: «فسجّل ما عملت» would ask for what is already entered). Today the log is known; a later day
  * is planned and re-planned away once it is done.
  */
-function eveningEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
+function eveningEntries(input: NotificationPlanInput, dates: readonly LocalDate[], kinds: ReadonlySet<NotificationKind>): PlannedNotification[] {
   const { store, prefs, today, now, dayOptions = {} } = input;
   const time = prefs.eveningTime;
   const isPeriodicAct = input.habitOf ? (p: Plan) => input.habitOf?.(p)?.track === 'periodic' : (p: Plan) => isPeriodicPlan(p, dayOptions);
+  const plans = store.plans.filter((p) => !isPaused(p));
+  const isUnloggedPlanned = prefs.unloggedReminder && kinds.has('unlogged');
+  const closing = new Map(isUnloggedPlanned ? unloggedDays({ ...store, plans }, today, { ...dayOptions, isPeriodicAct }).map((d) => [d.lastDay, d.date]) : []);
   const out: PlannedNotification[] = [];
   for (const date of dates) {
     if (date === today && time <= now) continue;
+    const unloggedDate = isExcused(store, date) ? undefined : closing.get(date);
+    if (unloggedDate !== undefined) {
+      out.push({ kind: 'unlogged', key: `unlogged:${date}`, date, time, unloggedDate });
+      continue;
+    }
+    if (!kinds.has('evening')) continue;
     if (streakDay(store, date, { ...dayOptions, isPeriodicAct }) !== 'incomplete') continue;
     const asked = store.plans.filter((p) => !isPeriodicAct(p) && planAsksOn(p, date, dayOptions) && !isHiddenOn(store, p, date, dayOptions));
     if (asked.length > 0 && asked.every((p) => isDayAnswered(p, date, requiredOnDay(store, p, date)))) continue;
@@ -542,7 +561,7 @@ export function notificationPlan(input: NotificationPlanInput): PlannedNotificat
   const all: PlannedNotification[] = [
     ...(kinds.has('habit') && prefs.habits ? habitEntries(input, dates) : []),
     ...(kinds.has('periodic') && prefs.periodic ? periodicEntries(input, end) : []),
-    ...(kinds.has('evening') && prefs.eveningNudge ? eveningEntries(input, dates) : []),
+    ...(prefs.eveningNudge || prefs.unloggedReminder ? eveningEntries(input, dates, kinds) : []),
     ...(kinds.has('friday') && prefs.fridayReview ? fridayEntries(input, dates) : []),
     ...(kinds.has('private') && prefs.privateMoment ? privateEntries(input, dates) : []),
     ...(kinds.has('intention') && prefs.intentionReminder ? intentionEntries(input, dates) : []),
@@ -579,6 +598,8 @@ export const NOTIFY_TEXTS = {
   ar: {
     wirdTitle: 'ورد اليوم',
     eveningBody: 'بقي من يومك قليل، فسجّل ما عملت',
+    unloggedTitle: 'يوم لم تسجّله',
+    unloggedBody: 'من أيامك الماضية يوم لم تسجّله بعد، وتستطيع أن تسجّله إلى آخر هذا اليوم.',
     fridayTitle: 'المحاسبة',
     fridayBody: 'دقيقتان مع نفسك: ما ثبتَّ عليه هذا الأسبوع، وخطوة للأسبوع القادم',
     digestBody: (n: number) => `عندك ${arabicActs(n)} اليوم`,
@@ -595,6 +616,8 @@ export const NOTIFY_TEXTS = {
   en: {
     wirdTitle: "Today's practice",
     eveningBody: 'Little is left of your day; note what you did',
+    unloggedTitle: 'A day not logged',
+    unloggedBody: 'One of your past days is not logged yet. You can log it until the end of today.',
     fridayTitle: 'Self-review',
     fridayBody: 'Two minutes with yourself: what you kept this week, and one step for the next',
     digestBody: (n: number) => (n === 1 ? 'You have 1 act today' : `You have ${n} acts today`),

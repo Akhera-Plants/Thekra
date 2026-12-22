@@ -25,6 +25,7 @@ function wordsOf(locale: 'ar' | 'en'): Record<NotificationKind, Record<Notificat
     habit: { title: ar ? 'اسم العادة' : 'The habit’s name', body: push.habitBody('{amount}') },
     periodic: { title: push.kinshipTitle, body: push.kinshipBody(3) },
     evening: { title: p.wirdTitle, body: p.eveningBody },
+    unlogged: { title: p.unloggedTitle, body: p.unloggedBody },
     friday: { title: p.fridayTitle, body: p.fridayBody },
     private: { title: 'تذكرة من ذكرى', body: ar ? 'لحظة لنفسك، افتح ذكرى.' : 'A moment for yourself. Open Thekra.' },
     occasion: { title: p.occasionTitle, body: p.occasionBody('{title}') },

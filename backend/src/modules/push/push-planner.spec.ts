@@ -1,4 +1,4 @@
-import { DEFAULT_NOTIFICATION_PREFS, emptyStore, type Plan, type Relative, type Store } from '@thekra/practice-core';
+import { DEFAULT_NOTIFICATION_PREFS, emptyStore, NOTIFY_TEXTS, type Plan, type Relative, type Store } from '@thekra/practice-core';
 import { practiceCatalog, type Occasion } from '../practice/practice-catalog.js';
 import { MAX_PUSH_PER_WINDOW, planPushes, sitePath, TEXTS, type PushPlanInput } from './push-planner.js';
 
@@ -30,7 +30,7 @@ function store(plans: Plan[] = [], relatives: Relative[] = []): Store {
 }
 
 // The Friday review reminder is on by default; most cases here look at habits and people only.
-const QUIET_PREFS = { ...DEFAULT_NOTIFICATION_PREFS, fridayReview: false };
+const QUIET_PREFS = { ...DEFAULT_NOTIFICATION_PREFS, fridayReview: false, unloggedReminder: false };
 const run = (s: Store, extra: Partial<PushPlanInput> = {}) =>
   planPushes({ store: s, habits, timeZone: ZONE, locale: 'ar', now: NOW, prefs: QUIET_PREFS, ...extra });
 
@@ -170,7 +170,7 @@ describe('planPushes', () => {
     const witr = plan({ id: 'w', habitKey: 'witr', slots: ['22:00', '23:00'] });
     expect(run(store([witr]), { windowHours: 24 }).map((p) => p.key)).toEqual(['habit:w:2026-10-28:22:00']);
 
-    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, eveningNudge: true };
+    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, eveningNudge: true, unloggedReminder: false };
     const nudges = run(store([plan()]), { prefs, locale: 'en' });
     expect(nudges.map((p) => [p.key, p.fireAt.toISOString(), p.body])).toEqual([
       ['evening:2026-10-29', '2026-10-29T18:00:00.000Z', 'Little is left of your day; note what you did'],
@@ -178,6 +178,12 @@ describe('planPushes', () => {
       ['evening:2026-10-30', '2026-10-30T18:00:00.000Z', 'Little is left of your day; note what you did'],
     ]);
     expect(JSON.stringify(nudges)).not.toMatch(/my own title/);
+    // What is not logged (2026-12-22): on the last day a past day can be logged, one of that day in place of the evening's.
+    const late = run(store([plan({ createdOn: '2026-10-22' })]), { prefs: { ...DEFAULT_NOTIFICATION_PREFS, habits: false, fridayReview: false } });
+    expect(late.map((p) => [p.key, p.title, p.tag])).toEqual([
+      ['unlogged:2026-10-29', NOTIFY_TEXTS.ar.unloggedTitle, 'evening'],
+      ['unlogged:2026-10-30', NOTIFY_TEXTS.ar.unloggedTitle, 'evening'],
+    ]);
     // The weekly review opens «محاسبة النفس» on its week; its day is the account's synced setting, not the browser's.
     expect(nudges[1]?.url).toBe('/en/practice/review?tab=week');
     const thursday = { ...store([plan()]), settings: { hijriOffset: 0, reviewDay: 4 } };

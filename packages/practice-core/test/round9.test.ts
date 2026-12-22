@@ -150,7 +150,7 @@ describe('S8: one count for sin habits and «تخفّف» programs (م13)', () =
 describe('S9: the evening reminder follows the streak (م17)', () => {
   const today = '2026-12-21';
   const run = (s: Store, extra: Partial<Parameters<typeof notificationPlan>[0]> = {}) =>
-    notificationPlan({ store: s, prefs: { ...DEFAULT_NOTIFICATION_PREFS, eveningNudge: true }, today, now: '08:00', days: 1, ...extra }).filter((e) => e.kind === 'evening');
+    notificationPlan({ store: s, prefs: { ...DEFAULT_NOTIFICATION_PREFS, eveningNudge: true, unloggedReminder: false }, today, now: '08:00', days: 1, ...extra }).filter((e) => e.kind === 'evening');
 
   it('stays quiet on a complete day with a periodic act still open', () => {
     const daily = logDone(habit('a', '2026-12-01'), today, 4);

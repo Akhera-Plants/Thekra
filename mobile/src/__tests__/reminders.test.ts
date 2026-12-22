@@ -95,7 +95,7 @@ function input(store: Store, prefs: Partial<PracticePrefs> = {}, extra: Partial<
   return {
     store,
     // The Friday review reminder is on by default; most cases here look at one track at a time.
-    prefs: { ...DEFAULT_PREFS, habitReminders: true, fridayReminder: false, ...prefs },
+    prefs: { ...DEFAULT_PREFS, habitReminders: true, fridayReminder: false, unloggedReminder: false, ...prefs },
     habits: [quran, duha],
     today: TODAY,
     now: '08:00',

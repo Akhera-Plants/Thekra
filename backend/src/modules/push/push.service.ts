@@ -57,6 +57,7 @@ function storedPrefs(raw: object): Prisma.InputJsonObject {
     periodicTime: all.periodicTime,
     eveningNudge: all.eveningNudge,
     eveningTime: all.eveningTime,
+    unloggedReminder: all.unloggedReminder,
     fridayReview: all.fridayReview,
     fridayTime: all.fridayTime,
     reviewDay: all.reviewDay,

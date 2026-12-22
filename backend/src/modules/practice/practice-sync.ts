@@ -1098,7 +1098,7 @@ export async function readPracticeChanges(
       amount: log.amount,
       ...(log.correctedAt ? { correctedAt: log.correctedAt.toISOString() } : {}),
       ...(log.slips !== null ? { slips: log.slips } : {}),
-      ...(log.madeUpOn !== null ? { madeUp: { on: day(log.madeUpOn), ...(log.madeUpBy !== null ? { by: log.madeUpBy } : {}) } } : {}),
+      ...(log.madeUpOn ? { madeUp: { on: day(log.madeUpOn), ...(log.madeUpBy ? { by: log.madeUpBy } : {}) } } : {}),
     })),
     relatives: relatives.map(relativeRowToWire),
     contacts: contacts.map((contact) => ({ relativeId: contact.relativeId, date: day(contact.date), deleted: contact.deletedAt !== null })),

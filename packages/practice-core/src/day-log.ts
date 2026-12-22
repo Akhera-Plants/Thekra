@@ -13,7 +13,7 @@
  *
  * Pure; the store is never changed (the answer helpers return a new plan).
  */
-import { addDays, DEFAULT_REVIEW_DAY, isValidDate, nowIso, weekday, type IsoTime, type LocalDate } from './dates.js';
+import { addDays, DEFAULT_REVIEW_DAY, diffDays, isValidDate, nowIso, weekday, type IsoTime, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
 import { correctLog, isPausedOn, madeUpOn, type MadeUp, type Plan } from './plan.js';
 import { isDayEditable, logForDay } from './streak.js';
@@ -115,6 +115,26 @@ export function pendingAsks(
     }
   }
   return out;
+}
+
+/** A past day with something not logged yet that can still be logged. */
+export interface UnloggedDay {
+  date: LocalDate;
+  /** The habits not logged that day. */
+  planIds: string[];
+  /** The last day it can be logged, and how many days are left until then (0: today is the last). */
+  lastDay: LocalDate;
+  daysLeft: number;
+}
+
+/** «أيام لم تُسجّل»: the oldest first, so the first is the one whose time ends soonest. Same rows as {@link pendingAsks}. */
+export function unloggedDays(store: Store, today: LocalDate, opts: PlanDayOptions & { isPeriodicAct?: (plan: Plan) => boolean } = {}): UnloggedDay[] {
+  const { graceDays } = methodConfig();
+  const byDate = new Map<LocalDate, string[]>();
+  for (const { planId, date } of pendingAsks(store, today, opts)) byDate.set(date, [...(byDate.get(date) ?? []), planId]);
+  return [...byDate]
+    .map(([date, planIds]) => ({ date, planIds, lastDay: addDays(date, graceDays), daysLeft: graceDays - diffDays(date, today) }))
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
 // ── The week strip ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -151,7 +151,7 @@ describe('ر9: the evening reminder stays quiet once the day is entered', () => 
     NOW,
   );
   const run = (s: Store) =>
-    notificationPlan({ store: s, prefs: { ...DEFAULT_NOTIFICATION_PREFS, eveningNudge: true }, today, now: '08:00', days: 1 }).filter((e) => e.kind === 'evening');
+    notificationPlan({ store: s, prefs: { ...DEFAULT_NOTIFICATION_PREFS, eveningNudge: true, unloggedReminder: false }, today, now: '08:00', days: 1 }).filter((e) => e.kind === 'evening');
 
   it('does not ring after the slips are entered above the target', () => {
     expect(run(store(sin))).toHaveLength(1);

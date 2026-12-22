@@ -129,7 +129,7 @@ export interface PushPlanInput {
 }
 
 /** The kinds the web push plans (the private moment never leaves the device). */
-const PUSH_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest'];
+const PUSH_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest', 'unlogged'];
 
 function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly Habit[]): Habit | undefined {
   const key = plan.habitKey ?? plan.id;
@@ -237,6 +237,10 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
     } else if (entry.kind === 'evening') {
       const words = approved(entry);
       out.push({ key: entry.key, fireAt, title: words.title ?? policy.wirdTitle, body: words.body ?? policy.eveningBody, url: practice, tag: 'evening' });
+    } else if (entry.kind === 'unlogged') {
+      const words = approved(entry);
+      // One tag with «evening»: the phone shows one of them.
+      out.push({ key: entry.key, fireAt, title: words.title ?? policy.unloggedTitle, body: words.body ?? policy.unloggedBody, url: practice, tag: 'evening' });
     } else if (entry.kind === 'friday') {
       const words = approved(entry);
       out.push({

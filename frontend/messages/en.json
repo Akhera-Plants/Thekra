@@ -1270,7 +1270,11 @@
         },
         "evening": {
           "name": "Evening reminder",
-          "when": "In the evening while an act of the day is left, for those who turned it on."
+          "when": "In the evening while something of the day is not logged, unless the member turned it off."
+        },
+        "unlogged": {
+          "name": "A day not logged",
+          "when": "In the evening of the last day a past day can still be logged, in place of the evening reminder."
         },
         "friday": {
           "name": "Weekly review",

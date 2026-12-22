@@ -49,7 +49,7 @@ export const REMINDER_SOURCE = 'thekra-practice';
 export const REMINDER_DAYS = 14;
 export const MAX_PENDING = 60;
 
-export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest';
+export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest' | 'unlogged';
 
 /** Where a tapped «مناسبة قريبة» opens: the «سجلّي» calendar with its occasion marks (F-17). */
 export const OCCASION_ROUTE = '/habits?tab=record';
@@ -174,6 +174,7 @@ export function notificationPrefsOf(prefs: PracticePrefs, reviewDay: number = DE
     periodicTime: prefs.kinshipTime,
     eveningNudge: prefs.eveningNudge,
     eveningTime: prefs.eveningTime,
+    unloggedReminder: prefs.unloggedReminder,
     fridayReview: prefs.fridayReminder,
     fridayTime: prefs.fridayTime,
     reviewDay,
@@ -257,6 +258,10 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     } else if (e.kind === 'evening') {
       const words = approved(e);
       out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'evening', title: words.title ?? texts.wirdTitle, body: words.body ?? texts.eveningBody, route: '/habits' });
+    } else if (e.kind === 'unlogged') {
+      const words = NOTIFY_TEXTS[locale];
+      const own = approved(e);
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'unlogged', title: own.title ?? words.unloggedTitle, body: own.body ?? words.unloggedBody, route: '/habits' });
     } else if (e.kind === 'friday') {
       const words = approved(e);
       out.push({

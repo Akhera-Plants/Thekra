@@ -67,6 +67,8 @@ export class PushPrefsDto {
   @IsOptional() @IsString() @Matches(HH_MM) periodicTime?: string;
   @IsOptional() @IsBoolean() eveningNudge?: boolean;
   @IsOptional() @IsString() @Matches(HH_MM) eveningTime?: string;
+  /** What is not logged yet, at `eveningTime` (2026-12-22): on by default. */
+  @IsOptional() @IsBoolean() unloggedReminder?: boolean;
   @IsOptional() @IsBoolean() fridayReview?: boolean;
   @IsOptional() @IsString() @Matches(HH_MM) fridayTime?: string;
   /** The weekly review's day, 0 = Sunday … 6 = Saturday (Friday by default). */

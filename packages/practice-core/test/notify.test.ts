@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import {
+  describe,
+  expect,
+  it } from 'vitest';
 import {
   arabicActs,
   capPerDay,
@@ -17,6 +20,11 @@ import {
   type PlannedNotification,
   type Relative,
   type Store,
+  answerDidNot,
+  NOTIFICATION_TEXT_RULES,
+  setDayState,
+  setMethodConfig,
+  unloggedDays,
 } from '../src/index.js';
 
 const NOW = '2026-10-28T08:00:00.000Z';
@@ -36,8 +44,11 @@ function storeOf(...plans: Plan[]): Store {
   return plans.reduce((s, p) => upsertPlan(s, p, NOW), emptyStore());
 }
 
+/** The other reminders alone; «what is not logged» has its own tests below. */
+const PREFS = { ...DEFAULT_NOTIFICATION_PREFS, unloggedReminder: false };
+
 const run = (store: Store, extra: Partial<NotificationPlanInput> = {}) =>
-  notificationPlan({ store, prefs: DEFAULT_NOTIFICATION_PREFS, today: TODAY, now: '08:00', days: 1, ...extra });
+  notificationPlan({ store, prefs: PREFS, today: TODAY, now: '08:00', days: 1, ...extra });
 
 const keys = (list: PlannedNotification[]) => list.map((n) => n.key);
 
@@ -85,7 +96,7 @@ describe('notificationPlan: habits', () => {
 
 describe('notificationPlan: the policy’s own reminders', () => {
   it('evening nudge: opt-in, once a day, only while a habit is not done', () => {
-    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, eveningNudge: true };
+    const prefs = { ...PREFS, habits: false, eveningNudge: true };
     expect(keys(run(storeOf(plan('a')), { prefs }))).toEqual(['evening:2026-10-28']);
     expect(run(storeOf(plan('a', { log: { [TODAY]: 2 } })), { prefs })).toEqual([]);
     expect(run(storeOf(plan('a')), { prefs: { ...prefs, eveningNudge: false } })).toEqual([]);
@@ -93,14 +104,14 @@ describe('notificationPlan: the policy’s own reminders', () => {
   });
 
   it('Friday review reminder at 17:00, on by default, not once saved', () => {
-    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false };
+    const prefs = { ...PREFS, habits: false };
     expect(run(storeOf(plan('a')), { prefs, days: 7 }).map((n) => [n.key, n.time])).toEqual([['friday:2026-10-30', '17:00']]);
     expect(run(storeOf(plan('a')), { prefs, days: 7, reviewDoneOn: (d) => d === '2026-10-30' })).toEqual([]);
     expect(run(emptyStore(), { prefs, days: 7 })).toEqual([]);
   });
 
   it('weekly review reminder on the chosen day', () => {
-    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, reviewDay: 0, fridayTime: '20:00' };
+    const prefs = { ...PREFS, habits: false, reviewDay: 0, fridayTime: '20:00' };
     expect(run(storeOf(plan('a')), { prefs, days: 7 }).map((n) => [n.date, n.time])).toEqual([['2026-11-01', '20:00']]);
     expect(parseNotificationPrefs({ reviewDay: 3 }).reviewDay).toBe(3);
     expect(parseNotificationPrefs({ reviewDay: 7 }).reviewDay).toBe(5);
@@ -114,8 +125,8 @@ describe('notificationPlan: the policy’s own reminders', () => {
     const program = startProgram({ sinSlug: 'x', category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: TODAY }, NOW);
     const withProgram: Store = { ...emptyStore(), programs: [program] };
     expect(run(withProgram)).toEqual([]);
-    expect(keys(run(withProgram, { prefs: { ...DEFAULT_NOTIFICATION_PREFS, privateMoment: true } }))).toEqual(['private:2026-10-28']);
-    expect(run(withProgram, { prefs: { ...DEFAULT_NOTIFICATION_PREFS, privateMoment: true }, kinds: ['habit', 'periodic'] })).toEqual([]);
+    expect(keys(run(withProgram, { prefs: { ...PREFS, privateMoment: true } }))).toEqual(['private:2026-10-28']);
+    expect(run(withProgram, { prefs: { ...PREFS, privateMoment: true }, kinds: ['habit', 'periodic'] })).toEqual([]);
   });
 });
 
@@ -159,5 +170,68 @@ describe('prefs and words', () => {
     expect([100, 103, 150].map(arabicActs)).toEqual(['100 عمل', '103 أعمال', '150 عملًا']);
     expect(NOTIFY_TEXTS.en.digestBody(1)).toBe('You have 1 act today');
     expect(JSON.stringify(NOTIFY_TEXTS)).not.toMatch(/فشل|قصّرت|fail|guilt/i);
+  });
+});
+
+describe('what is not logged (owner 2026-12-22)', () => {
+  const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, fridayReview: false };
+  /** Every day of October logged but `except`. */
+  const kept = (except: string[], extra: Partial<Plan> = {}) => {
+    const log: Record<string, number> = {};
+    for (let d = 1; d <= 28; d++) log[`2026-10-${String(d).padStart(2, '0')}`] = 2;
+    for (const date of except) delete log[date];
+    return plan('a', { log, ...extra });
+  };
+  const evening = (store: Store, extra: Partial<NotificationPlanInput> = {}) => run(store, { prefs, ...extra });
+
+  it('is on by default: one in the evening while today has something not logged', () => {
+    expect(keys(evening(storeOf(kept([TODAY]))))).toEqual(['evening:2026-10-28']);
+    expect(evening(storeOf(kept([])))).toEqual([]);
+    expect(evening(storeOf(kept([TODAY])), { prefs: { ...prefs, unloggedReminder: false } })).toEqual([]);
+  });
+
+  it('on the last day a past day can be logged it speaks of that day, in place of the evening one', () => {
+    // 7 grace days: the 21st can be logged up to the 28th, the 23rd up to the 30th.
+    const store = storeOf(kept(['2026-10-21', '2026-10-23', TODAY]));
+    const week = evening(store, { days: 3 });
+    expect(week.map((n) => [n.kind, n.date, n.unloggedDate])).toEqual([
+      ['unlogged', '2026-10-28', '2026-10-21'],
+      ['evening', '2026-10-29', undefined],
+      ['unlogged', '2026-10-30', '2026-10-23'],
+    ]);
+    expect(evening(store, { days: 3, now: '21:00' }).map((n) => n.date)).toEqual(['2026-10-29', '2026-10-30']);
+  });
+
+  it('never more than one of them a day, and «محاسبة المساء» alone plans only the evening one', () => {
+    const store = storeOf(kept(['2026-10-21', TODAY]));
+    expect(keys(evening(store, { prefs: { ...prefs, eveningNudge: true } }))).toEqual(['unlogged:2026-10-28']);
+    expect(keys(evening(store, { prefs: { ...prefs, eveningNudge: true, unloggedReminder: false } }))).toEqual(['evening:2026-10-28']);
+  });
+
+  it('is silent on an excused day, for a paused habit, and for a day answered «لم أفعل»', () => {
+    const store = storeOf(kept(['2026-10-21', TODAY]));
+    expect(evening(setDayState(store, TODAY, 'sick', TODAY, NOW))).toEqual([]);
+    expect(evening(storeOf(kept(['2026-10-21', TODAY], { pausedOn: TODAY })))).toEqual([]);
+    expect(evening(storeOf(answerDidNot(kept(['2026-10-21']), '2026-10-21', TODAY, NOW)))).toEqual([]);
+  });
+
+  it('names no habit, blames nobody and speaks of no loss', () => {
+    for (const texts of [NOTIFY_TEXTS.ar, NOTIFY_TEXTS.en]) {
+      const said = `${texts.unloggedTitle} ${texts.unloggedBody}`;
+      expect(said).not.toMatch(/\{|زل|ذنب|خسر|ستفقد|قصّر|فاتك|lose|slip|sin\b|failed/);
+    }
+    expect(NOTIFICATION_TEXT_RULES.unlogged.vars).toEqual([]);
+  });
+
+  it('unloggedDays: the oldest first, with the days left for each', () => {
+    const store = storeOf(kept(['2026-10-20', '2026-10-21', '2026-10-27', TODAY]), kept(['2026-10-21'], { id: 'b' }));
+    expect(unloggedDays(store, TODAY)).toEqual([
+      { date: '2026-10-21', planIds: ['a', 'b'], lastDay: '2026-10-28', daysLeft: 0 },
+      { date: '2026-10-27', planIds: ['a'], lastDay: '2026-11-03', daysLeft: 6 },
+    ]);
+    expect(unloggedDays(setDayState(store, '2026-10-21', 'travel', TODAY, NOW), TODAY).map((d) => d.date)).toEqual(['2026-10-27']);
+    setMethodConfig({ graceDays: 3 });
+    expect(unloggedDays(store, TODAY)).toMatchObject([{ date: '2026-10-27', daysLeft: 2 }]);
+    setMethodConfig(undefined);
   });
 });
