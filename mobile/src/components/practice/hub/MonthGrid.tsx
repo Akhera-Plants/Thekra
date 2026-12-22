@@ -174,7 +174,7 @@ export function MonthGrid({ month, first, today, selected, showHijri = true, mar
       <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {weekdayOrder(first).map((day) => (
           <View key={day} style={styles.weekday}>
-            <Text variant="caption" tone="muted">
+            <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {t(`practice.hub.weekdayShort.${day}`)}
             </Text>
           </View>

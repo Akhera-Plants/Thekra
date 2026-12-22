@@ -55,7 +55,6 @@ export default function DoorsScreen() {
               icon={BookCheck}
               label={t('reads.page.buttonLabel', { count: readCount })}
               tone="default"
-             
               onPress={openReads}
             />
           </View>

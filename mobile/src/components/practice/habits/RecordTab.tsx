@@ -219,7 +219,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
                     // A future day is plain muted text (readable, AA), not faded (web parity).
                     style={({ pressed }) => [styles.head, pressed && opens && styles.headPressed]}
                   >
-                    <Text variant="caption" tone={d === today ? 'link' : 'muted'} numberOfLines={1}>
+                    <Text variant="caption" tone={d === today ? 'link' : 'muted'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                       {t(`practice.hub.weekdayShort.${weekdayOf(d)}`)}
                     </Text>
                     <Text variant="small" weight={d === today ? 'semibold' : 'regular'} tone={d === today ? 'link' : opens ? 'default' : 'muted'} style={styles.num}>
