@@ -83,7 +83,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
 
   it('GET /v1/practice/catalog → 200 { data: { occasions, habits, sinPrograms } }, CDN-cached', async () => {
     const res = await request(server()).get('/v1/practice/catalog').expect(200);
-    expect(Object.keys(res.body.data)).toEqual(['occasions', 'habits', 'sinPrograms', 'deedBranches', 'stories', 'mujahada']);
+    expect(Object.keys(res.body.data)).toEqual(['occasions', 'habits', 'customMakeUp', 'sinReturns', 'sinPrograms', 'deedBranches', 'stories', 'mujahada']);
     expect(Object.keys(res.body.data.sinPrograms)).toEqual(['review', 'common', 'tracks', 'programs', 'moment']);
     expect(res.body.data.occasions.find((o: { key: string }) => o.key === 'arafah')).toMatchObject({
       deed: 'siyam',
@@ -669,6 +669,29 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(JSON.stringify(await prisma.practiceSettings.findUnique({ where: { userId } }))).not.toContain('shari');
     const cleared = await sync(auth, { since: null, changes: { settings: { ...base, gender: null, clientUpdatedAt: T(30) } } }).expect(200);
     expect(cleared.body.data.settings.gender).toBeNull();
+  });
+
+  it('round 10: a made-up day and a return survive an older app while they still go with the amount', async () => {
+    const { auth } = await register();
+    const plan = { ...PLAN, id: 'a1010101-8888-4888-8888-888888888888', clientUpdatedAt: T(1) };
+    const log = (extra: object) => ({ planId: plan.id, date: '2026-10-27', amount: 0, correctedAt: T(10), ...extra });
+    const send = async (extra: object) => {
+      const res = await sync(auth, { since: null, changes: { plans: [plan], logs: [log(extra)] } }).expect(200);
+      return res.body.data.logs[0];
+    };
+    const back = { on: '2026-10-28', by: 'deed-tawba' };
+    expect(await send({ madeUp: null })).not.toHaveProperty('madeUp');
+    // The same correction, from the copy that knows the return.
+    expect((await send({ madeUp: back })).madeUp).toEqual(back);
+    // An older build: the same entry again, then a newer one with no such key.
+    expect((await send({})).madeUp).toEqual(back);
+    expect((await send({ correctedAt: T(20) })).madeUp).toEqual(back);
+    // It counts the day as kept: a return no longer goes with it.
+    expect(await send({ amount: 1, correctedAt: T(30) })).not.toHaveProperty('madeUp');
+    expect((await send({ amount: 1, correctedAt: T(40), madeUp: { on: '2026-10-28' } })).madeUp).toEqual({ on: '2026-10-28' });
+    expect((await send({ amount: 2, correctedAt: T(50) })).madeUp).toEqual({ on: '2026-10-28' });
+    expect(await send({ amount: 2, correctedAt: T(55), madeUp: null })).not.toHaveProperty('madeUp');
+    expect(await send({ correctedAt: T(59) })).toMatchObject({ amount: 0 });
   });
 
   it('round 8: «قضاء الصيام» syncs with the settings; an older app that omits it keeps it', async () => {

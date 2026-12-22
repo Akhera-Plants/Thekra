@@ -36,6 +36,7 @@ import {
   logSlips,
   makeUpOffer,
   missedDayBefore,
+  methodConfig,
   nextPrayer,
   nextPrayerLine,
   pendingAsks,
@@ -43,7 +44,6 @@ import {
   qadaProgress,
   resolveHomeSections,
   setFardTracking,
-  UNLOGGED_ASK_DAYS,
   updatePlan,
   type HabitItem,
   type LocalDate,
@@ -254,7 +254,7 @@ function TitleRow({ today }: { today: LocalDate }) {
  * «املأ الأيام الفائتة» (owner round 8, in place of the «هل فعلتها؟» card): one button, shown while a recent asked day
  * of a habit has no log, opens a sheet listing those days (`planId` keeps one habit's). One «فعلتها» box per row (owner
  * 2026-12-21): ticking logs the day, unticking marks «لم أفعل». An answered row stays while the sheet is open, so a
- * wrong tick can be undone. Until filled the day counts as «لم تتم»; after UNLOGGED_ASK_DAYS it cannot be filled.
+ * wrong tick can be undone. Until filled the day counts as «لم تتم»; after the method's `graceDays` it cannot be filled.
  */
 export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?: string }) {
   const { t } = useTranslation();
@@ -304,7 +304,7 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
       {isOpen ? (
         <BottomSheet visible title={t('habitsHub.ask.title')} onClose={close} footer={<Button label={t('habitsHub.ask.close')} variant="outline" size="lg" onPress={close} />}>
           <View style={styles.asks}>
-            <Text tone="muted">{t('habitsHub.ask.note', { days: UNLOGGED_ASK_DAYS })}</Text>
+            <Text tone="muted">{t('habitsHub.ask.note', { days: methodConfig().graceDays })}</Text>
             {asks.length === 0 ? <Text>{t('habitsHub.ask.allFilled')}</Text> : null}
             {asks.map(({ planId, date }) => {
               const plan = store.plans.find((p) => p.id === planId);

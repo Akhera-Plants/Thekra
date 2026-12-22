@@ -23,6 +23,7 @@ import {
   settingsVersion,
   wins,
   type FardWire,
+  type LogWire,
   type QadaLogWire,
   type ReadWire,
   type ReflectionWire,
@@ -353,21 +354,36 @@ export class PracticeSyncService {
   /**
    * practice-core `mergeLogEntry`: the later correction wins (null = oldest), then the larger amount, so plain
    * logging never goes down and an undo of «تمّ» is not undone by a device that still holds the old amount.
+   * A log without the `madeUp` key (an older app build) leaves the stored one, unless the new amount no longer goes with
+   * it (practice-core `madeUpFits`). At the same correction and amount, a make-up only one side knows is kept
+   * (`mergeLogEntry`).
    */
   private async upsertLogs(tx: Tx, request: SyncRequest): Promise<void> {
-    if (request.logs.length === 0) return;
+    await this.upsertLogRows(tx, request.logs.filter((log) => log.madeUp !== undefined), true);
+    await this.upsertLogRows(tx, request.logs.filter((log) => log.madeUp === undefined), false);
+  }
+
+  private async upsertLogRows(tx: Tx, logs: readonly LogWire[], sendsMadeUp: boolean): Promise<void> {
+    if (logs.length === 0) return;
     await tx.$executeRaw`
-      INSERT INTO "HabitLog" ("planId", "date", "amount", "correctedAt", "slips", "updatedAt")
-      SELECT t.plan_id, t.date::date, t.amount, t.corrected_at::timestamp(3), t.slips, now() AT TIME ZONE 'UTC'
+      INSERT INTO "HabitLog" ("planId", "date", "amount", "correctedAt", "slips", "madeUpOn", "madeUpBy", "updatedAt")
+      SELECT t.plan_id, t.date::date, t.amount, t.corrected_at::timestamp(3), t.slips, t.made_up_on::date, t.made_up_by, now() AT TIME ZONE 'UTC'
       FROM unnest(
-        ${request.logs.map((log) => log.planId)}::text[], ${request.logs.map((log) => log.date)}::text[],
-        ${request.logs.map((log) => log.amount)}::float8[], ${request.logs.map((log) => log.correctedAt ?? null)}::text[],
-        ${request.logs.map((log) => log.slips ?? null)}::int[]
-      ) AS t(plan_id, date, amount, corrected_at, slips)
+        ${logs.map((log) => log.planId)}::text[], ${logs.map((log) => log.date)}::text[],
+        ${logs.map((log) => log.amount)}::float8[], ${logs.map((log) => log.correctedAt ?? null)}::text[],
+        ${logs.map((log) => log.slips ?? null)}::int[], ${logs.map((log) => log.madeUp?.on ?? null)}::text[],
+        ${logs.map((log) => log.madeUp?.by ?? null)}::text[]
+      ) AS t(plan_id, date, amount, corrected_at, slips, made_up_on, made_up_by)
       ON CONFLICT ("planId", "date") DO UPDATE SET
-        "amount" = EXCLUDED."amount", "correctedAt" = EXCLUDED."correctedAt", "slips" = EXCLUDED."slips", "updatedAt" = EXCLUDED."updatedAt"
+        "amount" = EXCLUDED."amount", "correctedAt" = EXCLUDED."correctedAt", "slips" = EXCLUDED."slips", "updatedAt" = EXCLUDED."updatedAt",
+        "madeUpOn" = CASE WHEN ${sendsMadeUp} THEN EXCLUDED."madeUpOn"
+          WHEN ("HabitLog"."madeUpBy" IS NULL) = (EXCLUDED."amount" > 0) THEN "HabitLog"."madeUpOn" END,
+        "madeUpBy" = CASE WHEN ${sendsMadeUp} THEN EXCLUDED."madeUpBy"
+          WHEN ("HabitLog"."madeUpBy" IS NULL) = (EXCLUDED."amount" > 0) THEN "HabitLog"."madeUpBy" END
       WHERE (COALESCE("HabitLog"."correctedAt", '-infinity'::timestamp), "HabitLog"."amount")
-          < (COALESCE(EXCLUDED."correctedAt", '-infinity'::timestamp), EXCLUDED."amount")`;
+          < (COALESCE(EXCLUDED."correctedAt", '-infinity'::timestamp), EXCLUDED."amount")
+        OR ("HabitLog"."madeUpOn" IS NULL AND EXCLUDED."madeUpOn" IS NOT NULL
+          AND "HabitLog"."correctedAt" = EXCLUDED."correctedAt" AND "HabitLog"."amount" = EXCLUDED."amount")`;
   }
 
   private async upsertRelatives(tx: Tx, userId: string, relatives: RelativeWire[]): Promise<void> {

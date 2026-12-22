@@ -5,8 +5,8 @@
  *   first, the deeds of `PLEDGE_DEED_INFO` (each with «المعينات»: public Quote ids read from the API), then «أتصدّق» and
  *   «عمل أختاره بنفسي»; once one is chosen, the deed and «فعلته»;
  * - then the steps, each with its own action and its strategy line in the moment it helps (F-12 a): (1) «لا تفوّتها
- *   مرتين»: log the least of it today; (2) «اقضِ ما فاتك»: log yesterday while it can still be made up (practice-core
- *   `canMakeUp`, until noon today); (3) «خفّف المقدار»: open the habit to lower its amount.
+ *   مرتين»: log the least of it today; (2) «اقضِ ما فاتك»: log yesterday while it can still be logged (practice-core
+ *   `isDayEditable`); (3) «خفّف المقدار»: open the habit to lower its amount.
  * Every change goes through practice-core; nothing is said about failing.
  */
 
@@ -18,8 +18,8 @@ import { BookOpenText, CircleCheck } from 'lucide-react-native';
 import {
   addDays,
   baseAmount,
-  canMakeUp,
   chooseMakeUp,
+  isDayEditable,
   logForDay,
   MAKE_UP_TEXTS,
   makeUpOffer,
@@ -106,7 +106,7 @@ export function HabitFixSheet({ visible, onClose, plan, habit, title, today }: H
   const amount = (n: number) => formatAmount(n, plan.unit, habit, locale, unitFallback);
   const doneToday = plan.log[today] ?? 0;
   const least = minimumToLog(plan, today) ?? Math.max(0, requiredOn(plan, today) - doneToday);
-  const makeUp = canMakeUp(yesterday, today) && (plan.log[yesterday] ?? 0) <= 0;
+  const makeUp = isDayEditable(yesterday, today) && (plan.log[yesterday] ?? 0) <= 0;
   const yesterdayAmount = baseAmount(plan);
   let n = 0;
 

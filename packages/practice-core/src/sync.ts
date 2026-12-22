@@ -46,7 +46,10 @@ import { latestDate, validateRelative, type KinshipRule, type Relative } from '.
 import {
   cloneHabitLoop,
   cloneHabitMethod,
+  isMadeUp,
   logEntry,
+  logEntryOn,
+  madeUpFits,
   mergeLogEntry,
   validateHabitLoops,
   validateHabitMethod,
@@ -54,6 +57,7 @@ import {
   type HabitLoop,
   type HabitMethod,
   type LogEntry,
+  type MadeUp,
   type Plan,
   type PlanLog,
   type PlanUnit,
@@ -68,6 +72,7 @@ import {
   planFields,
   relativeFields,
   setTombLog,
+  tombLog,
   withLog,
   type Gender,
   type Settings,
@@ -93,6 +98,11 @@ export interface WireLog {
   correctedAt?: IsoTime | null;
   /** `slips` plans: the day's slips (owner 2026-12-21). Absent elsewhere; an older server drops it. */
   slips?: number | null;
+  /**
+   * What the day was made up with (2026-12-22). Sent with every corrected day, null for none; a build that does not
+   * know it leaves the key out, and the server then keeps what it has while it goes with the amount.
+   */
+  madeUp?: MadeUp | null;
 }
 
 export type WireRelativeFields = ReturnType<typeof relativeFields>;
@@ -271,7 +281,8 @@ export function mergeLogAmount(stored: number | undefined, incoming: number): nu
 /** The acked version of one day's log. Uncorrected days keep the old form (the amount), so old acks stay valid. */
 function logVersion(entry: LogEntry): string {
   const base = entry.correctedAt === undefined ? String(entry.amount) : `${entry.amount}@${isoMillis(entry.correctedAt)}`;
-  return entry.slips === undefined ? base : `${base}#${entry.slips}`;
+  const counted = entry.slips === undefined ? base : `${base}#${entry.slips}`;
+  return entry.madeUp === undefined ? counted : `${counted}~${entry.madeUp.on}${entry.madeUp.by ? `/${entry.madeUp.by}` : ''}`;
 }
 
 /** FNV-1a 32-bit, to keep acked versions short. Not a security measure. */
@@ -450,11 +461,14 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
   if (parentsComplete) {
     for (const p of store.plans) {
       for (const date of Object.keys(p.log).sort()) {
-        const entry = logEntry(p.log[date] as number, p.logCorrectedAt?.[date], p.slips?.[date]);
+        const entry = logEntryOn(p, date) as LogEntry;
         if (entry.amount <= 0 && entry.correctedAt === undefined) continue;
         if (!pending(logKey(p.id, date), logVersion(entry))) continue;
         const wire: WireLog = { planId: p.id, date, amount: entry.amount };
-        if (entry.correctedAt !== undefined) wire.correctedAt = toIso(isoMillis(entry.correctedAt));
+        if (entry.correctedAt !== undefined) {
+          wire.correctedAt = toIso(isoMillis(entry.correctedAt));
+          wire.madeUp = entry.madeUp ?? null;
+        }
         if (entry.slips !== undefined) wire.slips = entry.slips;
         take(out.logs, wire);
       }
@@ -561,6 +575,7 @@ function planFromWire(w: Record<string, unknown>, held: PlanLog, updatedAt: IsoT
   // The local log's corrections and slips stay with it (a corrected 0 is valid only with its correction time).
   if (held.logCorrectedAt && Object.keys(held.logCorrectedAt).length > 0) plan.logCorrectedAt = { ...held.logCorrectedAt };
   if (held.slips && Object.keys(held.slips).length > 0 && w.unit === 'slips') plan.slips = { ...held.slips };
+  if (held.madeUp && Object.keys(held.madeUp).length > 0) plan.madeUp = { ...held.madeUp };
   if (w.habitKey !== null && w.habitKey !== undefined) plan.habitKey = w.habitKey;
   if (w.ceiling !== null && w.ceiling !== undefined) plan.ceiling = w.ceiling;
   if (w.rule !== null && w.rule !== undefined) plan.rule = w.rule as Rule;
@@ -653,9 +668,9 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
   const plans = new Map(store.plans.map((p) => [p.id, p]));
   const relatives = new Map(store.relatives.map((r) => [r.id, r]));
   const tombs = new Map(store.tombstones.map((t) => [`${t.kind}:${t.id}`, t]));
-  const setTomb = (kind: TombstoneKind, id: string, deletedAt: IsoTime, log?: Record<string, number>) => {
+  const setTomb = (kind: TombstoneKind, id: string, deletedAt: IsoTime, log?: PlanLog) => {
     const t: Tombstone = { kind, id, deletedAt };
-    if (log && Object.keys(log).length > 0) t.log = { ...log };
+    if (log) setTombLog(t, log);
     tombs.set(`${kind}:${id}`, t);
   };
 
@@ -727,8 +742,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const id = item.id;
     const local = plans.get(id);
     const tomb = tombs.get(`plan:${id}`);
-    const keptLog = local?.log ?? tomb?.log ?? {};
-    const held: PlanLog = local ?? { log: keptLog, ...(tomb?.logCorrectedAt ? { logCorrectedAt: tomb.logCorrectedAt } : {}), ...(tomb?.slips ? { slips: tomb.slips } : {}) };
+    const held: PlanLog = local ?? (tomb ? tombLog(tomb) : { log: {} });
     const incomingPlan = item.deletedAt == null && isIsoTime(item.clientUpdatedAt) ? planFromWire(item, held, item.clientUpdatedAt) : null;
     const vIn = wireVersion(item, incomingPlan ? JSON.stringify(planFields(incomingPlan)) : '');
     if (!vIn || (!vIn.deleted && !incomingPlan)) continue;
@@ -736,7 +750,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     if (loses(vLocal, vIn)) {
       if (vIn.deleted) {
         plans.delete(id);
-        setTomb('plan', id, item.clientUpdatedAt as IsoTime, keptLog);
+        setTomb('plan', id, item.clientUpdatedAt as IsoTime, held);
       } else {
         plans.set(id, incomingPlan as Plan);
         tombs.delete(`plan:${id}`);
@@ -781,14 +795,15 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const correctedAt = isIsoTime(item.correctedAt) ? item.correctedAt : undefined;
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || (amount === 0 && correctedAt === undefined)) continue;
     const slips = typeof item.slips === 'number' && Number.isInteger(item.slips) && item.slips >= 0 ? item.slips : undefined;
-    const incoming = logEntry(amount, correctedAt, slips);
+    const madeUp = isMadeUp(item.madeUp, item.date) && madeUpFits(item.madeUp, amount) ? { on: item.madeUp.on, ...(item.madeUp.by !== undefined ? { by: item.madeUp.by } : {}) } : undefined;
+    const incoming = logEntry(amount, correctedAt, slips, madeUp);
     const key = logKey(item.planId, item.date);
     const plan = plans.get(item.planId);
     const tomb = plan ? undefined : tombs.get(`plan:${item.planId}`);
     // A deleted plan keeps its logs in the tombstone (the server keeps them too).
-    const holder = plan ?? (tomb ? { log: tomb.log ?? {}, logCorrectedAt: tomb.logCorrectedAt, slips: tomb.slips } : undefined);
+    const holder: PlanLog | undefined = plan ?? (tomb ? tombLog(tomb) : undefined);
     if (!holder) continue;
-    const local = item.date in holder.log ? logEntry(holder.log[item.date] as number, holder.logCorrectedAt?.[item.date], holder.slips?.[item.date]) : undefined;
+    const local = logEntryOn(holder, item.date);
     const merged = aheadOfServer(local?.correctedAt) ? incoming : mergeLogEntry(local, incoming);
     if (merged !== local) {
       const corrected = { ...holder.logCorrectedAt };
@@ -797,10 +812,14 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       const daySlips: Record<LocalDate, number> = { ...holder.slips };
       if (merged.slips !== undefined) daySlips[item.date] = merged.slips;
       else delete daySlips[item.date];
-      const next = {
+      const dayMadeUp: Record<LocalDate, MadeUp> = { ...holder.madeUp };
+      if (merged.madeUp !== undefined) dayMadeUp[item.date] = merged.madeUp;
+      else delete dayMadeUp[item.date];
+      const next: PlanLog = {
         log: { ...holder.log, [item.date]: merged.amount },
         ...(Object.keys(corrected).length > 0 ? { logCorrectedAt: corrected } : {}),
         ...(Object.keys(daySlips).length > 0 ? { slips: daySlips } : {}),
+        ...(Object.keys(dayMadeUp).length > 0 ? { madeUp: dayMadeUp } : {}),
       };
       if (plan) plans.set(plan.id, withLog(plan, next));
       else if (tomb) {

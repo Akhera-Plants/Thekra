@@ -196,13 +196,13 @@ describe('S14: excused days inside a running count are kept (م4)', () => {
     let s = store(withGap);
     for (const d of trip) s = setDayState(s, d, 'travel', '2026-06-22', NOW);
     const today = '2026-10-01';
-    const before = { run: runStatus(s, withGap, today), longest: longestStreak(s, today, { now: Date.parse('2026-10-01T20:00:00Z') }) };
+    const before = { run: runStatus(s, withGap, today), longest: longestStreak(s, today) };
     s = setDayState(s, today, 'busy', today, NOW);
     expect(s.settings.dayStates?.map((e) => e.date)).toEqual([...trip, today]);
     const plan = s.plans[0] as Plan;
     for (const d of trip) expect(methodDay(s, plan, d, today)).toBe('excuse');
     expect(runStatus(s, plan, today)?.relapse).toBe(before.run?.relapse ?? null);
-    expect(longestStreak(s, today, { now: Date.parse('2026-10-01T20:00:00Z') })).toBe(before.longest);
+    expect(longestStreak(s, today)).toBe(before.longest);
   });
 });
 
@@ -233,7 +233,7 @@ describe('W2-1: no fast on the Eids and the days of Tashriq (م5)', () => {
     expect(streakDay(s, '2027-05-17')).toBe('skipped');
     const kept = [logDone(monThu, '2027-05-10', 1), '2027-05-13', '2027-05-20'].reduce<Plan>((p, d) => (typeof d === 'string' ? logDone(p, d, 1) : d), monThu);
     expect(adherence(kept, '2027-05-10', '2027-05-23')).toBe(1);
-    expect(currentStreak(store(kept), '2027-05-20', { now: Date.parse('2027-05-20T20:00:00Z') })).toBe(3);
+    expect(currentStreak(store(kept), '2027-05-20')).toBe(3);
   });
 
   it('offers no fasting occasion on 13 Dhu al-Hijja', () => {
@@ -268,7 +268,7 @@ describe('W2-3: more on a past day already done keeps it in the streak (ش-1)', 
   it('stays 5 after a late «+» on a kept day', () => {
     const p = logDays(habit('a', '2026-10-01'), '2026-10-01', 5);
     const late = logForDay(p, '2026-10-02', 1, '2026-10-05', '2026-10-05T20:00:00.000Z');
-    expect(currentStreak(store(late), '2026-10-05', { now: Date.parse('2026-10-05T20:00:00Z') })).toBe(5);
+    expect(currentStreak(store(late), '2026-10-05')).toBe(5);
   });
 });
 
@@ -339,8 +339,8 @@ describe('W2-10: a plan cannot reach far into the past (ش-19)', () => {
   it('refuses an old start and reads at most ten years back', () => {
     expect(validatePlan({ ...habit('a', '2026-12-01'), createdOn: '1000-01-01' })).toMatch(/createdOn/);
     const p = logDays(habit('a', '2020-01-01'), '2020-01-01', 10);
-    expect(longestStreak(store(p), '2030-06-01', { now: Date.parse('2030-06-01T20:00:00Z') })).toBe(0);
-    expect(longestStreak(store(p), '2025-06-01', { now: Date.parse('2025-06-01T20:00:00Z') })).toBe(10);
+    expect(longestStreak(store(p), '2030-06-01')).toBe(0);
+    expect(longestStreak(store(p), '2025-06-01')).toBe(10);
   });
 });
 

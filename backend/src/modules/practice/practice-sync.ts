@@ -44,11 +44,13 @@ import {
   withoutPrivateReasons,
   GENDERS,
   isGender,
+  isMadeUp,
   type Gender,
   CLOCK_SKEW_MS,
   cloneHabitLoop,
   cloneHabitMethod,
   logEntry,
+  madeUpFits,
   MAX_DAY_SLIPS,
   validateHabitMethod,
   type HabitMethod,
@@ -65,6 +67,7 @@ import {
   validateRule,
   type HabitLoop,
   type LogEntry,
+  type MadeUp,
   type PeopleCircle,
   type PrayerAnchor,
   type Plan,
@@ -199,6 +202,11 @@ export interface LogWire {
   correctedAt?: string | null;
   /** `slips` plans: the day's slips (amount is then 1 or 0). Absent from the wire when null. */
   slips?: number | null;
+  /**
+   * What the day was made up with (practice-core `MadeUp`). In a request: null clears it, and an absent key (an app build
+   * that does not know it) keeps the stored one while it still goes with the amount. Absent from the answer when none.
+   */
+  madeUp?: MadeUp | null;
 }
 
 export interface RelativeWire {
@@ -608,6 +616,14 @@ function parseLog(raw: unknown, latestDay: string, now: Date): LogWire {
     if (correctedAt === null) throw new ItemError('slips come with correctedAt');
     log.slips = slips;
   }
+  const madeUp = raw['madeUp'];
+  if (madeUp === null) log.madeUp = null;
+  else if (madeUp !== undefined) {
+    if (!isMadeUp(madeUp, log.date) || !madeUpFits(madeUp, log.amount)) throw new ItemError('madeUp must be null or {on, by?} that goes with the amount');
+    if (madeUp.on > latestDay) throw new ItemError('madeUp.on must not be in the future');
+    if (correctedAt === null) throw new ItemError('madeUp comes with correctedAt');
+    log.madeUp = { on: madeUp.on, ...(madeUp.by !== undefined ? { by: madeUp.by } : {}) };
+  }
   return log;
 }
 
@@ -723,7 +739,7 @@ function parseEach<T>(items: unknown[], kind: Kind, parse: (raw: unknown) => T):
 /** Last item wins for equal keys, except that `prefer` may keep the earlier one. */
 /** Of two copies of one day's log in a request, the one practice-core `mergeLogEntry` keeps. */
 function preferLog(kept: LogWire, next: LogWire): LogWire {
-  const entry = (log: LogWire): LogEntry => logEntry(log.amount, log.correctedAt ?? undefined, log.slips ?? undefined);
+  const entry = (log: LogWire): LogEntry => logEntry(log.amount, log.correctedAt ?? undefined, log.slips ?? undefined, log.madeUp ?? undefined);
   const a = entry(kept);
   return mergeLogEntry(a, entry(next)) === a ? kept : next;
 }
@@ -1082,6 +1098,7 @@ export async function readPracticeChanges(
       amount: log.amount,
       ...(log.correctedAt ? { correctedAt: log.correctedAt.toISOString() } : {}),
       ...(log.slips !== null ? { slips: log.slips } : {}),
+      ...(log.madeUpOn !== null ? { madeUp: { on: day(log.madeUpOn), ...(log.madeUpBy !== null ? { by: log.madeUpBy } : {}) } } : {}),
     })),
     relatives: relatives.map(relativeRowToWire),
     contacts: contacts.map((contact) => ({ relativeId: contact.relativeId, date: day(contact.date), deleted: contact.deletedAt !== null })),

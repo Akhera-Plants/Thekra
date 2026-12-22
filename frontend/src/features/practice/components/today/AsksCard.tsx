@@ -4,7 +4,7 @@ import { useCallback, useId, useMemo, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { addDays, answerDidIt, clearSlips, isSlipsPlan, logSlips, answerDidNot, dayLogState, didItBox, pendingAsks, UNLOGGED_ASK_DAYS, updatePlan, type LocalDate, type Plan } from '@thekra/practice-core';
+import { addDays, answerDidIt, clearSlips, isSlipsPlan, logSlips, answerDidNot, dayLogState, didItBox, methodConfig, pendingAsks, updatePlan, type LocalDate, type Plan } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDigits } from '@/lib/format/digits';
@@ -21,7 +21,7 @@ import { usePlanWords } from '../plan-words';
  * a habit has no log, opens a dialog listing those days, newest first, each with one «فعلتها» box (owner 2026-12-21):
  * ticking logs the day's amount, unticking marks «لم أفعل» (a corrected 0, synced). An answered row stays while the
  * dialog is open, so a wrong tick can be undone. Until filled the day counts as «لم تتم»; after
- * {@link UNLOGGED_ASK_DAYS} days it cannot be filled.
+ * the method's `graceDays` it cannot be filled.
  */
 export function AsksCard({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.asks');
@@ -49,7 +49,7 @@ export function AsksCard({ context }: { context: WirdContext }) {
         <DialogContent className="flex max-h-[min(40rem,calc(100dvh-3rem))] flex-col gap-4 sm:max-w-lg">
           <DialogHeader className="pe-8">
             <DialogTitle className="leading-8">{t('title')}</DialogTitle>
-            <DialogDescription className="leading-7">{t('lead', { days: formatDigits(UNLOGGED_ASK_DAYS) })}</DialogDescription>
+            <DialogDescription className="leading-7">{t('lead', { days: formatDigits(methodConfig().graceDays) })}</DialogDescription>
           </DialogHeader>
           <ul className="-mx-1 flex min-h-0 flex-1 flex-col divide-y divide-border overflow-y-auto px-1">
             {asks.map((ask) => {

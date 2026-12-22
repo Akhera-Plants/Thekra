@@ -690,6 +690,30 @@ describe('round 8: «قضاء الصيام» (R7)', () => {
     expect(dayStatesOf([states[1]])).toBeNull();
   });
 
+  describe('a day made up later, or a return after a slip (owner 2026-12-22)', () => {
+    const log = (extra: object) => parse({ logs: [{ planId: PLAN.id, date: '2026-12-20', amount: 0, correctedAt: '2026-12-21T20:00:00.000Z', ...extra }] });
+
+    it('takes it, takes null as none, and tells an absent key from none', () => {
+      expect(log({ madeUp: { on: '2026-12-21', by: 'deed-tawba' } }).logs[0]?.madeUp).toEqual({ on: '2026-12-21', by: 'deed-tawba' });
+      expect(log({ amount: 2, madeUp: { on: '2026-12-21' } }).logs[0]?.madeUp).toEqual({ on: '2026-12-21' });
+      expect(log({ madeUp: null }).logs[0]?.madeUp).toBeNull();
+      expect(log({}).logs[0]).not.toHaveProperty('madeUp');
+    });
+
+    it('refuses one that contradicts the day', () => {
+      for (const bad of [
+        { madeUp: { on: '2026-12-21' } }, // no deed named, yet the day is not kept
+        { amount: 2, madeUp: { on: '2026-12-21', by: 'deed-tawba' } }, // a return beside a kept day
+        { madeUp: { on: '2026-12-19', by: 'deed-tawba' } }, // before its day
+        { madeUp: { on: '2099-01-01', by: 'deed-tawba' } },
+        { amount: 2, correctedAt: null, madeUp: { on: '2026-12-21' } },
+        { madeUp: 'yes' },
+      ]) {
+        expect(errorOf(() => log(bad)).body.details).toMatchObject({ kind: 'logs', index: 0 });
+      }
+    });
+  });
+
   describe('«منهجية الزلّات» (owner 2026-12-21)', () => {
     const METHOD = { from: '2026-12-22', runFrom: '2026-10-28', current: 6, target: 2 };
     const SLIPS_PLAN = { ...PLAN, unit: 'slips', amount: 1, rule: null, method: METHOD };

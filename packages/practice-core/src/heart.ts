@@ -29,7 +29,7 @@ import {
 import { missedDayBefore, planAsksOn, type PlanDayOptions } from './agenda.js';
 import { isHardDay } from './day-state.js';
 import { baseAmount, canIncrease, decreaseTo, increase, isPaused, LADDER, minimumOf, requiredOn, type Plan } from './plan.js';
-import { canMakeUp, logForDay, makeUpDeadline } from './streak.js';
+import { logForDay } from './streak.js';
 import { isExcused, reviewDayOf, updateSettings, type Store } from './storage.js';
 
 export const HEART_VERSION = 1;
@@ -187,8 +187,8 @@ export interface Pledge {
 
 /**
  * «أتبع السيئة الحسنة: اختر عملًا واحدًا اليوم» (round 5, F-08 a): the good deed a member chose after a habit was
- * missed two asked days in a row. One per (plan, trigger day). The word «make-up» here is this deed, not «قضاء» (the
- * same-day log of a missed day, `streak.ts` `canMakeUp`).
+ * missed two asked days in a row. One per (plan, trigger day). The word «make-up» here is this deed, not the
+ * missed act done later (`make-up.ts`).
  */
 export interface MakeUpDeed {
   planId: string;
@@ -841,30 +841,22 @@ export function keepPledge(data: HeartData, id: string, on: LocalDate): HeartDat
   };
 }
 
-export interface PledgeOptions extends PlanDayOptions {
-  /** Now in milliseconds: yesterday is not counted as missed while it can still be made up («قضاء»). */
-  now?: number;
-}
-
 /**
  * The later of the most recent two asked days in a row with nothing logged, or null: days the plan does not ask are
- * passed over, both days on or after `since`, neither excused («عذر» breaks the run), and yesterday only once it can no
- * longer be logged for the streak («قضاء» until noon, `canMakeUp`). Today never counts (it is still open). Looks back
- * {@link PLEDGE_LOOKBACK_DAYS} days. A paused plan has none.
+ * passed over, both days on or after `since`, neither excused («عذر» breaks the run). Today never counts (it is still
+ * open). Looks back {@link PLEDGE_LOOKBACK_DAYS} days. A paused plan has none.
  */
 export function missedTwiceOn(
   store: Pick<Store, 'settings'>,
   plan: Plan,
   since: LocalDate,
   today: LocalDate,
-  opts: PledgeOptions = {},
+  opts: PlanDayOptions = {},
 ): LocalDate | null {
   if (isPaused(plan)) return null;
-  const now = opts.now ?? Date.now();
   const stop = addDays(today, -PLEDGE_LOOKBACK_DAYS);
   let laterMiss: LocalDate | null = null;
   for (let d = addDays(today, -1); d > stop && d >= since; d = addDays(d, -1)) {
-    if (canMakeUp(d, today, now, makeUpDeadline)) continue;
     if (isExcused(store, d)) {
       laterMiss = null;
       continue;
@@ -884,7 +876,7 @@ export function missedTwiceOn(
  * The day a pledge was triggered, or null ({@link missedTwiceOn} from the day the pledge was made).
  * @deprecated Round 5: pledges are gone; use {@link makeUpOffer}.
  */
-export function pledgeTrigger(store: Store, pledge: Pledge, today: LocalDate, opts: PledgeOptions = {}): LocalDate | null {
+export function pledgeTrigger(store: Store, pledge: Pledge, today: LocalDate, opts: PlanDayOptions = {}): LocalDate | null {
   const plan = store.plans.find((p) => p.id === pledge.planId);
   if (!plan) return null;
   return missedTwiceOn(store, plan, pledge.createdOn, today, opts);
@@ -894,7 +886,7 @@ export function pledgeTrigger(store: Store, pledge: Pledge, today: LocalDate, op
  * Pledges whose trigger is open (not marked «وفيت به»), with the trigger day. Off unless the setting is on.
  * @deprecated Round 5: the «التزامك» card is removed; use {@link makeUpOffer}.
  */
-export function pledgesDue(store: Store, data: HeartData, today: LocalDate, opts: PledgeOptions = {}): { pledge: Pledge; on: LocalDate }[] {
+export function pledgesDue(store: Store, data: HeartData, today: LocalDate, opts: PlanDayOptions = {}): { pledge: Pledge; on: LocalDate }[] {
   if (!data.prefs.pledges) return [];
   const out: { pledge: Pledge; on: LocalDate }[] = [];
   for (const pledge of data.pledges) {
@@ -931,7 +923,7 @@ export function makeUpOffer(
   store: Pick<Store, 'settings'>,
   plan: Plan,
   today: LocalDate,
-  opts: PledgeOptions & { heart?: Pick<HeartData, 'makeUps'> } = {},
+  opts: PlanDayOptions & { heart?: Pick<HeartData, 'makeUps'> } = {},
 ): MakeUpOffer | null {
   const on = missedTwiceOn(store, plan, plan.createdOn, today, opts);
   if (!on || diffDays(on, today) > MAKE_UP_OFFER_DAYS) return null;

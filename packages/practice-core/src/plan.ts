@@ -83,6 +83,8 @@ export interface Plan {
    * correction. A correction beats any amount logged before it on another device ({@link mergeLogEntry}).
    */
   logCorrectedAt?: Record<LocalDate, IsoTime>;
+  /** Days made up after they passed, or answered with a good deed («عودة»): `make-up.ts`. Read with {@link madeUpOn}. */
+  madeUp?: Record<LocalDate, MadeUp>;
   /** «إدبار»: a low period; the plan asks only for a token amount while it lasts. */
   ebb?: { since: LocalDate };
   /** A season (e.g. Ramadan) with a higher amount until `until`, then back to `previous`. */
@@ -565,6 +567,10 @@ export function validatePlan(plan: unknown): string | null {
       if (!isValidDate(d) || !isIsoTime(t)) return 'logCorrectedAt entries must map YYYY-MM-DD to an ISO time';
     }
   }
+  if (p.madeUp !== undefined) {
+    if (!isRecord(p.madeUp)) return 'madeUp must be an object';
+    for (const [d, v] of Object.entries(p.madeUp)) if (!isMadeUp(v, d)) return 'madeUp entries must map YYYY-MM-DD to {on, by?}';
+  }
   for (const [d, v] of Object.entries(p.log)) {
     if (!isValidDate(d)) return 'log entries must map YYYY-MM-DD to a positive number';
     const fixed = (corrected as Record<string, unknown> | undefined)?.[d] !== undefined;
@@ -748,18 +754,53 @@ export function logDone(plan: Plan, date: LocalDate, amount: number): Plan {
 }
 
 /**
+ * What became of a day that passed without the act (owner, 2026-12-22). Without `by` the act itself was done on `on`:
+ * the day counts as kept. With `by` (a catalog habit's key) another good deed was done on `on`: the day stays a slip,
+ * and the deed is shown beside it as a return («عودة»).
+ */
+export interface MadeUp {
+  on: LocalDate;
+  by?: string;
+}
+
+const HABIT_KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The longest key of a catalog habit {@link MadeUp.by} may hold. */
+const MAX_HABIT_KEY = 80;
+
+/** True for a well-formed {@link MadeUp} of `date` (it is never before its day). */
+export function isMadeUp(value: unknown, date: LocalDate): value is MadeUp {
+  if (!isRecord(value) || !isValidDate(date) || !isValidDate(value.on) || value.on < date) return false;
+  return value.by === undefined || (typeof value.by === 'string' && value.by.length <= MAX_HABIT_KEY && HABIT_KEY.test(value.by));
+}
+
+/** Whether a day holding `amount` can carry `madeUp`: an act done later has an amount, a return stands on a day without one. */
+export function madeUpFits(madeUp: MadeUp, amount: number): boolean {
+  return (madeUp.by === undefined) === amount > 0;
+}
+
+/** What `date` was made up with, or null (also when the day's amount was changed since and no longer goes with it). */
+export function madeUpOn(plan: Pick<Plan, 'log' | 'madeUp'>, date: LocalDate): MadeUp | null {
+  const entry = plan.madeUp?.[date];
+  return entry && madeUpFits(entry, plan.log[date] ?? 0) ? entry : null;
+}
+
+/**
  * Sets what is logged for `date` to `amount` (0 clears the day): undo of «تمّ», a wrong amount fixed, or a day
  * logged late. Stamped with `now`, so the correction also wins over a larger amount another device still holds.
- * Does not change `updatedAt`.
+ * Does not change `updatedAt`. What the day was made up with goes with the old answer, unless `madeUp` gives a new one.
  */
-export function correctLog(plan: Plan, date: LocalDate, amount: number, now: IsoTime = nowIso()): Plan {
+export function correctLog(plan: Plan, date: LocalDate, amount: number, now: IsoTime = nowIso(), madeUp?: MadeUp): Plan {
   if (!isValidDate(date)) throw new RangeError('Invalid date');
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) throw new RangeError('amount must be 0 or more');
   if (!isIsoTime(now)) throw new RangeError('Invalid now');
+  const { madeUp: held, ...rest } = plan;
+  const { [date]: _replaced, ...others } = held ?? {};
+  const next = madeUp ? { ...others, [date]: madeUp } : others;
   return {
-    ...plan,
+    ...rest,
     log: { ...plan.log, [date]: amount },
     logCorrectedAt: { ...plan.logCorrectedAt, [date]: now },
+    ...(Object.keys(next).length > 0 ? { madeUp: next } : {}),
   };
 }
 
@@ -798,25 +839,35 @@ export interface LogEntry {
   correctedAt?: IsoTime;
   /** `slips` plans: the day's slips, which travel with the entry they were written with. */
   slips?: number;
+  /** What the day was made up with, written with the entry. */
+  madeUp?: MadeUp;
 }
 
 /**
  * Merges two copies of one day's log, the same on every replica and on the server: the later correction wins
  * (no correction counts as the oldest); at the same correction, the larger amount wins, so plain logging never
- * goes down.
+ * goes down. At the same correction a copy without `madeUp` comes from an app build that does not know it, so the other
+ * copy's is kept while it still goes with the amount.
  */
 export function mergeLogEntry(a: LogEntry | undefined, b: LogEntry): LogEntry {
   if (a === undefined) return b;
   const ta = isoMillis(a.correctedAt);
   const tb = isoMillis(b.correctedAt);
   if (ta !== tb) return ta > tb ? a : b;
-  return b.amount > a.amount ? b : a;
+  const [wins, other] = b.amount > a.amount ? [b, a] : [a, b];
+  return !wins.madeUp && other.madeUp && madeUpFits(other.madeUp, wins.amount) ? { ...wins, madeUp: other.madeUp } : wins;
 }
 
 export interface PlanLog {
   log: Record<LocalDate, number>;
   logCorrectedAt?: Record<LocalDate, IsoTime>;
   slips?: Record<LocalDate, number>;
+  madeUp?: Record<LocalDate, MadeUp>;
+}
+
+/** The entry of `date` in a log, or undefined when it holds none. */
+export function logEntryOn(log: PlanLog, date: LocalDate): LogEntry | undefined {
+  return date in log.log ? logEntry(log.log[date] as number, log.logCorrectedAt?.[date], log.slips?.[date], log.madeUp?.[date]) : undefined;
 }
 
 /** Day by day {@link mergeLogEntry} of two logs. `logCorrectedAt` is left out when no day was corrected. */
@@ -824,29 +875,31 @@ export function mergeLogs(a: PlanLog, b: PlanLog): PlanLog {
   const log: Record<LocalDate, number> = {};
   const corrected: Record<LocalDate, IsoTime> = {};
   const slips: Record<LocalDate, number> = {};
+  const madeUp: Record<LocalDate, MadeUp> = {};
   const put = (date: LocalDate, entry: LogEntry) => {
     log[date] = entry.amount;
     if (entry.correctedAt !== undefined) corrected[date] = entry.correctedAt;
     else delete corrected[date];
     if (entry.slips !== undefined) slips[date] = entry.slips;
     else delete slips[date];
+    if (entry.madeUp !== undefined) madeUp[date] = entry.madeUp;
+    else delete madeUp[date];
   };
-  for (const [d, amount] of Object.entries(a.log)) put(d, logEntry(amount, a.logCorrectedAt?.[d], a.slips?.[d]));
-  for (const [d, amount] of Object.entries(b.log)) {
-    const mine = d in log ? logEntry(log[d] as number, corrected[d], slips[d]) : undefined;
-    put(d, mergeLogEntry(mine, logEntry(amount, b.logCorrectedAt?.[d], b.slips?.[d])));
-  }
+  for (const d of Object.keys(a.log)) put(d, logEntryOn(a, d) as LogEntry);
+  for (const d of Object.keys(b.log)) put(d, mergeLogEntry(logEntryOn(a, d), logEntryOn(b, d) as LogEntry));
   const out: PlanLog = { log };
   if (Object.keys(corrected).length > 0) out.logCorrectedAt = corrected;
   if (Object.keys(slips).length > 0) out.slips = slips;
+  if (Object.keys(madeUp).length > 0) out.madeUp = madeUp;
   return out;
 }
 
 /** A {@link LogEntry} without undefined keys. */
-export function logEntry(amount: number, correctedAt: IsoTime | undefined, slips?: number): LogEntry {
+export function logEntry(amount: number, correctedAt: IsoTime | undefined, slips?: number, madeUp?: MadeUp): LogEntry {
   const entry: LogEntry = { amount };
   if (correctedAt !== undefined) entry.correctedAt = correctedAt;
   if (slips !== undefined) entry.slips = slips;
+  if (madeUp !== undefined) entry.madeUp = madeUp;
   return entry;
 }
 

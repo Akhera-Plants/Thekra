@@ -23,7 +23,7 @@ import { addDays, diffDays, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
 import { adherence, GRADUATION_MIN_DAYS, HOLD_DAYS, isEstablished, progressStart, type Plan } from './plan.js';
 import { keptDays } from './limits.js';
-import { canMakeUp, countsOn, makeUpDeadline } from './streak.js';
+import { countsOn, isUnanswered } from './streak.js';
 import { runPerformed } from './habit-method.js';
 import { lastMilestone } from './method-config.js';
 import { isExcused, type Store } from './storage.js';
@@ -108,16 +108,14 @@ export function habitStreak(
   store: Pick<Store, 'settings'>,
   plan: Plan,
   today: LocalDate,
-  opts: PlanDayOptions & { now?: number; deadlineOf?: (date: LocalDate) => number } = {},
+  opts: PlanDayOptions = {},
 ): number {
   const start = progressStart(plan);
-  const now = opts.now ?? Date.now();
-  const deadlineOf = opts.deadlineOf ?? makeUpDeadline;
   let count = 0;
   for (let d = today; d >= start; d = addDays(d, -1)) {
     if (!planAsksOn(plan, d, opts) || isExcused(store, d)) continue;
-    if (countsOn(plan, d, deadlineOf)) count++;
-    else if (!canMakeUp(d, today, now, deadlineOf)) break;
+    if (countsOn(plan, d)) count++;
+    else if (d !== today && !isUnanswered(plan, d, today)) break;
   }
   return count;
 }

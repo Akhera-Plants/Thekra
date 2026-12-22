@@ -6,9 +6,9 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   addDays,
-  canMakeUp,
   chooseMakeUp,
   HEART_LINE_MAX,
+  isDayEditable,
   logForDay,
   MAKE_UP_TEXTS,
   markMakeUpDone,
@@ -57,13 +57,13 @@ interface FixButtonProps {
  * «صلّحها» on a habit row (round 5, F-08 a / F-12 a): one bordered button that opens a dialog. After two missed asked
  * days: «أتبع السيئة الحسنة: اختر عملًا واحدًا اليوم» with the shared deeds (each with «المعينات»), a sadaqah and a deed
  * of one's own. After one missed day: «لا تفوّتها مرتين» with the pair «سجّل أقل ما يمكن اليوم» · «اقضِ ما فاتك»
- * (yesterday, while its window is open). A choice saves, closes and says so.
+ * (yesterday, while it can still be logged). A choice saves, closes and says so.
  */
 export function FixButton({ plan, title, today, offer, missedYesterday, onMinimum }: FixButtonProps) {
   const t = useTranslations('practice.hub.fix');
   const [open, setOpen] = useState(false);
   const yesterday = addDays(today, -1);
-  const canMakeUpYesterday = missedYesterday && canMakeUp(yesterday, today) && (plan.log[yesterday] ?? 0) === 0;
+  const canMakeUpYesterday = missedYesterday && isDayEditable(yesterday, today) && (plan.log[yesterday] ?? 0) === 0;
   const hasRepair = Boolean(onMinimum) || canMakeUpYesterday;
   if (!offer && !hasRepair) return null;
 

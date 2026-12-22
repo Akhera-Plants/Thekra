@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { MURAQABA_QUOTE_IDS, PERIODIC_ACTS, PERIODIC_TEMPLATE_KEYS, stagesFor, validateRule } from '@thekra/practice-core';
+import { isOfferedSin, MURAQABA_QUOTE_IDS, PERIODIC_ACTS, PERIODIC_TEMPLATE_KEYS, returnOffer, sinTrackOf, stagesFor, validateRule } from '@thekra/practice-core';
 import { taxonomyFilePath } from '../taxonomy/taxonomy-files.js';
 import { listedDeedTopics, topicSide } from '../taxonomy/topic-pairs.js';
 import { buildPracticeCatalog, practiceCatalog, programForSin, scheduleForDeed } from './practice-catalog.js';
@@ -9,6 +9,7 @@ import { parseYaml, type YamlMap } from './practice-yaml.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const schedulesText = readFileSync(taxonomyFilePath('deed-schedules.yaml'), 'utf8');
 const programsText = readFileSync(taxonomyFilePath('sin-programs.yaml'), 'utf8');
+const makeUpText = readFileSync(taxonomyFilePath('makeup.yaml'), 'utf8');
 
 describe('practice catalog — the real reviewer files', () => {
   const cwd = process.cwd();
@@ -65,7 +66,8 @@ describe('practice catalog — the real reviewer files', () => {
     expect(JSON.parse(JSON.stringify(occasions))).toEqual(schedules['occasions']);
     // `track` is derived for a written habit that does not say it (`timed`, or `periodic` from its kind).
     const written = (schedules['habits'] as YamlMap[]).map((h) => ({ ...h, track: h['track'] ?? (h['kind'] === 'periodic' ? 'periodic' : 'timed') }));
-    expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic)))).toEqual(written);
+    // `makeup` is joined from makeup.yaml.
+    expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic).map(({ makeup: _joined, ...h }) => h)))).toEqual(written);
     expect(JSON.parse(JSON.stringify(sinPrograms))).toEqual(parseYaml(programsText));
     expect(Object.keys(sinPrograms.common.stages)).toEqual(Object.keys((parseYaml(programsText) as { common: { stages: YamlMap } }).common.stages));
   });
@@ -99,7 +101,9 @@ describe('practice catalog — the real reviewer files', () => {
     expect(generic.length).toBeGreaterThan(40);
     // After the written habits, named after the topic, once a day, one time, no evidence of their own.
     expect(habits.findIndex((h) => h.generic)).toBe(habits.length - generic.length);
-    expect(generic.find((h) => h.deed === 'sidq')).toEqual({
+    const { makeup, ...sidq } = generic.find((h) => h.deed === 'sidq') ?? {};
+    expect(makeup).toMatchObject({ kind: 'substitute' });
+    expect(sidq).toEqual({
       key: 'deed-sidq',
       track: 'heart',
       titleAr: 'الصدق',
@@ -170,12 +174,12 @@ describe('practice catalog — the real reviewer files', () => {
 
   it('rejects a generated topic without a track, a chapter pointing to a chapter, and a window on a counted habit', () => {
     const withoutTrack = schedulesText.replace('  timed: [dua, salat-fi-jamaah]', '  timed: [dua]');
-    expect(() => buildPracticeCatalog(withoutTrack, programsText)).toThrow(/no track for salat-fi-jamaah/);
+    expect(() => buildPracticeCatalog(withoutTrack, programsText, makeUpText)).toThrow(/no track for salat-fi-jamaah/);
     const toChapter = schedulesText.replace('  wara: []', '  wara: [deed-sunna]');
-    expect(() => buildPracticeCatalog(toChapter, programsText)).toThrow(/"deed-sunna" is not a habit that can be added/);
-    const timedSmile = schedulesText.replace("    track: counted\n    defaultSlots: ['21:00']\n    basis: organizational\n    evidence: [09208c21", "    track: counted\n    defaultSlots: ['21:00']\n    window: { from: fajr, to: isha, anchors: [after-fajr] }\n    basis: organizational\n    evidence: [09208c21");
+    expect(() => buildPracticeCatalog(toChapter, programsText, makeUpText)).toThrow(/"deed-sunna" is not a habit that can be added/);
+    const timedSmile = schedulesText.replace("    track: counted\n    defaultSlots: ['21:00']\n    basis: organizational\n    evidence: [d41a254a", "    track: counted\n    defaultSlots: ['21:00']\n    window: { from: fajr, to: isha, anchors: [after-fajr] }\n    basis: organizational\n    evidence: [d41a254a");
     expect(timedSmile).not.toBe(schedulesText);
-    expect(() => buildPracticeCatalog(timedSmile, programsText)).toThrow(/a counted habit has no time, so no window/);
+    expect(() => buildPracticeCatalog(timedSmile, programsText, makeUpText)).toThrow(/a counted habit has no time, so no window/);
   });
 
   it('catalog review: every listed sin but intihar has a «تخفّف» track (intihar is handled on its own)', () => {
@@ -313,7 +317,7 @@ describe('practice catalog — the real reviewer files', () => {
 });
 
 describe('practice catalog — validation failures', () => {
-  const build = (schedules: string, programs = programsText) => () => buildPracticeCatalog(schedules, programs);
+  const build = (schedules: string, programs = programsText, makeUp = makeUpText) => () => buildPracticeCatalog(schedules, programs, makeUp);
 
   it('takes a gradual haqq_ibad program (owner, 2026-12-22)', () => {
     const text = programsText.replace(
@@ -342,7 +346,7 @@ describe('practice catalog — validation failures', () => {
   });
 
   it('periodic templates: empty evidence allowed only for kind periodic; people needs periodic and a person rhythm', () => {
-    const habitEmpty = schedulesText.replace('evidence: [f285c188-c4f1-472b-bd64-e249d479ed3d]', 'evidence: []');
+    const habitEmpty = schedulesText.replace('evidence: [dc2b3af0-1d8c-4f80-a5e0-397a9efd0d03]', 'evidence: []');
     expect(habitEmpty).not.toBe(schedulesText);
     expect(build(habitEmpty)).toThrow('evidence must be a non-empty list');
     expect(build(schedulesText.replace('    kind: periodic\n    people: kin\n', '    people: kin\n'))).toThrow('people needs kind: periodic');
@@ -354,7 +358,7 @@ describe('practice catalog — validation failures', () => {
   });
 
   it('time estimates (owner 2026-12-21): whole seconds, never on a minutes habit; topicSeconds names generated habits only', () => {
-    const { habits } = buildPracticeCatalog(schedulesText, programsText);
+    const { habits } = buildPracticeCatalog(schedulesText, programsText, makeUpText);
     expect(habits.find((h) => h.key === 'duha')?.unitSeconds).toBe(300);
     expect(habits.find((h) => h.key === 'deed-dua')?.unitSeconds).toBe(300);
     expect(habits.find((h) => h.key === 'deed-sidq')).not.toHaveProperty('unitSeconds');
@@ -410,5 +414,68 @@ describe('المراقبة texts (redesign §4.4)', () => {
     expect(MURAQABA_QUOTE_IDS.length).toBeGreaterThan(0);
     const evidence = [...practiceCatalog().habits.flatMap((h) => h.evidence), ...programsText.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g)!];
     for (const id of MURAQABA_QUOTE_IDS) expect(evidence).toContain(id);
+  });
+});
+
+describe('makeup.yaml — what becomes of a missed day, and the return after a sin', () => {
+  const { habits, sinReturns, customMakeUp, sinPrograms } = practiceCatalog();
+  const rowOf = (key: string) => habits.find((habit) => habit.key === key)?.makeup;
+  const file = parseYaml(makeUpText, 'makeup.yaml') as YamlMap;
+  const rows = (name: string) => file[name] as YamlMap[];
+  const build = (makeUp: string) => () => buildPracticeCatalog(schedulesText, programsText, makeUp);
+
+  it('every habit that can be added has a rule, a chapter none, and no two habits share one noon', () => {
+    for (const habit of habits) expect(habit.makeup === undefined, habit.key).toBe(habit.track === 'chapter');
+    expect(rowOf('quran-wird')).toMatchObject({ kind: 'later', until: { event: 'next-dhuhr' }, basis: 'text' });
+    expect(rowOf('birr-call')).toMatchObject({ kind: 'later', until: { days: 1 }, basis: 'organizational', evidence: [] });
+    expect(rowOf('smile')).toMatchObject({ kind: 'substitute', substitutes: ['salam'] });
+    expect(customMakeUp.habit.lineAr).toBe('فاتك العمل اليوم؟ افعله غدًا.');
+    for (const habit of habits) if (habit.slips && habit.makeup) expect(habit.makeup.kind, habit.key).toBe('substitute');
+  });
+
+  it('a row waiting for the sheikh works, but only its neutral line is served', () => {
+    const pending = rows('habits').filter((row) => row['pendingSheikh'] === true);
+    expect(pending).toHaveLength(11);
+    const neutral = file['neutral'] as YamlMap;
+    for (const row of pending) {
+      expect(rowOf(row['key'] as string), String(row['key'])).toMatchObject({ kind: row['kind'], lineAr: neutral['lineAr'], lineEn: neutral['lineEn'], evidence: [], suggested: true });
+    }
+    // Deleting the one line publishes the row.
+    const approved = build(makeUpText.replace(/(lineEn: "Missed Duha[^\n]*\n)    pendingSheikh: true\n/, '$1'))().habits.find((habit) => habit.key === 'duha')?.makeup;
+    expect(approved?.lineAr).toMatch(/^فاتتك الضحى/);
+    expect(approved).not.toHaveProperty('suggested');
+  });
+
+  it('serves no question, no waiting text and no held line', () => {
+    const served = JSON.stringify(practiceCatalog());
+    const waiting = [...rows('habits'), ...rows('returns')].filter((row) => row['pendingSheikh'] === true);
+    for (const row of [...waiting, ...rows('heldSins')]) {
+      expect(served).not.toContain(row['sheikhQuestion']);
+      if (row['lineAr'] !== undefined) expect(served).not.toContain(row['lineAr']);
+    }
+    expect(served).not.toContain('nawawi-');
+  });
+
+  it('a sin has a return, never a make-up; a waiting one gets no suggestion, a held one nothing', () => {
+    expect(returnOffer(sinReturns, 'ghibah')).toMatchObject({ lineAr: 'اتركه الآن واندم واعزم ألّا تعود.', choices: ['smile', ...sinReturns.choices] });
+    expect(returnOffer(sinReturns, 'riba')?.choices).toEqual(sinReturns.choices);
+    expect(returnOffer(sinReturns, 'qat-al-rahim')?.lineAr).toBe('قطعت قريبًا؟ اتصل به اليوم.');
+    for (const sin of ['tark-as-salah', 'iftar-ramadan', 'tark-hajj', 'man-zakah', 'qatl', 'shirk']) expect(returnOffer(sinReturns, sin), sin).toBeNull();
+    expect(returnOffer(sinReturns, 'own:abc')?.choices).toEqual(sinReturns.choices);
+  });
+
+  it('every sin a program is offered for is either answered or held', () => {
+    const named = new Set([...rows('returns'), ...rows('heldSins')].map((row) => row['sin'] as string));
+    const missing = Object.values(sinPrograms.tracks).flat().filter((slug) => isOfferedSin(sinTrackOf(sinPrograms.tracks, slug)) && !named.has(slug));
+    // «القتل»: no deed is proposed after it, and the review lists it nowhere.
+    expect(missing).toEqual(['qatl']);
+  });
+
+  it('rejects a mistake with the row it is in', () => {
+    expect(build(makeUpText.replace('  - key: smile\n', '  - key: smiles\n'))).toThrow('habits.smiles: is not a habit');
+    expect(build(makeUpText.replace('substitutes: [salam]', 'substitutes: [nothing]'))).toThrow('substitute "nothing"');
+    expect(build(makeUpText.replace('until: { event: next-dhuhr }', 'until: { event: noon }'))).toThrow('until must be');
+    expect(build(makeUpText.replace('suggested: smile', 'suggested: frown'))).toThrow('"frown" is not a habit');
+    expect(build(makeUpText.replace('    pendingSheikh: true', '    pendingSheikh: false'))).toThrow('pendingSheikh must be true');
   });
 });

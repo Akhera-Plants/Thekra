@@ -23,7 +23,7 @@
  * simply have none ({@link sanitizeCheckIn} drops anything unknown instead of losing the check-in).
  */
 import { diffDays, isIsoTime, isValidDate, isoMillis, nowIso, toDayNumber, fromDayNumber, type IsoTime, type LocalDate } from './dates.js';
-import { validateHabitMethod, type HabitMethod } from './plan.js';
+import { isMadeUp, validateHabitMethod, type HabitMethod, type MadeUp } from './plan.js';
 
 export type SinCategory = 'haqq_allah' | 'haqq_ibad';
 
@@ -120,6 +120,8 @@ export interface CheckIn {
   triggers?: Triggers;
   /** «أتبع السيئة الحسنة»: a good deed marked right after the fall (when no matching habit was logged instead). */
   goodDeed?: true;
+  /** «عودة» after a fall (2026-12-22): the good deed the member chose (`by`, a catalog habit's key) and its day. Comes with {@link goodDeed}. */
+  returned?: MadeUp;
   /** «حدّ صغير لغد»: shown on the next day's page. */
   nextLimit?: LimitRef;
   /**
@@ -493,6 +495,8 @@ function mergeProgram(mine: SinProgram, theirs: SinProgram): SinProgram {
   for (const c of theirs.checkIns) {
     const kept = dates.get(c.date);
     if (!kept || isoMillis(c.updatedAt) > isoMillis(kept.updatedAt)) dates.set(c.date, c);
+    // An older client keeps the check-in and drops a field it does not know.
+    else if (isoMillis(c.updatedAt) === isoMillis(kept.updatedAt) && c.returned && !kept.returned && kept.goodDeed) dates.set(c.date, { ...kept, returned: c.returned });
   }
   const fields = started(theirs) > started(mine) ? theirs : mine;
   const out: SinProgram = { ...fields, checkIns: [...dates.values()].sort(byDate) };
@@ -562,6 +566,7 @@ export function validateCheckIn(c: unknown): string | null {
     if (r.value === 'held') return 'triggers only follow weak|fell_repented';
   }
   if (r.goodDeed !== undefined && r.goodDeed !== true) return 'check-in goodDeed must be true when present';
+  if (r.returned !== undefined && !isReturn(r)) return 'check-in returned must be {on, by} on a day of a fall';
   if (r.nextLimit !== undefined && !isLimitRef(r.nextLimit)) return 'check-in nextLimit must be a limit key or action:<n>';
   for (const k of ['helped', 'hard'] as const) {
     if (r[k] !== undefined && (typeof r[k] !== 'string' || (r[k] as string).length > CHECK_IN_ANSWER_MAX)) {
@@ -569,6 +574,11 @@ export function validateCheckIn(c: unknown): string | null {
     }
   }
   return null;
+}
+
+/** A return belongs to a fall and names its deed. */
+function isReturn(r: Record<string, unknown>): boolean {
+  return r.value === 'fell_repented' && isMadeUp(r.returned, r.date as LocalDate) && r.returned.by !== undefined;
 }
 
 /** Characters of a check-in's «ما الذي أعانك / صعّب» answer (round 6). */
@@ -612,6 +622,7 @@ export function sanitizeCheckIn(c: unknown): unknown {
   }
   if (r.detail !== undefined && DETAIL_VALUE[r.detail as CheckInDetail] !== r.value) delete r.detail;
   if (r.goodDeed !== undefined && r.goodDeed !== true) delete r.goodDeed;
+  if (r.returned !== undefined && !isReturn(r)) delete r.returned;
   if (r.nextLimit !== undefined && !isLimitRef(r.nextLimit)) delete r.nextLimit;
   for (const k of ['helped', 'hard'] as const) {
     if (r[k] === undefined) continue;
@@ -646,6 +657,7 @@ export function checkIn(
   if (value !== 'held' && previous?.triggers) entry.triggers = { ...previous.triggers };
   if (value !== 'held' && previous?.nextLimit) entry.nextLimit = previous.nextLimit;
   if (previous?.goodDeed) entry.goodDeed = true;
+  if (value === 'fell_repented' && previous?.returned) entry.returned = previous.returned;
   if (previous?.helped !== undefined) entry.helped = previous.helped;
   if (previous?.hard !== undefined) entry.hard = previous.hard;
   entry.updatedAt = now;
@@ -658,6 +670,8 @@ export function checkIn(
 export interface CheckInDetails {
   triggers?: Triggers | null;
   goodDeed?: boolean;
+  /** The deed done after the fall and its day (marks {@link goodDeed} too); `null` takes it back. */
+  returned?: { on: LocalDate; by: string } | null;
   nextLimit?: LimitRef | null;
   /** Round 6: «ما الذي أعانك على تجنّبها؟»; `null` or empty clears it. */
   helped?: string | null;
@@ -689,7 +703,21 @@ export function annotateCheckIn(program: SinProgram, date: LocalDate, details: C
   }
   if (details.goodDeed !== undefined) {
     if (details.goodDeed) entry.goodDeed = true;
-    else delete entry.goodDeed;
+    else {
+      delete entry.goodDeed;
+      delete entry.returned;
+    }
+  }
+  if (details.returned !== undefined) {
+    if (details.returned === null) {
+      delete entry.returned;
+      delete entry.goodDeed;
+    } else {
+      entry.returned = { on: details.returned.on, by: details.returned.by };
+      entry.goodDeed = true;
+      const e = validateCheckIn(entry);
+      if (e) throw new RangeError(e);
+    }
   }
   if (details.nextLimit !== undefined) {
     if (details.nextLimit === null) delete entry.nextLimit;

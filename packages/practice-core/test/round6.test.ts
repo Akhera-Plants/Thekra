@@ -107,7 +107,6 @@ import {
 const NOW = '2026-11-09T08:00:00.000Z';
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 9, 8, minute)).toISOString();
 const TODAY = '2026-11-09'; // a Monday
-const LATE = Date.UTC(2026, 10, 20); // long after every make-up window used below
 
 function plan(id: string, extra: Partial<Plan> = {}): Plan {
   return {
@@ -263,10 +262,9 @@ describe('«حال يومي» (round 6 §2)', () => {
 
   it('a busy past day counts the minimum for the streak like «يومي ثقيل»', () => {
     let s = storeOf(plan('a', { log: { '2026-11-07': 1, '2026-11-08': 10 } }), plan('b', { log: { '2026-11-08': 10 } }));
-    const opts = { now: LATE };
-    expect(currentStreak(s, '2026-11-08', opts)).toBe(1);
+    expect(currentStreak(s, '2026-11-08')).toBe(1);
     s = setDayState(s, '2026-11-07', 'busy', '2026-11-08', at(1));
-    expect(currentStreak(s, '2026-11-08', opts)).toBe(2);
+    expect(currentStreak(s, '2026-11-08')).toBe(2);
   });
 });
 
@@ -375,7 +373,7 @@ describe('completion and milestones (round 6 §2)', () => {
     expect(habitMilestones(made, TODAY).map((m) => m.key)).toEqual(['hardest-passed', 'habit-made']);
     // A habit kept poorly in its first month has not passed the hardest stretch.
     expect(habitMilestones(plan('b', { createdOn: '2026-10-01', log: { '2026-10-02': 10 } }), TODAY)).toEqual([]);
-    expect(habitStreak(emptyStore(), p, TODAY, { now: Date.UTC(2026, 10, 9, 10) })).toBe(39);
+    expect(habitStreak(emptyStore(), p, TODAY)).toBe(39);
   });
 });
 

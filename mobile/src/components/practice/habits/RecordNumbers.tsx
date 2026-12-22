@@ -89,7 +89,7 @@ function StreakRow({ today }: { today: LocalDate }) {
           {t('record.current')}
         </Text>
       </View>
-      {/* How the streak counts (practice-core `streak.ts`): excused days, heavy days, the make-up until noon. */}
+      {/* How the streak counts (practice-core `streak.ts`): excused days, heavy days, days still open to log. */}
       <HelpTip label={t('record.currentHelpLabel')} title={t('record.current')}>
         {t('record.currentHelp')}
       </HelpTip>

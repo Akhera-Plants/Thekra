@@ -465,30 +465,26 @@ describe('heartSlot', () => {
 
 describe('makeUpOffer', () => {
   const today = '2026-11-07';
-  // 18:00 local: yesterday's «قضاء» window (until noon) has closed.
-  const now = new Date(2026, 10, 7, 18, 0).getTime();
 
   it('is due after two asked days missed in a row, for a few days, with the 12 deeds, sadaqah and custom', () => {
     const p = plan('a', { log: everyDay('2026-10-01', '2026-11-04') });
     const s = storeOf(p);
-    const offer = makeUpOffer(s, p, today, { now });
+    const offer = makeUpOffer(s, p, today);
     expect(offer).toEqual({ planId: 'a', on: '2026-11-06', actions: PLEDGE_ACTIONS, chosen: null });
     expect(offer?.actions.slice(0, PLEDGE_DEED_INFO.length)).toEqual(PLEDGE_DEED_INFO.map((d) => d.key));
-    expect(makeUpOffer(s, p, '2026-11-09', { now: new Date(2026, 10, 9, 18).getTime() })?.on).toBe('2026-11-08');
-    // Morning: yesterday can still be logged, so only one sure miss.
-    expect(makeUpOffer(s, p, today, { now: new Date(2026, 10, 7, 9).getTime() })).toBeNull();
+    expect(makeUpOffer(s, p, '2026-11-09')?.on).toBe('2026-11-08');
     // An excused day breaks the run.
-    expect(makeUpOffer(toggleExcusedDay(s, '2026-11-05', today, NOW), p, today, { now })).toBeNull();
+    expect(makeUpOffer(toggleExcusedDay(s, '2026-11-05', today, NOW), p, today)).toBeNull();
     // Logged yesterday: nothing.
     const kept = plan('b', { log: everyDay('2026-10-01', '2026-11-06') });
-    expect(makeUpOffer(storeOf(kept), kept, today, { now })).toBeNull();
+    expect(makeUpOffer(storeOf(kept), kept, today)).toBeNull();
   });
 
   it('expires a few days after the trigger', () => {
     const p = plan('a', { log: { ...everyDay('2026-10-01', '2026-10-30'), ...everyDay('2026-11-02', '2026-11-07') } });
     // Misses on 31 Oct and 1 Nov; logged since.
-    expect(makeUpOffer(storeOf(p), p, '2026-11-03', { now: new Date(2026, 10, 3, 18).getTime() })?.on).toBe('2026-11-01');
-    expect(makeUpOffer(storeOf(p), p, '2026-11-05', { now: new Date(2026, 10, 5, 18).getTime() })).toBeNull();
+    expect(makeUpOffer(storeOf(p), p, '2026-11-03')?.on).toBe('2026-11-01');
+    expect(makeUpOffer(storeOf(p), p, '2026-11-05')).toBeNull();
   });
 
   it('records the chosen deed for the trigger and keeps it on the device', () => {
@@ -497,7 +493,7 @@ describe('makeUpOffer', () => {
     heart = chooseMakeUp(heart, { planId: 'a', on: '2026-11-06', date: today, action: 'sadaqah', text: ' 5   دنانير ' });
     expect(heart.makeUps).toEqual([{ planId: 'a', on: '2026-11-06', date: today, action: 'sadaqah', text: '5 دنانير' }]);
     heart = markMakeUpDone(heart, 'a', '2026-11-06');
-    expect(makeUpOffer(storeOf(p), p, today, { now, heart })?.chosen).toEqual({
+    expect(makeUpOffer(storeOf(p), p, today, { heart })?.chosen).toEqual({
       planId: 'a',
       on: '2026-11-06',
       date: today,

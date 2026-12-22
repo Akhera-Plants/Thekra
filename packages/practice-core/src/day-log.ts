@@ -3,9 +3,9 @@
  * docs/plan/2026-11-09-owner-round-6.md §2, §4):
  *
  * - **No empty entries.** A past day a habit asked for is either done or not. Without a log it counts as «لم تتم» once
- *   the day is over; for a short window ({@link UNLOGGED_ASK_DAYS}) the row still asks «هل فعلتها؟» with one «فعلتها»
+ *   the day is over; while it can be entered (`isDayEditable`, one window for every rule) the row still asks «هل فعلتها؟» with one «فعلتها»
  *   box ({@link didItBox}). Unticking it is an explicit «لم أفعل»: a corrected 0 (`correctLog`), which syncs like any
- *   correction. Ticking it late logs the day (`logForDay`: inside the «قضاء» window it also counts for the streak).
+ *   correction. Ticking it late logs the day (`logForDay`).
  * - **The week starts on the member's review day** (`HeartPrefs.reviewDay`, Friday by default: the weekly review and the
  *   next week's plan). Past days without logs are «لم تتم» in a calm style (the client's), future days are view-only.
  * - {@link dayDetails}: what a day of «سجلّي» opens (each habit's state, amount and reflection, the day's state, the
@@ -13,10 +13,11 @@
  *
  * Pure; the store is never changed (the answer helpers return a new plan).
  */
-import { addDays, DEFAULT_REVIEW_DAY, diffDays, isValidDate, nowIso, weekday, type IsoTime, type LocalDate } from './dates.js';
+import { addDays, DEFAULT_REVIEW_DAY, isValidDate, nowIso, weekday, type IsoTime, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
-import { correctLog, isPausedOn, type Plan } from './plan.js';
-import { logForDay } from './streak.js';
+import { correctLog, isPausedOn, madeUpOn, type MadeUp, type Plan } from './plan.js';
+import { isDayEditable, logForDay } from './streak.js';
+import { methodConfig } from './method-config.js';
 import { isExcused, type Store } from './storage.js';
 import { dayStateOn, requiredOnDay, type DayStateView } from './day-state.js';
 import { reflectionOf, type Reflection } from './reflection.js';
@@ -24,12 +25,6 @@ import { fardOn, type FardPrayer, type FardStatus } from './fard.js';
 import { QADA_KEYS } from './qada.js';
 import { withCustomPeriodic } from './periodic.js';
 import { activePrograms, type CheckIn, type SinProgram } from './sin-program.js';
-
-/**
- * Past days (yesterday = 1) that «املأ الأيام الفائتة» can still fill (owner round 8: 7 days, was 3). Until filled the
- * day counts as «لم تتم»; after the window it stays «لم تتم» and cannot be filled.
- */
-export const UNLOGGED_ASK_DAYS = 7;
 
 /**
  * How one habit stands on one day:
@@ -70,10 +65,10 @@ export function dayLogState(store: Pick<Store, 'settings' | 'plans'>, plan: Plan
   if (!slipsPlan && isExcused(store, date)) return 'excused';
   if (date === today) return 'open';
   if (slipsPlan ? plan.slips?.[date] !== undefined : plan.logCorrectedAt?.[date] !== undefined) return 'markedNotDone';
-  return diffDays(date, today) <= UNLOGGED_ASK_DAYS ? 'ask' : 'notDone';
+  return isDayEditable(date, today) ? 'ask' : 'notDone';
 }
 
-/** «فعلتها» for a past (or today's) day: logs the day's amount, or `amount`. The «قضاء» window decides if it counts for the streak. */
+/** «فعلتها» for a past (or today's) day: logs the day's amount, or `amount`. It was done on its own day: an act done later is `markMadeUp`. */
 export function answerDidIt(store: Pick<Store, 'settings' | 'plans'>, plan: Plan, date: LocalDate, today: LocalDate, amount?: number, now: IsoTime = nowIso()): Plan {
   if (date > today) throw new RangeError('A future day cannot be logged');
   const missing = Math.max(0, requiredOnDay(store, plan, date) - (plan.log[date] ?? 0));
@@ -89,12 +84,12 @@ export function answerDidNot(plan: Plan, date: LocalDate, today: LocalDate, now:
 
 /**
  * The «فعلتها» box of a past day (owner 2026-12-21: one box that toggles, in place of «فعلتها / لم أفعل»). It shows while
- * the day can still be answered, a past day inside {@link UNLOGGED_ASK_DAYS} that asked for the habit: ticked when the
+ * the day can still be answered, a past day inside the grace days that asked for the habit: ticked when the
  * day's amount is logged, half when some of it is, empty otherwise; `null` when the day shows no box. Ticking calls
  * {@link answerDidIt}, unticking {@link answerDidNot}.
  */
 export function didItBox(state: DayLogState, date: LocalDate, today: LocalDate): boolean | 'mixed' | null {
-  if (date >= today || diffDays(date, today) > UNLOGGED_ASK_DAYS) return null;
+  if (date >= today || !isDayEditable(date, today)) return null;
   if (state === 'done') return true;
   if (state === 'partial') return 'mixed';
   return state === 'ask' || state === 'markedNotDone' ? false : null;
@@ -112,7 +107,7 @@ export function pendingAsks(
   const periodic = withCustomPeriodic(opts.isPeriodicAct);
   const kept = (planId: string, date: LocalDate) => opts.keep?.some((k) => k.planId === planId && k.date === date) ?? false;
   const out: { planId: string; date: LocalDate }[] = [];
-  for (let i = 1; i <= UNLOGGED_ASK_DAYS; i++) {
+  for (let i = 1; i <= methodConfig().graceDays; i++) {
     const date = addDays(today, -i);
     for (const plan of store.plans) {
       if (periodic(plan)) continue;
@@ -186,6 +181,8 @@ export interface HabitDayDetail {
   state: DayLogState;
   done: number;
   required: number;
+  /** Done on a later day (no `by`), or another good deed after the slip («عودة», `by`: its habit key). */
+  madeUp: MadeUp | null;
   reflection: Reflection | null;
 }
 
@@ -212,6 +209,7 @@ export function dayDetails(store: Store, date: LocalDate, today: LocalDate, opts
       state,
       done: plan.log[date] ?? 0,
       required: requiredOnDay(store, plan, date),
+      madeUp: madeUpOn(plan, date),
       reflection: reflectionOf(store, plan.id, date),
     });
   }

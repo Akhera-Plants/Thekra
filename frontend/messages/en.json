@@ -1774,8 +1774,7 @@
         "logged": "Logged.",
         "unlogged": "Unmarked.",
         "missedYesterday": "Never miss it twice: today, even a little",
-        "missedTwice": "Two days missed: come back today, even a little",
-        "afterMakeUp": "What you log here is saved but does not count for the streak; a make-up is open until noon the next day."
+        "missedTwice": "Two days missed: come back today, even a little"
       },
       "month": {
         "title": "This month",
@@ -2000,7 +1999,7 @@
     },
     "record": {
       "current": "Current streak",
-      "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and yesterday stays open to make up until noon.",
+      "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and a day you have not logged does not break it while it can still be logged.",
       "currentHelpLabel": "What is the streak?",
       "longest": "{count, plural, =0 {Longest streak: none yet} one {Longest streak: 1 day} other {Longest streak: {n} days}}",
       "showHijri": "Show the Hijri date"
@@ -2282,10 +2281,10 @@
           "example": "Example: after a missed day, start your day with its smallest amount."
         },
         "make-up": {
-          "idea": "What you did not finish yesterday, finish before noon today, and it counts for its day.",
+          "idea": "What you did not finish yesterday, finish today.",
           "example": "Example: you missed your night wird, so read it in the forenoon.",
           "ask": "If you miss {habit} one day, when will you finish it?",
-          "suggest": "If I miss a day, I finish it the next morning, before noon."
+          "suggest": "If I miss a day, I finish it the next day."
         },
         "bundle": {
           "idea": "Pair the habit with something you enjoy and look forward to.",

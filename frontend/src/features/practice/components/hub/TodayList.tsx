@@ -4,7 +4,6 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
-  canMakeUp,
   logForDay,
   logMinimum,
   makeUpOffer,
@@ -187,8 +186,6 @@ export function TodayList({
         <p id={noteId} className="text-sm leading-7 text-muted-foreground">
           {date > today ? tDay('future') : tDay('tooOld')}
         </p>
-      ) : isLoggable && !canMakeUp(date, today) && (tasks.length > 0 || day.offDay.length > 0) ? (
-        <p className="text-sm leading-7 text-muted-foreground">{tDay('afterMakeUp')}</p>
       ) : null}
 
       {day.occasions.length > 0 ? (

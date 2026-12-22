@@ -2,6 +2,7 @@ import {
   type DeedWindow,
   HABIT_TRACKS,
   type HabitTrack,
+  type HabitMakeUp,
   isOfferedSin,
   isSlotSuitable,
   isValidTime,
@@ -16,6 +17,7 @@ import {
   type RakahCount,
   type Rule,
   type SinCategory,
+  type SinReturns,
   SIN_TRACKS,
   sinTrackOf,
   type SinTrack,
@@ -24,6 +26,7 @@ import {
 import { readTaxonomyFile } from '../taxonomy/taxonomy-files.js';
 import { listedDeedTopics, topicBranches, topicSide } from '../taxonomy/topic-pairs.js';
 import { heartTexts, type MujahadaTexts } from './heart-texts.js';
+import { readMakeUp, type CustomMakeUpLines } from './make-up-yaml.js';
 import { parseYaml, type YamlMap, type YamlValue } from './practice-yaml.js';
 
 /**
@@ -112,6 +115,8 @@ export interface Habit {
    * no evidence of its own (the deed's page holds the texts). Absent on the written habits.
    */
   generic?: true;
+  /** What becomes of a day that passed without it (makeup.yaml, practice-core `make-up.ts`). A chapter has none. */
+  makeup?: HabitMakeUp;
 }
 
 export interface ProgramText {
@@ -193,6 +198,10 @@ export interface PracticeCatalog {
   occasions: Occasion[];
   habits: Habit[];
   sinPrograms: SinProgramsCatalog;
+  /** The lines of a habit and of a periodic act the member wrote himself (practice-core `defaultMakeUpRule`). */
+  customMakeUp: CustomMakeUpLines;
+  /** What is offered after a sin (practice-core `returnOffer`). */
+  sinReturns: SinReturns;
   /** The deed of each habit → its Shu'ab al-Iman branch numbers (taxonomy.yaml `branches:`), for «أنت تعمل على N شعب». */
   deedBranches: Record<string, number[]>;
   /** Story key → Quote id, or null while not found (heart-texts.yaml `stories:`; the UI hides a null story). */
@@ -757,8 +766,8 @@ function assertChapterPointers(habits: readonly Habit[]): void {
   }
 }
 
-/** Parses and validates both files. Throws a message naming the file and entry on any problem. */
-export function buildPracticeCatalog(schedulesText: string, programsText: string): PracticeCatalog {
+/** Parses and validates the three files. Throws a message naming the file and entry on any problem. */
+export function buildPracticeCatalog(schedulesText: string, programsText: string, makeUpText: string): PracticeCatalog {
   const schedules = asMap(parseYaml(schedulesText, 'deed-schedules.yaml'), 'deed-schedules.yaml');
   assertKnownFields(schedules, 'deed-schedules.yaml', ['occasions', 'habits', 'notHabits', 'topicSeconds', 'topicSlips', 'topicTracks', 'chapters', 'topicUnits']);
   const occasions = asList(schedules['occasions'], 'deed-schedules.yaml occasions').map((item, index) =>
@@ -786,6 +795,7 @@ export function buildPracticeCatalog(schedulesText: string, programsText: string
   assertUniqueKeys(occasions, 'deed-schedules.yaml occasions');
   assertUniqueKeys(habits, 'deed-schedules.yaml habits');
   assertChapterPointers(habits);
+  const makeUp = readMakeUp(makeUpText, habits);
   const circles = habits.flatMap((habit) => (habit.people ? [habit.people] : []));
   const twice = circles.find((circle, index) => circles.indexOf(circle) !== index);
   if (twice) throw new Error(`deed-schedules.yaml habits: two people templates for circle "${twice}"`);
@@ -806,7 +816,12 @@ export function buildPracticeCatalog(schedulesText: string, programsText: string
 
   return {
     occasions,
-    habits,
+    habits: habits.map((habit) => {
+      const makeup = makeUp.habits.get(habit.key);
+      return makeup ? { ...habit, makeup } : habit;
+    }),
+    customMakeUp: makeUp.custom,
+    sinReturns: makeUp.returns,
     sinPrograms: {
       review: top.string('review'),
       common: readCommon(programsFile['common'], 'sin-programs.yaml common'),
@@ -834,7 +849,7 @@ let cached: PracticeCatalog | null = null;
 
 /** The validated catalog from the embedded reviewer files (cached after the first call). */
 export function practiceCatalog(): PracticeCatalog {
-  cached ??= buildPracticeCatalog(readTaxonomyFile('deed-schedules.yaml'), readTaxonomyFile('sin-programs.yaml'));
+  cached ??= buildPracticeCatalog(readTaxonomyFile('deed-schedules.yaml'), readTaxonomyFile('sin-programs.yaml'), readTaxonomyFile('makeup.yaml'));
   return cached;
 }
 

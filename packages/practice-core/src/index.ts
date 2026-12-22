@@ -41,6 +41,7 @@ export * from './heart-slot.js';
 export * from './archive.js';
 export * from './day-state.js';
 export * from './day-log.js';
+export * from './make-up.js';
 export * from './reflection.js';
 export * from './progress.js';
 export * from './qada.js';
