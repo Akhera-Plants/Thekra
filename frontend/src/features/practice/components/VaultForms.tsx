@@ -274,7 +274,7 @@ export function UnlockForm({ programs, userId, onOpened, onMissing }: UnlockForm
         <Button type="submit" tone="primary" disabled={busy}>
           {t('open')}
         </Button>
-        {busy ? <BrandLoader label={t('working')} showLabel /> : null}
+        {busy ? <BrandLoader label={t('opening')} showLabel /> : null}
         {failed ? (
           <p className="basis-full text-destructive" role="alert">
             {failed === 'wrong' ? t('errors.wrongCode') : t('errors.load')}
