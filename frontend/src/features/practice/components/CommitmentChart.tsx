@@ -69,7 +69,7 @@ export function CommitmentChart({ plan, store, today, planDays, label }: { plan:
         ))}
       </ul>
       <p className="flex justify-between text-xs text-muted-foreground" aria-hidden>
-        <span>{t('weeksAgo', { n: formatDigits(bars.length) })}</span>
+        <span>{t('weeksAgo', { count: bars.length, n: formatDigits(bars.length) })}</span>
         <span>{t('now')}</span>
       </p>
     </figure>

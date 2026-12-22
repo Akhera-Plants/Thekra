@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { createTranslator } from 'next-intl';
 import { createPlan, logForDay, type Plan } from '@thekra/practice-core';
 import { hasFullWeek, weeklyCommitment } from './commitment';
+import ar from '../../../messages/ar.json';
+import en from '../../../messages/en.json';
 
 const TODAY = '2026-11-02';
 
@@ -44,5 +47,22 @@ describe('hasFullWeek (و11)', () => {
     expect(hasFullWeek(plan('a', TODAY), TODAY)).toBe(false);
     expect(hasFullWeek(plan('b', '2026-10-28'), TODAY)).toBe(false);
     expect(hasFullWeek(plan('c', '2026-10-27'), TODAY)).toBe(true);
+  });
+});
+
+describe('commitment chart scale label (round 9, ر2)', () => {
+  const weeksAgo = (messages: typeof ar, locale: string, count: number) =>
+    createTranslator({ locale, messages, namespace: 'practice.progress.chart' })('weeksAgo', { count, n: String(count) });
+
+  it('reads as Arabic dual and plural, never «قبل 2 أسابيع»', () => {
+    expect(weeksAgo(ar, 'ar', 1)).toBe('قبل أسبوع');
+    expect(weeksAgo(ar, 'ar', 2)).toBe('قبل أسبوعين');
+    expect(weeksAgo(ar, 'ar', 3)).toBe('قبل 3 أسابيع');
+    expect(weeksAgo(ar, 'ar', 8)).toBe('قبل 8 أسابيع');
+  });
+
+  it('reads «a week ago» in English for one week', () => {
+    expect(weeksAgo(en, 'en', 1)).toBe('a week ago');
+    expect(weeksAgo(en, 'en', 2)).toBe('2 weeks ago');
   });
 });

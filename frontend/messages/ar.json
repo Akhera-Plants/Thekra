@@ -1623,7 +1623,7 @@
         "thisWeek": "هذا الأسبوع {n}%",
         "week": "الأسبوع المنتهي {date}",
         "percent": "{n}%",
-        "weeksAgo": "قبل {n} أسابيع",
+        "weeksAgo": "{count, plural, one {قبل أسبوع} two {قبل أسبوعين} few {قبل {n} أسابيع} many {قبل {n} أسبوعًا} other {قبل {n} أسبوع}}",
         "now": "الآن"
       }
     },
