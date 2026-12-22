@@ -137,7 +137,7 @@ export function RegisterForm() {
         <FormField
           control={form.control}
           name="password"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormLabel>{t('password')}</FormLabel>
               <FormControl>
@@ -146,12 +146,13 @@ export function RegisterForm() {
                   reveal="password"
                   autoComplete="new-password"
                   placeholder={t('passwordPlaceholder')}
-                  aria-describedby="password-rule"
+                  aria-describedby={fieldState.error ? undefined : 'password-rule'}
                   {...field}
                 />
               </FormControl>
-              {/* The rule before submit, not only after a failure (owner round 8, item 2). */}
-              <p id="password-rule" className="text-sm text-muted-foreground">{t('passwordHint')}</p>
+              {/* The rule before submit, not only after a failure (owner round 8, item 2). Once the error says the same
+                  rule in red, the grey line goes (round 9, و27). */}
+              {fieldState.error ? null : <p id="password-rule" className="text-sm text-muted-foreground">{t('passwordHint')}</p>}
               <FormMessage />
             </FormItem>
           )}
