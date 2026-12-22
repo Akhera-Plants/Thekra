@@ -103,11 +103,11 @@ function NewCodeFields({ form }: { form: ReturnType<typeof useForm<NewCodeValues
         name="acknowledged"
         render={({ field }) => (
           <FormItem>
-            <label className="flex cursor-pointer items-start gap-3">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
               <FormControl>
                 <input
                   type="checkbox"
-                  className="mt-2 size-4 shrink-0 accent-primary"
+                  className="size-4 shrink-0 accent-primary"
                   checked={field.value}
                   onChange={(event) => field.onChange(event.target.checked)}
                 />

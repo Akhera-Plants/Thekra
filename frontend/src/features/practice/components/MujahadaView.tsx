@@ -521,7 +521,7 @@ function Passage({ quotes }: { quotes: QuoteDto[] }) {
       {translation ? <p className="max-w-reading text-base leading-8 text-muted-foreground">{translation}</p> : null}
       {surah && from != null ? (
         <figcaption className="text-sm text-muted-foreground">
-          <Link href={`/quotes/${first.id}`} className="hover:text-foreground hover:underline">
+          <Link href={`/quotes/${first.id}`} className="inline-flex min-h-11 items-center hover:text-foreground hover:underline">
             {t('verseCitation', {
               surah,
               chapter: formatDigits(first.quran?.surahNumber ?? 0),

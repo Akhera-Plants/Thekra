@@ -161,7 +161,7 @@ export function RegisterForm() {
         <Button type="submit" variant="solid" tone="primary" size="md" className="w-full" disabled={isPending}>
           {isPending ? t('registering') : t('register')}
         </Button>
-        <Link href="/about#privacy" className="self-center text-sm text-muted-foreground underline underline-offset-2">
+        <Link href="/about#privacy" className="inline-flex min-h-11 items-center self-center text-sm text-muted-foreground underline underline-offset-2">
           {t('privacyPolicy')}
         </Link>
       </form>
