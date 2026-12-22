@@ -44,7 +44,7 @@ export function AuthNavItems() {
   const t = useTranslations('auth');
   const tNav = useTranslations('nav');
   const router = useRouter();
-  const { user, isAuthenticated, isLoading, clearSession } = useSession();
+  const { user, isAuthenticated, isLoading, isUnverified, clearSession } = useSession();
   // Match SSR: guest chrome until after mount (session restore is client-only).
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -55,7 +55,8 @@ export function AuthNavItems() {
 
   // Until the session answers, a browser that was signed in last time (<html data-member>, set before paint) shows the
   // profile mark's place instead of the guest buttons, so the header does not move when the session is restored (F3).
-  if (!mounted || isLoading) {
+  // A session that could not be checked (server down) is still pending: «تسجيل الدخول» would read as signed out (و9).
+  if (!mounted || isLoading || isUnverified) {
     return (
       <div className="auth-pending">
         <GuestAuthLinks signIn={t('signIn')} register={t('register')} />
