@@ -7,7 +7,7 @@
  * 4. the groups «الفرائض · عادات اليوم · الأعمال الدورية» right under the title: a badge row picks one on a phone, so
  *    no group needs scrolling to reach; from {@link SIDE_BY_SIDE_WIDTH} they show side by side. «عادات اليوم» opens
  *    with «هل فعلتها؟» for the past days still in the ask window (practice-core `pendingAsks`: فعلتها / لم أفعل), then
- *    the habits banded بداية / خلال / ختام اليوم with the inline counter; «صلّحها» only on a row in the gap context;
+ *    the habits by part of the day (الصباح / النهار / المساء, hub-view `dayPartOf`) with the inline counter; «صلّحها» only on a row in the gap context;
  *    «قضاء الفوائت» is inside «الفرائض»;
  * 5. ONE heart card (practice-core `heartSlot`), as in the reference (after the day's list);
  * 6. one collapsed «المزيد لليوم» and the widget line. No «صحبتك»: «صحبة» is not shown for now (owner 2026-12-11).
@@ -41,6 +41,7 @@ import {
   nextPrayer,
   nextPrayerLine,
   pendingAsks,
+  prayerLookup,
   qadaProgress,
   resolveHomeSections,
   setFardTracking,
@@ -54,7 +55,7 @@ import { usePracticeCatalog } from '@/lib/api/practice';
 import { safeHijri, shortDayTitle } from '@/lib/practice/calendar-grid';
 import { nowTime } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
-import { bandOf, byBand, dayStateLightenKey, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
+import { byBand, dayPartOf, dayStateLightenKey, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
 import { currentPrayerLookup } from '@/lib/practice/prayer';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
@@ -368,6 +369,8 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const store = usePracticeStore((s) => s.store);
   const setStore = usePracticeStore((s) => s.setStore);
   const heart = usePracticeStore((s) => s.heart);
+  const prayerCache = usePracticeStore((s) => s.prefs.prayerCache);
+  const prayerCity = usePracticeStore((s) => s.prefs.prayer);
   const planDays = usePlanDays();
   const { actions } = model;
   const [fixing, setFixing] = useState<string | null>(null);
@@ -403,9 +406,10 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const occasions = model.habitRows.filter((r): r is Extract<AgendaRowModel, { kind: 'occasion' }> => r.kind === 'occasion');
   const program = model.habitRows.find((r): r is Extract<AgendaRowModel, { kind: 'program' }> => r.kind === 'program');
   const planOf = (planId: string) => store.plans.find((p) => p.id === planId);
+  const prayer = prayerLookup(prayerCache, prayerCity)(today);
   const bands = byBand(habitRows, (row) => {
     const plan = planOf(row.item.planId);
-    return plan ? bandOf(plan) : 'during';
+    return plan ? dayPartOf(plan, prayer) : 'during';
   });
   const undoFor = (planId: string) =>
     actions.lastLog && actions.lastLog.kind === 'habit' && actions.lastLog.planId === planId && actions.lastLog.date === today
@@ -478,7 +482,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
       {bands.map(({ band, items }) => (
         <View key={band} style={styles.band}>
           <Text variant="small" tone="muted" style={styles.bandTitle}>
-            {t(`habitsHub.today.bands.${band}`)}
+            {t(`homeLayout.dayParts.${band}`)}
           </Text>
           {items.map((row, i) => renderHabit(row, i === items.length - 1))}
         </View>

@@ -1,6 +1,6 @@
 /**
  * Owner round 6 (docs/plan/2026-11-09-owner-round-6.md §2–§6): the view choices of «عاداتي» in hub-view.ts — the tabs
- * and old links, the «اليوم» groups and the time-of-day bands, the inline counter, the week strip's marks and which days
+ * and old links, the «اليوم» groups and the parts of the day, the inline counter, the week strip's marks and which days
  * open, the weekly review a day belongs to, the «حال يومي» line, the milestone lines, the archive lines and toasts,
  * «تعلّم من الخطأ», the periodic due words, the custom act's rhythm and the qada ring — and that every word they name
  * exists in both languages.
@@ -24,9 +24,8 @@ import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
 import {
   archiveLine,
-  bandOf,
-  bandOfTime,
   byBand,
+  dayPartOf,
   dayStateLineKey,
   DEFAULT_TODAY_GROUP,
   dueWords,
@@ -86,13 +85,9 @@ describe('«اليوم»', () => {
   });
 
   it('bands habits by their first reminder: a prayer anchor, or the clock', () => {
-    expect(bandOfTime('05:30')).toBe('start');
-    expect(bandOfTime('10:00')).toBe('during');
-    expect(bandOfTime('17:59')).toBe('during');
-    expect(bandOfTime('21:00')).toBe('end');
-    expect(bandOf(plan('a', { slots: ['05:20'], slotAnchors: ['after-fajr'] }))).toBe('start');
-    expect(bandOf(plan('b', { slots: ['15:50'], slotAnchors: ['after-asr'] }))).toBe('during');
-    expect(bandOf(plan('c', { slots: ['22:00'], slotAnchors: ['before-sleep'] }))).toBe('end');
+    expect(dayPartOf(plan('a', { slots: ['05:20'], slotAnchors: ['after-fajr'] }))).toBe('start');
+    expect(dayPartOf(plan('b', { slots: ['15:50'], slotAnchors: ['after-asr'] }))).toBe('during');
+    expect(dayPartOf(plan('c', { slots: ['22:00'], slotAnchors: ['before-sleep'] }))).toBe('end');
     const groups = byBand(['x', 'y', 'z'], (v) => (v === 'y' ? 'end' : 'start'));
     expect(groups).toEqual([
       { band: 'start', items: ['x', 'z'] },
@@ -210,7 +205,7 @@ describe('words', () => {
     'habitsHub.periodic.inDays',
     'habitsHub.periodic.overdue',
     ...TODAY_GROUPS.map((g) => `habitsHub.today.groups.${g}`),
-    ...['start', 'during', 'end'].map((b) => `habitsHub.today.bands.${b}`),
+    ...['start', 'during', 'end'].map((b) => `homeLayout.dayParts.${b}`),
     ...['normal', 'sick', 'busy', 'travel'].map((s) => `habitsHub.dayState.states.${s}`),
     ...['normal', 'sick', 'busy', 'travel'].map((s) => `habitsHub.dayState.messages.${s}`),
     ...HABITS_TABS.map((tab) => `habitsTab.tabs.${tab}`),

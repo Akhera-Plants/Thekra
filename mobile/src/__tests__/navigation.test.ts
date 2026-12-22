@@ -232,6 +232,13 @@ describe('«عاداتي › عاداتي» groups habits by part of the day', (
     expect(dayPartOf(dhuhr, { fajr: '05:30', dhuhr: '11:20', asr: '14:30', maghrib: '16:50', isha: '18:10' })).toBe('start');
   });
 
+  it('puts a time between midnight and fajr in the evening: الوتر at 03:00, 22:00 and 23:00 is not «الصباح» (round 9 ت-1)', () => {
+    expect(dayPartOf(plan('w', ['03:00', '22:00', '23:00']))).toBe('end');
+    expect(dayPartOf(plan('q', ['02:30']), { fajr: '04:50', dhuhr: '11:40', asr: '14:30', maghrib: '17:10', isha: '18:30' })).toBe('end');
+    expect(dayPartOf(plan('f', ['05:10']), { fajr: '04:50', dhuhr: '11:40', asr: '14:30', maghrib: '17:10', isha: '18:30' })).toBe('start');
+    expect(dayPartOf(plan('a', ['04:00'], ['after-fajr']), { fajr: '03:40', dhuhr: '11:40', asr: '14:30', maghrib: '19:10', isha: '20:30' })).toBe('start');
+  });
+
   it('leaves out empty parts and keeps the order inside each', () => {
     const plans = [plan('e1', ['21:00']), plan('m1', ['06:00']), plan('m2', ['07:00'])];
     const parts = byBand(plans, (p) => dayPartOf(p));
