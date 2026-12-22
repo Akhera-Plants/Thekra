@@ -494,6 +494,9 @@
       "said": "Said by <name>{speaker}</name>",
       "narrated": "Narrated by <name>{speaker}</name>"
     },
+    "weakNote": {
+      "lead": "This hadith is weak, and we mention it only for the virtues of good deeds."
+    },
     "sourcesTitle": "Sources"
   },
   "share": {

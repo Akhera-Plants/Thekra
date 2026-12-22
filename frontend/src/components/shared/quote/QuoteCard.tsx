@@ -14,6 +14,7 @@ import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import { englishProvenance } from '@/lib/format/provenance';
 import { hadithSourceLines } from '@/lib/format/grade-citation';
 import { AtharNote, hasAtharNote } from './AtharNote';
+import { WeakHadithNote } from './WeakHadithNote';
 import { GradeBadge } from './GradeBadge';
 import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
@@ -232,9 +233,7 @@ export function QuoteCard({
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
   const isHadith = quote.type === QuoteType.HADITH;
   const grade = quote.hadith?.grade;
-  const isWeak =
-    isHadith &&
-    (grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU);
+  const isWeak = isHadith && !isAthar && grade === HadithGrade.DAIF;
 
   // Round 6 (C-12): no «لماذا هذه الآية؟» panel on the card; the link's note and «وجه التذكير» live in the reader.
   void link;
@@ -259,7 +258,7 @@ export function QuoteCard({
   // A hadith's books open from its type chip, over the card (owner round 8; Q2).
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
   // An athar's chip also says what an athar is and whose saying it is (beta notes, 2026-12).
-  const hasSourcesPanel = sources.length > 0 || hasAtharNote(quote, arabic);
+  const hasSourcesPanel = sources.length > 0 || isWeak || hasAtharNote(quote, arabic);
   // Verses, hadith and athar (stored as hadith) are the shareable public texts.
   const shareable = isQuran || isHadith;
   const sharePayload = useQuoteSharePayload(quote);
@@ -281,7 +280,7 @@ export function QuoteCard({
                 toggleLabel={isAthar ? t('atharToggle') : undefined}
               >
                 {hasSourcesPanel ? (
-                  <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : null}</QuoteSources>
+                  <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : isWeak ? <WeakHadithNote /> : null}</QuoteSources>
                 ) : null}
               </QuoteTypeChip>
               {isHadith && grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
@@ -289,7 +288,7 @@ export function QuoteCard({
               ) : null}
             </div>
 
-            {isHadith && (narrator || (isAthar && quote.atharSpeakerAr) || isWeak) ? (
+            {isHadith && (narrator || (isAthar && quote.atharSpeakerAr)) ? (
               <div className="flex min-w-0 flex-col items-start gap-1.5">
                 {narrator ? (
                   <p
@@ -326,11 +325,6 @@ export function QuoteCard({
                     <bdi lang="ar" dir="rtl" className="font-arabic-ui">
                       {quote.atharSpeakerAr}
                     </bdi>
-                  </p>
-                ) : null}
-                {isWeak ? (
-                  <p role="note" className="text-[0.8125rem] text-muted-foreground">
-                    {t('weakNotice')}
                   </p>
                 ) : null}
               </div>

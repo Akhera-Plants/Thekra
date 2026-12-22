@@ -254,7 +254,6 @@
     "favorite": "Save",
     "unfavorite": "Unsave",
     "tags": "Tags",
-    "weakNotice": "This narration is weak (da'if)",
     "languages": {
       "en": "English",
       "fr": "French",
@@ -1551,6 +1550,10 @@
       "title": "What is an athar?",
       "said": "Said by {{speaker}}",
       "narrated": "Narrated by {{speaker}}"
+    },
+    "weakNote": {
+      "toggle": ", show what the scholars say about it",
+      "lead": "This hadith is weak, and we mention it only for the virtues of good deeds."
     }
   },
   "theme": {

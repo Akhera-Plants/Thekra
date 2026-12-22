@@ -494,6 +494,9 @@
       "said": "من قول <name>{speaker}</name>",
       "narrated": "رواه <name>{speaker}</name>"
     },
+    "weakNote": {
+      "lead": "هذا حديث ضعيف، نذكره في فضائل الأعمال وحدها."
+    },
     "sourcesTitle": "المصادر"
   },
   "share": {

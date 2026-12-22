@@ -9,6 +9,7 @@ import { SectionDivider } from '@/components/shared/SectionDivider';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { AtharNote, hasAtharNote } from '@/components/shared/quote/AtharNote';
+import { WeakHadithNote } from '@/components/shared/quote/WeakHadithNote';
 import { GradeBadge } from '@/components/shared/quote/GradeBadge';
 import { QuoteSources, QuoteTypeChip } from '@/components/shared/quote/QuoteTypeChip';
 import { QuoteBody } from '@/components/shared/quote/QuoteBody';
@@ -45,15 +46,14 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
   }, [reads.enabled, quote.id]);
 
   const grade = quote.hadith?.grade;
-  const isWeak =
-    grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU;
   const canStudy = quote.type === 'QURAN_VERSE' || quote.type === 'HADITH';
   const isHadith = quote.type === 'HADITH';
   // A hadith's books open from its type chip (owner round 8).
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
   // An athar's chip also says what an athar is and whose saying it is (beta notes, 2026-12).
   const isAthar = Boolean(quote.isAthar);
-  const hasSourcesPanel = sources.length > 0 || hasAtharNote(quote, arabic);
+  const isWeak = isHadith && !isAthar && grade === HadithGrade.DAIF;
+  const hasSourcesPanel = sources.length > 0 || isWeak || hasAtharNote(quote, arabic);
   const typeKey = quote.isAthar
     ? 'athar'
     : quote.type === 'QURAN_VERSE'
@@ -91,7 +91,7 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
             toggleLabel={isAthar ? t('atharToggle') : undefined}
           >
             {hasSourcesPanel ? (
-              <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : null}</QuoteSources>
+              <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : isWeak ? <WeakHadithNote /> : null}</QuoteSources>
             ) : null}
           </QuoteTypeChip>
           {grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
@@ -106,13 +106,6 @@ export function QuoteDetail({ quote }: QuoteDetailProps) {
         ) : null}
         <VerseRecitation quote={quote} className="mt-2 basis-full" />
       </header>
-
-      {/* Weak notice */}
-      {isWeak && (
-        <p className="rounded-md border border-border bg-muted px-4 py-3 text-sm text-muted-foreground" role="note">
-          {t('weakNotice')}
-        </p>
-      )}
 
       <QuoteBody quote={quote}>
         {(quote.citation?.volume || quote.citation?.page || footerGradeLine || quote.book?.pageOrChapter) && (

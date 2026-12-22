@@ -213,7 +213,7 @@
   --grade-sahih-foreground: var(--intent-sin-foreground);
   --grade-hasan: var(--intent-good-deed);
   --grade-hasan-foreground: var(--intent-good-deed-foreground);
-  --grade-daif: #8a948c;
+  --grade-daif: #b9c1bb;
   --grade-daif-foreground: #263d35;
   --grade-mawdu: var(--destructive);
   --grade-mawdu-foreground: var(--destructive-foreground);

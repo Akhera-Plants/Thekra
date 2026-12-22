@@ -93,7 +93,7 @@ export const light: Palette = {
   gradeSahihForeground: '#ffffff',
   gradeHasan: '#2a6670',
   gradeHasanForeground: '#ffffff',
-  gradeDaif: '#8a948c',
+  gradeDaif: '#b9c1bb',
   gradeDaifForeground: '#263d35',
   gradeMawdu: '#a0443a',
   gradeMawduForeground: '#ffffff',

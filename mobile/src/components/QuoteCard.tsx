@@ -29,9 +29,9 @@ import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, ButtonPair, IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
-import { Notice } from '@/ui/feedback';
 import { Popover } from '@/ui/Popover';
 import { AtharNote, hasAtharNote } from './AtharNote';
+import { WeakHadithNote } from './WeakHadithNote';
 import { GradeBadge } from './GradeBadge';
 import { VerseRecitation } from './VerseAudioButton';
 import { collapsedText, stripOuterQuotes } from '@/lib/quote-text';
@@ -134,20 +134,21 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const narrator = arabicUI ? quote.hadith?.narratorAr : quote.hadith?.narrator || quote.hadith?.narratorAr;
   const showSourceInCapsule = Boolean(sourceName && !(hadithRef && sourceName && hadithRef.includes(sourceName)));
   const translation = arabicUI ? null : quote.translation?.text;
-  const isWeak = grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU;
+  const isWeak = grade === HadithGrade.DAIF;
   const handleOpenQuote = useCallback(() => router.push(`/quotes/${quote.id}`), [quote.id]);
   const handleOpenStudy = useCallback(
     () => router.push(linkId ? { pathname: '/quotes/study/[id]', params: { id: quote.id, linkId } } : `/quotes/study/${quote.id}`),
     [quote.id, linkId],
   );
   const [sharing, setSharing] = useState(false);
-  // The «أثر» pill opens what an athar is and whose saying this one is (beta notes, 2026-12; as on the website), in a
-  // panel over the card, so the text below it stays where it is (owner round 8, Q2).
-  const atharNote = hasAtharNote(quote, arabicUI);
-  const atharPill = useRef<View>(null);
-  const [atharOpen, setAtharOpen] = useState(false);
-  const handleToggleAthar = useCallback(() => setAtharOpen((open) => !open), []);
-  const handleCloseAthar = useCallback(() => setAtharOpen(false), []);
+  // The «أثر» pill opens what an athar is and whose saying this one is (beta notes, 2026-12), and a weak hadith's pill
+  // the scholars' method on it (owner, 2026-12-22), as on the website: in a panel over the card, so the text below it
+  // stays where it is (owner round 8, Q2).
+  const hasTypeNote = isWeak || hasAtharNote(quote, arabicUI);
+  const typePill = useRef<View>(null);
+  const [typeNoteOpen, setTypeNoteOpen] = useState(false);
+  const handleToggleTypeNote = useCallback(() => setTypeNoteOpen((open) => !open), []);
+  const handleCloseTypeNote = useCallback(() => setTypeNoteOpen(false), []);
   // Marks linked to an account are not shown or changed without its sign-in (a guest's own are).
   const access = usePracticeAccess();
   const showsRead = showRead && access === 'open';
@@ -202,13 +203,13 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
           <View style={styles.meta}>
             {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only. */}
             <View style={styles.capsuleRow}>
-              {atharNote ? (
+              {hasTypeNote ? (
                 <Pressable
-                  ref={atharPill}
-                  onPress={handleToggleAthar}
+                  ref={typePill}
+                  onPress={handleToggleTypeNote}
                   accessibilityRole="button"
-                  accessibilityLabel={`${typeLabel}${t('quoteCard.atharNote.toggle')}`}
-                  accessibilityState={{ expanded: atharOpen }}
+                  accessibilityLabel={`${typeLabel}${t(isWeak ? 'quoteCard.weakNote.toggle' : 'quoteCard.atharNote.toggle')}`}
+                  accessibilityState={{ expanded: typeNoteOpen }}
                   hitSlop={8}
                   style={({ pressed }) => [styles.typePill, styles.typePillQuiet, pressed && styles.typePillPressed]}
                 >
@@ -216,7 +217,7 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
                   <Text variant="caption" weight="medium" tone="muted">
                     {typeLabel}
                   </Text>
-                  <Icon icon={atharOpen ? ChevronUp : ChevronDown} size={14} tone="muted" />
+                  <Icon icon={typeNoteOpen ? ChevronUp : ChevronDown} size={14} tone="muted" />
                 </Pressable>
               ) : (
                 <View style={[styles.typePill, isAthar && styles.typePillQuiet]}>
@@ -319,13 +320,11 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
         ) : null}
       </View>
 
-      {atharNote ? (
-        <Popover visible={atharOpen} anchor={atharPill} label={typeLabel} onClose={handleCloseAthar}>
-          <AtharNote quote={quote} />
+      {hasTypeNote ? (
+        <Popover visible={typeNoteOpen} anchor={typePill} label={typeLabel} onClose={handleCloseTypeNote}>
+          {isWeak ? <WeakHadithNote /> : <AtharNote quote={quote} />}
         </Popover>
       ) : null}
-
-      {detail && isWeak ? <Notice>{t('quoteDetail.weakNotice')}</Notice> : null}
 
       {detail ? (
         <View style={styles.body}>{body}</View>

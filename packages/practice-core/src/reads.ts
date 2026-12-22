@@ -90,3 +90,23 @@ export function markUnread(store: Store, quoteId: string, now: IsoTime = nowIso(
 export function atharSpeakerGenitive(speaker: string): string {
   return speaker.replace(/^أبو(?= )/, 'أبي');
 }
+
+/**
+ * Acting on a weak hadith, in the scholars' own words, quoted exactly and never reworded (owner, 2026-12-22): the rule,
+ * its three conditions, and that some scholars differ, so it is never shown as a consensus. Checked page by page:
+ * https://aljam3.com/ar/11096/26965/36 (al-Adhkar) and https://aljam3.com/ar/11084/26951/472, …/473 (al-Qawl al-badi').
+ */
+export const WEAK_HADITH_METHOD: readonly { text: string; citation: string }[] = [
+  {
+    text: '«يجوز ويستحب العمل في الفضائل والترغيب والترهيب بالحديث الضعيف ما لم يكن موضوعًا»',
+    citation: 'النووي، الأذكار، ص 36',
+  },
+  {
+    text: '«إن شرائط العمل بالضعيف ثلاثة»: «أن يكون الضعف غير شديد»، و«أن يكون مندرجًا تحت أصل عام»، و«أن لا يعتقد عند العمل به ثبوته، لئلا ينسب إلى النبي صلى الله عليه وسلم ما لم يقله»',
+    citation: 'السخاوي عن شيخه ابن حجر، القول البديع، ص 472 و473',
+  },
+  {
+    text: '«في الضعيف ثلاثة مذاهب: لا يعمل به مطلقًا، ويعمل به مطلقًا إذا لم يكن في الباب غيره، ثالثها هو الذي عليه الجمهور: يُعمل به في الفضائل دون الأحكام»',
+    citation: 'السخاوي، القول البديع، ص 473',
+  },
+];
