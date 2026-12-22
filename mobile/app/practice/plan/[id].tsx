@@ -520,6 +520,8 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
   const setPrefs = usePracticeStore((s) => s.setPrefs);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
+  // A habit with no time is reminded once in the evening, and its hint says so (round 9, ر6).
+  const timeless = habit !== undefined && !isCustomPeriodic(plan) && habit.kind !== 'periodic' && isTimeless(habit);
   const show = useDisplayTime();
   const d = today();
   const prayerDay = currentPrayerDay(d);
@@ -546,7 +548,7 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
         {habitReminders ? (
           <SwitchRow
             label={t('habitsHub.plan.reminder.label')}
-            hint={reminderOn ? t('habitsHub.plan.reminder.onHint') : t('habitsHub.plan.reminder.offHint')}
+            hint={reminderOn ? t(timeless ? 'habitsHub.plan.reminder.onHintEvening' : 'habitsHub.plan.reminder.onHint') : t('habitsHub.plan.reminder.offHint')}
             value={reminderOn}
             onValueChange={(on) => setPrefs((p) => ({ ...p, mutedPlans: muted(p.mutedPlans, plan.id, !on) }))}
           />

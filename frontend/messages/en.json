@@ -2936,6 +2936,7 @@
       "reminder": {
         "label": "Reminder for this habit",
         "onHint": "It reaches you at its times while notifications are on in this browser.",
+        "onHintEvening": "It reaches you once in the evening while notifications are on in this browser.",
         "offHint": "No reminder for it; it stays in “All” as it is.",
         "allOff": "All habit reminders are off now.",
         "openSettings": "Open Notifications"

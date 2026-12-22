@@ -3005,6 +3005,7 @@
       "reminder": {
         "label": "Reminder for this habit",
         "onHint": "It reaches you at its times on this device.",
+        "onHintEvening": "It reaches you once in the evening on this device.",
         "offHint": "No reminder for it; it stays in “All” as it is.",
         "allOff": "All habit reminders are off now. Turn them on in Notifications below."
       },

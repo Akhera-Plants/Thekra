@@ -229,7 +229,7 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
           <SegmentTabsContent value="reminders" className="outline-none">
             <div className="flex flex-col gap-4">
               <h2 className="text-xl font-medium">{t('remindersTitle')}</h2>
-              <HabitReminderSwitch plan={plan} context={context} />
+              <HabitReminderSwitch plan={plan} habit={habit} context={context} />
               <HabitSettingsForm plan={plan} habit={habit} today={today} amountLabel={words.amount} />
               <Link href="/settings/notifications" className="text-link self-start text-sm">
                 {t('allNotifications')}
