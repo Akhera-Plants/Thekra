@@ -25,6 +25,7 @@ import { normalizeArabicText } from '@/lib/texts/quote-text';
 import type { Distance } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { useMinutesText } from '../../hooks/useMinutesText';
+import { useClockText } from '../TimeField';
 import { ChoiceChips, ToggleChip } from '../steps/Chips';
 import { FreeMinutesField } from './FreeMinutesField';
 
@@ -435,10 +436,11 @@ export function HardDayFields({ ifThen, onIfThen, message, onMessage, messagesFu
 /** The reminder times in words: «بعد الفجر، 21:00». */
 export function useSlotsText(): (slots: readonly string[], beforePrayer?: boolean) => string {
   const locale = useLocale() === 'en' ? 'en' : 'ar';
+  const clockText = useClockText();
   // In the order they ring (as they are saved); «قبل الفجر» for a habit reminded before its prayer.
   return (slots, beforePrayer) =>
     slotChoices(orderedSlots(slots))
-      .map((s) => (isPrayerAnchor(s) ? anchorLabel(s, locale, beforePrayer) : formatDigits(s)))
+      .map((s) => (isPrayerAnchor(s) ? anchorLabel(s, locale, beforePrayer) : clockText(s)))
       .join(locale === 'ar' ? '، ' : ', ');
 }
 

@@ -28,7 +28,7 @@ import { TitleRow } from '@/components/shared/kit/title-row';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { formatDigits } from '@/lib/format/digits';
-import { formatGregorian } from '@/lib/practice/format';
+import { formatGregorianFrom } from '@/lib/practice/format';
 import { updateStore } from '@/lib/practice/local-store';
 import { cappedPace } from '@/lib/practice/qada';
 import { cn } from '@/lib/utils';
@@ -128,7 +128,7 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
             <>
               <p className="text-muted-foreground">
                 {t('remaining', { n: formatDigits(progress.remaining) })} · {t('pace', { n: formatDigits(pace) })}
-                {progress.finishOn ? ` · ${t('finishOn', { date: formatGregorian(progress.finishOn, lang) })}` : null}
+                {progress.finishOn ? ` · ${t('finishOn', { date: formatGregorianFrom(progress.finishOn, today, lang) })}` : null}
               </p>
               <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(pace) })}</p>
             </>

@@ -16,7 +16,7 @@ import {
 import { Button } from '@/components/shared/kit/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleChip } from './steps/Chips';
-import { TimeField } from './TimeField';
+import { TimeField, useClockText } from './TimeField';
 import { formatDigits } from '@/lib/format/digits';
 import { cn } from '@/lib/utils';
 import { windowParts, type WindowPoint } from '@/lib/practice/windows';
@@ -48,6 +48,7 @@ interface WindowLineProps {
 /** One short line: when the deed suits (or, for a periodic act, when we remind), with the clock times when known. */
 export function WindowLine({ window, prayer, id, reminder = false }: WindowLineProps) {
   const range = useWindowRange(reminder ? 'reminderRange' : 'range');
+  const clockText = useClockText();
   if (!window) return null;
   const bounds = prayer ? windowBounds(window, prayer) : null;
   return (
@@ -58,7 +59,7 @@ export function WindowLine({ window, prayer, id, reminder = false }: WindowLineP
         {bounds ? (
           <>
             {' · '}
-            <bdi>{formatDigits(`${bounds.from}–${bounds.to}`)}</bdi>
+            <bdi>{`${clockText(bounds.from)}–${clockText(bounds.to)}`}</bdi>
           </>
         ) : null}
       </span>
@@ -87,6 +88,7 @@ interface SlotPickerProps {
 export function SlotPicker({ label, value, optional, anchors, prayer, onChange, error, beforePrayer = false }: SlotPickerProps) {
   const t = useTranslations('practice.onboarding');
   const english = useLocale() === 'en';
+  const clockText = useClockText();
   const selectId = useId();
   const timeId = useId();
   const errorId = useId();
@@ -116,7 +118,7 @@ export function SlotPicker({ label, value, optional, anchors, prayer, onChange, 
               {anchors.map((anchor) => (
                 <SelectItem key={anchor} value={anchor}>
                   {anchorLabel(anchor, english ? 'en' : 'ar', beforePrayer)}
-                  {prayer ? ` (${formatDigits(anchorRingTime(anchor, prayer, beforePrayer))})` : ''}
+                  {prayer ? ` (${clockText(anchorRingTime(anchor, prayer, beforePrayer))})` : ''}
                 </SelectItem>
               ))}
               <SelectItem value={CUSTOM}>{t('customTime')}</SelectItem>
@@ -168,6 +170,7 @@ const MAX_OWN_TIMES = 3;
  */
 export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTime, error, beforePrayer = false }: SlotChipsProps) {
   const tSetup = useTranslations('practice.setup');
+  const clockText = useClockText();
   const english = useLocale() === 'en';
   const errorId = useId();
   const own = value.filter((slot) => !isPrayerAnchor(slot));
@@ -190,7 +193,7 @@ export function SlotChips({ legend, value, onChange, anchors, prayer, defaultTim
         {anchors.map((anchor) => (
           <ToggleChip key={anchor} on={value.includes(anchor)} onToggle={() => toggle(anchor)}>
             {anchorLabel(anchor, english ? 'en' : 'ar', beforePrayer)}
-            {prayer ? <bdi className="ms-1.5 text-muted-foreground tabular-nums">{formatDigits(anchorRingTime(anchor, prayer, beforePrayer))}</bdi> : null}
+            {prayer ? <bdi className="ms-1.5 text-muted-foreground tabular-nums">{clockText(anchorRingTime(anchor, prayer, beforePrayer))}</bdi> : null}
           </ToggleChip>
         ))}
       </div>
@@ -232,6 +235,7 @@ interface OwnTimeRowProps {
 function OwnTimeRow({ index, time, invalid, describedBy, onChange }: OwnTimeRowProps) {
   const t = useTranslations('practice.onboarding');
   const tSetup = useTranslations('practice.setup');
+  const clockText = useClockText();
   const id = useId();
   const label = `${t('customTime')} ${formatDigits(index + 1)}`;
   return (
@@ -246,7 +250,7 @@ function OwnTimeRow({ index, time, invalid, describedBy, onChange }: OwnTimeRowP
         size="sm"
         iconOnly
         icon={<X aria-hidden />}
-        aria-label={tSetup('removeTime', { time: formatDigits(time) })}
+        aria-label={tSetup('removeTime', { time: clockText(time) })}
         onClick={() => onChange(index, null)}
       />
     </li>
