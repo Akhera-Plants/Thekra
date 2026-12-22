@@ -34,6 +34,8 @@ export const queryKeys = {
   quotes: {
     detail: (id: string) => ['quotes', id] as const,
     list: (p: QuotesQuery) => ['quotes', 'list', p] as const,
+    /** The topics of a set of texts (sorted ids, so one set is one entry). */
+    topics: (ids: readonly string[]) => ['quotes', 'topics', ids] as const,
   },
   favorites: {
     all: ['favorites'] as const,
