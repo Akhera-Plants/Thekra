@@ -286,6 +286,8 @@ export class QuotesService {
     grades?: HadithGrade[];
     includeWeak?: boolean;
     kind?: 'verse' | 'hadith' | 'athar';
+    /** The good deed whose page asks: its weak hadith of the virtues join the list (GradePolicy.weakFadailClause). */
+    fadailOf?: string;
   }): {
     quoteFilter: Prisma.QuoteWhereInput;
     allowedGrades: HadithGrade[];
@@ -297,8 +299,9 @@ export class QuotesService {
     const quoteFilter: Prisma.QuoteWhereInput = {
       AND: [
         ...(query.type?.length ? [{ type: { in: query.type } }] : []),
-        GradePolicy.whereClause(allowedGrades),
-        GradePolicy.readerClause(),
+        ...(query.fadailOf && !query.grades?.length
+          ? [{ OR: [{ AND: [GradePolicy.whereClause(allowedGrades), GradePolicy.readerClause()] }, GradePolicy.weakFadailClause(query.fadailOf)] }]
+          : [GradePolicy.whereClause(allowedGrades), GradePolicy.readerClause()]),
         ...(query.kind ? [this.buildKindFilter(query.kind)] : []),
       ],
     };

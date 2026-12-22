@@ -16,6 +16,7 @@ import {
   type ValidationOptions,
 } from 'class-validator';
 import { hiddenQuoteIds, isHiddenQuote } from './hidden-quotes.js';
+import { shownWeakFadail, type WeakFadailRow } from './weak-fadail.js';
 
 export const DEFAULT_ALLOWED_GRADES: HadithGrade[] = [
   HadithGrade.SAHIH,
@@ -219,13 +220,45 @@ export class GradePolicy {
   }
 
   /**
+   * Weak hadith in the chapters of virtues (owner, 2026-12-22): only the rows weak-fadail.yaml marks SHOW, and only
+   * while no accepted grade was stored for them since. With `deedSlug`, the rows of that good deed. Every other public
+   * read (search, sins, branches, the day's text, reminder sets, notifications) goes through readerClause, which
+   * leaves them out.
+   */
+  static weakFadailClause(deedSlug?: string): Prisma.QuoteWhereInput {
+    const ids = [...shownWeakFadail().values()].filter((row) => !deedSlug || row.deed === deedSlug).map((row) => row.id);
+    return {
+      AND: [
+        { id: { in: ids.filter((id) => !isHiddenQuote(id)) } },
+        { type: QuoteType.HADITH, isAthar: false },
+        { OR: [{ grade: null }, { grade: { in: [...WEAK_OPT_IN_GRADES] } }] },
+        this.publicTextClause(),
+        { flags: { none: { status: FlagStatus.OPEN, severity: FlagSeverity.HIGH } } },
+      ],
+    };
+  }
+
+  /** The weak-fadail.yaml entry this row is shown by, or null. */
+  static weakFadail(row: { id?: string; type: QuoteType; grade?: HadithGrade | null; isAthar: boolean }): WeakFadailRow | null {
+    if (row.id === undefined || row.isAthar || row.type !== QuoteType.HADITH || isHiddenQuote(row.id)) return null;
+    if (row.grade != null && !WEAK_OPT_IN_GRADES.includes(row.grade)) return null;
+    return shownWeakFadail().get(row.id) ?? null;
+  }
+
+  /** What a reader may keep or open by id: every public text, the weak hadith of the virtues included. */
+  static savedClause(): Prisma.QuoteWhereInput {
+    return { OR: [this.readerClause(), this.weakFadailClause()] };
+  }
+
+  /**
    * Row form of publishableClause (without the flag check). Callers must select the athar fields, and pass
-   * the id so the hidden-quotes list applies.
+   * the id so the hidden-quotes list applies. A weak hadith of the virtues has its own page, so it passes too.
    */
   static isPublishable(
     row: {
       id?: string;
       type: QuoteType;
+      grade?: HadithGrade | null;
       gradeSource: GradeSource;
       isAthar: boolean;
       atharSpeakerKey: string | null;
@@ -236,6 +269,7 @@ export class GradePolicy {
     if (row.id !== undefined && isHiddenQuote(row.id)) return false;
     if (row.isAthar) return atharMayPublish(row, athar);
     if (row.type !== QuoteType.HADITH) return true;
+    if (this.weakFadail(row)) return true;
     return PUBLISHABLE_GRADE_SOURCES.includes(row.gradeSource);
   }
 
