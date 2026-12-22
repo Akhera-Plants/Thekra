@@ -8,6 +8,7 @@ import type { ImportOptions } from '../lib/cli.js';
 import { inTransactionBatches } from '../lib/batch.js';
 import { withRunLog } from '../lib/run-log.js';
 import { approvedWork, ensureSource } from '../lib/source.js';
+import { hasNoWords } from '../audit/explanation-attachment.js';
 import { plainTafsir } from './plain.js';
 
 const API = 'https://api.quran.com/api/v4';
@@ -45,7 +46,7 @@ export async function loadSadi(limit: number | null): Promise<SadiPassage[]> {
       const body = await getJson<Page>(`${API}/tafsirs/${RESOURCE}/by_chapter/${surah}?per_page=50&page=${page}`);
       for (const row of body.tafsirs) {
         const text = plainTafsir(row.text);
-        if (text) passages.push({ verseKey: row.verse_key, text, resourceRowId: row.id });
+        if (!hasNoWords(text)) passages.push({ verseKey: row.verse_key, text, resourceRowId: row.id });
         if (limit !== null && passages.length >= limit) return passages;
       }
       if (body.pagination.next_page == null) break;
@@ -66,7 +67,7 @@ export async function fillSadiGaps(keys: readonly string[]): Promise<SadiPassage
       continue;
     }
     const text = plainTafsir(body.tafsir?.text ?? '');
-    if (text) filled.push({ verseKey: key, text, resourceRowId: body.tafsir?.id ?? 0 });
+    if (!hasNoWords(text)) filled.push({ verseKey: key, text, resourceRowId: body.tafsir?.id ?? 0 });
   }
   return filled;
 }
