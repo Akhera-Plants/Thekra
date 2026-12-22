@@ -444,7 +444,7 @@ function TotalPart({ today }: { today: LocalDate }) {
         streak.display.kind === 'fresh' ? (
           <View style={styles.streakRow}>
             <StreakFlame size={24} />
-            <Text variant="body">{t('practice.wird.streakFresh', { n: streak.display.longest })}</Text>
+            <Text variant="body">{t('practice.wird.streakFresh', { longest: t('record.longest', { count: streak.display.longest }) })}</Text>
           </View>
         ) : (
           <View style={styles.streakRow}>

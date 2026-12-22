@@ -27,7 +27,7 @@ export function StreakLine({ context }: { context: WirdContext }) {
     return (
       <p className="flex items-center gap-2 text-lg">
         <StreakFlame className="size-6" />
-        {tWird('streakFresh', { n: formatDigits(summary.display.longest) })}
+        {tWird('streakFresh', { longest: t('longest', { count: summary.display.longest, n: formatDigits(summary.display.longest) }) })}
       </p>
     );
   }

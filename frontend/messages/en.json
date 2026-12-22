@@ -1820,7 +1820,7 @@
       "notDueToday": "Today is a rest from these habits ({n})",
       "notDueDay": "A rest on this day ({n})",
       "heavyDayHint": "Only the smallest amount today; your plan returns by itself tomorrow.",
-      "streakFresh": "Start a new streak today · Days of your longest streak: {n}",
+      "streakFresh": "Start a new streak today · {longest}",
       "more": "More for today",
       "habitsToday": "Today's habits"
     },
