@@ -27,6 +27,7 @@ import {
   canExcuse,
   cleanExcusedDays,
   EXCUSE_WINDOW_DAYS,
+  excuseKeepFrom,
   isExcused,
   MAX_EXCUSED_DAYS,
   updatePlan,
@@ -144,17 +145,33 @@ export function requiredOnDay(store: Pick<Store, 'settings' | 'plans'>, plan: Pl
 }
 
 /**
+ * Deeds a day of a legal bar (`shari`, such as menstruation) does not ask (round 9, م6): prayer and fasting, and the
+ * count of a prayer's wandering heart. The Quran is left as it is until the sheikh decides (د2).
+ */
+export const SHARI_BARRED_DEEDS: readonly string[] = ['nawafil', 'siyam', 'salat-fi-jamaah', 'adab-salah'];
+
+/**
+ * True when `date` is a day of a legal bar and the plan is one of the acts it bars ({@link SHARI_BARRED_DEEDS}): the day
+ * does not ask it, shows it nowhere and never counts it as missed.
+ */
+export function isBarredOnDay(store: Pick<Store, 'settings'>, plan: Pick<Plan, 'deedSlug'>, date: LocalDate): boolean {
+  if (!SHARI_BARRED_DEEDS.includes(plan.deedSlug)) return false;
+  return store.settings.dayStates?.some((e) => e.date === date && e.state === 'shari') ?? false;
+}
+
+/**
  * Sets the state of `date` (today or up to {@link EXCUSE_WINDOW_DAYS} days back; throws otherwise). Keeps
  * `excusedDays` in step (`sick` / `travel` in, others out) and, for today, the plans' one-day ebb (`busy` starts it on
- * every unpaused plan; any other state ends an ebb of that day).
+ * every unpaused plan; any other state ends an ebb of that day). Days before `excuseKeepFrom` are dropped on the way:
+ * a day a habit's running count still reads is kept.
  */
 export function setDayState(store: Store, date: LocalDate, state: DayState, today: LocalDate, now: IsoTime = nowIso()): Store {
   if (!canExcuse(date, today)) throw new RangeError('This day cannot be set');
   if (!isDayState(state)) throw new RangeError('Invalid day state');
-  const floor = addDays(today, -EXCUSE_WINDOW_DAYS);
-  const entries = (store.settings.dayStates ?? []).filter((e) => e.date !== date && e.date > floor);
+  const keepFrom = excuseKeepFrom(store, today);
+  const entries = (store.settings.dayStates ?? []).filter((e) => e.date !== date && e.date >= keepFrom);
   if (state !== 'normal') entries.push({ date, state });
-  const excused = (store.settings.excusedDays ?? []).filter((d) => d !== date && d > floor);
+  const excused = (store.settings.excusedDays ?? []).filter((d) => d !== date && d >= keepFrom);
   if (DAY_STATE_INFO[state].excused) excused.push(date);
   let next = updateSettings(store, { dayStates: parseDayStates(entries), excusedDays: cleanExcusedDays(excused) }, now);
   for (const plan of next.plans) {

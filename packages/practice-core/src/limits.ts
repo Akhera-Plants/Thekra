@@ -7,9 +7,10 @@
  *   that is not a periodic act counts while it is young, whether or not it was marked «راسخة»; once it has been kept
  *   90 days it no longer counts, so the member may add another. Equivalently: the cap is 3 + the number of habits kept
  *   90 days or more. Pausing a habit takes it out of the count (its history stays).
- * - **«تخفَّف» programs: at most 3 at a time, 4 once all three reached the first milestone** (owner 2026-12-21: the same
- *   numbers as the daily sin habits, `sinLimit` / `sinLimitRaised`). Owner 2026-12-20: a second or third may start at
- *   once; the chooser says, without blocking, that focus is better than a new start.
+ * - **Sins: at most 3 at a time, 4 once all three reached the first milestone** (owner 2026-12-21, `sinLimit` /
+ *   `sinLimitRaised`): ONE count for the daily sin habits (`slips` plans) and the running «تخفَّف» programs together
+ *   (round 9, م13: «ثلاثة ذنوب قائمة معًا»), so `sin` and `program` hold the same count. Owner 2026-12-20: a second or
+ *   third may start at once; the chooser says, without blocking, that focus is better than a new start.
  * - **أعمال دورية: 8** (owner round 8, Q9).** Periodic acts are reminders, not habits: live, unpaused plans from a periodic template (the
  *   catalog's `kind: periodic`, passed as {@link LimitOptions.isPeriodicAct}), the member's own acts (always periodic,
  *   `periodic.ts`), plus «صلة الرحم والأحباب» (round 6: ALL people lists together are one act, however many people or
@@ -140,22 +141,23 @@ export function limitKindOfPlan(plan: Plan, opts: LimitOptions = {}): LimitKind 
   return withCustomPeriodic(opts.isPeriodicAct)(plan) ? 'periodic' : 'sapling';
 }
 
-/**
- * The places for acts of worship and for sin habits on `today` (owner 2026-12-21): a fourth act of worship once ONE of the
- * three reached the first milestone; a fourth sin once ALL three did. Never more than the raised limit.
- */
-function methodLimits(saplings: readonly Plan[], sins: readonly Plan[], today: LocalDate): { sapling: number; sin: number } {
+/** The places for acts of worship on `today` (owner 2026-12-21): a fourth once ONE of the three reached the first milestone. */
+function worshipLimit(saplings: readonly Plan[], today: LocalDate): number {
   const cfg = methodConfig();
-  const sapling = saplings.some((p) => reachedFirst(p, today)) ? cfg.worshipLimitRaised : cfg.worshipLimit;
-  const sin = sins.length >= cfg.sinLimit && sins.every((p) => reachedFirst(p, today)) ? cfg.sinLimitRaised : cfg.sinLimit;
-  return { sapling, sin };
+  return saplings.some((p) => reachedFirst(p, today)) ? cfg.worshipLimitRaised : cfg.worshipLimit;
 }
 
-/** Running programs at a time: the raised limit once every one of a full set reached the first milestone. */
-function programLimit(programs: readonly SinProgram[], today: LocalDate): number {
+const programReachedFirst = (p: SinProgram, today: LocalDate) => p.method !== undefined && programRunPerformed(p, today) >= firstMilestone();
+
+/**
+ * The places for sins on `today`, sin habits and programs together: a fourth once ALL of a full set reached the first
+ * milestone. Never more than the raised limit.
+ */
+function sinLimit(sins: readonly Plan[], programs: readonly SinProgram[], today: LocalDate): number {
   const cfg = methodConfig();
-  const allReached = programs.every((p) => p.method !== undefined && programRunPerformed(p, today) >= firstMilestone(cfg));
-  return programs.length >= cfg.sinLimit && allReached ? cfg.sinLimitRaised : cfg.sinLimit;
+  const full = sins.length + programs.length >= cfg.sinLimit;
+  const allReached = sins.every((p) => reachedFirst(p, today)) && programs.every((p) => programReachedFirst(p, today));
+  return full && allReached ? cfg.sinLimitRaised : cfg.sinLimit;
 }
 
 const count = (n: number, max: number, full = n >= max): LimitCount => ({ count: n, max, full });
@@ -175,16 +177,15 @@ export function limits(store: Store, today: LocalDate, opts: LimitOptions = {}):
   const sinPlans = store.plans
     .filter((p) => countsTowardSinLimit(p, today))
     .sort((a, b) => (firstMilestoneOn(a, today) < firstMilestoneOn(b, today) ? -1 : firstMilestoneOn(a, today) > firstMilestoneOn(b, today) ? 1 : 0));
-  const caps = methodLimits(saplings, sinPlans, today);
   const periodicPlans = store.plans.filter((p) => !isPaused(p) && isPeriodicAct(p));
   const circles = [...new Set(store.relatives.map(circleOf))];
   const programs = activePrograms(store.programs);
-  const programMax = programLimit(programs, today);
+  const sins = count(sinPlans.length + programs.length, sinLimit(sinPlans, programs, today));
   const result: Omit<Limits, 'canAdd'> = {
-    sapling: count(saplings.length, caps.sapling),
+    sapling: count(saplings.length, worshipLimit(saplings, today)),
     periodic: count(periodicActCount(periodicPlans, circles.length > 0), LIMITS.periodic),
-    program: count(programs.length, programMax),
-    sin: count(sinPlans.length, caps.sin),
+    program: sins,
+    sin: sins,
     sinPlans,
     saplings,
     graduationReady: [],
@@ -260,19 +261,19 @@ export function limitBlock(
     }
     return { kind, reason: 'habits_young', count: n, max, unlocksOn, waitingOn };
   }
+  // Sins: before the raise, the last sin habit or program to reach the first milestone opens a fourth place (if it keeps going).
+  const raise =
+    max < cfg.sinLimitRaised && n === max && l.programs.every((p) => p.method !== undefined)
+      ? [
+          ...l.sinPlans.map((p) => firstMilestoneOn(p, today)),
+          ...l.programs.map((p) => addDays(today, Math.max(0, firstMilestone(cfg) - programRunPerformed(p, today)))),
+        ].sort().at(-1) ?? null
+      : null;
   if (kind === 'sin') {
     const waitingOn = l.sinPlans.map((p) => ({ id: p.id, settlesOn: habitSettlesOn(p, today) })).sort((a, b) => (a.settlesOn < b.settlesOn ? -1 : 1));
     let unlocksOn = waitingOn[n - max]?.settlesOn ?? null;
-    if (max < cfg.sinLimitRaised && n === max) {
-      const raise = l.sinPlans.map((p) => firstMilestoneOn(p, today)).sort().at(-1);
-      if (raise !== undefined && (unlocksOn === null || raise < unlocksOn)) unlocksOn = raise;
-    }
+    if (raise !== null && (unlocksOn === null || raise < unlocksOn)) unlocksOn = raise;
     return { kind, reason: 'sins_young', count: n, max, unlocksOn, waitingOn };
   }
-  // Before the raise, the last program to reach the first milestone opens a fourth place (if it keeps going).
-  const raise =
-    max < cfg.sinLimitRaised && n === max && l.programs.every((p) => p.method !== undefined)
-      ? l.programs.map((p) => addDays(today, Math.max(0, firstMilestone(cfg) - programRunPerformed(p, today)))).sort().at(-1) ?? null
-      : null;
   return { kind, reason: 'programs_full', count: n, max, unlocksOn: raise, waitingOn: [] };
 }

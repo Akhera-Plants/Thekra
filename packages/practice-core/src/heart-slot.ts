@@ -6,7 +6,7 @@
  *    today's intention (`intentionState` `offer` / `card`).
  * 2. «محاسبة المساء» from the user's evening time while today's review is not saved (`eveningCardVisible`).
  * 3. The weekly review on its day (and the next morning when skipped, `weeklyReviewDue`).
- * 4. «عملك المعتاد يُكتب لك» the morning after an excused or heavy day, when the commitment before it is above 60%
+ * 4. «عملك المعتاد يُكتب لك» the morning after a day of illness or travel, when the commitment before it is above 60%
  *    (`usualDeedDue`), until {@link USUAL_DEED_UNTIL}.
  * 5. Otherwise, in the morning, the one line of an intention already made (`intentionState` `made`).
  * 6. Nothing (null).
@@ -26,8 +26,8 @@ export type HeartSlot =
   | { kind: 'intention'; state: 'offer' | 'card' | 'made' }
   | { kind: 'evening' }
   | { kind: 'weekly'; weekOf: LocalDate }
-  /** `reason`: yesterday was «عذر» (sick or travelling) or a heavy day; the card says which («أمس كان يوم عذر…»). */
-  | { kind: 'usual-deed'; reason: 'excused' | 'heavy' };
+  /** `reason`: yesterday was «عذر» (sick or travelling); the card says «أمس كان يوم عذر…». */
+  | { kind: 'usual-deed'; reason: 'excused' };
 
 export type HeartSlotKind = HeartSlot['kind'];
 

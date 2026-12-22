@@ -44,9 +44,15 @@ import { parseReadMarks, type ReadMark } from './reads.js';
 import { isReciterKey } from './reciters.js';
 
 export const STORE_VERSION = 2;
-/** Most excused days kept (the newest win). */
-export const MAX_EXCUSED_DAYS = 60;
-/** An excused day can be set this many days back (today included); older ones are dropped on the next toggle. */
+/**
+ * Most excused days (and «حال يومي» days) kept, the newest win: a year, so a day inside a habit's running count is never
+ * dropped (round 9, م4: a dropped day of illness turned into a slip, and three old days of travel into a relapse).
+ */
+export const MAX_EXCUSED_DAYS = 366;
+/**
+ * An excused day can be set this many days back (today included). Older ones are dropped on the next toggle, unless a
+ * habit's running count still reads them ({@link excuseKeepFrom}).
+ */
 export const EXCUSE_WINDOW_DAYS = 90;
 
 export interface Settings {
@@ -780,13 +786,23 @@ export function canExcuse(date: LocalDate, today: LocalDate): boolean {
 }
 
 /**
- * Marks or unmarks `date` as «عذر». Days older than {@link EXCUSE_WINDOW_DAYS} are dropped on the way, and at most
+ * The oldest excused day still kept on `today`: the start of the editing window ({@link EXCUSE_WINDOW_DAYS}), or the
+ * first day of the oldest running count of a method habit when it is older (its days are judged by them).
+ */
+export function excuseKeepFrom(store: Pick<Store, 'plans'>, today: LocalDate): LocalDate {
+  let from = addDays(today, -EXCUSE_WINDOW_DAYS + 1);
+  for (const plan of store.plans) if (plan.method && plan.method.runFrom < from) from = plan.method.runFrom;
+  return from;
+}
+
+/**
+ * Marks or unmarks `date` as «عذر». Days before {@link excuseKeepFrom} are dropped on the way, and at most
  * {@link MAX_EXCUSED_DAYS} are kept. Throws when {@link canExcuse} is false.
  */
 export function toggleExcusedDay(store: Store, date: LocalDate, today: LocalDate, now: IsoTime = nowIso()): Store {
   if (!canExcuse(date, today)) throw new RangeError('This day cannot be excused');
-  const floor = addDays(today, -EXCUSE_WINDOW_DAYS);
-  const current = (store.settings.excusedDays ?? []).filter((d) => d > floor);
+  const keepFrom = excuseKeepFrom(store, today);
+  const current = (store.settings.excusedDays ?? []).filter((d) => d >= keepFrom);
   const next = current.includes(date) ? current.filter((d) => d !== date) : [...current, date];
   return updateSettings(store, { excusedDays: cleanExcusedDays(next) }, now);
 }

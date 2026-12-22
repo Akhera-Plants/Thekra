@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanExcusedDays,
   addDays,
   applyServerChanges,
   canExcuse,
@@ -185,7 +186,7 @@ describe('people circles', () => {
 });
 
 describe('excused days', () => {
-  it('toggles today or an earlier day within 90 days, never a future day; keeps at most 60', () => {
+  it('toggles today or an earlier day within 90 days, never a future day; keeps at most MAX_EXCUSED_DAYS', () => {
     let s = toggleExcusedDay(emptyStore(), '2026-10-28', '2026-10-28', T);
     expect(isExcused(s, '2026-10-28')).toBe(true);
     s = toggleExcusedDay(s, '2026-10-28', '2026-10-28', T);
@@ -194,9 +195,14 @@ describe('excused days', () => {
     expect(canExcuse(addDays('2026-10-28', -89), '2026-10-28')).toBe(true);
     expect(canExcuse(addDays('2026-10-28', -90), '2026-10-28')).toBe(false);
     for (let i = 0; i < 70; i++) s = toggleExcusedDay(s, addDays('2026-10-28', -i), '2026-10-28', T);
-    expect(s.settings.excusedDays).toHaveLength(MAX_EXCUSED_DAYS);
-    expect(s.settings.excusedDays?.[MAX_EXCUSED_DAYS - 1]).toBe('2026-10-28');
+    // Round 9 (م4): the cap is a year, so the 70 days of the window are all kept.
+    expect(s.settings.excusedDays).toHaveLength(70);
+    expect(s.settings.excusedDays?.[69]).toBe('2026-10-28');
     expect(parseStore(JSON.parse(JSON.stringify(s))).settings.excusedDays).toEqual(s.settings.excusedDays);
+    const many = Array.from({ length: MAX_EXCUSED_DAYS + 10 }, (_, i) => addDays('2026-10-28', -i));
+    const kept = cleanExcusedDays(many);
+    expect(kept).toHaveLength(MAX_EXCUSED_DAYS);
+    expect(kept[MAX_EXCUSED_DAYS - 1]).toBe('2026-10-28');
   });
 
   it('an excused day neither breaks nor adds to the streak, and is not «missed yesterday»', () => {

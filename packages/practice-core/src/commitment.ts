@@ -8,9 +8,9 @@
  *   after beta notes); an excused day («عذر»: sick, travel) does not change. A habit younger than the window
  *   counts from its first day; a habit started that day has no rate yet. Graduation and «زِد خطوة» keep plain
  *   `adherence`: neither shows a number on screen.
- * - «عملك المعتاد يُكتب لك» (the hadith on sickness and travel): never right after «يومي ثقيل» or «عذر» is tapped. It
- *   is due the day after an excused or heavy day, and only when the member's mean commitment over the
- *   {@link COMMITMENT_DAYS} days before that excused day is above {@link USUAL_DEED_THRESHOLD} (60%).
+ * - «عملك المعتاد يُكتب لك» (the hadith on sickness and travel): never right after «عذر» is tapped. It is due the day
+ *   after a day of illness or travel only (round 9: not after a legal bar nor a busy day), and only when the member's
+ *   mean commitment over the {@link COMMITMENT_DAYS} days before that day is above {@link USUAL_DEED_THRESHOLD} (60%).
  *
  * The two clients had drifted before the move: the app measured the 30 days before the excused day and counted a
  * heavy day when any habit was lightened; the web measured the 30 days before today (the excused day included) and
@@ -19,7 +19,7 @@
  */
 import { addDays } from './dates.js';
 import { heavyDaysIn } from './day-state.js';
-import { adherence, isEbbOn, isPaused, type Plan } from './plan.js';
+import { adherence, isPaused, type Plan } from './plan.js';
 import { isExcused, type Store } from './storage.js';
 import { withCustomPeriodic } from './periodic.js';
 import type { LocalDate } from './dates.js';
@@ -72,17 +72,21 @@ export function meanCommitment(rates: readonly CommitmentRate[]): number | null 
   return rates.reduce((sum, r) => sum + r.rate, 0) / rates.length;
 }
 
-/** Why the day before `today` counts as excused: «عذر» (sick or travelling), or a heavy day (a habit lightened). */
-export function excuseOfYesterday(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate): 'excused' | 'heavy' | null {
+/**
+ * `'excused'` when the day before `today` was a day of illness or travel: its state `sick` or `travel`, or an old «عذر»
+ * day with no state. The hadith (Bukhari 2996) names illness and travel only (round 9, م2 and م3): a day of a legal bar
+ * (`shari`), a busy day and an old «يومي ثقيل» give null.
+ */
+export function excuseOfYesterday(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate): 'excused' | null {
   const yesterday = addDays(today, -1);
-  if (isExcused(store, yesterday)) return 'excused';
-  const busy = store.settings.dayStates?.some((e) => e.date === yesterday && e.state === 'busy') ?? false;
-  return busy || store.plans.some((p) => isEbbOn(p, yesterday)) ? 'heavy' : null;
+  const entry = store.settings.dayStates?.find((e) => e.date === yesterday);
+  if (entry) return entry.state === 'sick' || entry.state === 'travel' ? 'excused' : null;
+  return isExcused(store, yesterday) ? 'excused' : null;
 }
 
 /**
- * «عملك المعتاد يُكتب لك» is due today: yesterday had an excuse ({@link excuseOfYesterday}) and the habits' mean
- * commitment over the {@link COMMITMENT_DAYS} days before yesterday is above {@link USUAL_DEED_THRESHOLD}.
+ * «عملك المعتاد يُكتب لك» is due today: yesterday was a day of illness or travel ({@link excuseOfYesterday}) and the
+ * habits' mean commitment over the {@link COMMITMENT_DAYS} days before yesterday is above {@link USUAL_DEED_THRESHOLD}.
  */
 export function usualDeedDue(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate, opts: CommitmentOptions = {}): boolean {
   if (excuseOfYesterday(store, today) === null) return false;

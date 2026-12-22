@@ -8,9 +8,11 @@
  * - **A day** ({@link methodDay}): an act of worship is `kept` at its amount, `minimum` at its «القدر الأدنى» (a hard day:
  *   it counts, it is no slip), `extra` above the amount of a season, and a `slip` below the minimum. A sin habit is
  *   `kept` when the day's slips stay within the near target, else a `slip`. A day left empty is `open` while it can still
- *   be filled ({@link MethodConfig.graceDays}), then a slip. An excused day (illness, travel, a legal bar such as
- *   menstruation) keeps an act of worship safe (`excuse`: a flower, no milestone step), only for a member who did the
- *   habit before (Bukhari 2996: «إذا مرض العبد أو سافر كتب له مثل ما كان يعمل مقيما صحيحا»); a sin has no excuse.
+ *   be filled ({@link MethodConfig.graceDays}), then a slip. An excused day keeps an act of worship safe (`excuse`: a
+ *   flower, no milestone step), only for a member who did the habit before; a sin has no excuse. The hadith of the
+ *   excused day (Bukhari 2996: «إذا مرض العبد أو سافر كتب له مثل ما كان يعمل مقيما صحيحا») is about illness and travel
+ *   only. A day of a legal bar (`shari`, such as menstruation) is no slip either, and the acts it bars are not asked at
+ *   all ({@link isBarredOnDay}); it promises nothing.
  * - **A relapse** ({@link runStatus}): {@link MethodConfig.consecutiveSlips} slip days in a row, or more slip days than a
  *   30-day window holds (windows counted from the run's first day: 1–30, 31–60…; the first is the lenient one). A day
  *   still open never makes a relapse, and no day before {@link HabitMethod.from} is a slip (no relapse back in time for a
@@ -43,8 +45,9 @@ import {
 } from './plan.js';
 import type { Rule } from './rules.js';
 import { isExcused, updatePlan, type Store } from './storage.js';
+import { isBarredOnDay } from './day-state.js';
 import { lastMilestone, methodConfig, type MethodConfig } from './method-config.js';
-import type { CheckIn, SinProgram } from './sin-program.js';
+import type { CheckIn, SinCategory, SinProgram } from './sin-program.js';
 
 export type MethodDay = 'kept' | 'minimum' | 'extra' | 'excuse' | 'slip' | 'open' | 'none';
 
@@ -56,11 +59,14 @@ export function isSlipsPlan(plan: Pick<Plan, 'unit'>): boolean {
   return plan.unit === 'slips';
 }
 
-/** True for a habit asked every day: a `slips` plan, or a plan whose rule (its own, else the catalog's) is daily or absent. */
+/**
+ * True for a habit asked every day: a `slips` plan, a plan whose rule (its own, else the catalog's) is daily, or a plan
+ * with no rule at all that is kept all seven days of the week (an old habit of three days with no rule is not daily).
+ */
 export function isDailyPlan(plan: Plan, fallback?: Rule): boolean {
   if (isSlipsPlan(plan)) return true;
   const rule = plan.rule ?? fallback;
-  return rule === undefined || rule.kind === 'daily';
+  return rule === undefined ? plan.activeDaysPerWeek === 7 : rule.kind === 'daily';
 }
 
 /** The method of a habit created on `createdOn` (the wizard's answers: the count now and, for a sin, the near target). */
@@ -122,7 +128,7 @@ function excusedFor(store: Pick<Store, 'settings'>, plan: Plan, date: LocalDate)
 /** How one day of a method habit stands (see the rules at the top). `none`: not judged (before the run, paused, future…). */
 export function methodDay(store: Pick<Store, 'settings'>, plan: Plan, date: LocalDate, today: LocalDate, opts: MethodOptions = {}): MethodDay {
   const m = plan.method;
-  if (!m || !isValidDate(date) || date > today || date < m.runFrom || !planAsksOn(plan, date, opts)) return 'none';
+  if (!m || !isValidDate(date) || date > today || date < m.runFrom || !planAsksOn(plan, date, opts) || isBarredOnDay(store, plan, date)) return 'none';
   const cfg = opts.config ?? methodConfig();
   const judged = date >= m.from;
   const amount = plan.log[date] ?? 0;
@@ -315,14 +321,23 @@ function spread(lo: number, hi: number): number[] {
   return [...new Set(picks)].sort((a, b) => b - a);
 }
 
-/** A sin habit's near target to suggest from the count now: the mildest cut of the range, 0 when the count is 0 or 1. */
-export function suggestedTarget(current: number, config: MethodConfig = methodConfig()): number {
+/**
+ * A sin habit's near target to suggest from the count now: the mildest cut of the range, 0 when the count is 0 or 1.
+ * Always 0 for a sin against people (`haqq_ibad`, the catalog's `topicSlips` `category`; owner 2026-10-28, see
+ * `sin-program.ts`): its target is 0 from the first day, and its count is for knowing only.
+ */
+export function suggestedTarget(current: number, config: MethodConfig = methodConfig(), category?: SinCategory): number {
+  if (category === 'haqq_ibad') return 0;
   return Math.max(0, Math.floor(current * (1 - config.reduceMin)));
 }
 
-/** What a relapse offers: lower amounts for an act of worship, easier near targets for a sin (above the present one). */
-export function relapseChoices(plan: Plan, config: MethodConfig = methodConfig()): number[] {
+/**
+ * What a relapse offers: lower amounts for an act of worship, easier near targets for a sin (above the present one).
+ * Nothing easier for a sin against people (`haqq_ibad`): its target stays 0, and the run starts again.
+ */
+export function relapseChoices(plan: Plan, config: MethodConfig = methodConfig(), category?: SinCategory): number[] {
   if (isSlipsPlan(plan)) {
+    if (category === 'haqq_ibad') return [];
     const target = plan.method?.target ?? 0;
     const current = plan.method?.current ?? target;
     const cut = reductionChoices(current, target + 1, config).filter((n) => n > target);

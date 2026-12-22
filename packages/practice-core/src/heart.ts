@@ -708,11 +708,14 @@ export function lighterAmount(plan: Plan): number | null {
   return floored < base ? floored : null;
 }
 
-/** «خطوة للأسبوع القادم» choices of a plan: «زِد خطوة» only where allowed (`canIncrease`), «خفّف» when there is a lower step. */
+/**
+ * «خطوة للأسبوع القادم» choices of a plan: «زِد خطوة» only where allowed (`canIncrease`), «خفّف» when there is a lower
+ * step and the habit has no method (round 9, م9: under «منهجية الزلّات» a lasting cut comes only after a relapse).
+ */
 export function stepChoices(plan: Plan, today: LocalDate): StepChoice[] {
   const out: StepChoice[] = [];
   if (!isPaused(plan) && canIncrease(plan, today)) out.push('increase');
-  if (lighterAmount(plan) !== null) out.push('lighten');
+  if (!plan.method && lighterAmount(plan) !== null) out.push('lighten');
   out.push('keep');
   return out;
 }
