@@ -137,7 +137,7 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
                 {t('remaining', { n: formatDigits(progress.remaining) })} · {t('pace', { n: formatDigits(pace) })}
                 {progress.finishOn ? ` · ${t('finishOn', { date: formatGregorianFrom(progress.finishOn, today, lang) })}` : null}
               </p>
-              <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(pace) })}</p>
+              {progress.today > 0 ? <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(pace) })}</p> : null}
             </>
           )}
         </div>

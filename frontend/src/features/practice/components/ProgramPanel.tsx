@@ -402,7 +402,7 @@ function Fold({ title, count, children }: { title: string; count?: number; child
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 text-xl font-medium">{title}</span>
-        {count !== undefined ? <span className="text-sm text-muted-foreground tabular-nums">{formatDigits(count)}</span> : null}
+        {count ? <span className="text-sm text-muted-foreground tabular-nums">{formatDigits(count)}</span> : null}
         <ChevronDown aria-hidden className="size-5 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="flex flex-col gap-3 pt-2">{children}</div>

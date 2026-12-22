@@ -216,12 +216,15 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
             {words.title}
           </span>
           <span className="text-sm leading-6 text-muted-foreground">{[words.amount(plan.amount), daysLine].filter(Boolean).join(' · ')}</span>
-          <span className="flex items-center gap-2">
-            <span aria-hidden className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted">
-              <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
+          {/* A habit with nothing logged yet shows no «0%» line (round 9, ر13). */}
+          {completion.percent > 0 ? (
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted">
+                <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
+              </span>
+              <span className="shrink-0 text-sm tabular-nums">{t('percent', { n: formatDigits(completion.percent) })}</span>
             </span>
-            <span className="shrink-0 text-sm tabular-nums">{t('percent', { n: formatDigits(completion.percent) })}</span>
-          </span>
+          ) : null}
           {milestones.length > 0 ? (
             <span className="flex flex-wrap gap-1.5">
               {milestones.map((m) => (

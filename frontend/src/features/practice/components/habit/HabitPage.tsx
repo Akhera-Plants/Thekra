@@ -392,12 +392,15 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
         <h2 id="habit-progress" className="text-xl font-medium">
           {t('progressTitle')}
         </h2>
-        <p className="flex items-center gap-3">
-          <span aria-hidden className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted">
-            <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
-          </span>
-          <span className="shrink-0 text-base tabular-nums">{t('completion', { n: formatDigits(completion.percent) })}</span>
-        </p>
+        {/* Nothing logged yet: no «0% من طريق العادة» (round 9, ر13). */}
+        {completion.percent > 0 ? (
+          <p className="flex items-center gap-3">
+            <span aria-hidden className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted">
+              <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
+            </span>
+            <span className="shrink-0 text-base tabular-nums">{t('completion', { n: formatDigits(completion.percent) })}</span>
+          </p>
+        ) : null}
         {completion.doneDays > 0 && (
           <p className="text-sm leading-7 text-muted-foreground">
             {(plan.method ? completion.established : completion.keptDays >= completion.targetDays)
