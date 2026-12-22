@@ -5,6 +5,7 @@
  * each periodic act.
  */
 import {
+  activePrograms,
   isCustomPeriodic,
   isPaused,
   currentStreak,
@@ -133,4 +134,13 @@ export const JUMUA_TITLES: readonly string[] = ['صلاة الجمعة', 'Friday
 export function jumuaPlanOf(plans: readonly Plan[]): Plan | undefined {
   const names = new Set(JUMUA_TITLES);
   return plans.find((p) => isCustomPeriodic(p) && !isPaused(p) && names.has(p.title.trim()));
+}
+
+/**
+ * Whether the member has begun practising: a habit or a «تخفَّف» program now, or a habit deleted before (its tombstone
+ * is kept and synced). The three-step start shows only to someone who has not, so deleting the last habit, or a new
+ * browser of a member who had habits, never brings «الخطوة 1 من 3» back (round 9, و34).
+ */
+export function hasBegunPractice(store: Store): boolean {
+  return store.plans.length > 0 || activePrograms(store.programs).length > 0 || store.tombstones.some((t) => t.kind === 'plan');
 }

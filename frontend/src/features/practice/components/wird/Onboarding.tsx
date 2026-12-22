@@ -148,12 +148,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
           <StepBack action={back} />
         </div>
       ) : null}
-      <div className="flex items-center justify-between gap-3">
-        <p className="eyebrow">{tSetup('stepOf', { step: formatDigits(index) })}</p>
-        <Button variant="ghost" tone="neutral" size="sm" onClick={() => finish()}>
-          {t('skipAll')}
-        </Button>
-      </div>
+      {/* One way to skip, at the foot of each step (و34): a second «تخطَّ البداية» up here read the same. */}
+      <p className="eyebrow">{tSetup('stepOf', { step: formatDigits(index) })}</p>
 
       {step === 'goal' ? (
         <>
@@ -250,7 +246,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
                   h.generic ? undefined : t('habit.amount', { amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah) })
                 }
               />
-              <ActionPair layout="hug">
+              {/* Pinned to the bottom while the long list scrolls: «أضف» is in view once a habit is picked (و2). */}
+              <ActionPair layout="hug" className="sticky bottom-0 z-10 -mx-5 border-t border-border bg-card px-5 py-3 md:-mx-7 md:px-7">
                 <Button disabled={!chosen} onClick={chooseHabit}>
                   {t('habit.add')} <DirectionalArrow />
                 </Button>

@@ -385,6 +385,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         example={t('what.example')}
         onNext={() => void goFrom('what')}
         secondary={available.length > 0 ? { label: tAdd('pickForMe'), onClick: pickForMe } : null}
+        stickyActions
       >
         {firstHabit ? <StoryLine moment="lateStart" /> : null}
         {available.length === 0 ? <p>{tSetup('allChosen')}</p> : null}

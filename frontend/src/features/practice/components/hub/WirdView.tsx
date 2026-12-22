@@ -4,7 +4,7 @@ import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, addDays, fardEnabled, nextPrayer, nextPrayerLine, parseDate } from '@thekra/practice-core';
+import { addDays, fardEnabled, nextPrayer, nextPrayerLine, parseDate } from '@thekra/practice-core';
 import { Link, useRouter } from '@/i18n/navigation';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { SectionDivider } from '@/components/shared/SectionDivider';
@@ -13,7 +13,7 @@ import { TitleRow } from '@/components/shared/kit/title-row';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
-import { periodicActsOnly, splitWirdDay, wirdDay, type WirdDay } from '@/lib/practice/wird';
+import { hasBegunPractice, periodicActsOnly, splitWirdDay, wirdDay, type WirdDay } from '@/lib/practice/wird';
 import { limitOptions } from '@/lib/practice/limits';
 import { notificationPrefsOf } from '@/lib/practice/local-store';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
@@ -79,8 +79,7 @@ export function WirdView() {
   const { store } = context.snapshot;
   if (adding) return <AddHabitFlow context={context} habitKey={habitKey} onClose={() => router.replace('/practice')} />;
 
-  const isNew = store.plans.length === 0 && activePrograms(store.programs).length === 0;
-  if (isNew && onboarded === false && context.catalog.data) {
+  if (!hasBegunPractice(store) && onboarded === false && context.catalog.data) {
     return <Onboarding habits={context.catalog.data.habits} today={context.today} />;
   }
   return <TodayBody context={context} />;
