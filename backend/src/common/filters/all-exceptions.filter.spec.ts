@@ -55,6 +55,24 @@ describe('AllExceptionsFilter Prisma→HTTP mapping', () => {
     expect(json.mock.calls[0][0].error.code).toBe('RESOURCE_NOT_FOUND');
   });
 
+  it('hides Prisma meta in production', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      const status = vi.fn();
+      const json = vi.fn();
+      const error = new Prisma.PrismaClientKnownRequestError('Not found', {
+        code: 'P2025',
+        clientVersion: '6',
+        meta: { modelName: 'User', cause: 'No record was found for a query.' },
+      });
+      filter.catch(error, makeHost(status, json) as never);
+      expect(status).toHaveBeenCalledWith(404);
+      expect(json.mock.calls[0][0].error.details).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('maps unknown Prisma codes to 500 INTERNAL_ERROR without leaking the message', () => {
     const status = vi.fn();
     const json = vi.fn();
