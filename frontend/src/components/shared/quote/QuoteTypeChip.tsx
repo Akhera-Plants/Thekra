@@ -48,7 +48,9 @@ export function QuoteTypeChip({ label, Icon, muted = false, toggleLabel, childre
           type="button"
           className={cn(
             chip,
-            'group relative cursor-pointer select-none gap-1 outline-none',
+            'group relative cursor-pointer select-none gap-1 border outline-none',
+            // Pressable, so bordered (owner: no borderless button); the plain label above has none.
+            muted ? 'border-border' : 'border-primary/30',
             // A 44px tap target around the 32px chip, without growing the row.
             'after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[""]',
             'motion-safe:transition-colors motion-safe:duration-200',

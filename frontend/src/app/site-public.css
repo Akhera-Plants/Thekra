@@ -178,3 +178,9 @@
 .site-public .catalog-group-title{display:flex;align-items:baseline;gap:10px;font-size:19px;font-weight:500;padding-bottom:8px;border-bottom:1px solid var(--line);color:var(--green)}
 .site-public .catalog-group-count{font-size:13px;font-weight:400;color:var(--muted-proto)}
 @media(max-width:650px){.site-public .catalog-group-title{font-size:17px}}
+/* Round 9 (و17، و18): no borderless button, and every header control a 44px square on a phone. */
+.site-public button.icon-button{border:1px solid var(--line);background:var(--paper)}
+.site-public button.save-button[aria-pressed=true]{border-color:var(--brand);background:var(--sage)}
+.site-public .site-header .icon-button.theme-button{width:44px;height:44px;border-radius:10px}
+.site-public .menu-toggle{border:1px solid var(--line);border-radius:10px;padding-inline:10px}
+@media(max-width:650px){.site-public .footer-links{gap:0}.site-public :is(.footer-links,.breadcrumbs) a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding-block:0}.site-public .brand{min-height:44px}.site-public .featured-reminder .icon-button{width:44px;height:44px}}

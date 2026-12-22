@@ -5,7 +5,8 @@ import { cva } from 'class-variance-authority';
  *
  * Affordance rule (from nexa): outline/ghost must still read as controls.
  * Outline starts as bordered + filled paper, then paints solid on hover.
- * Ghost stays quiet until hover. Link underlines on hover.
+ * Ghost keeps a hairline border on a clear ground (owner: no borderless button, round 9, و17) and fills on hover.
+ * Link underlines on hover.
  */
 export const buttonVariants = cva(
   [
@@ -23,7 +24,7 @@ export const buttonVariants = cva(
       variant: {
         solid: 'border border-transparent shadow-xs',
         outline: 'border bg-background shadow-xs',
-        ghost: 'border border-transparent bg-transparent',
+        ghost: 'border border-border bg-transparent',
         link: 'border-transparent bg-transparent underline-offset-4 hover:underline',
       },
       tone: {
