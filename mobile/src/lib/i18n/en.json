@@ -2313,6 +2313,7 @@
       "hint": "Thekra's browser extension"
     },
     "quiet": "Nothing rings between 23:00 and 05:00, except the night prayer and times you set yourself.",
+    "quietRange": "Nothing rings from {{from}} to {{to}}, except the night prayer and times you set yourself.",
     "status": {
       "allOff": "All reminders are off now.",
       "denied": "Thekra may not send notifications on this device, so none will reach you.",
