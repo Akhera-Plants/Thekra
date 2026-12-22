@@ -425,7 +425,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
               },
               variant: 'outline',
             }}
-            secondary={{ label: t('practice.relapse.keep'), onPress: () => setRelapseDismissed(true), variant: 'ghost' }}
+            secondary={{ label: t('practice.relapse.keep'), onPress: () => setRelapseDismissed(true) }}
           />
         </NextStep>
       ) : null}

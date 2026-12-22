@@ -59,7 +59,7 @@ const makeStyles = (t: Theme) => ({
     borderRadius: radius.full,
     backgroundColor: t.colors.muted,
     borderWidth: 1,
-    borderColor: t.colors.muted,
+    borderColor: t.colors.controlBorder,
   },
   slotPressed: { borderColor: t.colors.ring },
   /** A slot chosen before the deed's window was known that does not suit it. */
