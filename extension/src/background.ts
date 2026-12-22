@@ -12,7 +12,7 @@
  *
  * All listeners are registered synchronously at the top level, as MV3 requires.
  */
-import { logDone, normalize, NOTIFY_TEXTS, prayerLookup, requiredOn, todayFrom, updatePlan, type Plan } from '@thekra/practice-core';
+import { logDone, normalize, NOTIFY_TEXTS, prayerLookup, requiredOnDay, todayFrom, updatePlan, type Plan } from '@thekra/practice-core';
 import { AuthError } from './auth.js';
 import { deedUrl, formatAmount, habitTitle, unitLabel, type Habit } from './catalog.js';
 import {
@@ -196,7 +196,8 @@ async function showReminder(planId: string, date: string): Promise<void> {
   const habit = findHabit(await getCatalog(), plan);
   const lang = prefs.lang;
   const t = translator(lang);
-  const amountText = formatAmount(requiredOn(plan, today), plan.unit, habit, lang);
+  // Round 6 «حال يومي» (synced with the settings): a hard day asks the minimum, as the today list does.
+  const amountText = formatAmount(requiredOnDay(store, plan, today), plan.unit, habit, lang);
   const quote = habit ? pickQuote(habit.evidence, await getQuotes(), lang, t) : null;
   const text = buildNotification({ title: habit ? habitTitle(habit, lang) : plan.title, amountText, quote, t });
   const id = notificationId(plan.id, today);
