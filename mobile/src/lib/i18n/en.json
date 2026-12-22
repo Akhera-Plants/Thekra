@@ -2311,7 +2311,6 @@
       "title": "Reminders on your computer",
       "hint": "Thekra's browser extension"
     },
-    "quiet": "Nothing rings between 23:00 and 05:00, except the night prayer and times you set yourself.",
     "quietRange": "Nothing rings from {{from}} to {{to}}, except the night prayer and times you set yourself.",
     "status": {
       "allOff": "All reminders are off now.",
@@ -2613,11 +2612,6 @@
         "fard": "Prayers",
         "habits": "Habits",
         "periodic": "Periodic"
-      },
-      "bands": {
-        "start": "Start of the day",
-        "during": "During the day",
-        "end": "End of the day"
       },
       "counterLabel": "{{done}} of {{required}} logged",
       "addOne": "Add one to “{{habit}}”",

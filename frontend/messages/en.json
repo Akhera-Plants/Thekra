@@ -1623,7 +1623,6 @@
         "thisWeek": "This week {n}%",
         "week": "Week ending {date}",
         "percent": "{n}%",
-        "before": "Before you began",
         "weeksAgo": "{n} weeks ago",
         "now": "Now"
       }
@@ -2661,7 +2660,6 @@
       "evidenceOf": "Texts that help you: {deed}"
     },
     "start": {
-      "skipAll": "Skip the start",
       "ready": "Your day is ready",
       "goal": {
         "title": "What would you like now?",
@@ -2874,8 +2872,7 @@
         "full": "Done",
         "some": "Some of it",
         "none": "Not logged",
-        "off": "Not asked",
-        "before": "Before it began"
+        "off": "Not asked"
       },
       "editTitle": "Edit the habit",
       "saved": "Saved.",
@@ -3556,8 +3553,6 @@
         "confirm": "Start again",
         "failed": "That did not work right now. Try again."
       },
-      "locked": "Locked",
-      "lockedState": "Locked. Open it with your privacy code",
       "unlockButton": "Open Lighten",
       "lockedToast": "Lighten is locked.",
       "lockedNote": "Lighten is locked now. Open it with your privacy code to see your program.",
