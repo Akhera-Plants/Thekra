@@ -126,6 +126,11 @@ export function programCounters(program: SinProgram, today: LocalDate): ProgramC
   return { held, window: HELD_WINDOW_DAYS, daysSinceRepentance: Math.max(0, diffDays(since, today)), fromStart: lastFall === null };
 }
 
+/** «ثبتّ 0 من 30» says nothing on the first days: the held line shows once a day is held (owner: no empty zero; round 9 د24). */
+export function showsHeldLine(counters: Pick<ProgramCounters, 'held'>): boolean {
+  return counters.held > 0;
+}
+
 /**
  * One hope text shown with a «وقعت ثم تبت» day: picks from the ids given (the catalog's after-fall evidence) by date,
  * so the same day shows the same text. `null` when there is none.

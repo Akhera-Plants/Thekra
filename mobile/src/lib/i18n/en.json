@@ -2650,10 +2650,10 @@
       "lighten": "As for what you are lightening, hold firm in leaving it today, even on a hard day.",
       "messages": {
         "shari": "No blame on you on such a day.",
-        "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
+        "normal": "Your day is back to normal: each habit asks its usual amount.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
-        "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
-        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your streak stays unbroken until you return."
+        "busy": "A crowded day: the minimum of each habit is enough, and it keeps your streak.",
+        "travel": "Safe travels, God willing. Do what you can of your habits; your streak stays unbroken until you return."
       }
     },
     "ask": {
@@ -2971,7 +2971,7 @@
       "startWeekly": "Weekly review",
       "eveningLead": "A short pause before sleep, from the time you choose.",
       "startEvening": "Start",
-      "weekLead": "Heavy now, light later.",
+      "weekLead": "A few minutes to look back on your week and decide what to do next week.",
       "weeklyOpen": "This week is not reviewed yet · its day: {{day}}",
       "start": "Start",
       "pastTitle": "Earlier reviews",

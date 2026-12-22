@@ -86,7 +86,6 @@ export function StrategiesView() {
     <div className="flex flex-col gap-10">
       <section aria-labelledby="strategy-loop-title" className="strategy-hero">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-sm text-muted-foreground">{t('loopKicker')}</p>
           <h2 id="strategy-loop-title" className="text-2xl font-medium md:text-[1.75rem]">
             {t('loopTitle')}
           </h2>

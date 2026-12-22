@@ -9,6 +9,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react-native';
+import { showsHeldLine } from '@thekra/practice-core';
 import type { HabitDayAction, ProgramRowModel } from '@/lib/practice/my-habits';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { Button, ForwardChevron, Icon, Text } from '@/ui';
@@ -152,9 +153,9 @@ function FixLine({ note, subject, onFix }: { note: string; subject: string; onFi
 export function ProgramActionRow({ icon, model, title, stageTitle, onOpen }: ProgramActionRowProps) {
   const { t } = useTranslation();
   const stage = t('sinProgram.stage', { n: String(model.stage), total: String(model.stages) });
-  const held = t('sinProgram.counters.held', { n: String(model.held), total: String(model.window) });
-  // Two short lines: where the program is, and how it is going.
-  const hint = `${stageTitle ? `${stage}: ${stageTitle}` : stage}\n${held}`;
+  const where = stageTitle ? `${stage}: ${stageTitle}` : stage;
+  // Two short lines: where the program is, and how it is going (no «ثبتّ 0 من 30» before a held day; round 9 د24).
+  const hint = showsHeldLine(model) ? `${where}\n${t('sinProgram.counters.held', { n: String(model.held), total: String(model.window) })}` : where;
   return (
     <RowFrame
       icon={icon}

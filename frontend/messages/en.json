@@ -2322,7 +2322,6 @@
         "loading": "Loading…",
         "none": "The list cannot be shown right now."
       },
-      "loopKicker": "An idea becomes a step",
       "loopTitle": "Build a loop that fits your habit",
       "loopLead": "A clear time, a small start, and a fallback when your day changes.",
       "loopAction": "Build the loop",
@@ -2611,10 +2610,10 @@
         "shari": "Your streak is kept, no reminders ring today, and nothing you are barred from is asked of you."
       },
       "messages": {
-        "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
+        "normal": "Your day is back to normal: each habit asks its usual amount.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
-        "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
-        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your streak stays unbroken until you return.",
+        "busy": "A crowded day: the minimum of each habit is enough, and it keeps your streak.",
+        "travel": "Safe travels, God willing. Do what you can of your habits; your streak stays unbroken until you return.",
         "shari": "No blame on you on a day of a legal bar."
       },
       "gentleShari": "Your day is kept; rest in it without blame.",
@@ -2724,8 +2723,7 @@
         "week": "Week"
       },
       "startEvening": "Start the evening review",
-      "weeklyStrong1": "Heavy now, light later.",
-      "weeklyStrong2": "What you honestly review today does not weigh on you tomorrow.",
+      "weeklyLead": "A few minutes to look back on your week and decide what to do next week.",
       "reviewWeek": "Start the weekly review",
       "pastTitle": "Earlier reviews",
       "nextTitle": "Your next step",

@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { Waves } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, programCounters, type Store } from '@thekra/practice-core';
+import { activePrograms, programCounters, showsHeldLine, type Store } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
@@ -89,8 +89,12 @@ export function HabitPrograms({ store, today, catalog }: HabitProgramsProps) {
                   <p className="text-sm leading-7 text-muted-foreground">
                     {tLeave('program.stageOf', { n: formatDigits(view.stageIndex + 1), total: formatDigits(view.stageCount) })}
                     {stage ? <>: {locale === 'en' ? stage.titleEn : stage.titleAr}</> : null}
-                    {' · '}
-                    {tLeave('counters.held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })}
+                    {showsHeldLine(counters) ? (
+                      <>
+                        {' · '}
+                        {tLeave('counters.held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })}
+                      </>
+                    ) : null}
                   </p>
                   <StageBar index={view.stageIndex} count={view.stageCount} />
                 </div>

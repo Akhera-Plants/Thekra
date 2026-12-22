@@ -53,6 +53,7 @@ import {
   limitForToday,
   ownSinSlug,
   programCounters,
+  showsHeldLine,
   removeSinLoop,
   shortestTextId,
   STAGE_TASKS,
@@ -855,7 +856,7 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
 
           {/* ONE counter line (A-21 a): held days of the window and the days since the start or the last repentance. */}
           <Text variant="body" weight="medium">
-            {`${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ${t(
+            {`${showsHeldLine(counters) ? `${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ` : ''}${t(
               counters.fromStart ? 'sinProgram.counters.sinceStart' : 'sinProgram.counters.sinceRepentance',
               { count: counters.daysSinceRepentance },
             )}`}

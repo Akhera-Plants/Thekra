@@ -21,6 +21,7 @@ import {
   shortestTextId,
   limitForToday,
   programCounters,
+  showsHeldLine,
   STAGE_TASKS,
   stageTrack,
   suggestedLimit,
@@ -219,7 +220,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {/* ONE counter line (A-21 a): held days of the window, and the days since the start or the last repentance. */}
           <p className="flex flex-wrap items-center gap-x-1 text-lg leading-8 font-medium">
             <span>
-              {tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} ·{' '}
+              {showsHeldLine(counters) ? <>{tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} · </> : null}
               {tCounters(counters.fromStart ? 'sinceStart' : 'sinceRepentance', {
                 count: counters.daysSinceRepentance,
                 n: formatDigits(counters.daysSinceRepentance),
