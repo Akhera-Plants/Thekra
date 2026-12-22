@@ -13,6 +13,7 @@
 
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -188,13 +189,24 @@ describe('Auth endpoints (e2e)', () => {
         data: { replacedAt: new Date(Date.now() - 60_000) },
       });
 
-    it('the same token twice: 401 the second time, and the whole family is revoked', async () => {
+    it('the same token twice after its successor was used: 401, and the whole family is revoked', async () => {
       const { refreshToken } = await loginTokens();
       const rotated = (await refresh(refreshToken).expect(200)).body.data.refreshToken as string;
+      const third = (await refresh(rotated).expect(200)).body.data.refreshToken as string;
       await ageRotations();
       const reused = await refresh(refreshToken).expect(401);
       expect(reused.body.error.code).toBe('INVALID_REFRESH_TOKEN');
-      await refresh(rotated).expect(401);
+      await refresh(third).expect(401);
+    });
+
+    it('a lost answer: the old token again, its successor never used, refreshes; the lost successor is retired', async () => {
+      const { refreshToken } = await loginTokens();
+      const lost = (await refresh(refreshToken).expect(200)).body.data.refreshToken as string;
+      await ageRotations();
+      const next = (await refresh(refreshToken).expect(200)).body.data.refreshToken as string;
+      await refresh(next).expect(200);
+      await ageRotations();
+      await refresh(lost).expect(401);
     });
 
     it('two page loads refreshing with one token at the same moment both succeed', async () => {
@@ -217,16 +229,52 @@ describe('Auth endpoints (e2e)', () => {
       await refresh(refreshToken).expect(401);
     });
 
-    it('a token from before the table (no family) still refreshes, into a tracked family', async () => {
+    /** A refresh token exactly as production signs it before this deploy (origin/main `issueTokens`): a jti, no family. */
+    const productionToken = async (withJti = true) => {
       const user = await prisma.user.findUniqueOrThrow({ where: { email: 'e2e-user@thekra.test' } });
-      const jwt = app.get(JwtService);
-      const legacy = jwt.sign(
-        { sub: user.id, email: user.email, role: user.role, jti: undefined },
-        { secret: process.env['JWT_REFRESH_SECRET'] ?? 'thekra-refresh-secret-change-in-production', expiresIn: 3600 },
-      );
-      const next = (await refresh(legacy).expect(200)).body.data.refreshToken as string;
-      expect(await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } })).toBeGreaterThan(0);
-      await refresh(next).expect(200);
+      const claims = { sub: user.id, email: user.email, role: user.role };
+      return app.get(JwtService).sign(withJti ? { ...claims, jti: randomUUID() } : claims, {
+        secret: process.env['JWT_REFRESH_SECRET'] ?? 'thekra-refresh-secret-change-in-production',
+        expiresIn: 30 * 24 * 3600,
+      });
+    };
+
+    describe('tokens signed before the deploy (members stay signed in)', () => {
+      it('a production token (jti, no family) refreshes, and the app that saves the rotated token goes on', async () => {
+        const legacy = await productionToken();
+        const next = (await refresh(legacy).expect(200)).body.data.refreshToken as string;
+        expect(next).not.toBe(legacy);
+        const after = (await refresh(next).expect(200)).body.data.refreshToken as string;
+        await refresh(after).expect(200);
+      });
+
+      it('two tabs refreshing with one production token at the same moment both succeed', async () => {
+        const legacy = await productionToken();
+        await refresh(legacy).expect(200);
+        await refresh(legacy).expect(200);
+      });
+
+      it('an app closed before it saved the rotated token refreshes with the production token again', async () => {
+        const legacy = await productionToken();
+        await refresh(legacy).expect(200);
+        await ageRotations();
+        const next = (await refresh(legacy).expect(200)).body.data.refreshToken as string;
+        await refresh(next).expect(200);
+      });
+
+      it('a production token used again after its successor was used is refused, and the family revoked', async () => {
+        const legacy = await productionToken();
+        const next = (await refresh(legacy).expect(200)).body.data.refreshToken as string;
+        const third = (await refresh(next).expect(200)).body.data.refreshToken as string;
+        await ageRotations();
+        await refresh(legacy).expect(401);
+        await refresh(third).expect(401);
+      });
+
+      it('a token from before jti (no jti, no family) still refreshes, into a tracked family', async () => {
+        const next = (await refresh(await productionToken(false)).expect(200)).body.data.refreshToken as string;
+        await refresh(next).expect(200);
+      });
     });
 
     it('401 INVALID_REFRESH_TOKEN on garbage token', async () => {
