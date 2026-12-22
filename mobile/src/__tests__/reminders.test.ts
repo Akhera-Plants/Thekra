@@ -45,7 +45,7 @@ const texts: ReminderTexts = {
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'ورد اليوم',
-  eveningBody: 'بقي من يومك قليل، ودقيقة واحدة تحفظ مداومتك',
+  eveningBody: 'بقي من يومك قليل، فسجّل ما عملت',
   fridayTitle: 'المحاسبة',
   fridayBody: 'دقيقتان مع نفسك',
   digestBody: (n) => `عندك ${n} أعمال اليوم`,
