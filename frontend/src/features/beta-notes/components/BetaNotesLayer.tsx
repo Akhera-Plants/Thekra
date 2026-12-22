@@ -11,6 +11,7 @@ import { anchorFor, boxOf } from '@/lib/beta-notes/anchor';
 import { BETA_NOTES_UI_ATTR } from '@/lib/beta-notes/constants';
 import type { IBetaNoteAnchor, IBetaNoteDraft, IPlacedPin } from '@/lib/beta-notes/types';
 import { ApiError } from '@/lib/types/api';
+import { createSingleFlight } from '@/lib/utils';
 import { useAnchorBoxes } from '../hooks/useAnchorBoxes';
 import { useBetaNotesData, useBetaNotesMutations } from '../hooks/useBetaNotes';
 import { useMarkingMode } from '../hooks/useMarkingMode';
@@ -73,18 +74,21 @@ export function BetaNotesLayer() {
     setPendingAnchors(NO_ANCHORS);
     setOpenNoteId(null);
   }, []);
+  // A second «احفظ» before the button turns busy is dropped: one note, one toast (و6).
+  const [saveOnce] = useState(createSingleFlight);
   const handleSave = useCallback(
-    async (draft: IBetaNoteDraft) => {
-      try {
-        if (openNoteId) await updateNote.mutateAsync({ id: openNoteId, draft });
-        else await addNote.mutateAsync({ draft, anchors: pendingAnchors });
-        toast(t('saved'));
-        handleClose();
-      } catch (error) {
-        toast.error(t(error instanceof ApiError && error.code === 'NOTES_CLOSED' ? 'closed' : 'saveError'));
-      }
-    },
-    [openNoteId, pendingAnchors, addNote, updateNote, handleClose, t],
+    (draft: IBetaNoteDraft) =>
+      saveOnce(async () => {
+        try {
+          if (openNoteId) await updateNote.mutateAsync({ id: openNoteId, draft });
+          else await addNote.mutateAsync({ draft, anchors: pendingAnchors });
+          toast(t('saved'));
+          handleClose();
+        } catch (error) {
+          toast.error(t(error instanceof ApiError && error.code === 'NOTES_CLOSED' ? 'closed' : 'saveError'));
+        }
+      }),
+    [saveOnce, openNoteId, pendingAnchors, addNote, updateNote, handleClose, t],
   );
   const handleDelete = useCallback(async () => {
     if (!openNoteId) return;
