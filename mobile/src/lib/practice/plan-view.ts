@@ -25,6 +25,7 @@ import {
   isHijriSupported,
   hasOwnTime,
   MAX_HABIT_MINUTES,
+  minimumOf,
   normalize,
   nextStep,
   relapseSuggestion,
@@ -40,6 +41,7 @@ import {
   type LocalTime,
   type Plan,
   type PlanUnit,
+  type RakahCount,
   type Rule,
   type Store,
 } from '@thekra/practice-core';
@@ -305,4 +307,17 @@ export function eachPlan(s: Store, change: (p: Plan) => Plan | null): Store {
     const next = change(p);
     return next ? updatePlan(acc, p.id, () => next) : acc;
   }, s);
+}
+
+/** «القدر الأدنى» says something only when it is below the habit's amount: «ركعتان · القدر الأدنى: ركعتان» repeats it (round 9 ت-18). */
+export function showsMinimum(plan: Plan): boolean {
+  return minimumOf(plan) < baseAmount(plan);
+}
+
+/**
+ * «+1» and «قدر عملته» on the habit page: not for a prayer counted in rak'ahs, whose unit is a pair while its amount reads
+ * in rak'ahs (the rule of the inline counter, practice-core `showsInlineCounter`; round 9 ت-8). It is done whole.
+ */
+export function logsInParts(rakah: RakahCount | undefined): boolean {
+  return rakah === undefined;
 }

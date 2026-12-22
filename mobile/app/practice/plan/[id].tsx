@@ -68,7 +68,7 @@ import { ruleToWeekdays } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
 import { archiveLine, milestoneLines, restoreToastKey } from '@/lib/practice/hub-view';
 import { habitLoopInput } from '@/lib/practice/loops';
-import { planView } from '@/lib/practice/plan-view';
+import { planView, showsMinimum } from '@/lib/practice/plan-view';
 import { muted } from '@/lib/practice/prefs';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor, planRule } from '@/lib/practice/reminders';
@@ -174,7 +174,9 @@ export default function PlanScreen() {
   const schedule = [rule ? ruleWords(rule, t, locale, names.weekday) : null, slotWords.join(lang === 'ar' ? '، ' : ', ')].filter(Boolean).join(' · ');
   // A periodic act is a reminder, not a commitment (C-10 / C-17): no minimum. Round 7 (C3): the minimum is shown here,
   // in the head, and edited from «تعديل العادة» only.
-  const headLine = periodicAct || isSlipsPlan(plan) ? schedule : [schedule, t('habitsHub.minimum.headLine', { amount: amountLabel(minimumOf(plan)) })].filter(Boolean).join(' · ');
+  // No «القدر الأدنى» equal to the amount itself (round 9 ت-18), nor its «؟».
+  const showMinimum = !periodicAct && !isSlipsPlan(plan) && showsMinimum(plan);
+  const headLine = showMinimum ? [schedule, t('habitsHub.minimum.headLine', { amount: amountLabel(minimumOf(plan)) })].filter(Boolean).join(' · ') : schedule;
 
   function update(fn: (p: Plan) => Plan) {
     setStore((s) => updatePlan(s, id as string, fn));
@@ -245,13 +247,13 @@ export default function PlanScreen() {
                 {headLine}
               </Text>
               {/* «القدر الأدنى» stands here without its meaning: «؟» opens it (owner 2026-12-19). */}
-              {periodicAct ? null : (
+              {showMinimum ? (
                 <View style={styles.inlineTip}>
                   <HelpTip label={t('habitsHub.minimum.helpLabel')} title={t('habitsHub.minimum.title')}>
                     {t('habitsHub.minimum.hint')}
                   </HelpTip>
                 </View>
-              )}
+              ) : null}
             </View>
           </View>
           <Button label={t('habitsHub.plan.editHabit')} icon={PencilLine} variant="outline" size="sm" onPress={() => setEditing(true)} />
@@ -344,6 +346,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
           today={d}
           amountLabel={amountLabel}
           unitLabel={unitLabel}
+          rakah={habit?.rakah}
           fixing={fixing}
           onLog={(amount) => {
             update((p) => logForDay(p, d, amount, today()));

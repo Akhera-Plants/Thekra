@@ -2,11 +2,11 @@
  * The «صحّح السجل» stepper: minutes by 5 (by 1 under 5), counts by 1, inside 0..max.
  */
 
-import type { LocalTime } from '@thekra/practice-core';
+import { createPlan, type LocalTime } from '@thekra/practice-core';
 import type { CatalogHabit } from '../lib/practice/catalog-types';
 import { activeDaysFrom } from '../lib/practice/habits-view';
 import { startingSlots } from '../lib/practice/deed-window';
-import { fixLogStep, methodDraft, planFromHabit, setupEstimate } from '../lib/practice/plan-view';
+import { fixLogStep, logsInParts, methodDraft, planFromHabit, setupEstimate, showsMinimum } from '../lib/practice/plan-view';
 
 describe('fixLogStep', () => {
   it('steps minutes by 5 from 5 up, by 1 below', () => {
@@ -119,5 +119,25 @@ describe('«منهجية الزلّات» in «أضف»', () => {
   it('an act of worship asks «عددك الآن» and «هدفك», with no problem to block', () => {
     expect(methodDraft(worship, null, null)).toMatchObject({ worship: true, problem: null, counts: {} });
     expect(methodDraft(worship, '0', '5').counts).toEqual({ current: 0 });
+  });
+});
+
+describe('the habit page head and log (round 9 ت-18, ت-8)', () => {
+  const NOW = '2026-12-01T08:00:00.000Z';
+  const duha = (amount: number, minimum?: number) => ({
+    ...createPlan({ id: 'd', deedSlug: 'duha', title: 'الضحى', unit: 'count', amount, activeDaysPerWeek: 7, slots: ['09:00'], createdOn: '2026-12-01' }, NOW),
+    ...(minimum !== undefined ? { minimum } : {}),
+  });
+
+  it('shows «القدر الأدنى» only when it is below the amount', () => {
+    expect(showsMinimum(duha(1))).toBe(false);
+    expect(showsMinimum(duha(2, 2))).toBe(false);
+    expect(showsMinimum(duha(4, 1))).toBe(true);
+  });
+
+  it('logs a prayer counted in rak\'ahs whole: no «+1», no typed part', () => {
+    expect(logsInParts('pairs')).toBe(false);
+    expect(logsInParts('odd')).toBe(false);
+    expect(logsInParts(undefined)).toBe(true);
   });
 });
