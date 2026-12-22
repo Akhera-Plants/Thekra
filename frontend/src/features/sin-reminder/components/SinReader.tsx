@@ -68,6 +68,7 @@ export function SinReader({ slug, lang, items, total, sections, countsByKind, th
       onThemeChange={reader.setTheme}
       themeLang={lang === 'en' ? 'en' : 'ar'}
       busy={reader.busy}
+      failed={reader.failed}
       labels={{
         showMore: t('showMore'),
         tabAll: t('typeAll'),

@@ -38,10 +38,18 @@ import {
   type LocalDate,
   type LocalTime,
 } from './dates.js';
-import { isDue, validateRule, type Rule, type RuleOptions } from './rules.js';
-import { isPrayerAnchor, resolveAnchor, DEFAULT_ANCHOR_TIMES, type PrayerAnchor, type PrayerTimes } from './prayer.js';
+import { isDue, isForbiddenFastingDay, isHijriRule, validateRule, type Rule, type RuleOptions } from './rules.js';
+import { isPrayerAnchor, resolveAnchor, windowBounds, DEFAULT_ANCHOR_TIMES, type DeedWindow, type PrayerAnchor, type PrayerTimes } from './prayer.js';
+import { firstMilestone, lastMilestone } from './method-config.js';
 
-export type PlanUnit = 'minutes' | 'count' | 'times';
+/**
+ * `slips` (owner 2026-12-21, «منهجية الزلّات»): a daily habit of leaving a sin (الصدق counts lies): the member enters
+ * at the end of the day how many times he slipped; `amount` is always 1 and `log` keeps its meaning «يوم محفوظ» (1 when
+ * the slips stayed within the near target, a corrected 0 when they went over), the count itself is in {@link Plan.slips}.
+ * Older clients do not know the unit and leave such a plan out of view without touching it.
+ */
+export type PlanUnit = 'minutes' | 'count' | 'times' | 'slips';
+export const PLAN_UNITS: readonly PlanUnit[] = ['minutes', 'count', 'times', 'slips'];
 
 export interface Plan {
   /** Client UUID. */
@@ -121,8 +129,104 @@ export interface Plan {
    * own (a manner of the day), or a plan from before. Never on a `minutes` plan, whose amount is already its time.
    */
   unitMinutes?: number;
+  /**
+   * «منهجية الزلّات» (owner 2026-12-21): the daily method of slips, relapse and milestones (`habit-method.ts`). Set on
+   * every daily habit by the clients (a new one at its start, an existing one on the day of the update). Absent on a
+   * habit that is not daily, and on data from before. The server keeps it when an older client sends the plan without it.
+   */
+  method?: HabitMethod;
+  /** `slips` plans: the slips entered per day, beside `log` (a day in here always has a `log` entry). */
+  slips?: Record<LocalDate, number>;
   /** ISO time of the last local edit of the plan's own fields (not its log). Set by the helpers; v1 data gets it on upgrade. */
   updatedAt?: IsoTime;
+}
+
+/** Why a run ended: a relapse (with the reason the member picked), or a change of the amount that starts anew. */
+export const RELAPSE_REASONS = ['busy', 'forgot', 'weak', 'heavy', 'other'] as const;
+export type RelapseReason = (typeof RELAPSE_REASONS)[number];
+
+/** One archived run of a habit («الدورة»): kept, never deleted, with its performed days still shown. */
+export interface MethodRun {
+  from: LocalDate;
+  to: LocalDate;
+  /** The days performed in it (the milestone count). */
+  performed: number;
+  cause: 'relapse' | 'change';
+  reason?: RelapseReason;
+  /** The first judged day of the run when later than `from` (a habit that took the method on the update day). */
+  judgedFrom?: LocalDate;
+}
+
+/** A season («زيادة الموسم») that ran on a method habit, kept so its bigger flowers stay after it ends. */
+export interface MethodSeason {
+  from: LocalDate;
+  until: LocalDate;
+  amount: number;
+}
+
+/** The method's own data on a plan (see {@link Plan.method}). */
+export interface HabitMethod {
+  /** Slips are judged from this day: the start of a new habit, or the day an existing habit took the method. */
+  from: LocalDate;
+  /** The current run's first day: the 30-day windows and the milestones count from it. */
+  runFrom: LocalDate;
+  /** The count the member gave at the start («عددك الآن»). Shown, never judged. */
+  current?: number;
+  /** `slips` plans: the near target, the most slips a day that keeps it (0 is the final goal). */
+  target?: number;
+  seasons?: MethodSeason[];
+  runs?: MethodRun[];
+}
+
+/** The most archived runs and seasons a plan keeps (the oldest go first). */
+export const MAX_METHOD_RUNS = 24;
+export const MAX_METHOD_SEASONS = 12;
+/** The most slips one day can hold. */
+export const MAX_DAY_SLIPS = 999;
+
+const isCount = (v: unknown, max = MAX_DAY_SLIPS): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
+
+/** Returns an English error message for a plan's `method`, or `null`. */
+export function validateHabitMethod(method: unknown): string | null {
+  if (!isRecord(method)) return 'method must be an object';
+  if (!isValidDate(method.from) || !isValidDate(method.runFrom)) return 'method.from and method.runFrom must be YYYY-MM-DD';
+  if (method.current !== undefined && !isCount(method.current)) return 'method.current must be a whole number 0–999';
+  if (method.target !== undefined && !isCount(method.target)) return 'method.target must be a whole number 0–999';
+  if (method.seasons !== undefined) {
+    if (!Array.isArray(method.seasons) || method.seasons.length > MAX_METHOD_SEASONS) return `method.seasons must hold at most ${MAX_METHOD_SEASONS}`;
+    for (const x of method.seasons) {
+      if (!isRecord(x) || !isValidDate(x.from) || !isValidDate(x.until) || !isPositive(x.amount)) return 'method.seasons entries must be {from, until, amount}';
+    }
+  }
+  if (method.runs !== undefined) {
+    if (!Array.isArray(method.runs) || method.runs.length > MAX_METHOD_RUNS) return `method.runs must hold at most ${MAX_METHOD_RUNS}`;
+    for (const r of method.runs) {
+      if (!isRecord(r) || !isValidDate(r.from) || !isValidDate(r.to) || !isCount(r.performed, 100000)) return 'method.runs entries must be {from, to, performed}';
+      if (r.cause !== 'relapse' && r.cause !== 'change') return 'method.runs cause must be relapse or change';
+      if (r.reason !== undefined && !(RELAPSE_REASONS as readonly unknown[]).includes(r.reason)) return 'method.runs reason is unknown';
+      if (r.judgedFrom !== undefined && !isValidDate(r.judgedFrom)) return 'method.runs judgedFrom must be YYYY-MM-DD';
+    }
+  }
+  return null;
+}
+
+/** A copy in the canonical field order (Postgres `jsonb` reorders object keys). */
+export function cloneHabitMethod(m: HabitMethod): HabitMethod {
+  const out: HabitMethod = { from: m.from, runFrom: m.runFrom };
+  if (m.current !== undefined) out.current = m.current;
+  if (m.target !== undefined) out.target = m.target;
+  if (m.seasons !== undefined && m.seasons.length > 0) out.seasons = m.seasons.map((x) => ({ from: x.from, until: x.until, amount: x.amount }));
+  if (m.runs !== undefined && m.runs.length > 0) {
+    out.runs = m.runs.map((r) => ({
+      from: r.from,
+      to: r.to,
+      performed: r.performed,
+      cause: r.cause,
+      ...(r.reason !== undefined ? { reason: r.reason } : {}),
+      ...(r.judgedFrom !== undefined ? { judgedFrom: r.judgedFrom } : {}),
+    }));
+  }
+  return out;
 }
 
 /**
@@ -264,6 +368,24 @@ export const EARLY_DAYS = 60;
 export const RELAPSE_DAYS = 7;
 /** The most minutes one unit of a habit may take ({@link Plan.unitMinutes}). */
 export const MAX_UNIT_MINUTES = 600;
+/**
+ * The limits the server holds a synced plan to (`practice-sync.ts`), so a plan the clients create always syncs (round 9,
+ * ش-12): amounts, a title, kebab-case slugs, reminder times, and no habit begun before {@link PLAN_EARLIEST_DAY}.
+ */
+export const MAX_PLAN_AMOUNT = 100_000;
+export const MAX_PLAN_TITLE = 200;
+export const MAX_PLAN_SLUG = 100;
+export const MAX_PLAN_SLOTS = 12;
+export const PLAN_EARLIEST_DAY: LocalDate = '2020-01-01';
+const PLAN_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function isPlanSlug(v: unknown): boolean {
+  return typeof v === 'string' && v.length <= MAX_PLAN_SLUG && PLAN_SLUG.test(v);
+}
+
+function isPlanAmount(v: unknown): v is number {
+  return isPositive(v) && v <= MAX_PLAN_AMOUNT;
+}
 /** The most minutes «وقتها المتوقع» in «أضف» takes for one habit (owner round 8, W2). */
 export const MAX_HABIT_MINUTES = 180;
 
@@ -319,13 +441,18 @@ export function formatRakahs(n: number, lang: 'ar' | 'en'): string {
   return n <= 10 ? `${n} ركعات` : `${n} ركعة`;
 }
 
-/** Arabic counted nouns the catalog's unit labels start with: one, two, 3–10, then 11 and up. */
-const ARABIC_COUNTED: Record<string, readonly [string, string, string]> = {
-  دقيقة: ['دقيقة واحدة', 'دقيقتان', 'دقائق'],
-  مرة: ['مرة واحدة', 'مرتان', 'مرات'],
+/**
+ * Arabic counted nouns the catalog's unit labels start with: one, two, the plural after 3–10, and the singular
+ * after 11–99 (accusative: «يومًا»). From 100 the noun itself follows («100 يوم»).
+ */
+const ARABIC_COUNTED: Record<string, readonly [string, string, string, string]> = {
+  دقيقة: ['دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة'],
+  مرة: ['مرة واحدة', 'مرتان', 'مرات', 'مرة'],
+  يوم: ['يوم واحد', 'يومان', 'أيام', 'يومًا'],
+  زيارة: ['زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'],
 };
 
-/** «دقيقتان», «5 دقائق», «20 دقيقة»; «3 مرات في اليوم». Null when the label does not start with a known noun. */
+/** «دقيقتان», «5 دقائق», «20 دقيقة», «يومان», «15 يومًا»; «3 مرات في اليوم». Null when the noun is not known. */
 function arabicCounted(amount: number, label: string): string | null {
   const [noun, ...rest] = label.split(' ');
   const forms = ARABIC_COUNTED[noun ?? ''];
@@ -333,7 +460,18 @@ function arabicCounted(amount: number, label: string): string | null {
   const tail = rest.length > 0 ? ` ${rest.join(' ')}` : '';
   if (amount === 1) return forms[0] + tail;
   if (amount === 2) return forms[1] + tail;
-  return `${amount} ${amount <= 10 ? forms[2] : noun}${tail}`;
+  const lastTwo = amount % 100;
+  const counted = lastTwo >= 3 && lastTwo <= 10 ? forms[2] : lastTwo >= 11 ? forms[3] : noun;
+  return `${amount} ${counted}${tail}`;
+}
+
+/** "once", "3 times a day", "1 minute": English labels that start with "times" or "minutes". Null otherwise. */
+function englishCounted(amount: number, label: string): string | null {
+  const [noun, ...rest] = label.split(' ');
+  const tail = rest.length > 0 ? ` ${rest.join(' ')}` : '';
+  if (noun === 'times') return amount === 1 ? `once${tail}` : `${amount} times${tail}`;
+  if (noun === 'minutes') return amount === 1 ? `1 minute${tail}` : `${amount} minutes${tail}`;
+  return null;
 }
 
 /**
@@ -350,7 +488,7 @@ export function formatPlanAmount(
   if (rakah) return formatRakahs(rakahsOf(amount, rakah), lang);
   const n = String(amount);
   if (!label) return n;
-  const counted = lang === 'ar' ? arabicCounted(amount, label) : null;
+  const counted = lang === 'ar' ? arabicCounted(amount, label) : englishCounted(amount, label);
   if (counted) return counted;
   if (unit === 'times') return amount === 1 ? label : `${n} × ${label}`;
   return `${n} ${label}`;
@@ -382,7 +520,7 @@ function isPositive(v: unknown): v is number {
 export function validatePlan(plan: unknown): string | null {
   if (typeof plan !== 'object' || plan === null) return 'plan must be an object';
   const p = plan as Record<string, unknown>;
-  if (p.habitKey !== undefined && (typeof p.habitKey !== 'string' || p.habitKey.length === 0)) return 'habitKey must be a non-empty string';
+  if (p.habitKey !== undefined && !isPlanSlug(p.habitKey)) return 'habitKey must be a kebab-case key';
   if (p.rule !== undefined) {
     const e = validateRule(p.rule);
     if (e) return `rule: ${e}`;
@@ -391,15 +529,18 @@ export function validatePlan(plan: unknown): string | null {
   for (const k of ['id', 'deedSlug', 'title'] as const) {
     if (typeof p[k] !== 'string' || (p[k] as string).length === 0) return `${k} must be a non-empty string`;
   }
-  if (p.unit !== 'minutes' && p.unit !== 'count' && p.unit !== 'times') return 'unit must be minutes|count|times';
-  if (!isPositive(p.amount)) return 'amount must be a positive number';
-  if (p.ceiling !== undefined && !isPositive(p.ceiling)) return 'ceiling must be a positive number';
+  if ((p.title as string).length > MAX_PLAN_TITLE) return `title must be at most ${MAX_PLAN_TITLE} characters`;
+  if (!isPlanSlug(p.deedSlug)) return 'deedSlug must be a kebab-case slug';
+  if (!(PLAN_UNITS as readonly unknown[]).includes(p.unit)) return 'unit must be minutes|count|times|slips';
+  if (!isPlanAmount(p.amount)) return `amount must be a number above 0 and at most ${MAX_PLAN_AMOUNT}`;
+  if (p.ceiling !== undefined && !isPlanAmount(p.ceiling)) return `ceiling must be a number above 0 and at most ${MAX_PLAN_AMOUNT}`;
   if (typeof p.activeDaysPerWeek !== 'number' || !Number.isInteger(p.activeDaysPerWeek) || p.activeDaysPerWeek < 1 || p.activeDaysPerWeek > 7) {
     return 'activeDaysPerWeek must be an integer 1–7';
   }
   if (!Array.isArray(p.slots) || p.slots.length === 0 || !p.slots.every(isValidTime)) {
     return 'slots must be a non-empty array of HH:MM';
   }
+  if (p.slots.length > MAX_PLAN_SLOTS) return `slots must hold at most ${MAX_PLAN_SLOTS} times`;
   if (p.slotAnchors !== undefined) {
     const a = p.slotAnchors;
     if (!Array.isArray(a) || a.length !== (p.slots as unknown[]).length || !a.every((x) => x === null || isPrayerAnchor(x))) {
@@ -407,6 +548,7 @@ export function validatePlan(plan: unknown): string | null {
     }
   }
   if (!isValidDate(p.createdOn)) return 'createdOn must be YYYY-MM-DD';
+  if (p.createdOn < PLAN_EARLIEST_DAY) return `createdOn must not be before ${PLAN_EARLIEST_DAY}`;
   if (!isValidDate(p.amountChangedOn)) return 'amountChangedOn must be YYYY-MM-DD';
   if (typeof p.log !== 'object' || p.log === null || Array.isArray(p.log)) return 'log must be an object';
   const corrected = p.logCorrectedAt;
@@ -442,15 +584,30 @@ export function validatePlan(plan: unknown): string | null {
     if (e) return e;
   }
   if (p.minimum !== undefined) {
-    if (!isPositive(p.minimum)) return 'minimum must be a positive number';
+    if (!isPlanAmount(p.minimum)) return `minimum must be a number above 0 and at most ${MAX_PLAN_AMOUNT}`;
     const base = isRecord(p.season) && isPositive(p.season.previous) ? p.season.previous : (p.amount as number);
     if (p.minimum > base) return 'minimum must not be above the everyday amount';
   }
-  if (p.startAmount !== undefined && !isPositive(p.startAmount)) return 'startAmount must be a positive number';
+  if (p.startAmount !== undefined && !isPlanAmount(p.startAmount)) return `startAmount must be a number above 0 and at most ${MAX_PLAN_AMOUNT}`;
   if (p.restartedOn !== undefined && !isValidDate(p.restartedOn)) return 'restartedOn must be YYYY-MM-DD';
   if (p.unitMinutes !== undefined) {
     if (!isPositive(p.unitMinutes) || p.unitMinutes > MAX_UNIT_MINUTES) return `unitMinutes must be above 0 and at most ${MAX_UNIT_MINUTES}`;
     if (p.unit === 'minutes') return 'a minutes plan has no unitMinutes';
+  }
+  if (p.method !== undefined) {
+    const e = validateHabitMethod(p.method);
+    if (e) return e;
+  }
+  if (p.unit === 'slips') {
+    if (p.amount !== 1) return 'a slips plan asks 1 a day';
+    if (p.minimum !== undefined || p.season !== undefined || p.ceiling !== undefined) return 'a slips plan has no minimum, season or ceiling';
+    if (!isRecord(p.method) || p.method.target === undefined) return 'a slips plan needs method.target';
+  }
+  if (p.slips !== undefined) {
+    if (p.unit !== 'slips' || !isRecord(p.slips)) return 'slips must be an object on a slips plan';
+    for (const [d, n] of Object.entries(p.slips)) {
+      if (!isValidDate(d) || !isCount(n) || !(d in (p.log as object))) return 'slips entries must map a logged YYYY-MM-DD to a whole number 0–999';
+    }
   }
   return null;
 }
@@ -480,14 +637,19 @@ export interface NewPlan {
   /** «القدر الأدنى» (round 6), optional: not above `amount`. */
   minimum?: number;
   unitMinutes?: number;
+  /** «منهجية الزلّات»: a daily habit starts with its method (`newMethod`); required for a `slips` plan. */
+  method?: HabitMethod;
 }
 
 /** A new plan with an empty log; `startAmount` = `amount` (round 6). Throws when a field is invalid. */
 export function createPlan(input: NewPlan, now: IsoTime = nowIso()): Plan {
+  // A device clock still at 1970 (an Android phone before the network) starts the habit on the earliest day allowed.
+  const createdOn = isValidDate(input.createdOn) ? maxDate(input.createdOn, PLAN_EARLIEST_DAY) : input.createdOn;
   const plan: Plan = {
     ...input,
+    createdOn,
     slots: [...input.slots],
-    amountChangedOn: input.createdOn,
+    amountChangedOn: createdOn,
     log: {},
     startAmount: input.amount,
     updatedAt: now,
@@ -497,6 +659,8 @@ export function createPlan(input: NewPlan, now: IsoTime = nowIso()): Plan {
   if (plan.habitKey === undefined) delete plan.habitKey;
   if (plan.rule === undefined) delete plan.rule;
   if (plan.unitMinutes === undefined) delete plan.unitMinutes;
+  if (plan.method === undefined) delete plan.method;
+  else plan.method = cloneHabitMethod(plan.method);
   if (input.slotAnchors === undefined || input.slotAnchors.every((a) => a === null)) delete plan.slotAnchors;
   else plan.slotAnchors = [...input.slotAnchors];
   assertPlan(plan);
@@ -522,19 +686,30 @@ export function normalize(plan: Plan, today: LocalDate): Plan {
   return copy;
 }
 
+/** The catalog deed of fasting habits (الأيام البيض، الاثنين والخميس، عرفة، عاشوراء…). */
+export const FASTING_DEED = 'siyam';
+
+/** True for a fasting habit: its deed is {@link FASTING_DEED}. */
+export function isFastingPlan(plan: Pick<Plan, 'deedSlug'>): boolean {
+  return plan.deedSlug === FASTING_DEED;
+}
+
 /**
  * True when the plan asks for something on `date`: its own `rule`, else `fallback` (the catalog habit's default
  * rule), else every day. Reminders, the today list and the calendar file must all use this one answer, so a habit
- * never shows three different schedules. A rule the runtime cannot evaluate (Hijri without Umm al-Qura) counts as due.
- * On other days anything logged still counts (adherence uses `activeDaysPerWeek`, not the rule).
+ * never shows three different schedules. A fasting habit never asks on a day whose fast is forbidden (the Eids and the
+ * days of Tashriq, `isForbiddenFastingDay`). A Hijri rule the runtime cannot evaluate (no Umm al-Qura) is not due: a
+ * wrong date is worse than none; any other rule that cannot be evaluated counts as due.
  */
 export function isPlanDueOn(plan: Plan, date: LocalDate, fallback?: Rule, opts?: RuleOptions): boolean {
   const rule = plan.rule ?? fallback;
-  if (!rule) return true;
   try {
+    if (isFastingPlan(plan) && isForbiddenFastingDay(date, opts?.hijriOffset ?? 0)) return false;
+    if (!rule) return true;
     return isDue(rule, date, opts);
   } catch {
-    return true;
+    // A bad Hijri offset (checked when settings are read, so rare) must not break the whole list.
+    return rule === undefined || !isHijriRule(rule);
   }
 }
 
@@ -581,10 +756,41 @@ export function correctLog(plan: Plan, date: LocalDate, amount: number, now: Iso
   };
 }
 
+/**
+ * True when the habit was performed on `date` (the milestone count of «منهجية الزلّات»): a `slips` plan on a day entered
+ * with no slip at all (a day within a near target above 0 keeps the habit but is a step on the way); an act of worship on
+ * a day of at least its «القدر الأدنى» (before the method's start, any amount: the old rule). Needs no store.
+ */
+export function isPerformedDay(plan: Plan, date: LocalDate): boolean {
+  const amount = plan.log[date] ?? 0;
+  if (amount <= 0) return false;
+  if (plan.unit === 'slips') return (plan.slips?.[date] ?? 0) === 0;
+  if (!plan.method || date < plan.method.from) return true;
+  return amount >= minimumOf(plan);
+}
+
+/** The performed days from `from` to `to` (inclusive), paused days left out. */
+export function performedDays(plan: Plan, from: LocalDate, to: LocalDate): number {
+  let n = 0;
+  for (const d of Object.keys(plan.log)) if (d >= from && d <= to && !isPausedOn(plan, d) && isPerformedDay(plan, d)) n++;
+  return n;
+}
+
+/**
+ * True when the day needs nothing more: a `slips` plan once the day's slips are entered (any number), any other plan
+ * once the day's amount is logged. The «اليوم» rows and the reminders read it.
+ */
+export function isDayAnswered(plan: Plan, date: LocalDate, required: number = requiredOn(plan, date)): boolean {
+  if (plan.unit === 'slips') return plan.slips?.[date] !== undefined;
+  return (plan.log[date] ?? 0) >= required;
+}
+
 /** One day of a log: the amount, and the time it was last corrected (absent when it was only ever added to). */
 export interface LogEntry {
   amount: number;
   correctedAt?: IsoTime;
+  /** `slips` plans: the day's slips, which travel with the entry they were written with. */
+  slips?: number;
 }
 
 /**
@@ -603,35 +809,63 @@ export function mergeLogEntry(a: LogEntry | undefined, b: LogEntry): LogEntry {
 export interface PlanLog {
   log: Record<LocalDate, number>;
   logCorrectedAt?: Record<LocalDate, IsoTime>;
+  slips?: Record<LocalDate, number>;
 }
 
 /** Day by day {@link mergeLogEntry} of two logs. `logCorrectedAt` is left out when no day was corrected. */
 export function mergeLogs(a: PlanLog, b: PlanLog): PlanLog {
   const log: Record<LocalDate, number> = {};
   const corrected: Record<LocalDate, IsoTime> = {};
+  const slips: Record<LocalDate, number> = {};
   const put = (date: LocalDate, entry: LogEntry) => {
     log[date] = entry.amount;
     if (entry.correctedAt !== undefined) corrected[date] = entry.correctedAt;
     else delete corrected[date];
+    if (entry.slips !== undefined) slips[date] = entry.slips;
+    else delete slips[date];
   };
-  for (const [d, amount] of Object.entries(a.log)) put(d, logEntry(amount, a.logCorrectedAt?.[d]));
+  for (const [d, amount] of Object.entries(a.log)) put(d, logEntry(amount, a.logCorrectedAt?.[d], a.slips?.[d]));
   for (const [d, amount] of Object.entries(b.log)) {
-    const mine = d in log ? logEntry(log[d] as number, corrected[d]) : undefined;
-    put(d, mergeLogEntry(mine, logEntry(amount, b.logCorrectedAt?.[d])));
+    const mine = d in log ? logEntry(log[d] as number, corrected[d], slips[d]) : undefined;
+    put(d, mergeLogEntry(mine, logEntry(amount, b.logCorrectedAt?.[d], b.slips?.[d])));
   }
-  return Object.keys(corrected).length > 0 ? { log, logCorrectedAt: corrected } : { log };
+  const out: PlanLog = { log };
+  if (Object.keys(corrected).length > 0) out.logCorrectedAt = corrected;
+  if (Object.keys(slips).length > 0) out.slips = slips;
+  return out;
 }
 
-/** A {@link LogEntry} without an undefined `correctedAt` key. */
-export function logEntry(amount: number, correctedAt: IsoTime | undefined): LogEntry {
-  return correctedAt === undefined ? { amount } : { amount, correctedAt };
+/** A {@link LogEntry} without undefined keys. */
+export function logEntry(amount: number, correctedAt: IsoTime | undefined, slips?: number): LogEntry {
+  const entry: LogEntry = { amount };
+  if (correctedAt !== undefined) entry.correctedAt = correctedAt;
+  if (slips !== undefined) entry.slips = slips;
+  return entry;
 }
 
-/** Prorated number of active days the plan aims for between `from` and `to` (inclusive). May be fractional. */
-export function targetDaysIn(plan: Plan, from: LocalDate, to: LocalDate): number {
+/** What decides the days a plan asks for: the catalog habit's default rule (when the plan has none) and the Hijri offset. */
+export interface PlanDueOptions {
+  fallback?: Rule;
+  hijriOffset?: number;
+}
+
+/**
+ * The active days the plan aims for between `from` and `to` (inclusive), its archived days left out. A plan with a rule
+ * that is not daily (its own, else `opts.fallback`) aims for the days the rule asks ({@link isPlanDueOn}); a daily plan
+ * for `activeDaysPerWeek` of every seven days, prorated (may be fractional).
+ */
+export function targetDaysIn(plan: Plan, from: LocalDate, to: LocalDate, opts: PlanDueOptions = {}): number {
   const days = diffDays(from, to) + 1;
   if (days <= 0) return 0;
-  return (plan.activeDaysPerWeek * days) / 7;
+  const rule = plan.rule ?? opts.fallback;
+  let open = 0;
+  let due = 0;
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    if (isPausedOn(plan, d)) continue;
+    open++;
+    if (rule && rule.kind !== 'daily' && isPlanDueOn(plan, d, opts.fallback, { hijriOffset: opts.hijriOffset ?? 0 })) due++;
+  }
+  return rule && rule.kind !== 'daily' ? due : (plan.activeDaysPerWeek * open) / 7;
 }
 
 /**
@@ -640,9 +874,9 @@ export function targetDaysIn(plan: Plan, from: LocalDate, to: LocalDate): number
  * (the heavy days of «نسبة الالتزام», `commitment.ts`), each once, only on a day the plan asks for (`isPlanDueOn`)
  * and never on a day it was paused.
  */
-export function adherence(plan: Plan, from: LocalDate, to: LocalDate, alsoDone: readonly LocalDate[] = []): number {
+export function adherence(plan: Plan, from: LocalDate, to: LocalDate, alsoDone: readonly LocalDate[] = [], opts: PlanDueOptions = {}): number {
   const start = maxDate(from, plan.createdOn);
-  const target = targetDaysIn(plan, start, to);
+  const target = targetDaysIn(plan, start, to, opts);
   if (target <= 0) return 1;
   const lo = toDayNumber(start);
   const hi = toDayNumber(to);
@@ -650,7 +884,7 @@ export function adherence(plan: Plan, from: LocalDate, to: LocalDate, alsoDone: 
   let done = 0;
   for (const [d, v] of Object.entries(plan.log)) if (v > 0 && inWindow(d)) done++;
   for (const d of new Set(alsoDone)) {
-    if (inWindow(d) && !((plan.log[d] ?? 0) > 0) && !isPausedOn(plan, d) && isPlanDueOn(plan, d)) done++;
+    if (inWindow(d) && !((plan.log[d] ?? 0) > 0) && !isPausedOn(plan, d) && isPlanDueOn(plan, d, opts.fallback, { hijriOffset: opts.hijriOffset ?? 0 })) done++;
   }
   return Math.min(1, done / target);
 }
@@ -672,7 +906,14 @@ export function adherenceBand(ratio: number, planAgeDays: number): AdherenceBand
  */
 export function canIncrease(plan: Plan, today: LocalDate): boolean {
   if (!isValidDate(today)) throw new RangeError('Invalid today');
-  if (isEbbOn(plan, today) || plan.season) return false;
+  if (plan.unit === 'slips' || isEbbOn(plan, today) || plan.season) return false;
+  if (plan.method) {
+    // «منهجية الزلّات»: a small step up once the first milestone's days are performed at this amount; the count stays.
+    if (plan.ceiling !== undefined && plan.amount >= plan.ceiling) return false;
+    if (nextStep(plan.amount) === null) return false;
+    const since = maxDate(plan.method.runFrom, plan.amountChangedOn);
+    return performedDays(plan, since, addDays(today, -1)) >= firstMilestone();
+  }
   if (diffDays(plan.amountChangedOn, today) < HOLD_DAYS) return false;
   if (plan.ceiling !== undefined && plan.amount >= plan.ceiling) return false;
   if (nextStep(plan.amount) === null) return false;
@@ -701,14 +942,30 @@ export function decreaseTo(plan: Plan, amount: number, today: LocalDate, now: Is
 
 export type PlanStatus = 'ok' | 'relapse';
 
-/** 'relapse' when nothing was logged in the last 7 days (today included) and the plan is older than 7 days. */
-export function status(plan: Plan, today: LocalDate): PlanStatus {
-  if (diffDays(progressStart(plan), today) <= RELAPSE_DAYS) return 'ok';
-  const end = toDayNumber(today);
-  for (let n = end - RELAPSE_DAYS + 1; n <= end; n++) {
-    if ((plan.log[fromDayNumber(n)] ?? 0) > 0) return 'ok';
+/** How far back {@link status} looks for asked days (about ten years). */
+const STATUS_HORIZON_DAYS = 3650;
+
+export interface PlanStatusOptions extends PlanDueOptions {
+  /** True for an excused day (sick, travelling…): it is not one of the asked days. */
+  isExcused?: (date: LocalDate) => boolean;
+}
+
+/**
+ * 'relapse' when the plan is older than {@link RELAPSE_DAYS} days and nothing was logged over its last
+ * {@link RELAPSE_DAYS} asked days (today included): days it asks ({@link isPlanDueOn}), counted from its progress start
+ * and its last return from the archive, archived and excused days left out. Always 'ok' while archived, for a young or
+ * just restored habit, and for a habit of one day a week in its first weeks.
+ */
+export function status(plan: Plan, today: LocalDate, opts: PlanStatusOptions = {}): PlanStatus {
+  if (isPaused(plan)) return 'ok';
+  const start = plan.resumedOn !== undefined ? maxDate(progressStart(plan), plan.resumedOn) : progressStart(plan);
+  if (diffDays(start, today) <= RELAPSE_DAYS) return 'ok';
+  let asked = 0;
+  for (let d = today; d >= start && asked < RELAPSE_DAYS && diffDays(d, today) < STATUS_HORIZON_DAYS; d = addDays(d, -1)) {
+    if ((plan.log[d] ?? 0) > 0) return 'ok';
+    if (!isPausedOn(plan, d) && !opts.isExcused?.(d) && isPlanDueOn(plan, d, opts.fallback, { hijriOffset: opts.hijriOffset ?? 0 })) asked++;
   }
-  return 'relapse';
+  return asked < RELAPSE_DAYS ? 'ok' : 'relapse';
 }
 
 export function startEbb(plan: Plan, since: LocalDate, now: IsoTime = nowIso()): Plan {
@@ -729,7 +986,14 @@ export function endEbb(plan: Plan, now: IsoTime = nowIso()): Plan {
 export function startSeason(plan: Plan, amount: number, until: LocalDate, now: IsoTime = nowIso()): Plan {
   if (!isPositive(amount)) throw new RangeError('season amount must be a positive number');
   if (!isValidDate(until)) throw new RangeError('Invalid until');
-  return { ...plan, amount, season: { amount, until, previous: baseAmount(plan) }, updatedAt: now };
+  const next: Plan = { ...plan, amount, season: { amount, until, previous: baseAmount(plan) }, updatedAt: now };
+  if (plan.method) {
+    // Kept on the method so the season's bigger flowers stay after it ends (`normalize` drops `season`).
+    const from = now.slice(0, 10);
+    const seasons = (plan.method.seasons ?? []).filter((x) => x.from !== from);
+    next.method = { ...plan.method, seasons: [...seasons, { from, until, amount }].slice(-MAX_METHOD_SEASONS) };
+  }
+  return next;
 }
 
 /**
@@ -751,11 +1015,39 @@ export function hasOwnTime(habit: { unit: PlanUnit; unitSeconds?: number }): boo
 }
 
 /**
- * A habit with no time at all (الصدق، الابتسامة): not counted in minutes and with no time of its own. «أضف» creates a
- * catalog one without asking «الوقت» (owner notes on #56, item 5).
+ * How a catalog item is managed (owner 2026-12-22, catalog review): the one field the screens and the reminders read
+ * instead of guessing from the unit.
+ * - `timed`: a daily act with a time of its own (after a prayer, or an hour inside its window).
+ * - `counted`: a daily act counted with no time (الابتسامة، الصلاة على النبي ﷺ): no hour and no prayer, counted in the evening.
+ * - `heart`: a deed of the heart or the tongue (كظم الغيظ، الصدق): the acts it shows are counted in the evening, not its
+ *   thoughts; no hour and no prayer.
+ * - `periodic`: not daily (`kind: periodic`): its own rhythm and its date's reminder.
+ * - `chapter`: a whole chapter of good (محبة الله ورسوله، اتباع السنة), not a habit: its page keeps its texts and points to
+ *   habits under it ({@link CatalogTrackInfo.see}); never offered to add.
  */
-export function isTimeless(habit: { unit: PlanUnit; unitSeconds?: number }): boolean {
+export type HabitTrack = 'timed' | 'counted' | 'heart' | 'periodic' | 'chapter';
+export const HABIT_TRACKS: readonly HabitTrack[] = ['timed', 'counted', 'heart', 'periodic', 'chapter'];
+
+/** The catalog fields the track rules read. `see`: the habits a chapter points to. `beforePrayer`: reminded before it. */
+export interface CatalogTrackInfo {
+  track?: HabitTrack;
+  see?: readonly string[];
+  beforePrayer?: true;
+}
+
+/**
+ * A habit with no time at all: «بلا وقت», its own state, never «every prayer time suits it». «أضف» and the edit screens
+ * ask no time for it, and it is reminded in the evening only ({@link notificationPlan}). A catalog without `track`
+ * (served before 2026-12-22) falls back to the old reading: not counted in minutes and with no time of its own.
+ */
+export function isTimeless(habit: { unit: PlanUnit; unitSeconds?: number } & CatalogTrackInfo): boolean {
+  if (habit.track !== undefined) return habit.track === 'counted' || habit.track === 'heart';
   return habit.unit !== 'minutes' && !hasOwnTime(habit);
+}
+
+/** A habit «أضف عادة» and «أضف إلى خطتك» may offer: anything but a chapter of good. */
+export function isOfferedHabit(habit: CatalogTrackInfo): boolean {
+  return habit.track !== 'chapter';
 }
 
 /** A catalog habit's estimate (whole seconds a unit, `unitSeconds`) as minutes a unit. */
@@ -835,6 +1127,8 @@ export function isEstablished(plan: Plan): boolean {
 export function graduationReady(plan: Plan, today: LocalDate): boolean {
   if (!isValidDate(today)) throw new RangeError('Invalid today');
   if (isEstablished(plan) || isPaused(plan)) return false;
+  // «منهجية الزلّات» (round 9, م7): a method habit is offered «رسخت» from its milestones only, past the last one.
+  if (plan.method) return performedDays(plan, plan.method.runFrom, today) >= lastMilestone();
   if (diffDays(progressStart(plan), today) < GRADUATION_MIN_DAYS) return false;
   return adherence(plan, addDays(today, -GRADUATION_WINDOW_DAYS), addDays(today, -1)) >= GRADUATION_ADHERENCE;
 }
@@ -870,9 +1164,21 @@ export function slotsFromChoices(choices: readonly (PrayerAnchor | LocalTime)[])
   return anchors.some((a) => a !== null) ? { slots, slotAnchors: anchors } : { slots };
 }
 
-/** Unique choices ordered by the time they ring by default (an anchor by its default time), as slots and anchors. */
-export function orderedSlots(choices: readonly (PrayerAnchor | LocalTime)[]): { slots: LocalTime[]; slotAnchors?: (PrayerAnchor | null)[] } {
-  const at = (c: string) => (isPrayerAnchor(c) ? DEFAULT_ANCHOR_TIMES[c] : c);
+/**
+ * Unique choices ordered by the time they ring by default (an anchor by its default time), as slots and anchors. For a
+ * deed whose window crosses midnight (witr, the night prayer: isha → fajr), the hours after midnight come after the
+ * evening ones (round 9, ت-1: 22:00, 23:00, then 03:00).
+ */
+export function orderedSlots(
+  choices: readonly (PrayerAnchor | LocalTime)[],
+  window?: DeedWindow,
+): { slots: LocalTime[]; slotAnchors?: (PrayerAnchor | null)[] } {
+  const bounds = window ? windowBounds(window) : null;
+  const overnight = bounds !== null && bounds.from > bounds.to;
+  const at = (c: string) => {
+    const time = isPrayerAnchor(c) ? DEFAULT_ANCHOR_TIMES[c] : c;
+    return overnight && time <= (bounds as { to: LocalTime }).to ? `~${time}` : time;
+  };
   const unique = [...new Set(choices)].sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0));
   return slotsFromChoices(unique);
 }

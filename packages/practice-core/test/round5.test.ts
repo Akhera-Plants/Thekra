@@ -371,12 +371,11 @@ describe('commitment (moved from the clients)', () => {
     expect(usualDeedDue(s, today)).toBe(false);
   });
 
-  it('counts a heavy day (a habit lightened yesterday)', () => {
+  it('does not count a heavy day (a habit lightened yesterday): the hadith names illness and travel (round 9, م3)', () => {
     const p = startEbb(plan('a', { log: everyDay('2026-10-01', '2026-11-06') }), '2026-11-06', NOW);
     const s = storeOf(p);
-    expect(excuseOfYesterday(s, today)).toBe('heavy');
-    expect(usualDeedDue(s, today)).toBe(true);
-    expect(usualDeedDue(s, today, { isPeriodicAct: () => true })).toBe(false);
+    expect(excuseOfYesterday(s, today)).toBe(null);
+    expect(usualDeedDue(s, today)).toBe(false);
   });
 });
 
@@ -406,7 +405,8 @@ describe('«نسبة الالتزام»: a heavy day counts as done (owner, 2026
     const young = plan('b', { createdOn: '2026-11-03' });
     expect(planCommitment(young, today, 30, ['2026-11-01', '2026-11-04'])).toBeCloseTo(1 / 4);
     const paused = pausePlan(plan('c', { log: { '2026-10-20': 1 } }), '2026-10-25', NOW);
-    expect(planCommitment({ ...paused, resumedOn: '2026-11-03' }, today, 30, ['2026-10-30'])).toBeCloseTo(1 / 30);
+    // The nine archived days (10-25 to 11-02) are not asked days (round 9, W2-2): one done day of 21.
+    expect(planCommitment({ ...paused, resumedOn: '2026-11-03' }, today, 30, ['2026-10-30'])).toBeCloseTo(1 / 21);
   });
 
   it('counts a heavy day only on a day the habit asks for', () => {

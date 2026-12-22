@@ -53,10 +53,13 @@ import {
   limitForToday,
   ownSinSlug,
   programCounters,
+  showsHeldLine,
   removeSinLoop,
   shortestTextId,
   STAGE_TASKS,
   stageTrack,
+  isOfferedSin,
+  sinTrackOf,
   startProgram,
   stagesFor,
   suggestedLimit,
@@ -103,6 +106,7 @@ import type { QuoteDto } from '@/lib/types/api';
 import { EvidenceList } from '@/components/practice/EvidenceList';
 import { SinProgramGuard, useLockProgram } from '@/components/practice/SinProgramGuard';
 import { FixItSheet, useLimitLabel } from '@/components/practice/sin/FixItSheet';
+import { ProgramMethodNotice } from '@/components/practice/sin/ProgramMethodNotice';
 import { TriggerChips } from '@/components/practice/sin/TriggerChips';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { PeopleRightsRuling } from '@/components/practice/sin/PeopleRightsRuling';
@@ -247,7 +251,8 @@ function SinProgramContent() {
   const sinName = sins.name;
   const entries = catalog.data.sinPrograms.programs;
   const following = new Set(programs.map((p) => p.sinSlug));
-  const allSins = sins.list;
+  // A matter of belief or an addiction is not offered as a program (catalog review, owner 2026-12-22).
+  const allSins = sins.list.filter((x) => isOfferedSin(sinTrackOf(catalog.data.sinPrograms.tracks, x.slug)));
   const preselected = pendingSin && !following.has(pendingSin) ? pendingSin : null;
   const canStart = programs.length === 0 || planLimits.canAdd('program');
   const showChooser = programs.length === 0 || (canStart && (ownDraft !== null || (choosing ?? preselected !== null)));
@@ -851,11 +856,13 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
 
           {/* ONE counter line (A-21 a): held days of the window and the days since the start or the last repentance. */}
           <Text variant="body" weight="medium">
-            {`${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ${t(
+            {`${showsHeldLine(counters) ? `${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ` : ''}${t(
               counters.fromStart ? 'sinProgram.counters.sinceStart' : 'sinProgram.counters.sinceRepentance',
               { count: counters.daysSinceRepentance },
             )}`}
           </Text>
+
+          <ProgramMethodNotice program={program} title={sinName} today={d} />
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {showAfterFall ? <StoryLine moment="afterFall" /> : null}

@@ -12,6 +12,7 @@ import {
   habitCompletion,
   habitListRows,
   habitMilestones,
+  isSlipsPlan,
   LIMITS,
   shareSuggestion,
   type Plan,
@@ -35,6 +36,7 @@ import type { PracticeHabit } from '@/lib/types/practice';
 import { useInCircle } from '../../hooks/useInCircle';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { GraduationOffers } from '../hub/HabitStats';
+import { useSlipsDetail } from '../hub/AgendaRows';
 import { PracticeLoading } from '../PracticeLoading';
 import { usePlanWords } from '../plan-words';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
@@ -103,8 +105,7 @@ function HabitsBody({ context }: { context: WirdContext }) {
           </h2>
           <p className="text-sm leading-7 text-muted-foreground">
             {t('limitLine', { max: formatDigits(LIMITS.sapling) })}
-            {' · '}
-            {t('count', { n: formatDigits(plans.length) })}
+            {plans.length > 0 ? ` · ${t('count', { n: formatDigits(plans.length) })}` : null}
           </p>
         </TitleRow>
         <GraduationOffers context={context} />
@@ -137,9 +138,11 @@ function HabitsBody({ context }: { context: WirdContext }) {
           <h2 id="archive-title" className="text-xl font-medium">
             {t('archiveTitle')}
           </h2>
-          <p className="text-sm leading-7 text-muted-foreground">
-            {t('archiveLead', { max: formatDigits(ARCHIVE_MAX), n: formatDigits(archived.length) })}
-          </p>
+          {archived.length > 0 ? (
+            <p className="text-sm leading-7 text-muted-foreground">
+              {t('archiveLead', { max: formatDigits(ARCHIVE_MAX), n: formatDigits(archived.length) })}
+            </p>
+          ) : null}
         </div>
         {archived.length === 0 ? (
           <p className="text-sm leading-7 text-muted-foreground">{t('archiveEmpty')}</p>
@@ -196,6 +199,8 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
   const habit = habitOf(plan, habits);
   const words = usePlanWords(plan, habit);
   const daysLine = useDaysLine(plan, habit);
+  // A habit of slips says its target, not «مرة واحدة» (round 9, video #66).
+  const slipsTarget = useSlipsDetail(plan, undefined);
   const completion = habitCompletion(plan, today);
   const milestones = habitMilestones(plan, today);
   // «صحبة» is in the app: the line is the same suggestion as there, without a web page to open (hidden for now).
@@ -214,13 +219,16 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
           <span className="text-lg leading-7 font-medium break-words" lang={words.titleLang}>
             {words.title}
           </span>
-          <span className="text-sm leading-6 text-muted-foreground">{[words.amount(plan.amount), daysLine].filter(Boolean).join(' · ')}</span>
-          <span className="flex items-center gap-2">
-            <span aria-hidden className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted">
-              <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
+          <span className="text-sm leading-6 text-muted-foreground">{[isSlipsPlan(plan) ? slipsTarget : words.amount(plan.amount), daysLine].filter(Boolean).join(' · ')}</span>
+          {/* A habit with nothing logged yet shows no «0%» line (round 9, ر13). */}
+          {completion.percent > 0 ? (
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted">
+                <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />
+              </span>
+              <span className="shrink-0 text-sm tabular-nums">{t('percent', { n: formatDigits(completion.percent) })}</span>
             </span>
-            <span className="shrink-0 text-sm tabular-nums">{t('percent', { n: formatDigits(completion.percent) })}</span>
-          </span>
+          ) : null}
           {milestones.length > 0 ? (
             <span className="flex flex-wrap gap-1.5">
               {milestones.map((m) => (

@@ -218,11 +218,6 @@ function ReaderQuote({ quote }: { quote: QuoteDto }) {
         {stripOuterQuotes(quote.textAr)}
       </Text>
       {translation ? <Text variant="body">{translation}</Text> : null}
-      {quote.isAthar ? (
-        <Text variant="caption" tone="muted">
-          {t('share.atharNotice')}
-        </Text>
-      ) : null}
       {sharing ? <ShareSheet quote={quote} visible={sharing} onClose={() => setSharing(false)} showTranslation={Boolean(translation)} /> : null}
     </View>
   );

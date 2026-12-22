@@ -1,10 +1,11 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { Check, NotebookPen, Plus, Sparkles, Undo2 } from 'lucide-react';
+import { Check, Minus, NotebookPen, Plus, Sparkles, Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   showsInlineCounter,
+  slipsCountKey,
   type HabitItem,
   type MakeUpOffer,
   type OccasionItem,
@@ -241,6 +242,83 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
   );
 }
 
+interface SlipsRowProps {
+  item: HabitItem;
+  plan: Plan;
+  habit: PracticeHabit | undefined;
+  /** The row's day. */
+  date: string;
+  isEnabled: boolean;
+  disabledNoteId: string;
+  /** «لم أزلّ اليوم» (0), or the count taken back when the day is entered. */
+  onToggle: () => void;
+  /** The day's count, one more or one less. */
+  onCount: (slips: number) => void;
+}
+
+/**
+ * «منهجية الزلّات»: a habit of leaving a sin, entered by its count. The circle says «لم أزلّ» (0); «+» adds a slip as it
+ * happens, so the evening only confirms. Over the near target the day is a slip day, said nowhere here: no blame on the row.
+ */
+export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, onToggle, onCount }: SlipsRowProps) {
+  const t = useTranslations('practice.hub.day.slips');
+  const words = usePlanWords(plan, habit);
+  const detailId = useId();
+  const slips = plan.slips?.[date];
+  const detail = useSlipsDetail(plan, slips);
+  return (
+    <RowShell
+      lead={
+        <CheckControl
+          label={t(slips ? 'entered' : 'noSlip', { title: words.title })}
+          state={slips !== undefined}
+          detailId={detailId}
+          isEnabled={isEnabled}
+          disabledNoteId={disabledNoteId}
+          onToggle={onToggle}
+        />
+      }
+      href={`/practice/habits/${plan.id}`}
+      title={
+        <span lang={words.titleLang} dir={words.titleLang ? 'rtl' : undefined}>
+          {words.title}
+        </span>
+      }
+      detail={detail}
+      detailId={detailId}
+      isMuted={item.complete && slips === 0}
+      trailing={isEnabled ? <SlipCounter slips={slips} title={words.title} onCount={onCount} /> : null}
+    />
+  );
+}
+
+/** The line under a habit of slips: its target before the day is entered, then what was entered against it. */
+export function useSlipsDetail(plan: Plan, slips: number | undefined): string {
+  const t = useTranslations('practice.hub.day.slips');
+  const target = plan.method?.target ?? 0;
+  if (slips === undefined) return target === 0 ? t('targetZero') : t('target', { n: formatDigits(target) });
+  if (slips === 0) return t('none');
+  return t(slipsCountKey(slips, target), { n: formatDigits(slips), target: formatDigits(target) });
+}
+
+/** A day's count of slips: «+» adds one, «−» takes one back (shown once there is one). */
+export function SlipCounter({ slips, title, onCount }: { slips: number | undefined; title: string; onCount: (slips: number) => void }) {
+  const t = useTranslations('practice.hub.day.slips');
+  return (
+    <span className="flex shrink-0 items-center gap-1.5">
+      {slips ? (
+        <>
+          <Button variant="outline" tone="neutral" size="sm" iconOnly icon={<Minus aria-hidden />} aria-label={t('remove')} onClick={() => onCount(slips - 1)} />
+          <span className="min-w-5 text-center text-base font-medium tabular-nums" aria-hidden>
+            {formatDigits(slips)}
+          </span>
+        </>
+      ) : null}
+      <Button variant="outline" size="sm" iconOnly icon={<Plus aria-hidden />} aria-label={t('add', { title })} onClick={() => onCount((slips ?? 0) + 1)} />
+    </span>
+  );
+}
+
 /** «2 / 4 +»: what is logged of a counted habit today, and one more. */
 function InlineCounter({ done, required, label, onAdd }: { done: number; required: number; label: string; onAdd: () => void }) {
   return (
@@ -315,12 +393,15 @@ export function OccasionLine({ item, basis }: OccasionRowProps) {
   const tCalendar = useTranslations('calendarPage');
   const locale = useLocale();
   return (
-    <li className="flex items-center gap-2 text-sm leading-7">
-      <Sparkles aria-hidden className="size-4 shrink-0 text-intent-good-deed" />
-      <Link href={`/good-deeds/${item.deed}`} className="text-link font-medium">
-        {locale === 'en' ? item.titleEn : item.titleAr}
-      </Link>
-      <span className="text-muted-foreground">· {basis === 'organizational' ? tCalendar('organizational') : t('occasion')}</span>
+    <li className="flex items-start gap-2 text-sm leading-7">
+      <Sparkles aria-hidden className="mt-1.5 size-4 shrink-0 text-intent-good-deed" />
+      {/* The kind goes under the name, so a long name never pushes it into a column of its own (round 9, و39). */}
+      <span className="flex min-w-0 flex-col">
+        <Link href={`/good-deeds/${item.deed}`} className="text-link font-medium">
+          {locale === 'en' ? item.titleEn : item.titleAr}
+        </Link>
+        <span className="text-muted-foreground">{basis === 'organizational' ? tCalendar('organizational') : t('occasion')}</span>
+      </span>
     </li>
   );
 }

@@ -17,6 +17,7 @@ import {
   ValidateNested,
   type ValidationOptions,
 } from 'class-validator';
+import { isPushServiceEndpoint } from '../push-endpoint.js';
 
 const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -36,6 +37,20 @@ function IsAnchorTimes(options?: ValidationOptions): PropertyDecorator {
           return keys.length <= PRAYER_CACHE_DAYS && Object.keys(parseResolvedAnchorTimes(value)).length === keys.length;
         },
         defaultMessage: () => `anchorTimes must map at most ${PRAYER_CACHE_DAYS} dates to every prayer anchor's HH:MM`,
+      },
+    },
+    options,
+  );
+}
+
+/** The endpoint must be a known browser push service (push-endpoint.ts): the server POSTs to it. */
+function IsPushServiceEndpoint(options?: ValidationOptions): PropertyDecorator {
+  return ValidateBy(
+    {
+      name: 'isPushServiceEndpoint',
+      validator: {
+        validate: (value: unknown) => typeof value === 'string' && isPushServiceEndpoint(value),
+        defaultMessage: () => 'endpoint must be an https URL of a browser push service',
       },
     },
     options,
@@ -90,6 +105,7 @@ export class PushKeysDto {
 /** The browser's PushSubscription (`subscription.toJSON()`), plus where and in which language it is used. */
 export class PushSubscriptionDto {
   @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: true })
+  @IsPushServiceEndpoint()
   @MaxLength(1000)
   endpoint!: string;
 

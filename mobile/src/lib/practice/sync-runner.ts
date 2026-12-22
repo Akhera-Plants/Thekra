@@ -11,7 +11,8 @@
  *   uploaded into the new account. A copy linked to no account (a guest's own) is adopted: its bookkeeping is reset so
  *   everything is pushed once. Sign-out itself wipes the device (`usePracticeStore.wipeAll`), so the next account
  *   normally starts empty.
- * - Single-flight; never throws; offline is a normal state. Status for Settings in `useSyncStatus`.
+ * - Single-flight; never throws; offline is a normal state. Status for Settings in `useSyncStatus`. A body the server
+ *   keeps refusing (a 4xx: the same items go out again each run) raises «تعذّرت مزامنة بعض بياناتك» once (`refusedNotice`).
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -26,10 +27,39 @@ const MAX_ROUNDS = 20;
 export type SyncResult = 'ok' | 'offline' | 'error';
 export type SyncStatus = 'idle' | 'running' | SyncResult;
 
-export const useSyncStatus = create<{ status: SyncStatus; lastOkAt: string | null }>(() => ({
+export const useSyncStatus = create<{
+  status: SyncStatus;
+  lastOkAt: string | null;
+  /** Runs in a row the server refused the body (a 4xx on what we sent: retrying sends the same thing). */
+  refusedRuns: number;
+  /** «تعذّرت مزامنة بعض بياناتك» is due: set once per streak of refusals, cleared once shown. */
+  refusedNotice: boolean;
+}>(() => ({
   status: 'idle',
   lastOkAt: null,
+  refusedRuns: 0,
+  refusedNotice: false,
 }));
+
+/** After this many refused runs in a row the member is told, once (round 9 ش-12): until then it may be one bad moment. */
+export const REFUSED_RUNS_BEFORE_NOTICE = 2;
+
+/** Statuses that mean the server read the body and would not take it (not the network, not the session). */
+const REFUSED_STATUSES: ReadonlySet<number> = new Set([400, 413, 422]);
+
+/**
+ * The refusal count after a run: reset by a run that went through, raised by a refused one, kept otherwise (offline
+ * says nothing about the body). `notice` is true on the run that reaches {@link REFUSED_RUNS_BEFORE_NOTICE} only.
+ */
+export function refusalAfter(refusedRuns: number, result: SyncResult, refused: boolean): { refusedRuns: number; notice: boolean } {
+  if (result === 'ok') return { refusedRuns: 0, notice: false };
+  if (!refused) return { refusedRuns, notice: false };
+  const next = refusedRuns + 1;
+  return { refusedRuns: next, notice: next === REFUSED_RUNS_BEFORE_NOTICE };
+}
+
+/** Whether the last run ended in a refusal (read by `syncPractice` right after it). */
+let lastRunRefused = false;
 
 /** Throws if any key named `programs` appears anywhere in a body about to be sent. */
 export function assertNoPrograms(body: unknown): void {
@@ -90,6 +120,7 @@ export function pendingCount(): number {
 }
 
 async function run(userId: string): Promise<SyncResult> {
+  lastRunRefused = false;
   const state = usePracticeStore.getState();
   if (!state.hydrated) await state.hydrate();
   try {
@@ -110,6 +141,7 @@ async function run(userId: string): Promise<SyncResult> {
     return 'ok';
   } catch (e) {
     if (e instanceof ApiError && (e.status === 0 || e.code === 'NETWORK_ERROR')) return 'offline';
+    lastRunRefused = e instanceof ApiError && REFUSED_STATUSES.has(e.status);
     return 'error';
   }
 }
@@ -121,7 +153,15 @@ export function syncPractice(userId: string): Promise<SyncResult> {
     useSyncStatus.setState({ status: 'running' });
     inFlight = run(userId)
       .then((result) => {
-        useSyncStatus.setState((s) => ({ status: result, lastOkAt: result === 'ok' ? new Date().toISOString() : s.lastOkAt }));
+        useSyncStatus.setState((s) => {
+          const refusal = refusalAfter(s.refusedRuns, result, lastRunRefused);
+          return {
+            status: result,
+            lastOkAt: result === 'ok' ? new Date().toISOString() : s.lastOkAt,
+            refusedRuns: refusal.refusedRuns,
+            refusedNotice: s.refusedNotice || refusal.notice,
+          };
+        });
         return result;
       })
       .finally(() => {

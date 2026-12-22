@@ -14,14 +14,7 @@ import { useToggleFavorite } from '../hooks/useToggleFavorite';
 export function FavoritesList() {
   const t = useTranslations();
   const { data, isLoading, isError, error, refetch } = useFavorites({ limit: 50 });
-  const { toggle, isPending } = useToggleFavorite({
-    labels: {
-      added: t('favorites.added'),
-      removed: t('favorites.removed'),
-      error: t('favorites.error'),
-      authRequired: t('favorites.authRequired'),
-    },
-  });
+  const { toggle, isPending } = useToggleFavorite();
 
   if (isLoading) {
     return (

@@ -7,23 +7,30 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser, type JwtPayload } from '../../common/decorators/current-user.decorator.js';
+import { ClientIpResolver } from '../../common/guards/client-ip-throttler.guard.js';
 import { PRIVATE_CACHE_HEADER } from '../../common/http/public-cache.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AccountService } from './account.service.js';
 import { AuthService } from './auth.service.js';
 import { DeleteAccountDto } from './dto/delete-account.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard.js';
+import { LogoutDto } from './dto/logout.dto.js';
+import { LoginAttempts } from './login-attempts.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
 /**
  * 5 requests per minute per IP on /auth/* (password guessing, sign-up spam).
- * Enforced by the global ThrottlerGuard (APP_GUARD in AppModule).
+ * Enforced by the global ClientIpThrottlerGuard (APP_GUARD in AppModule), which
+ * keys on the visitor's IP even when the site's route handlers make the call.
  */
 export const AUTH_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 
@@ -46,6 +53,8 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly accountService: AccountService,
     private readonly prisma: PrismaService,
+    private readonly loginAttempts: LoginAttempts,
+    private readonly clientIp: ClientIpResolver,
   ) {}
 
   /** #19 POST /v1/auth/register */
@@ -59,9 +68,17 @@ export class AuthController {
   /** #20 POST /v1/auth/login */
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginDto) {
-    const result = await this.authService.login(dto);
-    return { data: result };
+  async login(@Body() dto: LoginDto, @Req() req: Record<string, unknown>) {
+    const clientIp = this.clientIp.resolve(req);
+    this.loginAttempts.assertOpen(dto.email, clientIp);
+    try {
+      const result = await this.authService.login(dto);
+      this.loginAttempts.recordSuccess(dto.email, clientIp);
+      return { data: result };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) this.loginAttempts.recordFailure(dto.email, clientIp);
+      throw error;
+    }
   }
 
   /** #21 POST /v1/auth/refresh */
@@ -114,16 +131,15 @@ export class AuthController {
   /**
    * #23 POST /v1/auth/logout
    *
-   * Phase 4 is stateless — no token revocation table yet.
-   * The client is responsible for dropping its tokens.
-   * Documented honestly: this becomes a real revocation in Phase 5
-   * once a RefreshToken table is added (backend-plan §9).
+   * Revokes the session's refresh tokens (round 9, W1-4): the family named by the access token (the app) or by the
+   * refresh token in the body (the site's route handler, which holds the cookie). Always 204, so a stale session
+   * still signs out on the client.
    */
   @Post('logout')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard)
   @Throttle(MEMBER_THROTTLE)
   @HttpCode(HttpStatus.NO_CONTENT)
-  logout(): void {
-    // Stateless logout — client drops tokens. No body.
+  async logout(@CurrentUser() user: JwtPayload | undefined, @Body() dto: LogoutDto): Promise<void> {
+    await this.authService.logout(user?.fam, dto.refreshToken);
   }
 }

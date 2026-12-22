@@ -33,17 +33,18 @@ export function WeekStrip({ context, onOpenDay }: { context: WirdContext; onOpen
 
   return (
     <section aria-label={t('label')} className="flex flex-col gap-2" data-tour="week">
-      <div className="flex items-center gap-1">
+      {/* On a phone the days take the whole row (each 44px wide at least) and the arrows go under them (round 9, و18). */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-2">
         <button
           type="button"
           onClick={() => setOffset((o) => o - 1)}
           aria-label={t('previous')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className="col-start-1 row-start-2 flex size-11 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground sm:row-start-1 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           {/* Back in reading order: left in English, mirrored (right) in Arabic. */}
           <ChevronLeft aria-hidden className="size-5 rtl:-scale-x-100" />
         </button>
-        <ol className="grid min-w-0 flex-1 grid-cols-7 gap-1">
+        <ol className="col-span-3 row-start-1 grid min-w-0 grid-cols-7 gap-1 sm:col-span-1 sm:col-start-2">
           {days.map((day) => (
             <li key={day.date} className="min-w-0">
               <DayCell day={day} label={tDays(`d${weekday(day.date)}`)} today={today} onOpen={onOpenDay} />
@@ -55,12 +56,11 @@ export function WeekStrip({ context, onOpenDay }: { context: WirdContext; onOpen
           onClick={() => setOffset((o) => Math.min(0, o + 1))}
           disabled={offset >= 0}
           aria-label={t('next')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-30"
+          className="col-start-3 row-start-2 flex size-11 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground sm:row-start-1 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-30"
         >
           <ChevronRight aria-hidden className="size-5 rtl:-scale-x-100" />
         </button>
-      </div>
-      <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs leading-6 text-muted-foreground">
+        <p className="col-start-2 row-start-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs leading-6 text-muted-foreground sm:col-span-3 sm:col-start-1">
         <span className="sr-only">{range}</span>
         <span aria-hidden>{offset === 0 ? t('thisWeek') : range}</span>
         <span className="flex flex-wrap items-center gap-x-3" aria-hidden>
@@ -68,7 +68,8 @@ export function WeekStrip({ context, onOpenDay }: { context: WirdContext; onOpen
           <Legend kind="partial" label={t('legend.partial')} />
           <Legend kind="notDone" label={t('legend.notDone')} />
         </span>
-      </p>
+        </p>
+      </div>
     </section>
   );
 }
@@ -111,11 +112,12 @@ function DayCell({ day, label, today, onOpen }: { day: WeekStripDay; label: stri
       <Mark status={day.status} />
     </>
   );
+  const isFuture = day.date > today;
   const shell = cn(
     'flex min-h-[4.25rem] w-full flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5',
-    day.isToday ? 'border-primary/40 bg-secondary' : 'border-transparent',
+    day.isToday ? 'border-primary/40 bg-secondary' : isFuture ? 'border-transparent' : 'border-border',
   );
-  if (day.date > today) {
+  if (isFuture) {
     return (
       <div className={cn(shell, 'text-muted-foreground')} aria-label={name} title={t('future')}>
         {body}

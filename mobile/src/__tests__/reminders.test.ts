@@ -41,10 +41,11 @@ const texts: ReminderTexts = {
   kinshipBodyNames: (names) => `حان وقت التواصل مع: ${names}`,
   sinBody: 'لحظة لنفسك. افتح ذكرى.',
   sinHeartBody: 'سلامة قلبك في أمرين.',
+  slipsBody: 'سجّل يومك فيها قبل أن تنام',
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'ورد اليوم',
-  eveningBody: 'بقي من يومك قليل، ودقيقة واحدة تحفظ مداومتك',
+  eveningBody: 'بقي من يومك قليل، فسجّل ما عملت',
   fridayTitle: 'المحاسبة',
   fridayBody: 'دقيقتان مع نفسك',
   digestBody: (n) => `عندك ${n} أعمال اليوم`,
@@ -140,6 +141,35 @@ describe('planReminders — habits', () => {
     // Sorted ascending.
     const keys = list.map((r) => r.date + r.time);
     expect([...keys].sort()).toEqual(keys);
+  });
+
+  it('a slips habit carries the generic title, never the virtue it counts', () => {
+    const slips = createPlan({
+      id: 'p-slips',
+      deedSlug: 'ghadd-basar',
+      title: 'غضّ البصر',
+      unit: 'slips',
+      amount: 1,
+      activeDaysPerWeek: 7,
+      slots: ['20:00'],
+      createdOn: '2026-10-01',
+      method: { from: '2026-10-01', runFrom: '2026-10-01', current: 3, target: 1 },
+    });
+    for (const locale of ['ar', 'en'] as const) {
+      const list = planReminders(input({ ...emptyStore(), plans: [slips] }, {}, { locale }));
+      expect(list.length).toBeGreaterThan(0);
+      expect(new Set(list.map((r) => r.title))).toEqual(new Set([SIN_REMINDER_TITLE]));
+      expect(JSON.stringify(list)).not.toContain('غضّ البصر');
+      expect(list[0]?.body).toBe(texts.slipsBody);
+    }
+  });
+
+  it('asks the minimum on a «انشغالات طارئة» day, like the today list', () => {
+    const p = { ...plan(quran, 10, ['21:00']), minimum: 2 };
+    const store: Store = { ...emptyStore(), plans: [p], settings: { ...emptyStore().settings, dayStates: [{ date: '2026-10-29', state: 'busy' }] } };
+    const list = simple(planReminders(input(store)));
+    expect(list.find((r) => r.date === '2026-10-29')?.body).toBe('المطلوب اليوم: دقيقتان');
+    expect(list.find((r) => r.date === '2026-10-30')?.body).toBe('المطلوب اليوم: 10 دقائق');
   });
 
   it('follows the plan rule (practice-core occurrences): Mondays and Thursdays only', () => {
@@ -300,7 +330,7 @@ describe('«أول وقتها» at the prayer time', () => {
   it('rings at the city time of a prayer whose last three marks were not at its start', () => {
     const list = planReminders(input(tracked, { habitReminders: false, prayer, prayerCache })).filter((r) => r.kind === 'fardEarly');
     expect(list).toEqual([
-      { date: TODAY, time: '14:30', id: `thekra-practice:fardEarly:${TODAY}:asr`, kind: 'fardEarly', title: 'العصر: أول وقتها', body: 'دخل وقت العصر. بادِر إليها في أول وقتها.', route: FARD_EARLY_ROUTE },
+      { date: TODAY, time: '14:30', id: `thekra-practice:fardEarly:${TODAY}:asr`, kind: 'fardEarly', title: 'العصر: أول وقتها', body: 'دخل وقت العصر، فبادِر إليها في أول وقتها.', route: FARD_EARLY_ROUTE },
     ]);
   });
 
@@ -330,7 +360,9 @@ describe('the policy words match practice-core (one wording on every client)', (
       expect(notify.eveningBody).toBe(NOTIFY_TEXTS[lang].eveningBody);
       expect(notify.fridayTitle).toBe(NOTIFY_TEXTS[lang].fridayTitle);
       expect(notify.fridayBody).toBe(NOTIFY_TEXTS[lang].fridayBody);
-      expect(notify.digestBody_other!.replace('{{count}}', '12')).toBe(NOTIFY_TEXTS[lang].digestBody(12));
+      // Arabic 12 is the `many` form («12 عملًا»); `other` is 100 and up to 102 («100 عمل»).
+      expect((notify.digestBody_many ?? notify.digestBody_other)!.replace('{{count}}', '12')).toBe(NOTIFY_TEXTS[lang].digestBody(12));
+      expect(notify.digestBody_other!.replace('{{count}}', '100')).toBe(NOTIFY_TEXTS[lang].digestBody(100));
     }
   });
 });

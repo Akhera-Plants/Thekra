@@ -19,3 +19,9 @@ export const MARKABLE_SELECTOR =
   'a,button,[role=button],input,textarea,select,label,img,svg,h1,h2,h3,h4,h5,h6,p,li,blockquote,figure,[data-slot]';
 
 export const ANCHOR_TEXT_MAX = 160;
+
+/**
+ * Pages that name the member's sins: «تخفّف» (leaving a sin) and «توباتي». A note there keeps only where it points,
+ * never the marked element's text; the server drops it as well (round 9, W1-15). Matched by prefix (`isPrivateNotePath`).
+ */
+export const PRIVATE_NOTE_PATH_PREFIXES = ['/practice/leave-sin', '/practice/tawba'] as const;

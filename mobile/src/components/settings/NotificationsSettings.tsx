@@ -14,7 +14,7 @@
  * The status line at the top says only what is true: how many reminders reach today (when some do), that every switch
  * is off, or that the phone does not allow notifications (with the way to its settings). Turning a reminder on asks for
  * the permission; refused, a combined switch still turns its card on and the status says why nothing rings.
- * Planning policy: practice-core `notificationPlan` (at most 4 a day then a digest, quiet 23:00–05:00).
+ * Planning policy: practice-core `notificationPlan` (at most 4 a day then a digest, quiet QUIET_START–QUIET_END, shown in the device clock).
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
@@ -29,6 +29,8 @@ import {
   isPeriodicPlan,
   listedStrategies,
   periodicActKeyOf,
+  QUIET_END,
+  QUIET_START,
   reminderSlots,
   reviewDayOf,
   setHeartPrefs,
@@ -159,6 +161,8 @@ export function NotificationsSettings() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<NotifyTab>('habits');
   const [denied, setDenied] = useState(false);
+  // The quiet hours in the same clock as every other time on the screen (round 9 ت-20).
+  const showTime = useDisplayTime();
   const items: SegmentItem<NotifyTab>[] = TABS.map((key) => ({ key, label: t(`notifications.tabs.${key}`) }));
 
   /** Turning a reminder on asks for the permission first; false when it was refused. */
@@ -179,7 +183,7 @@ export function NotificationsSettings() {
       {tab === 'heart' ? <HeartTab allowed={allowed} /> : null}
       {tab === 'strategies' ? <StrategiesTab allowed={allowed} /> : null}
       <SectionDivider />
-      <Notice icon={MoonStar}>{t('notifications.quiet')}</Notice>
+      <Notice icon={MoonStar}>{t('notifications.quietRange', { from: showTime(QUIET_START), to: showTime(QUIET_END) })}</Notice>
     </>
   );
 }
@@ -200,7 +204,7 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   // Habits only: a periodic act (catalog or custom) is listed in its own tab.
   // Archived habits send nothing, so they are not listed (only the active ones, C-19).
-  const rows = plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule }));
+  const rows = plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { isPeriodicAct: (plan) => habitFor(plan, habits)?.kind === 'periodic' }));
   const timeLabel = t('practice.notifyPrefs.time');
   const showPrivate = hasProgram || prefs.sinReminders;
 

@@ -14,6 +14,7 @@ import { isCustomPeriodic } from '@thekra/practice-core';
 import { COMMITMENT_DAYS, commitmentRates, meanCommitment } from '@/lib/practice/commitment';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { habitFor } from '@/lib/practice/reminders';
+import { usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Text } from '@/ui';
@@ -37,9 +38,10 @@ export function CommitmentChart({ today }: { today: LocalDate }) {
   const locale = useUiLocale();
   const store = usePracticeStore((s) => s.store);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
+  const planDays = usePlanDays();
   const rates = useMemo(
-    () => commitmentRates(store, today, { isPeriodicAct: (plan) => isCustomPeriodic(plan) || habitFor(plan, habits)?.kind === 'periodic' }),
-    [store, today, habits],
+    () => commitmentRates(store, today, { ...planDays, isPeriodicAct: (plan) => isCustomPeriodic(plan) || habitFor(plan, habits)?.kind === 'periodic' }),
+    [store, today, habits, planDays],
   );
   const mean = meanCommitment(rates);
 

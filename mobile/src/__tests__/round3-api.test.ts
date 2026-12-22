@@ -16,6 +16,7 @@ jest.mock('expo-constants', () => ({
 
 import axios from 'axios';
 import { PARAMS_SERIALIZER, apiClient } from '../lib/api-client';
+import { fetchSins } from '../lib/api/sins';
 import { favoriteQuotes, fetchFavoriteIds } from '../lib/api/favorites';
 import type { QuoteDto } from '../lib/types/api';
 
@@ -46,5 +47,18 @@ describe('query arrays (item 20)', () => {
     expect(uri).not.toContain('%5B%5D');
     expect(uri).not.toContain('[]');
     expect(apiClient.defaults.paramsSerializer).toEqual(PARAMS_SERIALIZER);
+  });
+});
+
+describe('the sins catalogue reads every page (round 9 ت-27)', () => {
+  it('follows meta.hasNext past the first 100', async () => {
+    const page = (n: number, count: number, hasNext: boolean) => ({
+      data: { data: Array.from({ length: count }, (_, i) => ({ slug: `s${n}-${i}` })), meta: { page: n, limit: 100, total: 130, totalPages: 2, hasNext } },
+    });
+    const get = jest.spyOn(apiClient, 'get').mockResolvedValueOnce(page(1, 100, true)).mockResolvedValueOnce(page(2, 30, false));
+    const result = await fetchSins({ sort: 'quoteCount', limit: 100 });
+    expect(result.data).toHaveLength(130);
+    expect(get).toHaveBeenNthCalledWith(2, '/sins', { params: { sort: 'quoteCount', limit: 100, page: 2 } });
+    get.mockRestore();
   });
 });

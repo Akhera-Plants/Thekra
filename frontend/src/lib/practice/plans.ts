@@ -16,6 +16,9 @@ import {
   canIncrease,
   createPlan,
   decreaseTo,
+  isDailyPlan,
+  newMethod,
+  restartRun,
   diffDays,
   eachDay,
   HOLD_DAYS,
@@ -39,6 +42,7 @@ import {
   startEbb,
   updatePlan,
   type AdherenceBand,
+  type DeedWindow,
   type IcsEvent,
   type IsoTime,
   type LocalDate,
@@ -77,6 +81,11 @@ export type Distance = 'far' | 'near';
 
 export interface PlanChoice {
   distance: Distance;
+  /** «منهجية الزلّات»: the daily amount the member chose (an act of worship); absent: the start of `distance`. */
+  amount?: number;
+  /** «منهجية الزلّات»: the count now and, for a habit of slips, the near target. */
+  current?: number;
+  target?: number;
   /** `HH:MM` times and/or prayer anchors («after-fajr»…), from the «متى؟» step. */
   slots: (string | PrayerAnchor)[];
   activeDaysPerWeek: number;
@@ -86,7 +95,21 @@ export interface PlanChoice {
 
 /** A plan for a catalog habit: a client UUID (the server's id), with the habit key kept as `habitKey`. */
 export function planFromHabit(habit: PracticeHabit, choice: PlanChoice, today: LocalDate, id: string = newUuid()): Plan {
-  const amount = habit.start[choice.distance];
+  if (habit.slips) {
+    return createPlan({
+      id,
+      habitKey: habit.key,
+      deedSlug: habit.deed,
+      title: habit.titleAr,
+      unit: 'slips',
+      amount: 1,
+      activeDaysPerWeek: 7,
+      ...sortedSlots(choice.slots),
+      createdOn: today,
+      method: newMethod(today, { current: choice.current ?? 0, target: choice.target ?? 0 }),
+    });
+  }
+  const amount = choice.amount ?? habit.start[choice.distance];
   return createPlan({
     id,
     habitKey: habit.key,
@@ -96,15 +119,33 @@ export function planFromHabit(habit: PracticeHabit, choice: PlanChoice, today: L
     amount: habit.ceiling !== undefined ? Math.min(amount, habit.ceiling) : amount,
     ceiling: habit.ceiling,
     activeDaysPerWeek: choice.activeDaysPerWeek,
-    ...sortedSlots(choice.slots),
+    ...sortedSlots(choice.slots, habit.window),
     ...(choice.unitMinutes !== undefined ? { unitMinutes: choice.unitMinutes } : {}),
     createdOn: today,
   });
 }
 
-/** Unique choices in the order they ring by default (practice-core `orderedSlots`). */
-export function sortedSlots(choices: readonly (string | PrayerAnchor)[]): Pick<Plan, 'slots' | 'slotAnchors'> {
-  return orderedSlots(choices);
+/**
+ * «منهجية الزلّات»: a habit the method applies to once added: not a periodic act, and asked every day by default (a
+ * habit of slips always). The wizard asks it «عددك الآن» and «هدفك» instead of far / near.
+ */
+export function isMethodHabit(habit: PracticeHabit | undefined): boolean {
+  if (!habit || habit.kind === 'periodic') return false;
+  return habit.slips !== undefined || habit.defaultRule.kind === 'daily';
+}
+
+/** The new plan with its method when it is daily (an act of worship; a habit of slips has it from `planFromHabit`). */
+export function withMethod(plan: Plan, habit: PracticeHabit, today: LocalDate, current: number | undefined): Plan {
+  if (plan.method || habit.kind === 'periodic' || !isDailyPlan(plan, habit.defaultRule)) return plan;
+  return { ...plan, method: newMethod(today, current !== undefined ? { current } : {}) };
+}
+
+/**
+ * Unique choices in the order they ring by default (practice-core `orderedSlots`); with the habit's window, a night
+ * time of a window past midnight comes after the evening ones.
+ */
+export function sortedSlots(choices: readonly (string | PrayerAnchor)[], window?: DeedWindow): Pick<Plan, 'slots' | 'slotAnchors'> {
+  return orderedSlots(choices, window);
 }
 
 /**
@@ -117,6 +158,8 @@ export interface PlanSchedule {
   hijriOffset?: number;
   /** Today's prayer times for anchored slots («بعد الفجر»…); default times when absent. */
   prayer?: PrayerTimes;
+  /** The member's excused days (practice-core `isExcused`): not asked days of the relapse rule. */
+  isExcused?: (date: LocalDate) => boolean;
 }
 
 export interface PlanToday {
@@ -147,6 +190,7 @@ export interface PlanToday {
 
 export function planToday(plan: Plan, today: LocalDate, nowMinutes: number, schedule: PlanSchedule = {}): PlanToday {
   const isDueToday = isPlanDueOn(plan, today, schedule.fallback, { hijriOffset: schedule.hijriOffset ?? 0 });
+  const asked = { fallback: schedule.fallback, hijriOffset: schedule.hijriOffset ?? 0, isExcused: schedule.isExcused };
   const required = requiredOn(plan, today);
   const done = plan.log[today] ?? 0;
   const remaining = Math.max(0, required - done);
@@ -155,10 +199,11 @@ export function planToday(plan: Plan, today: LocalDate, nowMinutes: number, sche
   const upcoming = times.filter((slot) => timeToMinutes(slot) > nowMinutes);
   const ageDays = diffDays(plan.createdOn, today);
   const monthStart = addDays(today, -(MONTH_DAYS - 1));
-  const ratio = adherence(plan, monthStart, today);
+  const ratio = adherence(plan, monthStart, today, [], asked);
   const step = nextStep(plan.amount);
   const increaseTo = step === null ? null : plan.ceiling !== undefined ? Math.min(step, plan.ceiling) : step;
-  const isRelapse = status(plan, today) === 'relapse';
+  // A method habit's relapse is practice-core `runStatus` (the relapse sheet); the old 7-day rule is for the others.
+  const isRelapse = !plan.method && status(plan, today, asked) === 'relapse';
   const base = baseAmount(plan);
   const suggestion = relapseSuggestion(base);
   return {
@@ -305,8 +350,10 @@ export function editPlan(plan: Plan, edit: PlanEdit, today: LocalDate, now: IsoT
   const sameSlots = key(edit.slots) === key(slotChoices(plan));
   const changed = lowered || !sameSlots || edit.activeDaysPerWeek !== plan.activeDaysPerWeek;
   if (!changed) return plan;
+  // «منهجية الزلّات»: a lower amount outside a relapse starts the habit anew (the old run is archived, not deleted).
+  const lower = (p: Plan) => (p.method ? restartRun(p, today, { cause: 'change', amount: edit.amount }, now) : decreaseTo(p, edit.amount, today, now));
   const next: Plan = {
-    ...(lowered ? decreaseTo(plan, edit.amount, today, now) : plan),
+    ...(lowered ? lower(plan) : plan),
     activeDaysPerWeek: edit.activeDaysPerWeek,
     updatedAt: now,
   };

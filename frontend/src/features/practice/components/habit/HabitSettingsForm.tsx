@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { isPrayerAnchor, isValidTime, LADDER, minimumOf, setAmountAndMinimum, slotChoices, updatePlan, type Plan } from '@thekra/practice-core';
+import { isPrayerAnchor, isTimeless, isValidTime, LADDER, minimumOf, setAmountAndMinimum, slotChoices, updatePlan, type Plan } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
@@ -44,6 +44,8 @@ export function HabitSettingsForm({ plan, habit, today, amountLabel, onDone, wit
   const prayer = usePrayerTimesToday();
   const range = useWindowRange();
   const window = habit?.window;
+  // «بلا وقت» (owner 2026-12-22): no time fields; its stored time is kept for older builds and it is reminded in the evening.
+  const timeless = habit !== undefined && !isPeriodicTemplate(habit) && isTimeless(habit);
   const choices = useMemo(() => slotChoices(plan), [plan]);
   const fieldCount = Math.min(MAX_SLOTS, Math.max(2, plan.slots.length + 1));
   const [slots, setSlots] = useState<string[]>(() => Array.from({ length: fieldCount }, (_, i) => choices[i] ?? ''));
@@ -90,35 +92,38 @@ export function HabitSettingsForm({ plan, habit, today, amountLabel, onDone, wit
 
   return (
     <div className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-base font-medium">{t('times')}</legend>
-        <WindowLine window={window} prayer={prayer} reminder={isPeriodicTemplate(habit)} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          {slots.map((value, index) => (
-            <SlotPicker
-              key={index}
-              label={tSetup('slot', { n: String(index + 1) })}
-              value={value}
-              optional
-              anchors={suitableAnchors(habit)}
-              prayer={prayer}
-              error={errors[index] ?? null}
-              onChange={(slot) => {
-                setSlots((prev) => prev.map((s, i) => (i === index ? slot : s)));
-                setErrors([]);
-                setFormError(null);
-              }}
-            />
-          ))}
-        </div>
-        {formError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {formError}
-          </p>
-        ) : (
-          <p className="text-sm leading-7 text-muted-foreground">{tToday('editSlotsHint')}</p>
-        )}
-      </fieldset>
+      {timeless ? null : (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 text-base font-medium">{t('times')}</legend>
+          <WindowLine window={window} prayer={prayer} reminder={isPeriodicTemplate(habit)} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {slots.map((value, index) => (
+              <SlotPicker
+                key={index}
+                label={tSetup('slot', { n: String(index + 1) })}
+                value={value}
+                optional
+                anchors={suitableAnchors(habit)}
+                prayer={prayer}
+                beforePrayer={habit?.beforePrayer}
+                error={errors[index] ?? null}
+                onChange={(slot) => {
+                  setSlots((prev) => prev.map((s, i) => (i === index ? slot : s)));
+                  setErrors([]);
+                  setFormError(null);
+                }}
+              />
+            ))}
+          </div>
+          {formError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {formError}
+            </p>
+          ) : (
+            <p className="text-sm leading-7 text-muted-foreground">{tToday('editSlotsHint')}</p>
+          )}
+        </fieldset>
+      )}
 
       {startDays !== null ? <DayChips value={days} onChange={setDays} legend={tSetup('days')} /> : null}
 

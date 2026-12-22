@@ -13,6 +13,9 @@
  * returning rights, so both categories walk the same stages; the ruling on returning rights shows once, when it is added.
  *
  * Wording rule: no streaks, no counters of falls, no failure words. A fall leads to the «خربانة؟ صلّحها» content.
+ * «منهجية الزلّات» (owner 2026-12-21): a program is a daily sin habit too. The two states of «زللتُ» are its slip days,
+ * every other state is a kept day, and its milestones and relapse follow the same rules as a habit's
+ * (`habit-method.ts`, {@link SinProgram.method}).
  *
  * Phase 3 (2026-10-31): a check-in after «ضعفت» / «وقعت ثم تبت» may carry optional triggers (when / where / feeling,
  * chips only), a «حسنة الآن» mark and one small limit for the next day. They live on the check-in, so they travel
@@ -20,8 +23,37 @@
  * simply have none ({@link sanitizeCheckIn} drops anything unknown instead of losing the check-in).
  */
 import { diffDays, isIsoTime, isValidDate, isoMillis, nowIso, toDayNumber, fromDayNumber, type IsoTime, type LocalDate } from './dates.js';
+import { validateHabitMethod, type HabitMethod } from './plan.js';
 
 export type SinCategory = 'haqq_allah' | 'haqq_ibad';
+
+/**
+ * How a sin is managed in «تخفّف» (owner 2026-12-22, catalog review; the per-sin rulings await the sheikh):
+ * - `daily`: a repeated act whose slips are counted each evening («منهجية الزلّات»).
+ * - `heart`: a sin of the heart: the act it shows (a word, a deed) is counted, never the passing thought.
+ * - `repentance`: rare, once, or a great sin: a repentance program with no daily count.
+ * - `duty`: the leaving of a duty: the duty is built (فرائضي، القضاء، الأرحام) rather than its leaving counted.
+ * - `knowledge`: a matter of belief: learnt, not tracked; not offered as a program.
+ * - `addiction`: waits for the deep program; not offered as a program.
+ * A sin without a track keeps the common program with its count.
+ */
+export type SinTrack = 'daily' | 'heart' | 'repentance' | 'duty' | 'knowledge' | 'addiction';
+export const SIN_TRACKS: readonly SinTrack[] = ['daily', 'heart', 'repentance', 'duty', 'knowledge', 'addiction'];
+
+/** A sin's track in the catalog's `sinPrograms.tracks` (sin slugs by track); undefined when the sin has none. */
+export function sinTrackOf(tracks: Partial<Record<SinTrack, readonly string[]>> | undefined, sin: string): SinTrack | undefined {
+  return SIN_TRACKS.find((track) => tracks?.[track]?.includes(sin));
+}
+
+/** A sin «تخفّف» offers as a program: not a matter of belief, nor an addiction. */
+export function isOfferedSin(track: SinTrack | undefined): boolean {
+  return track !== 'knowledge' && track !== 'addiction';
+}
+
+/** A sin whose program counts slips each day; a repentance program and a duty to build keep no count. */
+export function sinCountsSlips(track: SinTrack | undefined): boolean {
+  return track === undefined || track === 'daily' || track === 'heart';
+}
 export type Path = 'cut' | 'gradual';
 export type Stage = 'harms' | 'alternatives' | 'environment' | 'limits' | 'leave';
 export type CheckInValue = 'held' | 'weak' | 'fell_repented';
@@ -126,6 +158,12 @@ export interface SinProgram {
    * marker, so the copy in the vault or on another device does not bring it back ({@link mergePrograms}).
    */
   endedAt?: IsoTime;
+  /**
+   * «منهجية الزلّات»: the program's current count and its archived ones (only `from`, `runFrom` and `runs` are used).
+   * Set once on the update day (`adoptMethodAll`); an older client drops it, and {@link mergePrograms} keeps it from the
+   * other copy. Only inside the vault.
+   */
+  method?: HabitMethod;
 }
 
 /**
@@ -464,7 +502,18 @@ function mergeProgram(mine: SinProgram, theirs: SinProgram): SinProgram {
   const loops = mergeSinLoops(mine.loops ?? [], theirs.loops ?? []);
   if (loops.length > 0) out.loops = loops;
   else delete out.loops;
+  const method = newerMethod(mine.method, theirs.method);
+  if (method) out.method = method;
+  else delete out.method;
   return out;
+}
+
+/** The method of the later count (a relapse on one device wins); on the same count, the one judged from earlier. */
+function newerMethod(a: HabitMethod | undefined, b: HabitMethod | undefined): HabitMethod | undefined {
+  if (!a || !b) return a ?? b;
+  if (a.runFrom !== b.runFrom) return a.runFrom > b.runFrom ? a : b;
+  if (a.from !== b.from) return a.from < b.from ? a : b;
+  return (a.runs?.length ?? 0) >= (b.runs?.length ?? 0) ? a : b;
 }
 
 /** Returns an English error message, or `null` when well-formed (including the haqq_ibad ⇒ cut rule). */
@@ -486,6 +535,10 @@ export function validateProgram(program: unknown): string | null {
   }
   if (p.loops !== undefined) {
     const e = validateSinLoops(p.loops);
+    if (e) return e;
+  }
+  if (p.method !== undefined) {
+    const e = validateHabitMethod(p.method);
     if (e) return e;
   }
   for (const c of p.checkIns as unknown[]) {

@@ -93,10 +93,11 @@ const makeStyles = (t: Theme) => ({
   cell: { width: CELL - 4, height: CELL - 4, borderRadius: 7, borderWidth: 1, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
   cellDone: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
   cellPartial: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
-  // Owner round 8 (R2–R4): «لم تتم» a ✕ on the soft red (the light `muted` reads as green beside «تمّت»); «ليست
-  // مطلوبة» a clear solid edge (control token, 3.3:1) with a dot; a day still to come a dashed edge in the muted text
-  // colour (5.4:1), thicker, so it stays visible in light mode and at the legend's size.
-  cellNot: { backgroundColor: t.colors.destructiveSoft, borderColor: t.colors.destructiveSoft },
+  // Owner round 8 (R2–R4: «أحمر أو رمادي»): «لم تتم» a grey ✕ on the card, as calm as the week strip's grey «لم تتم»
+  // (round 9 ت-9; the light `muted` reads as green beside «تمّت», so not on it); «ليست مطلوبة» a clear solid edge
+  // (control token, 3.3:1) with a dot; a day still to come a dashed edge in the muted text colour (5.4:1), thicker, so
+  // it stays visible in light mode and at the legend's size.
+  cellNot: { backgroundColor: t.colors.card, borderColor: t.colors.border },
   cellExcused: { backgroundColor: t.colors.muted },
   cellNotAsked: { borderColor: t.colors.controlBorder },
   notAskedDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: t.colors.controlBorder },
@@ -218,7 +219,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
                     // A future day is plain muted text (readable, AA), not faded (web parity).
                     style={({ pressed }) => [styles.head, pressed && opens && styles.headPressed]}
                   >
-                    <Text variant="caption" tone={d === today ? 'link' : 'muted'} numberOfLines={1}>
+                    <Text variant="caption" tone={d === today ? 'link' : 'muted'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                       {t(`practice.hub.weekdayShort.${weekdayOf(d)}`)}
                     </Text>
                     <Text variant="small" weight={d === today ? 'semibold' : 'regular'} tone={d === today ? 'link' : opens ? 'default' : 'muted'} style={styles.num}>
@@ -300,7 +301,7 @@ function Cell({ state }: { state: DayLogState }) {
       ]}
     >
       {state === 'done' ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.4} /> : null}
-      {notDone ? <Icon icon={X} size={14} tone="destructive" strokeWidth={2.2} /> : null}
+      {notDone ? <Icon icon={X} size={14} tone="muted" strokeWidth={2.2} /> : null}
       {notAsked ? <View style={styles.notAskedDot} /> : null}
       {state === 'excused' ? (
         <Text variant="caption" tone="muted">
@@ -397,7 +398,7 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
           <Text variant="small" tone="muted" style={styles.grow}>
             {todayHijri ? t('calendar.todayHijri', { date: todayHijri }) : ''}
           </Text>
-          <IconButton icon={CalendarCog} label={t('calendar.offset')} onPress={() => setAdjusting(true)} bordered />
+          <IconButton icon={CalendarCog} label={t('calendar.offset')} onPress={() => setAdjusting(true)} />
         </View>
       ) : null}
       <Text variant="caption" tone="muted">
@@ -443,7 +444,7 @@ function TotalPart({ today }: { today: LocalDate }) {
         streak.display.kind === 'fresh' ? (
           <View style={styles.streakRow}>
             <StreakFlame size={24} />
-            <Text variant="body">{t('practice.wird.streakFresh', { n: streak.display.longest })}</Text>
+            <Text variant="body">{t('practice.wird.streakFresh', { longest: t('record.longest', { count: streak.display.longest }) })}</Text>
           </View>
         ) : (
           <View style={styles.streakRow}>
@@ -523,14 +524,16 @@ function HabitCompletionLine({ plan, title, today }: { plan: Plan; title: string
         <Text variant="body" style={styles.grow} numberOfLines={1}>
           {title}
         </Text>
-        <Text variant="small" tone="muted" style={styles.num}>{`${c.percent}%`}</Text>
+        <Text variant="small" tone="muted" style={styles.num}>{t('habitsHub.habits.completion', { percent: c.percent })}</Text>
       </View>
       <View style={styles.bar}>
         <View style={[styles.fill, { width: `${c.percent}%` }]} />
       </View>
-      <Text variant="caption" tone="muted">
-        {t('habitsHub.record.keptLine', { done: c.doneDays, target: c.targetDays })}
-      </Text>
+      {c.doneDays > 0 ? (
+        <Text variant="caption" tone="muted">
+          {t('habitsHub.record.keptLine', { count: c.doneDays, target: c.targetDays })}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

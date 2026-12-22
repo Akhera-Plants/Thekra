@@ -420,6 +420,22 @@ describe('rakah amounts', () => {
     expect(formatPlanAmount(2, 'times', 'صدقة', 'ar')).toBe('2 × صدقة');
     expect(formatPlanAmount(3, 'count', '', 'en')).toBe('3');
   });
+
+  it('counts days and visits in Arabic, and times in English, by their plural forms', () => {
+    expect([1, 2, 3, 11, 100].map((n) => formatPlanAmount(n, 'times', 'يوم', 'ar'))).toEqual([
+      'يوم واحد',
+      'يومان',
+      '3 أيام',
+      '11 يومًا',
+      '100 يوم',
+    ]);
+    expect(formatPlanAmount(2, 'times', 'زيارة', 'ar')).toBe('زيارتان');
+    expect(formatPlanAmount(5, 'times', 'زيارة', 'ar')).toBe('5 زيارات');
+    expect(formatPlanAmount(1, 'times', 'times', 'en')).toBe('once');
+    expect(formatPlanAmount(3, 'times', 'times', 'en')).toBe('3 times');
+    expect(formatPlanAmount(1, 'count', 'times a day', 'en')).toBe('once a day');
+    expect(formatPlanAmount(1, 'minutes', 'minutes', 'en')).toBe('1 minute');
+  });
 });
 
 describe('isPlanDueOn', () => {

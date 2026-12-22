@@ -899,8 +899,31 @@ model User {
   circleReportsFiled    CircleReport[]     @relation("CircleReportReporter")
   circleReportsAbout    CircleReport[]     @relation("CircleReportReported")
   betaNotes             BetaNote[]
+  /// Round 9 (W1-4): refresh tokens in use; rotating, logging out or reusing a revoked one revokes them.
+  refreshTokens         RefreshToken[]
+  /// Round 9 (W1-4): carried by access tokens and checked on admin routes; raised when a refresh token is reused.
+  tokenVersion          Int                @default(0)
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
+}
+
+/// One issued refresh token (round 9, W1-4). Each sign-in starts a family; every refresh revokes the token used and
+/// issues the next in the same family. A revoked token seen again (outside a short grace for parallel page loads)
+/// means it was copied, so the whole family is revoked. Logout revokes the family. Rows cascade with the user.
+model RefreshToken {
+  /// The token's `jti` claim.
+  jti        String    @id
+  familyId   String
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  /// Set when the token was revoked by its own refresh (not by logout or reuse): the grace applies only then.
+  replacedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([familyId])
+  @@index([userId])
 }
 
 /// Practice sync (docs/plan/2026-10-practice-sync-contract.md). Plans and relatives use the client's UUID as id;
@@ -959,7 +982,7 @@ model HabitPlan {
   habitKey          String?
   deedSlug          String
   title             String
-  /// minutes | count | times
+  /// minutes | count | times | slips (a daily habit of leaving a sin, owner 2026-12-21)
   unit              String
   /// Float: clients may log and plan partial amounts.
   amount            Float
@@ -989,6 +1012,9 @@ model HabitPlan {
   restartedOn       DateTime?         @db.Date
   /// The minutes one unit takes (owner 2026-12-21), for the day's load against free time; null = none of its own.
   unitMinutes       Float?
+  /// «منهجية الزلّات» (owner 2026-12-21): practice-core HabitMethod (runs, near target, seasons); null when none. Kept
+  /// when an older client sends the plan without it (practice-sync.service.ts).
+  method            Json?
   clientUpdatedAt   DateTime
   updatedAt         DateTime          @updatedAt
   deletedAt         DateTime?
@@ -1010,9 +1036,20 @@ model HabitLog {
   amount      Float
   /// Client time of the last correction (undo of «تمّ», a fixed amount); null when only ever added to.
   correctedAt DateTime?
+  /// `slips` plans: the day's slips, written with the entry (amount is then 1 or 0, «يوم محفوظ»); null elsewhere.
+  slips       Int?
   updatedAt   DateTime  @updatedAt
 
   @@id([planId, date])
+}
+
+/// The numbers of «منهجية الزلّات» (owner 2026-12-21: milestones, slip limits, grace days, cuts, add limits), edited at
+/// /v1/admin/practice-method and served to the clients at /v1/practice/method. One row (`id` = 'default'); no row: the
+/// practice-core defaults. Fields the row lacks keep their defaults (practice-core parseMethodConfig).
+model PracticeMethodSettings {
+  id        String   @id
+  config    Json
+  updatedAt DateTime @updatedAt
 }
 
 /// A habit's daily reflection (round 6, C-27): «ما الذي أعانك؟» / «ما الذي صعّب عليك؟» and a day note, the member's own

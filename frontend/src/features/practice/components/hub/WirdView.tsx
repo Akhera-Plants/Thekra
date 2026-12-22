@@ -4,16 +4,15 @@ import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, addDays, fardEnabled, nextPrayer, nextPrayerLine, parseDate } from '@thekra/practice-core';
+import { addDays, fardEnabled, nextPrayer, nextPrayerLine, parseDate } from '@thekra/practice-core';
 import { Link, useRouter } from '@/i18n/navigation';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { SectionDivider } from '@/components/shared/SectionDivider';
-import { SegmentTabs, SegmentTabsContent } from '@/components/shared/kit/segment-tabs';
 import { TitleRow } from '@/components/shared/kit/title-row';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
-import { periodicActsOnly, splitWirdDay, wirdDay, type WirdDay } from '@/lib/practice/wird';
+import { hasBegunPractice, periodicActsOnly, splitWirdDay, wirdDay } from '@/lib/practice/wird';
 import { limitOptions } from '@/lib/practice/limits';
 import { notificationPrefsOf } from '@/lib/practice/local-store';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
@@ -25,12 +24,12 @@ import { cn } from '@/lib/utils';
 import { HabitsTour } from '@/features/tour/components/HabitsTour';
 import { useHeart } from '../../hooks/useHeart';
 import { useHijriLabel } from '../../hooks/useHijriLabel';
-import { useWideScreen } from '../../hooks/useWideScreen';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DayDetailsDialog } from '../day/DayDetails';
 import { usePlanWords } from '../plan-words';
 import { SyncStatus } from '../SyncStatus';
 import { AsksCard } from '../today/AsksCard';
+import { MethodNotices } from '../today/MethodNotices';
 import { habitsTabRoute } from '../tabs/habits-tabs';
 import { WeekStrip } from '../today/WeekStrip';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
@@ -48,8 +47,8 @@ import { TodayList } from './TodayList';
  * - the week strip from the review day (past days open their details, future days are view-only);
  * - the day's title row: the date (Hijri and the next prayer when set), «حال يومي» (a list of states) and «أضف»;
  * - «هل فعلتها؟» for recent days without a log; the gentle line of a hard day;
- * - the groups «الفرائض · عادات اليوم · الأعمال الدورية» reachable WITHOUT scrolling: a segment row selects one on a
- *   phone; on a wide screen all three show in the owner's order (C-03b: الفرائض، العادات، الدورية). Habits are grouped by
+ * - the groups «الفرائض · عادات اليوم · الأعمال الدورية» one after the other in the owner's order (C-03b: الفرائض،
+ *   العادات، الدورية), on every screen width (round 9 د21: no segment row repeating the tabs). Habits are grouped by
  *   the part of the day, a counted habit has its inline counter, «صلّحها» shows on a row in a gap;
  * - a side column (after the groups on a phone): ONE heart card, the coming periodic acts, «المزيد لليوم».
  * `?add=1` opens «أضف عادة» in place; a new member without habits gets the three-step start first (F-26 a).
@@ -78,8 +77,7 @@ export function WirdView() {
   const { store } = context.snapshot;
   if (adding) return <AddHabitFlow context={context} habitKey={habitKey} onClose={() => router.replace('/practice')} />;
 
-  const isNew = store.plans.length === 0 && activePrograms(store.programs).length === 0;
-  if (isNew && onboarded === false && context.catalog.data) {
+  if (!hasBegunPractice(store) && onboarded === false && context.catalog.data) {
     return <Onboarding habits={context.catalog.data.habits} today={context.today} />;
   }
   return <TodayBody context={context} />;
@@ -93,7 +91,6 @@ function TodayBody({ context }: { context: WirdContext }) {
   const { snapshot, today, habits, occasions, occasionBasis, planDays, catalog } = context;
   const { store } = snapshot;
   const heart = useHeart();
-  const wide = useWideScreen();
   const [openDay, setOpenDay] = useState<string | null>(null);
   const day = useMemo(() => wirdDay(store, today, { occasions, ...planDays }), [store, today, occasions, planDays]);
   // Habits in one group, the periodic acts due today or overdue in another (F-14 a): each row logs with its circle.
@@ -121,15 +118,12 @@ function TodayBody({ context }: { context: WirdContext }) {
     'habits',
     ...(periodicDay.open.length + periodicDay.done.length > 0 ? (['periodic'] as const) : []),
   ];
-  const [picked, setPicked] = useState<GroupKey>('habits');
-  const current = groups.includes(picked) ? picked : 'habits';
-  const openCount = (d: WirdDay) => d.open.length;
 
   const habitsList = (
     <div className="flex flex-col gap-6">
+      <MethodNotices context={context} />
       <TodayList
         title={t('groups.habits')}
-        hideTitle={!wide}
         store={store}
         date={today}
         today={today}
@@ -148,7 +142,6 @@ function TodayBody({ context }: { context: WirdContext }) {
   const periodicList = (
     <TodayList
       title={t('groups.periodic')}
-      hideTitle={!wide}
       store={store}
       date={today}
       today={today}
@@ -172,40 +165,17 @@ function TodayBody({ context }: { context: WirdContext }) {
           <QueryErrorState error={catalog.error} onRetry={() => void catalog.refetch()} message={tToday('catalogError')} className="py-4" />
         ) : null}
 
-        {wide ? (
-          // C-03b (owner's choice): the main column reads «الفرائض» first, then the habits by part of the day, then the
-          // periodic acts due today; every group is on screen at once (no segment row on a wide screen).
-          <div className="flex flex-col gap-8">
-            {groups.map((key, index) => (
-              <Fragment key={key}>
-                {index > 0 ? <SectionDivider /> : null}
-                <div className="min-w-0">{groupBody(key)}</div>
-              </Fragment>
-            ))}
-          </div>
-        ) : groups.length > 1 ? (
-          <SegmentTabs
-            aria-label={t('groupsLabel')}
-            value={current}
-            onValueChange={(v) => setPicked(v as GroupKey)}
-            variant="segment"
-            size="filled"
-            listClassName="mb-5"
-            items={groups.map((key) => ({
-              value: key,
-              label: t(`groups.${key}`),
-              count: key === 'habits' ? openCount(habitsDay) || undefined : key === 'periodic' ? openCount(periodicDay) || undefined : undefined,
-            }))}
-          >
-            {groups.map((key) => (
-              <SegmentTabsContent key={key} value={key} className="outline-none">
-                {groupBody(key)}
-              </SegmentTabsContent>
-            ))}
-          </SegmentTabs>
-        ) : (
-          habitsList
-        )}
+        {/* C-03b (owner's choice): «الفرائض» first, then the habits by part of the day, then the periodic acts due today;
+            every group is on screen at once, on a phone too: the tabs above already name each kind, so a segment row
+            here repeated them (round 9 د21). */}
+        <div className="flex flex-col gap-8">
+          {groups.map((key, index) => (
+            <Fragment key={key}>
+              {index > 0 ? <SectionDivider /> : null}
+              <div className="min-w-0">{groupBody(key)}</div>
+            </Fragment>
+          ))}
+        </div>
       </div>
 
       <aside aria-label={t('sideLabel')} className="flex min-w-0 flex-col gap-8 lg:border-s lg:border-border lg:ps-10">
@@ -273,7 +243,7 @@ function Upcoming({ context }: { context: WirdContext }) {
     <section aria-labelledby="today-upcoming" className="flex flex-col gap-3">
       <TitleRow
         action={
-          <Link href="/practice/periodic" className="text-link text-sm">
+          <Link href="/practice/periodic" className="outline-button px-3 text-sm">
             {t('all')}
           </Link>
         }

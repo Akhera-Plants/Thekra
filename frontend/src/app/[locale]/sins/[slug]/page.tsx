@@ -15,7 +15,7 @@ import { TopicBranchLinks } from '@/features/topic/components/TopicTemplate';
 import { TOPIC_PAGE_SIZE, interleaveReading } from '@/lib/reading';
 import { getSin, getSinQuotes, getSins } from '@/lib/api/sins';
 import { rethrowUnlessNotFound, topSlugs } from '@/lib/api/server-guard';
-import { englishOnlyProvenance } from '@/lib/format/provenance';
+import { englishOnlyProvenance, kabiraReferenceLine } from '@/lib/format/provenance';
 import { SinRank, type LocaleCode } from '@/lib/types/enums';
 import type { SinQuotesMeta } from '@/lib/types/api';
 import { localeAlternates, metaDescription } from '@/lib/seo';
@@ -109,7 +109,7 @@ export default async function SinDetailPage({
   const counterpart = sin.pair ? (locale === 'en' ? sin.pair.titleEn : sin.pair.titleAr) : null;
   // English shows the English description or nothing: never Arabic prose on /en.
   const description = locale === 'en' ? sin.description : sin.descriptionAr;
-  const rankReference = locale === 'en' ? englishOnlyProvenance(sin.rankReference) : sin.rankReference;
+  const rankReference = locale === 'en' ? englishOnlyProvenance(sin.rankReference) : kabiraReferenceLine(sin.rankReference);
   const onwardName = onward
     ? (locale === 'en' ? (onward.name || onward.nameAr) : onward.nameAr)
     : null;

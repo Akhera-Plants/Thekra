@@ -1,7 +1,9 @@
 'use client';
 
+import { useRef } from 'react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { FormattedNumber } from '@/components/shared/FormattedNumber';
+import { useEdgeFade } from '@/hooks/use-edge-fade';
 import { cn } from '@/lib/utils';
 import type { SegmentTabsProps } from './types';
 import { segmentListVariants, segmentTriggerVariants } from './variants';
@@ -21,14 +23,18 @@ function SegmentTabs({
   'aria-label': ariaLabel,
   controls,
   end,
+  fadeEdges = false,
   children,
 }: SegmentTabsProps) {
   const visible = items.filter((item) => !item.hidden);
+  const listRef = useRef<HTMLDivElement>(null);
+  useEdgeFade(listRef, fadeEdges);
   const list = (
     <TabsList
+      ref={listRef}
       aria-label={ariaLabel}
       data-variant={variant}
-      className={cn(segmentListVariants({ variant, size }), listClassName)}
+      className={cn(segmentListVariants({ variant, size }), fadeEdges && 'edge-fade', listClassName)}
     >
       {visible.map((item) => (
         <TabsTrigger

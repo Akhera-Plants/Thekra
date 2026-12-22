@@ -57,7 +57,8 @@ export function MyRemindersPanel() {
     <>
       <View style={styles.stack}>
         <Text variant="small" tone="muted">
-          {`${t('myReminders.lead')} ${t('myReminders.count', { n: list.length, max: MY_REMINDERS_MAX })}`}
+          {/* No «0 من 20» before the first one is written (round 9 ت-6). */}
+          {list.length > 0 ? `${t('myReminders.lead')} ${t('myReminders.count', { n: list.length, max: MY_REMINDERS_MAX })}` : t('myReminders.lead')}
         </Text>
         {/* The field and its «أضف» on one line, the same height (A-07). */}
         <View style={styles.addRow}>

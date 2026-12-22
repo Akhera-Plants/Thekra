@@ -44,7 +44,7 @@ export function AuthNavItems() {
   const t = useTranslations('auth');
   const tNav = useTranslations('nav');
   const router = useRouter();
-  const { user, isAuthenticated, isLoading, clearSession } = useSession();
+  const { user, isAuthenticated, isLoading, isUnverified, clearSession } = useSession();
   // Match SSR: guest chrome until after mount (session restore is client-only).
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -55,12 +55,13 @@ export function AuthNavItems() {
 
   // Until the session answers, a browser that was signed in last time (<html data-member>, set before paint) shows the
   // profile mark's place instead of the guest buttons, so the header does not move when the session is restored (F3).
-  if (!mounted || isLoading) {
+  // A session that could not be checked (server down) is still pending: «تسجيل الدخول» would read as signed out (و9).
+  if (!mounted || isLoading || isUnverified) {
     return (
       <div className="auth-pending">
         <GuestAuthLinks signIn={t('signIn')} register={t('register')} />
         <span className="auth-pending-mark size-11 items-center justify-center">
-          <ProfileMark />
+          <ProfileMark className="size-full" />
         </span>
       </div>
     );
@@ -85,9 +86,9 @@ export function AuthNavItems() {
         <button
           type="button"
           aria-label={t('userMenu')}
-          className="group inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group inline-flex size-11 items-center justify-center rounded-full border border-border transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-primary/40"
         >
-          <ProfileMark className="group-hover:border-primary/40 group-hover:bg-primary/15 group-data-[state=open]:border-primary/40 group-data-[state=open]:bg-primary/15" />
+          <ProfileMark className="size-full border-0 group-hover:bg-primary/15 group-data-[state=open]:bg-primary/15" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">

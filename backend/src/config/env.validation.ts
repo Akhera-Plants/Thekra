@@ -221,6 +221,16 @@ export class EnvironmentVariables {
   @IsString()
   TRUST_PROXY?: string;
 
+  /**
+   * Shared with the site (same value in its Vercel project). Its `/api/auth/*` route handlers send it with
+   * the visitor's IP, and the rate limiter uses that IP only when the secret matches (ClientIpThrottlerGuard).
+   * Required in production (validateEnv): unset, the header is ignored and every sign-in through the site shares the
+   * function's IP.
+   */
+  @IsOptional()
+  @IsString()
+  AUTH_PROXY_SECRET?: string;
+
   // ── Web push (docs/plan/2026-10-web-push.md) ──────────────────────────────
   // All optional: web push is on only when every one below is set (push-config.ts). The QStash and cron
   // variables are temporary, for Vercel Hobby: docs/deploy/MIGRATION_OFF_VERCEL.md.
@@ -285,6 +295,11 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
   // so local development and tests boot without extra setup.)
   if (validated.NODE_ENV === 'production') {
     assertProductionJwtSecrets(validated.JWT_ACCESS_SECRET, validated.JWT_REFRESH_SECRET);
+    // Without it every sign-in through the site shares the site function's rate limits (round 9). A warning, not a
+    // boot failure: a missing secret must not take the whole API down on the next deploy.
+    if (!validated.AUTH_PROXY_SECRET?.trim()) {
+      console.warn('AUTH_PROXY_SECRET is not set: sign-ins through the site share one rate limit. Set it on both projects.');
+    }
   }
 
   return validated;

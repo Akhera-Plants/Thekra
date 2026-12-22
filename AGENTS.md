@@ -47,7 +47,7 @@ Config files can disable automatic `.env` loading. Assume CI and deploy receive 
 
 ## Checks before declaring work done
 
-- Backend: `pnpm --filter backend exec tsc --noEmit -p tsconfig.json` and `pnpm --filter backend test`.
+- Backend: `pnpm --filter backend exec tsc --noEmit -p tsconfig.json` and `pnpm --filter backend test`. In a fresh worktree run `pnpm --filter backend exec prisma generate` first, or `tsc` reports errors for the missing Prisma client.
 - Frontend: `pnpm --filter frontend exec tsc --noEmit` and `pnpm --filter frontend test`.
 - When dependencies or config changed: `pnpm deprecations`, plus the build of each affected package.
 - In your report, list what you ran and what you did not run.

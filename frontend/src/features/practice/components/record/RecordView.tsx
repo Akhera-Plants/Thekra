@@ -426,9 +426,10 @@ function GardenTab({ context }: { context: WirdContext }) {
 
 function TallyTab({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.recordTab');
-  const { snapshot, today, habits, catalog } = context;
+  const tQada = useTranslations('practice.qada');
+  const { snapshot, today, habits, catalog, planDays } = context;
   const { store } = snapshot;
-  const rates = useMemo(() => commitmentRates(store, today, limitOptions(habits)), [store, today, habits]);
+  const rates = useMemo(() => commitmentRates(store, today, { ...limitOptions(habits), ...planDays }), [store, today, habits, planDays]);
   const qada = qadaProgress(store, today);
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
@@ -460,10 +461,15 @@ function TallyTab({ context }: { context: WirdContext }) {
             <h2 id="record-qada" className="text-xl font-medium">
               {t('qadaTitle')}
             </h2>
-            <div className="flex items-center gap-4">
-              <QadaRing percent={qada.percent} label={t('qadaRing', { done: formatDigits(qada.doneTotal), total: formatDigits(qada.owedTotal) })} />
-              <p className="text-sm leading-7">{t('qadaLine', { done: formatDigits(qada.doneTotal), total: formatDigits(qada.owedTotal) })}</p>
-            </div>
+            {/* Nothing made up yet: no «0%» ring and no «قضيت 0», only what is left, as in «فرائضي» (round 9, ر13). */}
+            {qada.doneTotal > 0 ? (
+              <div className="flex items-center gap-4">
+                <QadaRing percent={qada.percent} label={t('qadaRing', { done: formatDigits(qada.doneTotal), total: formatDigits(qada.owedTotal) })} />
+                <p className="text-sm leading-7">{t('qadaLine', { done: formatDigits(qada.doneTotal), total: formatDigits(qada.owedTotal) })}</p>
+              </div>
+            ) : (
+              <p className="text-sm leading-7">{tQada('remaining', { n: formatDigits(qada.remaining) })}</p>
+            )}
           </section>
         ) : null}
         {fardEnabled(store) || qada ? <SectionDivider /> : null}
@@ -492,7 +498,7 @@ function CommitmentRow({ plan, percent, habit, today }: { plan: Plan; percent: n
           <span aria-hidden className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted">
             <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${percent}%` }} />
           </span>
-          <span className="text-xs text-muted-foreground">{t('completionLine', { n: formatDigits(completion.percent) })}</span>
+          {completion.percent > 0 ? <span className="text-xs text-muted-foreground">{t('completionLine', { n: formatDigits(completion.percent) })}</span> : null}
         </span>
         <span className="shrink-0 text-base tabular-nums">{formatDigits(percent)}%</span>
         <DirectionalArrow className="size-4 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />
@@ -524,6 +530,10 @@ function FardStats({ context }: { context: WirdContext }) {
             qada: formatDigits(stats.qada),
           })}
         </p>
+        {/* As the app's record has it (م24); no line at all before the first such day. */}
+        {stats.allOnTimeDays > 0 ? (
+          <p className="text-sm leading-7">{t('fardFullDays', { count: stats.allOnTimeDays, n: formatDigits(stats.allOnTimeDays) })}</p>
+        ) : null}
       </div>
       <ul className="grid grid-cols-5 gap-2 text-center">
         {FARD_PRAYERS.map((prayer) => {

@@ -49,7 +49,7 @@ import { usePracticeCatalog } from '@/lib/api/practice';
 import { useCirclePresence } from '@/lib/circles/use-circle-presence';
 import { pick } from './catalog-types';
 import { addMonths, dayMonth, firstWeekday, followToday, monthStart, type DateNames } from './calendar-grid';
-import { finishedDay, presenceMarks, type PresenceMark } from './hub';
+import { finishedDay, firstHabitDay, presenceMarks, presenceWindowDays, type PresenceMark } from './hub';
 import { heavyDayOn, setHeavyDay } from './plan-view';
 import { today, usePracticeStore } from './practice-store';
 import { formatAmount, habitFor } from './reminders';
@@ -237,7 +237,12 @@ export function usePresenceMarks(from: LocalDate, to: LocalDate, todayDate: Loca
   const store = usePracticeStore((s) => s.store);
   const planDays = usePlanDays();
   return useMemo(
-    () => (from > todayDate ? new Map() : presenceMarks(presence(store, from, minDate(to, todayDate), planDays))),
+    () => {
+      // No mark before the first habit began (round 9 ت-14): those days were not a habit's to keep.
+      const first = firstHabitDay(store);
+      const start = first !== null && first > from ? first : from;
+      return start > todayDate || start > to ? new Map() : presenceMarks(presence(store, start, minDate(to, todayDate), planDays));
+    },
     [store, from, to, todayDate, planDays],
   );
 }
@@ -381,6 +386,8 @@ export function useHeavyDay(todayDate: LocalDate = today()) {
 /** What «سجلّي» says of the last 30 days: days with anything done and the kind band of the plans. */
 export interface MonthPresence {
   presentDays: number;
+  /** The days counted: 30, or the days since the first habit began when that is fewer. */
+  days: number;
   /** The kind band of the last 30 days, null without plans. */
   band: AdherenceBand | null;
 }
@@ -391,7 +398,7 @@ export function useMonthPresence(todayDate: LocalDate): MonthPresence {
   const planDays = usePlanDays();
   return useMemo(() => {
     const month = monthSummary(store, todayDate, undefined, planDays);
-    return { presentDays: month.presentDays, band: month.band };
+    return { presentDays: month.presentDays, days: presenceWindowDays(firstHabitDay(store), todayDate), band: month.band };
   }, [store, todayDate, planDays]);
 }
 

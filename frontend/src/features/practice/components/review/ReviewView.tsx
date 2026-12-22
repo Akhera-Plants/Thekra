@@ -163,10 +163,7 @@ function ReviewBody({ ctx, context }: { ctx: HeartContext; context: WirdContext 
 
           <SegmentTabsContent value="week" className="flex flex-col gap-8 outline-none">
             <Section id="review-weekly" title={t('weeklyTitle')}>
-              <blockquote className="border-s-2 border-primary ps-4 text-lg leading-9">
-                <p>{t('weeklyStrong1')}</p>
-                <p className="text-muted-foreground">{t('weeklyStrong2')}</p>
-              </blockquote>
+              <p className="text-base leading-8">{t('weeklyLead')}</p>
               <p className="text-sm leading-7 text-muted-foreground">
                 {weekSaved
                   ? t('weeklyDone')

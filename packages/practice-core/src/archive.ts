@@ -17,6 +17,7 @@ import { addDays, diffDays, nowIso, type IsoTime, type LocalDate } from './dates
 import { ARCHIVE_RESET_DAYS, isPaused, pausePlan, restartProgress, resumePlan, type Plan } from './plan.js';
 import { limits, LIMITS, type LimitOptions } from './limits.js';
 import { updatePlan, type Store } from './storage.js';
+import { restartRun } from './habit-method.js';
 
 export { ARCHIVE_RESET_DAYS } from './plan.js';
 
@@ -78,7 +79,10 @@ export function restorePlan(plan: Plan, today: LocalDate, now: IsoTime = nowIso(
   if (!isArchived(plan)) return { plan, reset: false };
   const reset = archiveNote(plan, today).resetsIfRestoredToday;
   const resumed = resumePlan(plan, today, now);
-  return { plan: reset ? restartProgress(resumed, today, now) : resumed, reset };
+  if (!reset) return { plan: resumed, reset };
+  const restarted = restartProgress(resumed, today, now);
+  // A method habit opens a new count too (round 9, م19): its milestones never count the days of the old amount.
+  return { plan: restarted.method ? restartRun(restarted, today, { cause: 'change' }, now) : restarted, reset };
 }
 
 /** {@link restorePlan} inside a store. Throws when the plan is unknown. */

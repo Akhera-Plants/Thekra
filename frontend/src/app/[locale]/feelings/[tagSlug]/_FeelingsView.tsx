@@ -34,7 +34,7 @@ export function FeelingsView({ tagSlug }: FeelingsViewProps) {
       </header>
       <section aria-labelledby="feeling-texts" className="flex flex-col gap-5">
         {/* The heading that ties the texts to the feeling (O-05/W-05). */}
-        <h2 id="feeling-texts" className="font-arabic-display text-[22px] font-semibold leading-snug md:text-[26px]">
+        <h2 id="feeling-texts" className="font-arabic-display text-[1.375rem] font-semibold leading-snug md:text-[1.625rem]">
           {title ? t('evidenceHeading', { tag: title }) : t('evidenceHeadingPlain')}
         </h2>
         <InfiniteQuoteList params={{ tag: [tagSlug], limit: 10 }} />

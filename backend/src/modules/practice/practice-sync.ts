@@ -40,7 +40,15 @@ import {
   MAX_EXCUSED_DAYS,
   PEOPLE_CIRCLES,
   settingsContent,
+  syncedDays,
+  CLOCK_SKEW_MS,
   cloneHabitLoop,
+  cloneHabitMethod,
+  logEntry,
+  MAX_DAY_SLIPS,
+  validateHabitMethod,
+  type HabitMethod,
+  type PlanUnit,
   isPrayerAnchor,
   isValidDate,
   isValidTime,
@@ -89,6 +97,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_AMOUNT = 100_000;
+const EARLIEST_CREATED_ON = '2020-01-01';
 const MAX_REMINDER_TIMES = 12;
 const MAX_TITLE = 200;
 const MAX_SLUG = 100;
@@ -135,7 +144,7 @@ export interface PlanWire {
   habitKey: string | null;
   deedSlug: string;
   title: string;
-  unit: 'minutes' | 'count' | 'times';
+  unit: PlanUnit;
   amount: number;
   ceiling: number | null;
   activeDaysPerWeek: number;
@@ -159,6 +168,11 @@ export interface PlanWire {
   restartedOn: string | null;
   /** 2026-12-21: the minutes one unit takes (practice-core `Plan.unitMinutes`); null when not set. An older client omits it. */
   unitMinutes: number | null;
+  /**
+   * 2026-12-21 «منهجية الزلّات» (practice-core `Plan.method`); null when not set. An older client omits it: the service
+   * keeps the stored one then (a method is never removed by a client).
+   */
+  method: HabitMethod | null;
   clientUpdatedAt: string;
   deletedAt: string | null;
 }
@@ -177,6 +191,8 @@ export interface LogWire {
   amount: number;
   /** Set when the day was corrected (undo, fixed amount). Absent from the wire when null. */
   correctedAt?: string | null;
+  /** `slips` plans: the day's slips (amount is then 1 or 0). Absent from the wire when null. */
+  slips?: number | null;
 }
 
 export interface RelativeWire {
@@ -307,16 +323,21 @@ export function containsProgramsKey(value: unknown): boolean {
   return false;
 }
 
-/** An ISO 8601 UTC timestamp (`…Z`), normalised to milliseconds (`toISOString`). */
-function timestamp(value: unknown, field: string): string {
+/**
+ * An ISO 8601 UTC timestamp (`…Z`), normalised to milliseconds (`toISOString`). A device whose clock runs far ahead
+ * (2099) would otherwise win «the latest wins» against every later edit for ever (round 9, W1-11), so a time more
+ * than a day after the request is replaced by the request's time.
+ */
+function timestamp(value: unknown, field: string, now: Date): string {
   if (typeof value !== 'string' || !ISO_UTC.test(value) || Number.isNaN(Date.parse(value))) {
     throw new ItemError(`${field} must be an ISO 8601 UTC timestamp`);
   }
-  return new Date(value).toISOString();
+  const at = new Date(value);
+  return at.getTime() > now.getTime() + CLOCK_SKEW_MS ? now.toISOString() : at.toISOString();
 }
 
-function optionalTimestamp(value: unknown, field: string): string | null {
-  return value === null || value === undefined ? null : timestamp(value, field);
+function optionalTimestamp(value: unknown, field: string, now: Date): string | null {
+  return value === null || value === undefined ? null : timestamp(value, field, now);
 }
 
 function uuid(value: unknown, field: string): string {
@@ -337,7 +358,7 @@ function check(error: string | null): void {
   if (error) throw new ItemError(error);
 }
 
-function parseSettings(raw: unknown): SettingsChange {
+function parseSettings(raw: unknown, now: Date): SettingsChange {
   if (!isRecord(raw)) throw new ItemError('settings must be an object');
   const reminderTimes = raw['reminderTimes'] ?? [];
   if (!Array.isArray(reminderTimes) || reminderTimes.length > MAX_REMINDER_TIMES || !reminderTimes.every(isValidTime)) {
@@ -381,18 +402,19 @@ function parseSettings(raw: unknown): SettingsChange {
     hijriOffset,
     reminderTimes: [...reminderTimes],
     freeMinutesPerDay,
-    excusedDays: [...(excusedDays as string[])],
+    // Only the newest MAX_SYNCED_EXCUSED_DAYS are kept and served: older app builds refuse more (cycle 2, ر4).
+    excusedDays: syncedDays(excusedDays as string[]),
     // Known fields only, in the canonical order; a retired key (round 6: «نص اليوم») is dropped.
     homeSections: rawHome === null ? null : parseHomeSections(rawHome),
     fardTracking,
-    dayStates: dayStates.length > 0 ? cloneDayStates(dayStates) : null,
+    dayStates: dayStates.length > 0 ? cloneDayStates(syncedDays(dayStates)) : null,
     qada: rawQada === null ? null : parseQadaPlan(rawQada),
     lightenCovered,
     reciter: reciter as string | null,
     // Friday is stored as null, as practice-core keeps it (absent).
     reviewDay: reviewDay === DEFAULT_REVIEW_DAY ? null : reviewDay,
     ...(rawFasting === undefined ? {} : { fastingQada: rawFasting === null ? null : parseFastingQada(rawFasting) }),
-    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt'),
+    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now),
   };
 }
 
@@ -404,11 +426,11 @@ function parseSeason(raw: unknown): SeasonWire | null {
   return { amount: raw['amount'], until: date(raw['until'], 'season.until'), previous: raw['previous'] };
 }
 
-function parsePlan(raw: unknown): PlanChange {
+function parsePlan(raw: unknown, now: Date): PlanChange {
   if (!isRecord(raw)) throw new ItemError('plan must be an object');
   const id = uuid(raw['id'], 'id');
-  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt');
-  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt');
+  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now);
+  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt', now);
   if (deletedAt) return { kind: 'tombstone', id, clientUpdatedAt, deletedAt };
 
   const ceiling = raw['ceiling'] ?? null;
@@ -431,6 +453,9 @@ function parsePlan(raw: unknown): PlanChange {
   const restartedOn = optionalDate(raw['restartedOn'], 'restartedOn');
   const unitMinutes = raw['unitMinutes'] ?? null;
   if (unitMinutes !== null && typeof unitMinutes !== 'number') throw new ItemError('unitMinutes must be null or a number');
+  const rawMethod = raw['method'] ?? null;
+  if (rawMethod !== null) check(validateHabitMethod(rawMethod));
+  const method = rawMethod === null ? null : cloneHabitMethod(rawMethod as HabitMethod);
   // The practice-core shape: `log` travels separately, `ebb`/`season`/`ceiling` are optional.
   check(
     validatePlan({
@@ -456,6 +481,7 @@ function parsePlan(raw: unknown): PlanChange {
       ...(startAmount !== null ? { startAmount } : {}),
       ...(restartedOn ? { restartedOn } : {}),
       ...(unitMinutes !== null ? { unitMinutes } : {}),
+      ...(method !== null ? { method } : {}),
     }),
   );
   const plan = raw as Record<string, unknown> & {
@@ -469,6 +495,8 @@ function parsePlan(raw: unknown): PlanChange {
     amountChangedOn: string;
   };
   if (!isAmount(plan.amount)) throw new ItemError(`amount must be a number above 0 and at most ${MAX_AMOUNT}`);
+  // No plan predates the app; a far-past start would make every count since then meaningless (round 9, W1-12).
+  if (plan.createdOn < EARLIEST_CREATED_ON) throw new ItemError(`createdOn must not be before ${EARLIEST_CREATED_ON}`);
   if (ceiling !== null && !isAmount(ceiling)) throw new ItemError(`ceiling must be null or a number above 0 and at most ${MAX_AMOUNT}`);
   if (plan.title.length > MAX_TITLE) throw new ItemError(`title must be at most ${MAX_TITLE} characters`);
   if (plan.deedSlug.length > MAX_SLUG || !SLUG.test(plan.deedSlug)) throw new ItemError('deedSlug must be a kebab-case slug');
@@ -505,17 +533,18 @@ function parsePlan(raw: unknown): PlanChange {
       startAmount: startAmount as number | null,
       restartedOn,
       unitMinutes,
+      method,
       clientUpdatedAt,
       deletedAt: null,
     },
   };
 }
 
-function parseRelative(raw: unknown): RelativeChange {
+function parseRelative(raw: unknown, now: Date): RelativeChange {
   if (!isRecord(raw)) throw new ItemError('relative must be an object');
   const id = uuid(raw['id'], 'id');
-  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt');
-  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt');
+  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now);
+  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt', now);
   if (deletedAt) return { kind: 'tombstone', id, clientUpdatedAt, deletedAt };
 
   const lastContactedOn = optionalDate(raw['lastContactedOn'], 'lastContactedOn');
@@ -549,16 +578,26 @@ function parseRelative(raw: unknown): RelativeChange {
   };
 }
 
-/** A day's log. A corrected day (`correctedAt`) may be 0: the user undid «تمّ». */
-function parseLog(raw: unknown): LogWire {
+/**
+ * A day's log. A corrected day (`correctedAt`) may be 0: the user undid «تمّ». Like a «الفرائض» mark, the day may not
+ * be later than tomorrow in UTC (round 9, W1-12).
+ */
+function parseLog(raw: unknown, latestDay: string, now: Date): LogWire {
   if (!isRecord(raw)) throw new ItemError('log must be an object');
-  const correctedAt = optionalTimestamp(raw['correctedAt'], 'correctedAt');
+  if (isValidDate(raw['date']) && raw['date'] > latestDay) throw new ItemError('date must not be in the future');
+  const correctedAt = optionalTimestamp(raw['correctedAt'], 'correctedAt', now);
   const amount = raw['amount'];
   if (!isAmount(amount) && !(correctedAt !== null && amount === 0)) {
     throw new ItemError(`amount must be a number above 0 (0 only with correctedAt) and at most ${MAX_AMOUNT}`);
   }
   const log: LogWire = { planId: uuid(raw['planId'], 'planId'), date: date(raw['date'], 'date'), amount: amount as number };
   if (correctedAt !== null) log.correctedAt = correctedAt;
+  const slips = raw['slips'] ?? null;
+  if (slips !== null) {
+    if (typeof slips !== 'number' || !Number.isInteger(slips) || slips < 0 || slips > MAX_DAY_SLIPS) throw new ItemError(`slips must be null or a whole number 0–${MAX_DAY_SLIPS}`);
+    if (correctedAt === null) throw new ItemError('slips come with correctedAt');
+    log.slips = slips;
+  }
   return log;
 }
 
@@ -573,18 +612,18 @@ function parseContact(raw: unknown): ContactWire {
  * A «الفرائض» mark. The day may not be later than tomorrow in UTC (a device east of UTC is already a day ahead);
  * a mark is never set for a day that has not come.
  */
-function parseFard(raw: unknown, latestDay: string): FardWire {
+function parseFard(raw: unknown, latestDay: string, now: Date): FardWire {
   if (!isRecord(raw)) throw new ItemError('fard must be an object');
   const day = date(raw['date'], 'date');
   if (day > latestDay) throw new ItemError('date must not be in the future');
   if (!isFardPrayer(raw['prayer'])) throw new ItemError('prayer must be one of fajr, dhuhr, asr, maghrib, isha');
   const status = raw['status'] ?? null;
   if (status !== null && !isFardStatus(status)) throw new ItemError('status must be early, onTime, qada or null');
-  return { date: day, prayer: raw['prayer'], status, clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
+  return { date: day, prayer: raw['prayer'], status, clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now) };
 }
 
 /** A habit reflection (round 6). The day may not be later than tomorrow in UTC. Answers ≤ 300 characters, stored as sent. */
-function parseReflection(raw: unknown, latestDay: string): ReflectionWire {
+function parseReflection(raw: unknown, latestDay: string, now: Date): ReflectionWire {
   if (!isRecord(raw)) throw new ItemError('reflection must be an object');
   const day = date(raw['date'], 'date');
   if (day > latestDay) throw new ItemError('date must not be in the future');
@@ -599,26 +638,26 @@ function parseReflection(raw: unknown, latestDay: string): ReflectionWire {
     helped: text('helped'),
     hard: text('hard'),
     note: text('note'),
-    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt'),
+    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now),
   };
 }
 
 /** One «قضاء الفوائت» day count (round 6). The day may not be later than tomorrow in UTC. */
-function parseQadaLog(raw: unknown, latestDay: string): QadaLogWire {
+function parseQadaLog(raw: unknown, latestDay: string, now: Date): QadaLogWire {
   if (!isRecord(raw)) throw new ItemError('qadaLog must be an object');
   const day = date(raw['date'], 'date');
   if (day > latestDay) throw new ItemError('date must not be in the future');
   if (!isQadaKey(raw['prayer'])) throw new ItemError('prayer must be one of fajr, dhuhr, asr, maghrib, isha, any');
   if (!isInt(raw['count'], 0, QADA_DAY_MAX)) throw new ItemError(`count must be an integer 0…${QADA_DAY_MAX}`);
-  return { date: day, prayer: raw['prayer'], count: raw['count'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
+  return { date: day, prayer: raw['prayer'], count: raw['count'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now) };
 }
 
 /** One read mark (round 6): a Quote id (UUID, stored lower-case) and true/false. */
-function parseRead(raw: unknown): ReadWire {
+function parseRead(raw: unknown, now: Date): ReadWire {
   if (!isRecord(raw)) throw new ItemError('read must be an object');
   if (!isQuoteId(raw['quoteId'])) throw new ItemError('quoteId must be a UUID');
   if (typeof raw['read'] !== 'boolean') throw new ItemError('read must be true or false');
-  return { quoteId: raw['quoteId'].toLowerCase(), read: raw['read'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
+  return { quoteId: raw['quoteId'].toLowerCase(), read: raw['read'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now) };
 }
 
 /** practice-core `Reflection` of a wire reflection (for `compareReflections`). */
@@ -674,7 +713,7 @@ function parseEach<T>(items: unknown[], kind: Kind, parse: (raw: unknown) => T):
 /** Last item wins for equal keys, except that `prefer` may keep the earlier one. */
 /** Of two copies of one day's log in a request, the one practice-core `mergeLogEntry` keeps. */
 function preferLog(kept: LogWire, next: LogWire): LogWire {
-  const entry = (log: LogWire): LogEntry => (log.correctedAt ? { amount: log.amount, correctedAt: log.correctedAt } : { amount: log.amount });
+  const entry = (log: LogWire): LogEntry => logEntry(log.amount, log.correctedAt ?? undefined, log.slips ?? undefined);
   const a = entry(kept);
   return mergeLogEntry(a, entry(next)) === a ? kept : next;
 }
@@ -718,6 +757,7 @@ function corePlan(plan: PlanWire): Plan {
     ...(plan.startAmount !== null ? { startAmount: plan.startAmount } : {}),
     ...(plan.restartedOn ? { restartedOn: plan.restartedOn } : {}),
     ...(plan.unitMinutes !== null ? { unitMinutes: plan.unitMinutes } : {}),
+    ...(plan.method !== null ? { method: plan.method } : {}),
   };
 }
 
@@ -819,40 +859,40 @@ export function parseSyncRequest(body: unknown, now: Date = new Date()): SyncReq
       message: `A sync request may carry at most ${MAX_SYNC_ITEMS} items; send the rest in another request`,
     });
   }
-  const [settings] = settingsRaw === null ? [null] : parseEach([settingsRaw], 'settings', parseSettings);
+  const [settings] = settingsRaw === null ? [null] : parseEach([settingsRaw], 'settings', (item) => parseSettings(item, now));
   const tomorrow = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10);
   return {
     since,
     settings: settings ?? null,
-    plans: dedupe(parseEach(raw.plans, 'plans', parsePlan), changeId, (kept, next) =>
+    plans: dedupe(parseEach(raw.plans, 'plans', (item) => parsePlan(item, now)), changeId, (kept, next) =>
       wins(planVersion(kept), planVersion(next)) ? next : kept,
     ),
     logs: dedupe(
-      parseEach(raw.logs, 'logs', parseLog),
+      parseEach(raw.logs, 'logs', (item) => parseLog(item, tomorrow, now)),
       (log) => `${log.planId}|${log.date}`,
       preferLog,
     ),
-    relatives: dedupe(parseEach(raw.relatives, 'relatives', parseRelative), changeId, (kept, next) =>
+    relatives: dedupe(parseEach(raw.relatives, 'relatives', (item) => parseRelative(item, now)), changeId, (kept, next) =>
       wins(relativeVersion(kept), relativeVersion(next)) ? next : kept,
     ),
     contacts: dedupe(parseEach(raw.contacts, 'contacts', parseContact), (contact) => `${contact.relativeId}|${contact.date}`),
     fard: dedupe(
-      parseEach(raw.fard, 'fard', (item) => parseFard(item, new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10))),
+      parseEach(raw.fard, 'fard', (item) => parseFard(item, tomorrow, now)),
       (mark) => `${mark.date}|${mark.prayer}`,
       (kept, next) => (fardWins(kept, next) ? next : kept),
     ),
     reflections: dedupe(
-      parseEach(raw.reflections, 'reflections', (item) => parseReflection(item, tomorrow)),
+      parseEach(raw.reflections, 'reflections', (item) => parseReflection(item, tomorrow, now)),
       (r) => `${r.planId}|${r.date}`,
       (kept, next) => (reflectionWins(kept, next) ? next : kept),
     ),
     qadaLogs: dedupe(
-      parseEach(raw.qadaLogs, 'qadaLogs', (item) => parseQadaLog(item, tomorrow)),
+      parseEach(raw.qadaLogs, 'qadaLogs', (item) => parseQadaLog(item, tomorrow, now)),
       (l) => `${l.date}|${l.prayer}`,
       (kept, next) => (qadaLogWins(kept, next) ? next : kept),
     ),
     reads: dedupe(
-      parseEach(raw.reads, 'reads', parseRead),
+      parseEach(raw.reads, 'reads', (item) => parseRead(item, now)),
       (m) => m.quoteId,
       (kept, next) => (readWins(kept, next) ? next : kept),
     ),
@@ -881,6 +921,12 @@ function deletedToWire(id: string, clientUpdatedAt: Date, deletedAt: Date): Dele
   return { id, clientUpdatedAt: clientUpdatedAt.toISOString(), deletedAt: deletedAt.toISOString() };
 }
 
+/** A stored method in canonical order, or null when absent or not valid (never sent on half-read). */
+function methodOf(raw: Prisma.JsonValue): HabitMethod | null {
+  if (raw === null || validateHabitMethod(raw) !== null) return null;
+  return cloneHabitMethod(raw as unknown as HabitMethod);
+}
+
 /** The live content of a row (its `deletedAt` is reported but the fields are the last ones stored). */
 export function planToWire(row: PlanRow): PlanWire {
   return {
@@ -907,6 +953,7 @@ export function planToWire(row: PlanRow): PlanWire {
     startAmount: row.startAmount,
     restartedOn: optionalDay(row.restartedOn),
     unitMinutes: row.unitMinutes,
+    method: methodOf(row.method),
     clientUpdatedAt: row.clientUpdatedAt.toISOString(),
     deletedAt: iso(row.deletedAt),
   };
@@ -1004,7 +1051,7 @@ export async function readPracticeChanges(
           hijriOffset: settings.hijriOffset,
           reminderTimes: settings.reminderTimes,
           freeMinutesPerDay: settings.freeMinutesPerDay,
-          excusedDays: settings.excusedDays,
+          excusedDays: syncedDays(settings.excusedDays),
           homeSections: homeSectionsOf(settings.homeSections),
           fardTracking: settings.fardTracking,
           dayStates: dayStatesOf(settings.dayStates),
@@ -1023,6 +1070,7 @@ export async function readPracticeChanges(
       date: day(log.date),
       amount: log.amount,
       ...(log.correctedAt ? { correctedAt: log.correctedAt.toISOString() } : {}),
+      ...(log.slips !== null ? { slips: log.slips } : {}),
     })),
     relatives: relatives.map(relativeRowToWire),
     contacts: contacts.map((contact) => ({ relativeId: contact.relativeId, date: day(contact.date), deleted: contact.deletedAt !== null })),
@@ -1049,7 +1097,7 @@ export async function readPracticeChanges(
 /** A stored `dayStates` value in the canonical field order; null for none or bad data. */
 export function dayStatesOf(value: unknown): DayStateEntry[] | null {
   if (value === null || value === undefined || validateDayStates(value) !== null) return null;
-  const list = parseDayStates(value);
+  const list = syncedDays(parseDayStates(value));
   return list.length > 0 ? cloneDayStates(list) : null;
 }
 

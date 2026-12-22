@@ -66,7 +66,7 @@ function SpanField({ id, label, value, onChange, max }: { id: string; label: str
       <label htmlFor={id} className="text-sm">
         {label}
       </label>
-      <Input id={id} type="number" inputMode="numeric" min={0} max={max} placeholder="0" className="h-11" value={value} onChange={(e) => onChange(e.target.value)} />
+      <Input id={id} type="number" inputMode="numeric" min={0} max={max} className="h-11" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

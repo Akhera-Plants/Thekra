@@ -16,13 +16,19 @@ import {
   diffDays,
   endEbb,
   estimatedMinutes,
+  isDailyPlan,
+  LADDER,
+  MAX_DAY_SLIPS,
+  suggestedTarget,
   isEbbOn,
+  newMethod,
   isHijriSupported,
   hasOwnTime,
   MAX_HABIT_MINUTES,
   normalize,
   nextStep,
-  relapseSuggestion,
+  planScheduleIn,
+  relapseSuggestionFor,
   requiredOn,
   startEbb,
   status,
@@ -34,13 +40,15 @@ import {
   type LocalDate,
   type LocalTime,
   type Plan,
+  type PlanDayOptions,
   type PlanUnit,
+  type RakahCount,
   type Rule,
   type Store,
 } from '@thekra/practice-core';
 import type { CatalogHabit, UiLocale } from './catalog-types';
 import { pick } from './catalog-types';
-import { parseEstimateMinutes } from './format';
+import { parseEstimateMinutes, toWesternDigits } from './format';
 import { planDueOn } from './reminders';
 
 /** «A month» for the adherence band: the last 30 days including today. */
@@ -64,29 +72,36 @@ export interface PlanView {
   inSeason: boolean;
 }
 
-export function planView(stored: Plan, today: LocalDate): PlanView {
+/**
+ * `scope`: the store and the plan days (`usePlanDays`), so the relapse and the month band count the days the habit
+ * really asks: its catalog rule, the Hijri offset and the excused days (practice-core `planScheduleIn`).
+ */
+export function planView(stored: Plan, today: LocalDate, scope?: { store: Pick<Store, 'settings'>; planDays: PlanDayOptions }): PlanView {
   // A season whose date has passed is over (practice-core `normalize`); computed here, not written back, because
   // a season's end is derived from the date on every device (practice-core README, Store v2).
   const plan = normalize(stored, today);
+  const asked = scope ? planScheduleIn(scope.store, plan, scope.planDays) : {};
   const required = requiredOn(plan, today);
   const done = plan.log[today] ?? 0;
   const from = addDays(today, -(MONTH_DAYS - 1));
-  const ratio = adherence(plan, from, today);
+  const ratio = adherence(plan, from, today, [], asked);
   const start = plan.createdOn > from ? plan.createdOn : from;
   let daysDone = 0;
   for (const [d, v] of Object.entries(plan.log)) if (v > 0 && d >= start && d <= today) daysDone++;
   const inc = canIncrease(plan, today);
   const next = nextStep(plan.amount);
   const base = baseAmount(plan);
-  const relapse = status(plan, today) === 'relapse';
-  const relapseAmount = relapseSuggestion(base);
+  // A method habit's relapse is practice-core `runStatus` (the relapse sheet); the old 7-day rule is for the others.
+  // Offered only when it lowers the plan and keeps its «القدر الأدنى» (round 9, ش-4).
+  const relapseAmount = relapseSuggestionFor(plan);
+  const relapse = !plan.method && status(plan, today, asked) === 'relapse' && relapseAmount < base;
   return {
     required,
     done,
     doneToday: done >= required,
     remaining: Math.max(0, required - done),
     daysDone,
-    targetDays: Math.max(1, Math.round(targetDaysIn(plan, start, today))),
+    targetDays: Math.max(1, Math.round(targetDaysIn(plan, start, today, asked))),
     band: adherenceBand(ratio, diffDays(plan.createdOn, today)),
     canIncrease: inc,
     // What practice-core `increase` will set: one ladder step, capped at the ceiling.
@@ -178,9 +193,26 @@ export function planFromHabit(args: {
   locale: UiLocale;
   /** The minutes one unit takes (practice-core `chosenUnitMinutes`), when the habit takes time of its own. */
   unitMinutes?: number;
+  /** «منهجية الزلّات»: «عددك الآن», and for a habit of slips the near target. */
+  current?: number;
+  target?: number;
 }): Plan {
   const { habit } = args;
-  return createPlan({
+  if (habit.slips) {
+    return createPlan({
+      id: args.id,
+      habitKey: habit.key,
+      deedSlug: habit.deed,
+      title: pick(habit, 'title', args.locale),
+      unit: 'slips',
+      amount: 1,
+      activeDaysPerWeek: 7,
+      ...orderedSlots(args.slots),
+      createdOn: args.today,
+      method: newMethod(args.today, { current: args.current ?? 0, target: args.target ?? 0 }),
+    });
+  }
+  const plan = createPlan({
     id: args.id,
     habitKey: habit.key,
     rule: args.rule,
@@ -190,10 +222,49 @@ export function planFromHabit(args: {
     amount: args.amount,
     ...(habit.ceiling !== undefined ? { ceiling: habit.ceiling } : {}),
     activeDaysPerWeek: args.activeDaysPerWeek,
-    ...orderedSlots(args.slots),
+    ...orderedSlots(args.slots, habit.window),
     ...(args.unitMinutes !== undefined ? { unitMinutes: args.unitMinutes } : {}),
     createdOn: args.today,
   });
+  if (habit.kind === 'periodic' || !isDailyPlan(plan, habit.defaultRule)) return plan;
+  return { ...plan, method: newMethod(args.today, args.current !== undefined ? { current: args.current } : {}) };
+}
+
+/**
+ * «منهجية الزلّات»: a habit the method applies to once added: not a periodic act, and asked every day by default (a
+ * habit of slips always). «أضف» asks it «عددك الآن» and «هدفك» instead of far / near.
+ */
+export function isMethodHabit(habit: CatalogHabit | undefined): boolean {
+  if (!habit || habit.kind === 'periodic') return false;
+  return habit.slips !== undefined || habit.defaultRule.kind === 'daily';
+}
+
+/** What «القدر» of «أضف» has to say about the method's numbers (see {@link methodDraft}). */
+export interface MethodDraft {
+  /** A daily act of worship that asks «عددك الآن» and «هدفك». */
+  worship: boolean;
+  /** For `planFromHabit`. */
+  counts: { current?: number; target?: number };
+  /** The near target as shown: typed, or half the count (practice-core `suggestedTarget`). */
+  shownTarget: string;
+  problem: 'currentRequired' | 'targetBelow' | null;
+}
+
+/**
+ * «منهجية الزلّات» in «أضف»: `current` and `target` as typed or chosen (null: left as offered). A sin needs its count now,
+ * and a near target below it; an act of worship's target is the plan's amount, and its count may be «لا أفعلها».
+ */
+export function methodDraft(habit: CatalogHabit | undefined, current: string | null, target: string | null): MethodDraft {
+  const worship = isMethodHabit(habit) && !habit?.slips && !habit?.generic && (habit?.ceiling ?? LADDER.at(-1) ?? 1) > 1;
+  const whole = (text: string) => (/^\d+$/.test(toWesternDigits(text).trim()) ? Number(toWesternDigits(text).trim()) : undefined);
+  const count = current === null ? undefined : whole(current);
+  if (!habit?.slips) return { worship, counts: count !== undefined ? { current: count } : {}, shownTarget: '', problem: null };
+  // A sin that wrongs people: the target is 0 from the first day, whatever was typed (round 9, م1).
+  const category = habit.slips.category;
+  const typed = category === 'haqq_ibad' ? null : target;
+  const near = typed === null ? (count !== undefined ? suggestedTarget(count, undefined, category) : undefined) : whole(typed);
+  const problem = count === undefined || count > MAX_DAY_SLIPS ? 'currentRequired' : count > 0 && (near === undefined || near >= count) ? 'targetBelow' : null;
+  return { worship, counts: { current: count ?? 0, target: near ?? 0 }, shownTarget: typed ?? (near !== undefined ? String(near) : ''), problem };
 }
 
 /**
@@ -246,4 +317,12 @@ export function eachPlan(s: Store, change: (p: Plan) => Plan | null): Store {
     const next = change(p);
     return next ? updatePlan(acc, p.id, () => next) : acc;
   }, s);
+}
+
+/**
+ * «+1» and «قدر عملته» on the habit page: not for a prayer counted in rak'ahs, whose unit is a pair while its amount reads
+ * in rak'ahs (the rule of the inline counter, practice-core `showsInlineCounter`; round 9 ت-8). It is done whole.
+ */
+export function logsInParts(rakah: RakahCount | undefined): boolean {
+  return rakah === undefined;
 }

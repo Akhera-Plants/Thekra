@@ -43,10 +43,26 @@ import { cloneReflection, compareReflections, reflectionContent, REFLECTION_FIEL
 import { compareReadMarks, isQuoteId, parseReadMarks, type ReadMark } from './reads.js';
 import { isReciterKey } from './reciters.js';
 import { latestDate, validateRelative, type KinshipRule, type Relative } from './kinship.js';
-import { cloneHabitLoop, logEntry, mergeLogEntry, validateHabitLoops, validatePlan, type HabitLoop, type LogEntry, type Plan, type PlanUnit } from './plan.js';
+import {
+  cloneHabitLoop,
+  cloneHabitMethod,
+  logEntry,
+  mergeLogEntry,
+  validateHabitLoops,
+  validateHabitMethod,
+  validatePlan,
+  type HabitLoop,
+  type HabitMethod,
+  type LogEntry,
+  type Plan,
+  type PlanLog,
+  type PlanUnit,
+} from './plan.js';
 import type { Rule } from './rules.js';
 import {
   cleanExcusedDays,
+  MAX_SYNCED_EXCUSED_DAYS,
+  syncedDays,
   contactId,
   planFields,
   relativeFields,
@@ -73,6 +89,8 @@ export interface WireLog {
   amount: number;
   /** Set when the day was corrected (undo, fixed amount); see `mergeLogEntry`. */
   correctedAt?: IsoTime | null;
+  /** `slips` plans: the day's slips (owner 2026-12-21). Absent elsewhere; an older server drops it. */
+  slips?: number | null;
 }
 
 export type WireRelativeFields = ReturnType<typeof relativeFields>;
@@ -222,6 +240,13 @@ export interface Version {
 }
 
 /**
+ * How far ahead of the server a device clock may run. The server stores a later `clientUpdatedAt` or `correctedAt` as
+ * its own time; the device that sent it then takes the server's copy (`applyServerChanges`), or it would win against
+ * that copy, stay unacknowledged and be sent again at every sync, beating the other devices each time (cycle 2, ر5).
+ */
+export const CLOCK_SKEW_MS = 86_400_000;
+
+/**
  * Orders two versions of the same record: > 0 when `a` wins, < 0 when `b` wins, 0 when identical.
  * Later time wins; at equal times a tombstone wins; then the larger canonical JSON. Commutative and total, so
  * every replica (and the server) picks the same winner whatever the order of arrival.
@@ -240,7 +265,8 @@ export function mergeLogAmount(stored: number | undefined, incoming: number): nu
 
 /** The acked version of one day's log. Uncorrected days keep the old form (the amount), so old acks stay valid. */
 function logVersion(entry: LogEntry): string {
-  return entry.correctedAt === undefined ? String(entry.amount) : `${entry.amount}@${isoMillis(entry.correctedAt)}`;
+  const base = entry.correctedAt === undefined ? String(entry.amount) : `${entry.amount}@${isoMillis(entry.correctedAt)}`;
+  return entry.slips === undefined ? base : `${base}#${entry.slips}`;
 }
 
 /** FNV-1a 32-bit, to keep acked versions short. Not a security measure. */
@@ -291,10 +317,11 @@ export function settingsContent(s: {
     reminderTimes: s.reminderTimes ?? [],
     freeMinutesPerDay: s.freeMinutesPerDay ?? null,
   };
-  if (s.excusedDays && s.excusedDays.length > 0) out.excusedDays = s.excusedDays;
+  // Only what travels (MAX_SYNCED_EXCUSED_DAYS): a device's older days stay out of the version, so it still acks.
+  if (s.excusedDays && s.excusedDays.length > 0) out.excusedDays = syncedDays(s.excusedDays);
   if (s.homeSections && s.homeSections.length > 0) out.homeSections = cloneHomeSections(s.homeSections);
   if (s.fardTracking === true) out.fardTracking = true;
-  if (s.dayStates && s.dayStates.length > 0) out.dayStates = cloneDayStates(s.dayStates);
+  if (s.dayStates && s.dayStates.length > 0) out.dayStates = cloneDayStates(syncedDays(s.dayStates));
   if (s.qada) out.qada = cloneQadaPlan(s.qada);
   if (s.lightenCovered === false) out.lightenCovered = false;
   if (s.reciter) out.reciter = s.reciter;
@@ -382,10 +409,10 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
       hijriOffset: s.hijriOffset,
       reminderTimes: [...(s.reminderTimes ?? [])],
       freeMinutesPerDay: s.freeMinutesPerDay ?? null,
-      excusedDays: [...(s.excusedDays ?? [])],
+      excusedDays: syncedDays(s.excusedDays ?? []),
       homeSections: s.homeSections ? cloneHomeSections(s.homeSections) : null,
       fardTracking: s.fardTracking === true,
-      dayStates: s.dayStates && s.dayStates.length > 0 ? cloneDayStates(s.dayStates) : null,
+      dayStates: s.dayStates && s.dayStates.length > 0 ? cloneDayStates(syncedDays(s.dayStates)) : null,
       qada: s.qada ? cloneQadaPlan(s.qada) : null,
       lightenCovered: s.lightenCovered !== false,
       reciter: s.reciter ?? null,
@@ -408,11 +435,12 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
   if (parentsComplete) {
     for (const p of store.plans) {
       for (const date of Object.keys(p.log).sort()) {
-        const entry = logEntry(p.log[date] as number, p.logCorrectedAt?.[date]);
+        const entry = logEntry(p.log[date] as number, p.logCorrectedAt?.[date], p.slips?.[date]);
         if (entry.amount <= 0 && entry.correctedAt === undefined) continue;
         if (!pending(logKey(p.id, date), logVersion(entry))) continue;
         const wire: WireLog = { planId: p.id, date, amount: entry.amount };
         if (entry.correctedAt !== undefined) wire.correctedAt = toIso(isoMillis(entry.correctedAt));
+        if (entry.slips !== undefined) wire.slips = entry.slips;
         take(out.logs, wire);
       }
     }
@@ -500,7 +528,8 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-function planFromWire(w: Record<string, unknown>, log: Record<string, number>, updatedAt: IsoTime): Plan | null {
+function planFromWire(w: Record<string, unknown>, held: PlanLog, updatedAt: IsoTime): Plan | null {
+  const log = held.log;
   const plan: Record<string, unknown> = {
     id: w.id,
     deedSlug: w.deedSlug,
@@ -514,6 +543,9 @@ function planFromWire(w: Record<string, unknown>, log: Record<string, number>, u
     log: { ...log },
     updatedAt,
   };
+  // The local log's corrections and slips stay with it (a corrected 0 is valid only with its correction time).
+  if (held.logCorrectedAt && Object.keys(held.logCorrectedAt).length > 0) plan.logCorrectedAt = { ...held.logCorrectedAt };
+  if (held.slips && Object.keys(held.slips).length > 0 && w.unit === 'slips') plan.slips = { ...held.slips };
   if (w.habitKey !== null && w.habitKey !== undefined) plan.habitKey = w.habitKey;
   if (w.ceiling !== null && w.ceiling !== undefined) plan.ceiling = w.ceiling;
   if (w.rule !== null && w.rule !== undefined) plan.rule = w.rule as Rule;
@@ -528,6 +560,11 @@ function planFromWire(w: Record<string, unknown>, log: Record<string, number>, u
   // Round 6: «القدر الأدنى», the start amount, the restart day; 2026-12-21: the minutes of one unit. Null or absent: not set.
   for (const k of ['minimum', 'startAmount', 'restartedOn', 'unitMinutes'] as const) {
     if (w[k] !== null && w[k] !== undefined) plan[k] = w[k];
+  }
+  // Owner 2026-12-21, «منهجية الزلّات»: null or absent means none.
+  if (isRecord(w.method)) {
+    if (validateHabitMethod(w.method) !== null) return null;
+    plan.method = cloneHabitMethod(w.method as unknown as HabitMethod);
   }
   // «حلقة العادة» (2026-11-01): null, absent (an older server) or empty means none. Kept in canonical field order.
   if (Array.isArray(w.loops) && w.loops.length > 0) {
@@ -564,10 +601,33 @@ function wireVersion(w: Record<string, unknown>, content: string): Version | nul
  * `serverTime`. Accepts the `data` object or the whole `{ data }` envelope. Invalid items are skipped; a response
  * without a valid `serverTime` throws a TypeError and changes nothing.
  */
+/**
+ * `incoming` settings with the days `local` holds before the ones that travelled (MAX_SYNCED_EXCUSED_DAYS): a full
+ * synced list means older days may exist, and they are this device's to keep. A shorter list is the whole list.
+ */
+function keepOlderDays(incoming: Settings, local: Settings): Settings {
+  const out = { ...incoming };
+  const days = incoming.excusedDays ?? [];
+  if (days.length >= MAX_SYNCED_EXCUSED_DAYS) {
+    const first = days[0] as LocalDate;
+    out.excusedDays = cleanExcusedDays([...(local.excusedDays ?? []).filter((d) => d < first), ...days]);
+  }
+  const states = incoming.dayStates ?? [];
+  if (states.length >= MAX_SYNCED_EXCUSED_DAYS) {
+    const first = (states[0] as DayStateEntry).date;
+    out.dayStates = parseDayStates([...(local.dayStates ?? []).filter((e) => e.date < first), ...states]);
+  }
+  return out;
+}
+
 export function applyServerChanges(store: Store, response: SyncResponse | { data: SyncResponse } | unknown): Store {
   const body = isRecord(response) && isRecord(response.data) ? response.data : response;
   if (!isRecord(body) || !isIsoTime(body.serverTime)) throw new TypeError('Invalid sync response: serverTime missing');
   const serverTime = body.serverTime;
+  const latestTrusted = isoMillis(serverTime) + CLOCK_SKEW_MS;
+  /** A local version stamped past the server's clock loses to the server's copy (see {@link CLOCK_SKEW_MS}). */
+  const loses = (local: Version | null, incoming: Version) => local === null || local.time > latestTrusted || compareVersions(local, incoming) < 0;
+  const aheadOfServer = (time: IsoTime | undefined) => time !== undefined && isoMillis(time) > latestTrusted;
 
   const acked: Record<string, string> = { ...store.sync.acked };
   const plans = new Map(store.plans.map((p) => [p.id, p]));
@@ -633,7 +693,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (isWeekday(reviewDay) && reviewDay !== DEFAULT_REVIEW_DAY) incoming.reviewDay = reviewDay;
       if (fasting) incoming.fastingQada = fasting;
       const vIn = settingsVersion(incoming);
-      if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;
+      if (loses(settingsVersion(settings), vIn)) settings = keepOlderDays(incoming, settings);
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);
     }
   }
@@ -645,11 +705,12 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const local = plans.get(id);
     const tomb = tombs.get(`plan:${id}`);
     const keptLog = local?.log ?? tomb?.log ?? {};
-    const incomingPlan = item.deletedAt == null && isIsoTime(item.clientUpdatedAt) ? planFromWire(item, keptLog, item.clientUpdatedAt) : null;
+    const held: PlanLog = local ?? { log: keptLog, ...(tomb?.logCorrectedAt ? { logCorrectedAt: tomb.logCorrectedAt } : {}), ...(tomb?.slips ? { slips: tomb.slips } : {}) };
+    const incomingPlan = item.deletedAt == null && isIsoTime(item.clientUpdatedAt) ? planFromWire(item, held, item.clientUpdatedAt) : null;
     const vIn = wireVersion(item, incomingPlan ? JSON.stringify(planFields(incomingPlan)) : '');
     if (!vIn || (!vIn.deleted && !incomingPlan)) continue;
     const vLocal = local ? planVersion(local) : tomb ? tombVersion(tomb) : null;
-    if (vLocal === null || compareVersions(vLocal, vIn) < 0) {
+    if (loses(vLocal, vIn)) {
       if (vIn.deleted) {
         plans.delete(id);
         setTomb('plan', id, item.clientUpdatedAt as IsoTime, keptLog);
@@ -675,7 +736,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const vIn = wireVersion(item, incomingRel ? JSON.stringify(relativeFields(incomingRel)) : '');
     if (!vIn || (!vIn.deleted && !incomingRel)) continue;
     const vLocal = local ? relativeVersion(local) : tomb ? tombVersion(tomb) : null;
-    if (vLocal === null || compareVersions(vLocal, vIn) < 0) {
+    if (loses(vLocal, vIn)) {
       if (vIn.deleted) {
         relatives.delete(id);
         setTomb('relative', id, item.clientUpdatedAt as IsoTime);
@@ -696,20 +757,28 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const amount = item.amount;
     const correctedAt = isIsoTime(item.correctedAt) ? item.correctedAt : undefined;
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || (amount === 0 && correctedAt === undefined)) continue;
-    const incoming = logEntry(amount, correctedAt);
+    const slips = typeof item.slips === 'number' && Number.isInteger(item.slips) && item.slips >= 0 ? item.slips : undefined;
+    const incoming = logEntry(amount, correctedAt, slips);
     const key = logKey(item.planId, item.date);
     const plan = plans.get(item.planId);
     const tomb = plan ? undefined : tombs.get(`plan:${item.planId}`);
     // A deleted plan keeps its logs in the tombstone (the server keeps them too).
-    const holder = plan ?? (tomb ? { log: tomb.log ?? {}, logCorrectedAt: tomb.logCorrectedAt } : undefined);
+    const holder = plan ?? (tomb ? { log: tomb.log ?? {}, logCorrectedAt: tomb.logCorrectedAt, slips: tomb.slips } : undefined);
     if (!holder) continue;
-    const local = item.date in holder.log ? logEntry(holder.log[item.date] as number, holder.logCorrectedAt?.[item.date]) : undefined;
-    const merged = mergeLogEntry(local, incoming);
+    const local = item.date in holder.log ? logEntry(holder.log[item.date] as number, holder.logCorrectedAt?.[item.date], holder.slips?.[item.date]) : undefined;
+    const merged = aheadOfServer(local?.correctedAt) ? incoming : mergeLogEntry(local, incoming);
     if (merged !== local) {
       const corrected = { ...holder.logCorrectedAt };
       if (merged.correctedAt !== undefined) corrected[item.date] = merged.correctedAt;
       else delete corrected[item.date];
-      const next = { log: { ...holder.log, [item.date]: merged.amount }, ...(Object.keys(corrected).length > 0 ? { logCorrectedAt: corrected } : {}) };
+      const daySlips: Record<LocalDate, number> = { ...holder.slips };
+      if (merged.slips !== undefined) daySlips[item.date] = merged.slips;
+      else delete daySlips[item.date];
+      const next = {
+        log: { ...holder.log, [item.date]: merged.amount },
+        ...(Object.keys(corrected).length > 0 ? { logCorrectedAt: corrected } : {}),
+        ...(Object.keys(daySlips).length > 0 ? { slips: daySlips } : {}),
+      };
       if (plan) plans.set(plan.id, withLog(plan, next));
       else if (tomb) {
         const t: Tombstone = { kind: tomb.kind, id: tomb.id, deletedAt: tomb.deletedAt };
@@ -752,7 +821,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const incoming: FardMark = { date: item.date, prayer: item.prayer, status: item.status as FardStatus | null, updatedAt: item.clientUpdatedAt };
     const key = fardKey(incoming.date, incoming.prayer);
     const local = fardMarks.get(key);
-    if (!local || compareFardMarks(local, incoming) < 0) fardMarks.set(key, incoming);
+    if (!local || aheadOfServer(local.updatedAt) || compareFardMarks(local, incoming) < 0) fardMarks.set(key, incoming);
     const after = fardMarks.get(key) as FardMark;
     if (fardVersion(after) === fardVersion(incoming)) acked[fardAckKey(incoming.date, incoming.prayer)] = fardVersion(incoming);
   }
@@ -768,7 +837,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const clean = cloneReflection(incoming);
     const key = reflectionKey(clean.planId, clean.date);
     const local = reflections.get(key);
-    if (!local || compareReflections(local, clean) < 0) reflections.set(key, clean);
+    if (!local || aheadOfServer(local.updatedAt) || compareReflections(local, clean) < 0) reflections.set(key, clean);
     if (reflectionVersion(reflections.get(key) as Reflection) === reflectionVersion(clean)) acked[reflectionAckKey(clean.planId, clean.date)] = reflectionVersion(clean);
   }
   const qadaLogs = new Map((store.qadaLogs ?? []).map((l) => [qadaLogKey(l.date, l.prayer), l]));
@@ -778,7 +847,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const incoming: QadaLog = { date: item.date, prayer: item.prayer, count: item.count, updatedAt: item.clientUpdatedAt };
     const key = qadaLogKey(incoming.date, incoming.prayer);
     const local = qadaLogs.get(key);
-    if (!local || compareQadaLogs(local, incoming) < 0) qadaLogs.set(key, incoming);
+    if (!local || aheadOfServer(local.updatedAt) || compareQadaLogs(local, incoming) < 0) qadaLogs.set(key, incoming);
     if (qadaVersion(qadaLogs.get(key) as QadaLog) === qadaVersion(incoming)) acked[qadaAckKey(incoming.date, incoming.prayer)] = qadaVersion(incoming);
   }
   const reads = new Map((store.reads ?? []).map((m) => [m.quoteId, m]));
@@ -786,7 +855,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     if (!isRecord(item) || !isQuoteId(item.quoteId) || typeof item.read !== 'boolean' || !isIsoTime(item.clientUpdatedAt)) continue;
     const incoming: ReadMark = { quoteId: item.quoteId.toLowerCase(), read: item.read, updatedAt: item.clientUpdatedAt };
     const local = reads.get(incoming.quoteId);
-    if (!local || compareReadMarks(local, incoming) < 0) reads.set(incoming.quoteId, incoming);
+    if (!local || aheadOfServer(local.updatedAt) || compareReadMarks(local, incoming) < 0) reads.set(incoming.quoteId, incoming);
     if (readVersion(reads.get(incoming.quoteId) as ReadMark) === readVersion(incoming)) acked[readAckKey(incoming.quoteId)] = readVersion(incoming);
   }
 

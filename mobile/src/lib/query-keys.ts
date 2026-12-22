@@ -80,6 +80,8 @@ export const queryKeys = {
     evidence: (ids: string, lang: string) => ['practice', 'evidence', ids, lang] as const,
     /** Words approved at «مراجعة التنبيهات» (public, both languages; persisted for offline re-plans). */
     notificationTexts: ['practice', 'notification-texts'] as const,
+    /** «منهجية الزلّات»: the numbers in force (owner-tunable on the server). */
+    method: ['practice', 'method'] as const,
   },
   calendar: {
     occasions: (from: string, to: string, hijriOffset: number, lang: string) =>

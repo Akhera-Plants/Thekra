@@ -85,7 +85,7 @@ export default function MoreScreen() {
   ));
 
   return (
-    <Screen>
+    <Screen tabRoot>
       <AppHeader />
       <PageHeader title={t('tabs.account')} />
       {width >= TWO_COLUMNS ? (

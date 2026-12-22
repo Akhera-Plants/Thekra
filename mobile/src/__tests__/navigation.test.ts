@@ -162,7 +162,7 @@ describe('«عاداتي» and «حسابي»', () => {
 
   it('shows six tabs of «عاداتي» in reading order, «الكل» first', () => {
     expect(LAYOUT_HABITS_TABS).toEqual(['all', 'habits', 'prayers', 'tawba', 'periodic', 'record']);
-    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'السجل']);
+    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'سجلّي']);
   });
 
   it('keeps «المحفوظات», the strategies, «أوقات الصلاة» and «صحبة» out of «حسابي»', () => {
@@ -230,6 +230,13 @@ describe('«عاداتي › عاداتي» groups habits by part of the day', (
     expect(dayPartOf(anchored, { fajr: '05:30', dhuhr: '11:40', asr: '14:30', maghrib: '18:10', isha: '19:30' })).toBe('end');
     const dhuhr = plan('z', ['12:35'], ['after-dhuhr']);
     expect(dayPartOf(dhuhr, { fajr: '05:30', dhuhr: '11:20', asr: '14:30', maghrib: '16:50', isha: '18:10' })).toBe('start');
+  });
+
+  it('puts a time between midnight and fajr in the evening: الوتر at 03:00, 22:00 and 23:00 is not «الصباح» (round 9 ت-1)', () => {
+    expect(dayPartOf(plan('w', ['03:00', '22:00', '23:00']))).toBe('end');
+    expect(dayPartOf(plan('q', ['02:30']), { fajr: '04:50', dhuhr: '11:40', asr: '14:30', maghrib: '17:10', isha: '18:30' })).toBe('end');
+    expect(dayPartOf(plan('f', ['05:10']), { fajr: '04:50', dhuhr: '11:40', asr: '14:30', maghrib: '17:10', isha: '18:30' })).toBe('start');
+    expect(dayPartOf(plan('a', ['04:00'], ['after-fajr']), { fajr: '03:40', dhuhr: '11:40', asr: '14:30', maghrib: '19:10', isha: '20:30' })).toBe('start');
   });
 
   it('leaves out empty parts and keeps the order inside each', () => {

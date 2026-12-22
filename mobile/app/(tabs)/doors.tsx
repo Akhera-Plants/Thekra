@@ -44,18 +44,17 @@ export default function DoorsScreen() {
   const isReadShown = usePracticeAccess() === 'open';
   const readCount = useMemo(() => (isReadShown ? readSet({ reads }).size : 0), [reads, isReadShown]);
   return (
-    <Screen>
+    <Screen tabRoot>
       <AppHeader />
       <PageHeader
         title={t('tabs.doors')}
         action={
           <View style={styles.actions}>
-            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" bordered onPress={openSaved} />
+            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" onPress={openSaved} />
             <IconButton
               icon={BookCheck}
               label={t('reads.page.buttonLabel', { count: readCount })}
               tone="default"
-              bordered
               onPress={openReads}
             />
           </View>

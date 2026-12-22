@@ -7,7 +7,7 @@
  * 4. the groups «الفرائض · عادات اليوم · الأعمال الدورية» right under the title: a badge row picks one on a phone, so
  *    no group needs scrolling to reach; from {@link SIDE_BY_SIDE_WIDTH} they show side by side. «عادات اليوم» opens
  *    with «هل فعلتها؟» for the past days still in the ask window (practice-core `pendingAsks`: فعلتها / لم أفعل), then
- *    the habits banded بداية / خلال / ختام اليوم with the inline counter; «صلّحها» only on a row in the gap context;
+ *    the habits by part of the day (الصباح / النهار / المساء, hub-view `dayPartOf`) with the inline counter; «صلّحها» only on a row in the gap context;
  *    «قضاء الفوائت» is inside «الفرائض»;
  * 5. ONE heart card (practice-core `heartSlot`), as in the reference (after the day's list);
  * 6. one collapsed «المزيد لليوم» and the widget line. No «صحبتك»: «صحبة» is not shown for now (owner 2026-12-11).
@@ -29,15 +29,17 @@ import {
   didItBox,
   FARD_LABELS,
   fardEnabled,
-  fardOn,
-  FARD_PRAYERS,
   isPaused,
+  clearSlips,
+  isSlipsPlan,
   logForDay,
+  logSlips,
   makeUpOffer,
   missedDayBefore,
   nextPrayer,
   nextPrayerLine,
   pendingAsks,
+  prayerLookup,
   qadaProgress,
   resolveHomeSections,
   setFardTracking,
@@ -51,7 +53,7 @@ import { usePracticeCatalog } from '@/lib/api/practice';
 import { safeHijri, shortDayTitle } from '@/lib/practice/calendar-grid';
 import { nowTime } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
-import { bandOf, byBand, dayStateLightenKey, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
+import { byBand, dayPartOf, dayStateLightenKey, dayStateLineKey, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
 import { currentPrayerLookup } from '@/lib/practice/prayer';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
@@ -68,14 +70,15 @@ import { CheckControl, OccasionRow, ProgramRow } from '@/components/practice/hub
 import { TodayList } from '@/components/practice/hub/TodayList';
 import { AfterLog } from '@/components/practice/log-moment/AfterLog';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { BottomSheet, Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, SegmentTabs, Text, TextLink, toast } from '@/ui';
+import { BottomSheet, Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, Text, TextLink, toast } from '@/ui';
 import { TourTarget } from '@/components/tour/TourTarget';
 import { useTourStore } from '@/lib/tour/tour-store';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
 import { DaySheet } from './DaySheet';
 import { FardSection } from './FardSection';
 import { QadaRing } from './QadaRing';
-import { TodayHabitRow } from './TodayRows';
+import { MethodNotices } from './MethodNotices';
+import { SlipCounter, SlipsTodayRow, TodayHabitRow } from './TodayRows';
 import { useNow } from './use-now';
 import { WeekStrip } from './WeekStrip';
 
@@ -115,7 +118,6 @@ export function TodayTab({ today }: { today: LocalDate }) {
   const { width } = useWindowDimensions();
   const wide = width >= SIDE_BY_SIDE_WIDTH;
   const store = usePracticeStore((s) => s.store);
-  const [group, setGroup] = useState<TodayGroup>(DEFAULT_TODAY_GROUP);
   const [openDay, setOpenDay] = useState<LocalDate | null>(null);
   const day = dayStateOn(store, today);
   const lineKey = dayStateLineKey(day);
@@ -123,12 +125,6 @@ export function TodayTab({ today }: { today: LocalDate }) {
   const model = useTodayModel(today);
   const startTour = useTourStore((s) => s.start);
 
-  const counts: Record<TodayGroup, number | undefined> = {
-    fard: fardEnabled(store) ? FARD_PRAYERS.filter((p) => fardOn(store, today)[p] === null).length : undefined,
-    habits: model.habitRows.filter((r) => r.kind === 'habit' && !r.item.complete).length,
-    periodic: model.periodicRows.length,
-  };
-  const items = TODAY_GROUPS.map((key) => ({ key, label: t(`habitsHub.today.groups.${key}`), count: counts[key] }));
   const groupView = (key: TodayGroup) =>
     key === 'fard' ? <FardGroup today={today} /> : key === 'habits' ? <HabitsGroup today={today} model={model} /> : <PeriodicGroup today={today} model={model} />;
 
@@ -145,24 +141,20 @@ export function TodayTab({ today }: { today: LocalDate }) {
           </Notice>
         ) : null}
         <DayMessageCard today={today} />
+        <MethodNotices today={today} />
       </View>
-      {wide ? (
-        <View style={styles.columns}>
-          {TODAY_GROUPS.map((key) => (
-            <View key={key} style={styles.column}>
-              <Text variant="title" accessibilityRole="header">
-                {t(`habitsHub.today.groups.${key}`)}
-              </Text>
-              {groupView(key)}
-            </View>
-          ))}
-        </View>
-      ) : (
-        <View style={styles.groups}>
-          <SegmentTabs items={items} value={group} onChange={setGroup} />
-          {groupView(group)}
-        </View>
-      )}
+      {/* Every group on screen, side by side when wide and one after the other on a phone: the tabs above already name
+          each kind, so a segment row here repeated them (round 9 د21, ت-12). */}
+      <View style={wide ? styles.columns : styles.groups}>
+        {TODAY_GROUPS.map((key) => (
+          <View key={key} style={styles.column}>
+            <Text variant="title" accessibilityRole="header">
+              {t(`habitsHub.today.groups.${key}`)}
+            </Text>
+            {groupView(key)}
+          </View>
+        ))}
+      </View>
 
       <HeartSlotCard today={today} />
       {store.plans.length > 0 ? <MoreForToday today={today} /> : null}
@@ -287,6 +279,14 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
     },
     [setStore, t],
   );
+  /** «منهجية الزلّات»: a past day of a habit of slips is answered by its count (null takes it back). */
+  const enterSlips = useCallback(
+    (planId: string, date: LocalDate, slips: number | null) => {
+      setStore((s) => updatePlan(s, planId, (p) => (slips === null ? clearSlips(p, date) : logSlips(p, date, slips, todayFn()))));
+      setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
+    },
+    [setStore],
+  );
   const close = useCallback(() => {
     setIsOpen(false);
     setAnswered([]);
@@ -315,17 +315,27 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
               if (box === null) return null;
               return (
                 <View key={`${planId}|${date}`} style={styles.ask}>
-                  <CheckControl
-                    label={`${t('habitsHub.ask.did')}: ${title} · ${when}`}
-                    checked={box === true}
-                    partial={box === 'mixed'}
-                    disabled={false}
-                    onPress={() => toggle(planId, date, box !== true)}
-                  />
+                  {isSlipsPlan(plan) ? (
+                    <CheckControl
+                      label={`${t(plan.slips?.[date] ? 'habitsHub.ask.entered' : 'habitsHub.ask.noSlip')}: ${title} · ${when}`}
+                      checked={plan.slips?.[date] !== undefined}
+                      disabled={false}
+                      onPress={() => enterSlips(planId, date, plan.slips?.[date] !== undefined ? null : 0)}
+                    />
+                  ) : (
+                    <CheckControl
+                      label={`${t('habitsHub.ask.did')}: ${title} · ${when}`}
+                      checked={box === true}
+                      partial={box === 'mixed'}
+                      disabled={false}
+                      onPress={() => toggle(planId, date, box !== true)}
+                    />
+                  )}
                   <Text variant="body" style={styles.askText}>
                     {title}
                     <Text variant="small" tone="muted">{` · ${when}`}</Text>
                   </Text>
+                  {isSlipsPlan(plan) ? <SlipCounter slips={plan.slips?.[date]} title={title} onCount={(n) => enterSlips(planId, date, n)} /> : null}
                 </View>
               );
             })}
@@ -345,6 +355,8 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const store = usePracticeStore((s) => s.store);
   const setStore = usePracticeStore((s) => s.setStore);
   const heart = usePracticeStore((s) => s.heart);
+  const prayerCache = usePracticeStore((s) => s.prefs.prayerCache);
+  const prayerCity = usePracticeStore((s) => s.prefs.prayer);
   const planDays = usePlanDays();
   const { actions } = model;
   const [fixing, setFixing] = useState<string | null>(null);
@@ -380,9 +392,10 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const occasions = model.habitRows.filter((r): r is Extract<AgendaRowModel, { kind: 'occasion' }> => r.kind === 'occasion');
   const program = model.habitRows.find((r): r is Extract<AgendaRowModel, { kind: 'program' }> => r.kind === 'program');
   const planOf = (planId: string) => store.plans.find((p) => p.id === planId);
+  const prayer = prayerLookup(prayerCache, prayerCity)(today);
   const bands = byBand(habitRows, (row) => {
     const plan = planOf(row.item.planId);
-    return plan ? bandOf(plan) : 'during';
+    return plan ? dayPartOf(plan, prayer) : 'during';
   });
   const undoFor = (planId: string) =>
     actions.lastLog && actions.lastLog.kind === 'habit' && actions.lastLog.planId === planId && actions.lastLog.date === today
@@ -394,6 +407,21 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const firstRowKey = bands[0]?.items[0]?.key;
   const renderHabit = (row: Extract<AgendaRowModel, { kind: 'habit' }>, last: boolean) => {
     const plan = planOf(row.item.planId);
+    if (plan && isSlipsPlan(plan)) {
+      return (
+        <SlipsTodayRow
+          key={row.key}
+          planId={plan.id}
+          title={row.title}
+          slips={plan.slips?.[today]}
+          target={plan.method?.target ?? 0}
+          canLog
+          last={last}
+          onToggle={() => setStore((s) => updatePlan(s, plan.id, (p) => (p.slips?.[today] !== undefined ? clearSlips(p, today) : logSlips(p, today, 0, todayFn()))))}
+          onCount={(n) => setStore((s) => updatePlan(s, plan.id, (p) => logSlips(p, today, n, todayFn())))}
+        />
+      );
+    }
     const habitRow = (
       <TodayHabitRow
         key={row.key}
@@ -440,7 +468,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
       {bands.map(({ band, items }) => (
         <View key={band} style={styles.band}>
           <Text variant="small" tone="muted" style={styles.bandTitle}>
-            {t(`habitsHub.today.bands.${band}`)}
+            {t(`homeLayout.dayParts.${band}`)}
           </Text>
           {items.map((row, i) => renderHabit(row, i === items.length - 1))}
         </View>

@@ -1,7 +1,7 @@
 /**
  * Pure models of «عاداتي» (owner round 6, docs/plan/2026-11-09-owner-round-6.md §2–§6; owner 2026-12-11): the six tabs
  * and their `?tab=` param (the round-6 keys and older links keep working), the groups of «اليوم» (الفرائض · عادات اليوم · الأعمال الدورية) and the
- * time-of-day bands of the habits (بداية / خلال / ختام اليوم), the week strip's marks, the inline counter, the habit
+ * parts of the day of the habits (الصباح / النهار / المساء), the week strip's marks, the inline counter, the habit
  * list's milestone lines, the archive lines, the «حال يومي» line, the week a day's weekly review covers, and the path
  * «تعلّم من الخطأ» reads in «سجلّي». Every rule comes from practice-core; this file only chooses words and order, so a
  * test can hold each choice. No React here.
@@ -10,14 +10,13 @@
 import {
   addDays,
   countsAsNotDone,
+  DEFAULT_PRAYER_TIMES,
   dayLogState,
   diffDays,
-  isPrayerAnchor,
-  planSlotTimes,
   QADA_KEYS,
   QADA_OWED_MAX,
   reflectionsOfPlan,
-  slotChoices,
+  resolveAnchor,
   showsInlineCounter,
   weekday,
   type ArchiveNote,
@@ -106,56 +105,42 @@ export function parseLayoutHabitsTab(raw: unknown): LayoutHabitsTab {
 
 // ── «اليوم»: groups and bands ──────────────────────────────────────────────────────────────────────────────────
 
-/** The groups of «اليوم», chosen by a badge row on phones (no scrolling to reach one), side by side when wide. */
+/** The groups of «الكل», in order: one after the other on a phone, side by side when wide (round 9 د21). */
 export const TODAY_GROUPS = ['fard', 'habits', 'periodic'] as const;
 export type TodayGroup = (typeof TODAY_GROUPS)[number];
-/** The group a phone opens on. */
-export const DEFAULT_TODAY_GROUP: TodayGroup = 'habits';
 /** From this window width the three groups show side by side (tablets, the web build on a wide screen). */
 export const SIDE_BY_SIDE_WIDTH = 900;
 
 export type DayBand = 'start' | 'during' | 'end';
 export const DAY_BANDS: readonly DayBand[] = ['start', 'during', 'end'];
 
-const ANCHOR_BAND: Readonly<Record<PrayerAnchor, DayBand>> = {
-  'after-fajr': 'start',
-  'after-dhuhr': 'during',
-  'after-asr': 'during',
-  'after-maghrib': 'end',
-  'after-isha': 'end',
-  'before-sleep': 'end',
-};
+/** Habits tied to the evening prayers or to sleep: always «المساء», even in winter when maghrib falls before 18:00. */
+const EVENING_ANCHORS: ReadonlySet<PrayerAnchor> = new Set(['after-maghrib', 'after-isha', 'before-sleep']);
 
-/** A fixed time's band: before 10:00 the start of the day, before 18:00 during it, then its close. */
-export function bandOfTime(time: LocalTime): DayBand {
-  if (time < '10:00') return 'start';
-  if (time < '18:00') return 'during';
-  return 'end';
-}
-
-/** The band of a habit: its first reminder (a prayer anchor, or a fixed time). */
-export function bandOf(plan: Pick<Plan, 'slots' | 'slotAnchors'>): DayBand {
-  const first = slotChoices(plan)[0];
+/**
+ * The part of the day a habit sits in, one rule for «الكل» and «عاداتي» (owner 2026-12-10; round 9 ت-1): its first
+ * slot, a prayer anchor resolved with the day's prayer times (practice-core `resolveAnchor`). Before 12:00 «الصباح»
+ * (`start`), before 18:00 «النهار» (`during`), then «المساء» (`end`). A habit tied to maghrib, isha or sleep is always
+ * «المساء», and so is a time between midnight and fajr: it belongs to the night before (الوتر, قيام الليل), not to the
+ * morning. A habit without a slot is «النهار».
+ */
+export function dayPartOf(plan: Pick<Plan, 'slots' | 'slotAnchors'>, prayer?: PrayerTimes): DayBand {
+  const anchor = plan.slotAnchors?.[0];
+  if (anchor && EVENING_ANCHORS.has(anchor)) return 'end';
+  const first = anchor ? resolveAnchor(anchor, prayer) : plan.slots[0];
   if (first === undefined) return 'during';
-  return isPrayerAnchor(first) ? ANCHOR_BAND[first] : bandOfTime(first);
+  if (!anchor && first < (prayer ?? DEFAULT_PRAYER_TIMES).fajr) return 'end';
+  if (first < '12:00') return 'start';
+  return first < '18:00' ? 'during' : 'end';
 }
 
 /**
- * The part of the day a habit belongs to on «عاداتي › عاداتي» (owner 2026-12-10): its first slot, a prayer anchor
- * resolved with the day's prayer times (practice-core `planSlotTimes`). Before 12:00 «الصباح» (`start`), before 18:00
- * «النهار» (`during`), then «المساء» (`end`); a habit tied to maghrib, isha or sleep is always «المساء». A habit without a
- * slot is «النهار».
+ * «حصيلتي»: a habit's month and all-time amounts, or only «منذ البداية» when they are the same number (a habit begun
+ * this month; «هذا الشهر: 12 · منذ البداية: 12» repeats it; round 9 ت-21).
  */
-const EVENING_ANCHORS: ReadonlySet<PrayerAnchor> = new Set(['after-maghrib', 'after-isha', 'before-sleep']);
-
-export function dayPartOf(plan: Plan, prayer?: PrayerTimes): DayBand {
-  // A habit tied to the evening prayers stays «المساء» in winter, when maghrib falls before 18:00.
-  const anchor = plan.slotAnchors?.[0];
-  if (anchor && EVENING_ANCHORS.has(anchor)) return 'end';
-  const first = planSlotTimes(plan, prayer)[0];
-  if (first === undefined) return 'during';
-  if (first < '12:00') return 'start';
-  return first < '18:00' ? 'during' : 'end';
+export function tallyParts(month: number, total: number): { key: 'practice.tally.month' | 'practice.tally.total'; amount: number }[] {
+  const all = { key: 'practice.tally.total' as const, amount: total };
+  return month === total ? [all] : [{ key: 'practice.tally.month', amount: month }, all];
 }
 
 /** Splits items into the three bands (each keeps its order); empty bands are left out. */
@@ -214,7 +199,8 @@ export function reviewWeekOf(date: LocalDate, reviewDay: number): LocalDate {
 /** The gentle line under the day's title on a hard day (the habits; «تخفّف» has its own line), or null. */
 export function dayStateLineKey(view: DayStateView): string | null {
   if (view.state === 'normal') return null;
-  return 'habitsHub.dayState.forgive';
+  // A legal bar asks nothing of what it bars: no «القدر الأدنى» line on it.
+  return view.state === 'shari' ? 'habitsHub.dayState.forgiveShari' : 'habitsHub.dayState.forgive';
 }
 
 /**

@@ -1,5 +1,5 @@
 import { BadRequestException, HttpException, PayloadTooLargeException } from '@nestjs/common';
-import { compareVersions, CUSTOM_HABIT_KEY, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
+import { compareVersions, createPlan, CUSTOM_HABIT_KEY, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
 import {
   containsProgramsKey,
   fardWins,
@@ -13,7 +13,9 @@ import {
   settingsVersion,
   wins,
   type PlanChange,
+  type PlanWire,
 } from './practice-sync.js';
+import { keepStoredMethod } from './practice-sync.service.js';
 
 const NOW = new Date('2026-10-28T18:00:00.000Z');
 const PLAN_ID = '11111111-1111-4111-8111-111111111111';
@@ -43,6 +45,7 @@ const PLAN = {
   startAmount: null,
   restartedOn: null,
   unitMinutes: null,
+  method: null,
   clientUpdatedAt: '2026-10-28T10:00:00.000Z',
   deletedAt: null,
 };
@@ -57,6 +60,7 @@ const {
   startAmount: _s,
   restartedOn: _ro,
   unitMinutes: _um,
+  method: _me,
   ...OLD_PLAN
 } = PLAN;
 const LOOP = { id: 'loop-1', cue: 'بعد الفجر', craving: 'السكينة', routine: 'أذكار الصباح', reward: 'طمأنينة', updatedAt: '2026-10-28T10:00:00Z' };
@@ -85,6 +89,25 @@ function errorOf(fn: () => unknown): { status: number; body: { code: string; det
 const parse = (changes: Record<string, unknown>, since: string | null = null) => parseSyncRequest({ since, changes });
 
 describe('parseSyncRequest', () => {
+  it('W1-11: cuts a timestamp more than a day ahead of the request to the request time', () => {
+    const request = parseSyncRequest(
+      { since: null, changes: { plans: [{ ...PLAN, clientUpdatedAt: '2099-01-01T00:00:00.000Z' }], logs: [{ planId: PLAN_ID, date: '2026-10-28', amount: 0, correctedAt: '2099-01-01T00:00:00.000Z' }] } },
+      NOW,
+    );
+    expect(request.plans[0]).toMatchObject({ kind: 'live', plan: { clientUpdatedAt: NOW.toISOString() } });
+    expect(request.logs[0]!.correctedAt).toBe(NOW.toISOString());
+    const soon = parseSyncRequest({ since: null, changes: { plans: [{ ...PLAN, clientUpdatedAt: '2026-10-29T12:00:00.000Z' }] } }, NOW);
+    expect(soon.plans[0]).toMatchObject({ plan: { clientUpdatedAt: '2026-10-29T12:00:00.000Z' } });
+  });
+
+  it('W1-12: refuses a log after tomorrow (UTC) and a plan started before 2020', () => {
+    const future = errorOf(() => parseSyncRequest({ since: null, changes: { logs: [{ planId: PLAN_ID, date: '2099-01-01', amount: 1 }] } }, NOW));
+    expect(future.status).toBe(400);
+    expect(parseSyncRequest({ since: null, changes: { logs: [{ planId: PLAN_ID, date: '2026-10-29', amount: 1 }] } }, NOW).logs).toHaveLength(1);
+    const ancient = errorOf(() => parse({ plans: [{ ...PLAN, createdOn: '2019-12-31', amountChangedOn: '2019-12-31' }] }));
+    expect(ancient.status).toBe(400);
+  });
+
   it('accepts the contract shapes and drops unknown fields', () => {
     const request = parse(
       {
@@ -160,11 +183,11 @@ describe('parseSyncRequest', () => {
 
   it('keeps values exactly as sent (client times, names, fractional amounts)', () => {
     const request = parse({
-      plans: [{ ...PLAN, amount: 2.5, clientUpdatedAt: '2030-01-01T00:00:00.000Z' }],
+      plans: [{ ...PLAN, amount: 2.5, clientUpdatedAt: '2026-10-28T11:22:33.444Z' }],
       relatives: [{ ...RELATIVE, name: ' خالتي ' }],
       logs: [{ planId: PLAN_ID, date: '2026-10-28', amount: 0.5 }],
     });
-    expect(request.plans[0]).toMatchObject({ plan: { amount: 2.5, clientUpdatedAt: '2030-01-01T00:00:00.000Z' } });
+    expect(request.plans[0]).toMatchObject({ plan: { amount: 2.5, clientUpdatedAt: '2026-10-28T11:22:33.444Z' } });
     expect(request.relatives[0]).toMatchObject({ relative: { name: ' خالتي ' } });
     expect(request.logs[0]?.amount).toBe(0.5);
   });
@@ -277,6 +300,30 @@ describe('parseSyncRequest', () => {
       deletedAt: new Date('2026-10-28T11:00:00.000Z'),
     };
     expect(planRowToWire(row)).toEqual({ id: PLAN_ID, clientUpdatedAt: '2026-10-28T11:00:00.000Z', deletedAt: '2026-10-28T11:00:00.000Z' });
+  });
+});
+
+describe('a plan the clients create is a plan the server takes (round 9, ش-12)', () => {
+  const slots = Array.from({ length: 12 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`);
+  const edges = { id: PLAN_ID, habitKey: 'duha', deedSlug: 'nawafil', title: 'ض'.repeat(200), unit: 'times' as const, amount: 100_000, activeDaysPerWeek: 7, slots, createdOn: '2020-01-01' };
+  const wire = (p: Plan) => ({ ...PLAN, title: p.title, amount: p.amount, activeDaysPerWeek: p.activeDaysPerWeek, slots: p.slots, createdOn: p.createdOn, amountChangedOn: p.amountChangedOn });
+
+  it('takes every limit createPlan takes', () => {
+    expect(parse({ plans: [wire(createPlan(edges, T0))] }).plans).toHaveLength(1);
+  });
+
+  it('createPlan refuses what the server refuses', () => {
+    for (const over of [{ title: 'ض'.repeat(201) }, { amount: 100_001 }, { slots: [...slots, '19:00'] }, { deedSlug: 'Nawafil' }]) {
+      expect(() => createPlan({ ...edges, ...over }, T0)).toThrow(RangeError);
+      expect(errorOf(() => parse({ plans: [{ ...PLAN, ...over }] })).status).toBe(400);
+    }
+    expect(errorOf(() => parse({ plans: [{ ...PLAN, createdOn: '2019-12-31', amountChangedOn: '2019-12-31' }] })).status).toBe(400);
+  });
+
+  it('createPlan starts a plan dated before 2020 on 2020-01-01, a date the server takes (cycle 2, ر10)', () => {
+    const early = createPlan({ ...edges, createdOn: '1970-01-01' }, T0);
+    expect(early.createdOn).toBe('2020-01-01');
+    expect(parse({ plans: [wire(early)] }).plans).toHaveLength(1);
   });
 });
 
@@ -623,5 +670,42 @@ describe('round 8: «قضاء الصيام» (R7)', () => {
     for (const bad of [{ ...record, done: 11 }, { ...record, owed: 0 }, { ...record, startedOn: 'x' }, 'ten']) {
       expect(() => parseSyncRequest(settings({ fastingQada: bad }))).toThrow(BadRequestException);
     }
+  });
+
+  describe('«منهجية الزلّات» (owner 2026-12-21)', () => {
+    const METHOD = { from: '2026-12-22', runFrom: '2026-10-28', current: 6, target: 2 };
+    const SLIPS_PLAN = { ...PLAN, unit: 'slips', amount: 1, rule: null, method: METHOD };
+
+    it('takes a slips plan with its method, and a log with its slips', () => {
+      const request = parse({
+        plans: [SLIPS_PLAN],
+        logs: [{ planId: PLAN.id, date: '2026-12-22', amount: 0, correctedAt: '2026-12-22T20:00:00.000Z', slips: 3 }],
+      });
+      const change = request.plans[0] as Extract<PlanChange, { kind: 'live' }>;
+      expect(change.plan).toMatchObject({ unit: 'slips', method: METHOD });
+      expect(planVersion(change).content).toMatch(/"method":\{"from":"2026-12-22","runFrom":"2026-10-28","current":6,"target":2\}\}$/);
+      expect(request.logs[0]).toMatchObject({ amount: 0, slips: 3 });
+    });
+
+    it('refuses a slips plan without a near target, and slips without a correction time', () => {
+      expect(errorOf(() => parse({ plans: [{ ...SLIPS_PLAN, method: { from: '2026-12-22', runFrom: '2026-12-22' } }] })).body.details).toMatchObject({ kind: 'plans', index: 0 });
+      expect(errorOf(() => parse({ logs: [{ planId: PLAN.id, date: '2026-12-22', amount: 1, slips: 1 }] })).body.details).toMatchObject({ kind: 'logs', index: 0 });
+    });
+
+    it('keeps the stored method when an older client sends the plan without it', () => {
+      const stored = { ...PLAN, method: METHOD } as PlanWire;
+      const old = parse({ plans: [{ ...OLD_PLAN, clientUpdatedAt: '2026-12-21T10:00:00.000Z' }] }).plans[0] as PlanChange;
+      const kept = keepStoredMethod(old, stored) as Extract<PlanChange, { kind: 'live' }>;
+      expect(kept.plan.method).toEqual(METHOD);
+      expect(kept.plan.clientUpdatedAt).toBe('2026-12-21T10:00:00.000Z');
+      const fresh = parse({ plans: [{ ...PLAN, method: { ...METHOD, target: 1 } }] }).plans[0] as PlanChange;
+      expect((keepStoredMethod(fresh, stored) as Extract<PlanChange, { kind: 'live' }>).plan.method).toMatchObject({ target: 1 });
+    });
+
+    it('planToWire sends a stored method and drops a broken one', () => {
+      const row = { ...PLAN, userId: 'u', rule: { kind: 'daily' }, createdOn: new Date('2026-10-28T00:00:00.000Z'), amountChangedOn: new Date('2026-10-28T00:00:00.000Z'), ebbSince: null, pausedOn: null, resumedOn: null, establishedOn: null, restartedOn: null, clientUpdatedAt: new Date('2026-10-28T10:00:00.000Z'), updatedAt: NOW, deletedAt: null };
+      expect(planToWire({ ...row, method: METHOD }).method).toEqual(METHOD);
+      expect(planToWire({ ...row, method: { from: 'x' } }).method).toBeNull();
+    });
   });
 });

@@ -21,6 +21,7 @@ import {
   shortestTextId,
   limitForToday,
   programCounters,
+  showsHeldLine,
   STAGE_TASKS,
   stageTrack,
   suggestedLimit,
@@ -41,6 +42,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { setMomentSource, updateStore } from '@/lib/practice/local-store';
+import { ProgramMethodNotice } from './lighten/ProgramMethodNotice';
 import { programTextIds, programView } from '@/lib/practice/programs';
 import type { QuoteDto } from '@/lib/types/api';
 import type { PracticeHabit, SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
@@ -168,7 +170,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             onClick={onSwitch}
             aria-haspopup="dialog"
             aria-label={t('switchLabel', { name: shownName })}
-            className="touch-44 flex max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex min-h-11 max-w-full items-center gap-2 self-start rounded-lg border border-border px-3 text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="min-w-0">{shownName}</span>
             <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />
@@ -183,7 +185,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {noCode ? (
             <p className="flex flex-wrap items-center gap-x-2 text-sm leading-7 text-muted-foreground">
               <span>{tPrivacy('deviceOnly')}</span>
-              <button type="button" className="text-link touch-44 !min-h-0" onClick={() => setPrivacyOpen(true)}>
+              <button type="button" className="outline-button button-wrap px-3 text-sm" onClick={() => setPrivacyOpen(true)}>
                 {tPrivacy('hideWithCode')}
               </button>
             </p>
@@ -218,7 +220,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {/* ONE counter line (A-21 a): held days of the window, and the days since the start or the last repentance. */}
           <p className="flex flex-wrap items-center gap-x-1 text-lg leading-8 font-medium">
             <span>
-              {tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} ·{' '}
+              {showsHeldLine(counters) ? <>{tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} · </> : null}
               {tCounters(counters.fromStart ? 'sinceStart' : 'sinceRepentance', {
                 count: counters.daysSinceRepentance,
                 n: formatDigits(counters.daysSinceRepentance),
@@ -226,6 +228,8 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             </span>
             <InfoTip>{tCounters('note')}</InfoTip>
           </p>
+
+          <ProgramMethodNotice program={program} title={shownName} today={today} />
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {fell ? <StoryLine moment="afterFall" /> : null}
@@ -399,7 +403,7 @@ function Fold({ title, count, children }: { title: string; count?: number; child
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 text-xl font-medium">{title}</span>
-        {count !== undefined ? <span className="text-sm text-muted-foreground tabular-nums">{formatDigits(count)}</span> : null}
+        {count ? <span className="text-sm text-muted-foreground tabular-nums">{formatDigits(count)}</span> : null}
         <ChevronDown aria-hidden className="size-5 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="flex flex-col gap-3 pt-2">{children}</div>

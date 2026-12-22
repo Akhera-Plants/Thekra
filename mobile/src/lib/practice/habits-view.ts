@@ -58,7 +58,7 @@ export function heartCardView(slot: HeartSlot | null): HeartCardView | null {
       return { lineKey: 'habitsTab.heart.weeklyLine', actionKey: 'habitsTab.heart.start', sheet: 'weekly' };
     case 'usual-deed':
       return {
-        lineKey: slot.reason === 'excused' ? 'habitsTab.heart.usualExcused' : 'habitsTab.heart.usualHeavy',
+        lineKey: 'habitsTab.heart.usualExcused',
         actionKey: 'habitsTab.heart.read',
         sheet: 'usual-deed',
       };

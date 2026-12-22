@@ -83,7 +83,7 @@ export const NAV_FEATURES: readonly NavFeature[] = [
   // ── أبواب الخير (web header links; app home doors) ──
   { key: 'good-deeds', ar: 'الطاعات', en: 'Good deeds', web: '/good-deeds', app: '/good-deeds', group: 'doors' },
   { key: 'sins', ar: 'تخفَّف من ذنب', en: 'Lighten a sin', web: '/sins', app: '/sins', group: 'doors' },
-  { key: 'branches', ar: 'شعب الإيمان', en: 'The Branches of Faith', web: '/branches', app: '/branches', group: 'doors' },
+  { key: 'branches', ar: 'شُعَب الإيمان', en: 'The Branches of Faith', web: '/branches', app: '/branches', group: 'doors' },
 
   // ── «المزيد» (web header menu and app tab) ──
   { key: 'strategies', ar: 'استراتيجيات العادات', en: 'Habit strategies', web: '/practice/strategies', app: '/practice/strategies', group: 'members' },

@@ -11,6 +11,8 @@
    70 characters. One measure for the Tailwind side (`max-w-reading`) and the site CSS (`var(--container-reading)`). */
 @theme static {
   --container-reading: 68ch;
+  /* The smallest text is 13px (round 9, و19): `text-xs` is a caption, never smaller. */
+  --text-xs: 0.8125rem;
 }
 
 @theme inline {

@@ -200,7 +200,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                         autoComplete="off"
                       />
                     </label>
-                    <div className="flex flex-col divide-y divide-border border-b border-border lg:block lg:columns-2 lg:gap-x-16">
+                    <div className="flex flex-col gap-2 lg:block lg:columns-2 lg:gap-x-16">
                       {groups.length === 0 ? (
                         <p className="py-3 text-sm text-muted-foreground" role="status">
                           {t('noMatch')}
@@ -214,14 +214,14 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                           !titled || query.trim() !== '' || openGroups.has(key) || group.sins.some((option) => option.slug === field.value);
                         const panelId = `${searchId}-${key}`;
                         return (
-                          <div key={key} className="flex break-inside-avoid flex-col">
+                          <div key={key} className="flex break-inside-avoid flex-col lg:mb-2">
                             {titled ? (
                               <button
                                 type="button"
                                 aria-expanded={open}
                                 aria-controls={panelId}
                                 onClick={() => toggleGroup(key)}
-                                className="flex min-h-12 items-center justify-between gap-3 py-2 text-start text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2 text-start text-base font-medium transition-colors duration-150 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
                               >
                                 <span>{domainLabel(group.domain)}</span>
                                 <span className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -230,7 +230,7 @@ export function ProgramChooser({ entries, common, sins, names, preselected, ownN
                                 </span>
                               </button>
                             ) : null}
-                            <ul id={panelId} hidden={!open} className="grid gap-3 pb-4 sm:grid-cols-2">
+                            <ul id={panelId} hidden={!open} className={cn('grid gap-3 pb-2 sm:grid-cols-2', titled && 'pt-3')}>
                               {group.sins.map((option) => (
                                 <li key={option.slug}>
                                   <label className="flex h-full min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 has-[:checked]:border-primary has-[:checked]:bg-secondary/40 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">

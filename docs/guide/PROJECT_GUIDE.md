@@ -257,7 +257,7 @@ Playwright: import from `node_modules/.pnpm/@playwright+test@…/…/index.mjs` 
   variables (`PG*`, `POSTGRES_*`) are unused — we use `DATABASE_URL` (pooled) and `DIRECT_URL` (= the unpooled
   string) only. Never attach the database to the frontend project.
 - **Order for a content change**: edit local DB → `scripts/release-db.sh build` → `push` (needs the direct Neon URL
-  in `NEON_DATABASE_URL`, never pasted into chat) → API CDN cache lasts ≤ `s-maxage` (≤ 10 min) → verify counts.
+  in `NEON_DATABASE_URL`, never pasted into chat; refuses while production has any user account, see §13) → API CDN cache lasts ≤ `s-maxage` (≤ 10 min) → verify counts.
 - **Production admin**: `DATABASE_URL=… ADMIN_EMAIL=… ADMIN_PASSWORD=<≥16 chars> pnpm --filter backend admin:create`.
   The local seed accounts (`*@thekra.local`, password `password123456`) must never reach production — `clean.sql` removes them.
 - **After every deploy verify from outside**: `/health`, `/health/ready` (`database: up`), `/v1/sins`,
@@ -298,8 +298,8 @@ Playwright: import from `node_modules/.pnpm/@playwright+test@…/…/index.mjs` 
 
 | Item | Owner/engineering | Notes |
 | --- | --- | --- |
-| Push the release copy to Neon (B01 English fix: 3,151 replaced, 1,223 added, 233 removed) | **owner** | `scripts/release-db.sh build` then `push`; see `docs/review/2026-10-23-audit-fixes.md` |
-| Push the release copy after the API deploy (Musnad Ahmad / Ibn Hibban grades: 550 hadith, batch `2026-10-arnaut-tahqiq`) | **owner** | revert: `pnpm --filter backend import:book revert-arnaut-tahqiq`; review list `docs/taxonomy/arnaut-tahqiq-report.tsv` |
+| Push the release copy to Neon (B01 English fix: 3,151 replaced, 1,223 added, 233 removed) | **owner** | `scripts/release-db.sh build` then `push`; see `docs/review/2026-10-23-audit-fixes.md`. **On hold** until the owner decides how to update content with members in production (round 9, decision 28): `push` replaces every table and now refuses a database with any user. |
+| Push the release copy after the API deploy (Musnad Ahmad / Ibn Hibban grades: 550 hadith, batch `2026-10-arnaut-tahqiq`) | **owner** | revert: `pnpm --filter backend import:book revert-arnaut-tahqiq`; review list `docs/taxonomy/arnaut-tahqiq-report.tsv`. **On hold** until the owner decides how to update content with members in production (round 9, decision 28): `push` replaces every table and now refuses a database with any user. |
 | Review `prisma/taxonomy/text-review.yaml` (818 possible fragments, audit B03) | owner/sheikh | COMPLETE or FRAGMENT; FRAGMENT needs the full matn from the cited edition |
 | Switching back to Arabic lands on `/ar/...` (`e2e/direction.spec.ts` fails) | engineering | pre-existing on live |
 | Rotate the Neon owner password (was pasted in chat) | owner | then update `DATABASE_URL`/`DIRECT_URL` and redeploy |

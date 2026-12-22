@@ -17,6 +17,9 @@ import {
   type Plan,
   type PlanDayOptions,
   type Store,
+  clearSlips,
+  isSlipsPlan,
+  logSlips,
 } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { formatDigits } from '@/lib/format/digits';
@@ -28,7 +31,7 @@ import type { TaskItem, WirdDay } from '@/lib/practice/wird';
 import type { PracticeHabit, ScheduleBasis } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useAgendaActions } from '../../hooks/useAgendaActions';
-import { HabitRow, OccasionLine, ProgramRow, RelativeRow } from './AgendaRows';
+import { HabitRow, OccasionLine, ProgramRow, RelativeRow, SlipsRow } from './AgendaRows';
 import { AfterLog, type HubReturn } from './AfterLog';
 import { StoryLine } from './KnowledgeCards';
 
@@ -103,6 +106,21 @@ export function TodayList({
   function habitRow(item: HabitItem) {
     const plan = store.plans.find((p) => p.id === item.planId);
     if (!plan) return null;
+    if (isSlipsPlan(plan)) {
+      return (
+        <SlipsRow
+          key={`habit-${item.planId}`}
+          item={item}
+          plan={plan}
+          habit={habitOf(plan, habits)}
+          date={date}
+          isEnabled={isLoggable}
+          disabledNoteId={noteId}
+          onToggle={() => updateStore((s) => updatePlan(s, plan.id, (p) => (p.slips?.[date] !== undefined ? clearSlips(p, date) : logSlips(p, date, 0, today))))}
+          onCount={(slips) => updateStore((s) => updatePlan(s, plan.id, (p) => logSlips(p, date, slips, today)))}
+        />
+      );
+    }
     return (
       <HabitRow
         key={`habit-${item.planId}`}
@@ -192,7 +210,7 @@ export function TodayList({
         <div className="flex flex-col items-start gap-1">
           <p className="text-muted-foreground">{isToday ? t('empty') : tDay('empty')}</p>
           {canAdd ? (
-            <Link href={{ pathname: '/practice', query: { add: '1' } }} className="text-link">
+            <Link href={{ pathname: '/practice', query: { add: '1' } }} className="outline-button button-wrap px-3 text-sm">
               {t('addHabit')}
             </Link>
           ) : null}

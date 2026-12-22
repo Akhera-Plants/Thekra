@@ -4,13 +4,14 @@ import { useId, useState, useSyncExternalStore } from 'react';
 import { BookOpen, DoorOpen, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { chosenUnitMinutes, cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isTimeless, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
+import { chosenUnitMinutes, cleanCustomHabitTitle, CUSTOM_HABIT_KEY, customHabitTemplate, isOfferedHabit, isTimeless, isValidTime, upsertPlan, type CustomHabitUnit } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/shared/kit/button';
 import { ActionPair } from '@/components/shared/kit/action-pair';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { formatDigits } from '@/lib/format/digits';
 import { updateStore } from '@/lib/practice/local-store';
+import { ONBOARDING_DONE_KEY } from '@/lib/practice/screen-stores';
 import { planFromHabit } from '@/lib/practice/plans';
 import { isPeriodicTemplate } from '@/lib/practice/limits';
 import type { PracticeHabit } from '@/lib/types/practice';
@@ -22,13 +23,15 @@ import { amountLabel } from '../amount-label';
 import { StepBack } from '../steps/StepFrame';
 import { TimeField } from '../TimeField';
 
-/** Per-device: the three steps show once (a second device of the same member already has habits, so they never show). */
-const DONE_KEY = 'thekra.practice.onboarding.v1';
+/**
+ * The three steps show once per account on this browser (sign-out and account deletion remove the mark); a member who
+ * already has a habit never sees them, on any device.
+ */
 const listeners = new Set<() => void>();
 
 function readDone(): boolean {
   try {
-    return window.localStorage.getItem(DONE_KEY) === '1';
+    return window.localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
   } catch {
     return false;
   }
@@ -36,7 +39,7 @@ function readDone(): boolean {
 
 export function markOnboardingDone(): void {
   try {
-    window.localStorage.setItem(DONE_KEY, '1');
+    window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
   } catch {
     // Storage blocked: the steps may show again on the next visit; nothing else depends on it.
   }
@@ -67,7 +70,7 @@ const DEFAULT_TIME = '10:00';
  *    or «ابدأ تخفَّف».
  * 3. Its reminder time; the habit is saved here (with its first suggested time when this step is skipped), so «السابق»
  *    at the top of steps 2 and 3 never leaves a habit behind.
- * Then «ورد اليوم» with the habit in it. Shown once per device, and never to a member who already has a habit.
+ * Then «ورد اليوم» with the habit in it. Shown once per account on this browser, and never to a member who already has a habit.
  */
 export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]; today: string }) {
   const t = useTranslations('practice.start');
@@ -84,7 +87,7 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
   const [query, setQuery] = useState('');
   const headingRef = useFocusOnChange<HTMLHeadingElement>(step);
   const timeId = useId();
-  const offered = habits.filter((h) => !isPeriodicTemplate(h));
+  const offered = habits.filter((h) => !isPeriodicTemplate(h) && isOfferedHabit(h));
   // The member's own habit («إضافة أخرى», owner 2026-12-21) is chosen once it has a name.
   const chosen =
     habitKey === CUSTOM_HABIT_KEY
@@ -148,12 +151,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
           <StepBack action={back} />
         </div>
       ) : null}
-      <div className="flex items-center justify-between gap-3">
-        <p className="eyebrow">{tSetup('stepOf', { step: formatDigits(index) })}</p>
-        <Button variant="ghost" tone="neutral" size="sm" onClick={() => finish()}>
-          {t('skipAll')}
-        </Button>
-      </div>
+      {/* One way to skip, at the foot of each step (و34): a second «تخطَّ البداية» up here read the same. */}
+      <p className="eyebrow">{tSetup('stepOf', { step: formatDigits(index) })}</p>
 
       {step === 'goal' ? (
         <>
@@ -250,7 +249,8 @@ export function Onboarding({ habits, today }: { habits: readonly PracticeHabit[]
                   h.generic ? undefined : t('habit.amount', { amount: amountLabel(h.start.far, h.unit, english ? h.unitLabelEn : h.unitLabelAr, english, h.rakah) })
                 }
               />
-              <ActionPair layout="hug">
+              {/* Pinned to the bottom while the long list scrolls: «أضف» is in view once a habit is picked (و2). */}
+              <ActionPair layout="hug" className="sticky bottom-0 z-10 -mx-5 border-t border-border bg-card px-5 py-3 md:-mx-7 md:px-7">
                 <Button disabled={!chosen} onClick={chooseHabit}>
                   {t('habit.add')} <DirectionalArrow />
                 </Button>

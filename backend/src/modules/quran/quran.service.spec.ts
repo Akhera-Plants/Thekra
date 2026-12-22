@@ -201,6 +201,12 @@ describe('QuranService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
+    it('W1-10: findAyah answers 404 for an ayah number past 286 without querying', async () => {
+      await expect(service.findAyah(2, 2147483648, {})).rejects.toThrow(NotFoundException);
+      await expect(service.findAyah(2, 287, {})).rejects.toThrow(NotFoundException);
+      expect(prisma.quote.findMany).not.toHaveBeenCalled();
+    });
+
     // ─── P2-9: cross-field validation ───────────────────────────────────────
 
     it('P2-9: throws 400 VALIDATION_FAILED when fromAyah > toAyah', async () => {

@@ -60,7 +60,7 @@ function DayHeads({ days, today }: { days: readonly string[]; today: string }) {
         const isToday = day === today;
         return (
           <View key={day} style={[styles.dayHead, isToday && styles.dayHeadToday]}>
-            <Text variant="caption" tone={isToday ? 'link' : 'muted'} weight={isToday ? 'semibold' : 'regular'} numberOfLines={1}>
+            <Text variant="caption" tone={isToday ? 'link' : 'muted'} weight={isToday ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {t(`practice.hub.weekdayShort.${weekday(day)}`)}
             </Text>
             <Text variant="small" weight={isToday ? 'semibold' : 'medium'} tone={isToday ? 'link' : 'default'}>

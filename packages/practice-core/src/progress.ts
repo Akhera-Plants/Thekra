@@ -9,7 +9,7 @@
  *   habit's age (a habit missed 7 of 21 days is at 14 of 66, not 21). 100% only once the member marked the habit
  *   «راسخة»; before that it stops at 99%.
  * - **`hardest-passed` «تعدّيت أصعب فترة»**: the first hold of the ladder ({@link HOLD_DAYS}, 28 days: «اثبت على البداية
- *   شهرًا قبل أي زيادة») kept with at least {@link HARDEST_ADHERENCE} (50%, the «جيد» band) of its asked days logged.
+ *   شهرًا قبل أي زيادة») kept with at least {@link HARDEST_ADHERENCE} (50%, the `good` band) of its asked days logged.
  * - **`habit-made` «صنعت العادة»**: the habit was marked «راسخة» (`establishedOn`), offered by `graduationReady`.
  * - **share** «شارك تطورك مع الصحبة»: suggested for {@link SHARE_SUGGEST_DAYS} days after a milestone (the client shows it
  *   only to a member of a circle).
@@ -24,6 +24,8 @@ import { planAsksOn, type PlanDayOptions } from './agenda.js';
 import { adherence, GRADUATION_MIN_DAYS, HOLD_DAYS, isEstablished, progressStart, type Plan } from './plan.js';
 import { keptDays } from './limits.js';
 import { canMakeUp, countsOn, makeUpDeadline } from './streak.js';
+import { runPerformed } from './habit-method.js';
+import { lastMilestone } from './method-config.js';
 import { isExcused, type Store } from './storage.js';
 
 /** Share of the first hold's asked days that must be logged for «تعدّيت أصعب فترة». */
@@ -45,9 +47,9 @@ export interface HabitCompletion {
   percent: number;
   /** Days since the progress start, pauses left out (the habit's age; the milestones use it). */
   keptDays: number;
-  /** Days the member did the habit since the progress start: what the percentage and «أتممتها n من 66 يومًا» show. */
+  /** Days the member did the habit since the progress start (a method habit: performed days of its count). */
   doneDays: number;
-  /** {@link GRADUATION_MIN_DAYS}. */
+  /** {@link GRADUATION_MIN_DAYS}; a method habit: its last milestone. */
   targetDays: number;
   established: boolean;
 }
@@ -60,8 +62,19 @@ export function doneDays(plan: Plan, today: LocalDate): number {
   return n;
 }
 
+/**
+ * The completion of a habit. A method habit («منهجية الزلّات», round 9 م7) is measured by its milestones: the performed
+ * days of its current count (`runPerformed`: a day under its «القدر الأدنى» is not performed) over the last milestone,
+ * and it is made once past it; never by the 66 days of the older rule.
+ */
 export function habitCompletion(plan: Plan, today: LocalDate): HabitCompletion {
   const kept = keptDays(plan, today);
+  if (plan.method) {
+    const target = lastMilestone();
+    const performed = Math.min(runPerformed(plan, today), target);
+    const made = performed >= target;
+    return { percent: made ? 100 : Math.floor((performed / target) * 100), keptDays: kept, doneDays: performed, targetDays: target, established: made };
+  }
   const done = Math.min(doneDays(plan, today), GRADUATION_MIN_DAYS);
   const established = isEstablished(plan);
   const percent = established ? 100 : Math.min(99, Math.floor((done / GRADUATION_MIN_DAYS) * 100));
@@ -73,7 +86,8 @@ export function habitMilestones(plan: Plan, today: LocalDate): Milestone[] {
   const out: Milestone[] = [];
   const start = progressStart(plan);
   const holdEnd = addDays(start, HOLD_DAYS - 1);
-  if (keptDays(plan, today) >= HOLD_DAYS && holdEnd < today && adherence(plan, start, holdEnd) >= HARDEST_ADHERENCE) {
+  // A method habit has its own milestones (`habit-method.ts`): no «تعدّيت أصعب فترة» from the older ladder.
+  if (!plan.method && keptDays(plan, today) >= HOLD_DAYS && holdEnd < today && adherence(plan, start, holdEnd) >= HARDEST_ADHERENCE) {
     out.push({ key: 'hardest-passed', on: addDays(holdEnd, 1) });
   }
   if (plan.establishedOn !== undefined && plan.establishedOn >= start && plan.establishedOn <= today) {

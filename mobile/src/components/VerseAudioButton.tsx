@@ -25,6 +25,8 @@ const PREVIEW_LIST = { gap: space.sm };
 const PREVIEW_PICK = { flex: 1, minWidth: 0 };
 const LINE_ROW = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, columnGap: space.sm };
 const POPOVER_BODY = { gap: space.sm };
+/** «تغيير» beside the reciter: a small framed button, like every action (owner: no button without a frame). */
+const CHANGE_BUTTON = { minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: space.sm, borderWidth: 1, borderRadius: radius.control };
 
 export function VerseAudioButton({
   surah,
@@ -79,6 +81,10 @@ export function VerseAudioButton({
           borderRadius: radius.full,
           alignItems: 'center',
           justifyContent: 'center',
+          // Ringed like the IconButtons beside it on the card (owner: every button is bordered; round 9 ت-15).
+          borderWidth: 1,
+          borderColor: colors.controlBorder,
+          backgroundColor: colors.card,
         },
         pressed && { backgroundColor: colors.accent },
       ]}
@@ -175,6 +181,7 @@ export function VerseReciterLine({ surah, ayah }: { surah: number; ayah: number 
   const reciter = usePracticeStore((s) => chosenReciter(s.store));
   const isLastPlayed = useRecitation((s) => s.last === key);
   const [open, setOpen] = useState(false);
+  const { colors } = useTheme();
   const close = useCallback(() => setOpen(false), []);
   const handleChosen = useCallback(
     (chosen: Reciter) => {
@@ -189,7 +196,13 @@ export function VerseReciterLine({ surah, ayah }: { surah: number; ayah: number 
       <Text variant="caption" tone="muted">
         {t('audio.reciting', { reciter: i18n.language === 'en' ? reciter.en : reciter.ar })}
       </Text>
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={t('audio.changeLabel')} hitSlop={14}>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t('audio.changeLabel')}
+        hitSlop={8}
+        style={[CHANGE_BUTTON, { borderColor: colors.controlBorder, backgroundColor: colors.card }]}
+      >
         <Text variant="caption" tone="link" weight="semibold">
           {t('audio.change')}
         </Text>

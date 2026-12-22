@@ -37,6 +37,17 @@ export abstract class PushSender {
   abstract send(subscription: BrowserSubscription, payload: string, ttlSeconds: number): Promise<SendOutcome>;
 }
 
+/**
+ * A push service refused a send. Carries the status only: web-push's WebPushError holds the subscription's endpoint,
+ * a secret URL that would reach the logs with any 5xx (round 9, W1-7).
+ */
+export class PushSendError extends Error {
+  constructor(readonly statusCode: number) {
+    super(`Push service answered ${statusCode}`);
+    this.name = 'PushSendError';
+  }
+}
+
 const BATCH_SIZE = 50;
 
 /** Clients are created on first use, so nothing is built while push is off. */
@@ -123,8 +134,9 @@ export class WebPushSender extends PushSender {
       });
       return 'sent';
     } catch (error: unknown) {
-      if (error instanceof webpush.WebPushError && (error.statusCode === 404 || error.statusCode === 410)) return 'gone';
-      throw error;
+      if (!(error instanceof webpush.WebPushError)) throw error;
+      if (error.statusCode === 404 || error.statusCode === 410) return 'gone';
+      throw new PushSendError(error.statusCode);
     }
   }
 }

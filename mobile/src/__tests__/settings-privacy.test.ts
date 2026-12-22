@@ -6,6 +6,7 @@
 import i18next from 'i18next';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
+import { QUIET_END, QUIET_START } from '@thekra/practice-core';
 import { displayTime, nowTime, timeToDate } from '../lib/practice/format';
 import { DEFAULT_PREFS, parsePrefs } from '../lib/practice/prefs';
 
@@ -72,5 +73,16 @@ describe('settings strings', () => {
       expect(i18n.getFixedT('en')(`sinLock.${key}`)).not.toBe(`sinLock.${key}`);
     }
     expect(i18n.getFixedT('en')('settings.privacyPolicy')).toBe('Privacy policy');
+  });
+});
+
+describe('the quiet hours line (round 9 ت-20)', () => {
+  it('reads in the same clock as the other times: «من 11:00 م إلى 5:00 ص»', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.init({ resources: { ar: { translation: ar } }, lng: 'ar', interpolation: { escapeValue: false } });
+    const show = (time: string) => displayTime(time, false, AR_PERIOD);
+    expect(i18n.t('notifications.quietRange', { from: show(QUIET_START), to: show(QUIET_END) })).toBe(
+      'لا يصل تذكير من 11:00 م إلى 5:00 ص، إلا قيام الليل وما اخترت وقته بنفسك.',
+    );
   });
 });

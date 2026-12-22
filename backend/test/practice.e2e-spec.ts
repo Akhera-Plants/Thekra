@@ -5,6 +5,7 @@
  */
 
 import { INestApplication } from '@nestjs/common';
+import { MAX_EXCUSED_DAYS } from '@thekra/practice-core';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -56,6 +57,7 @@ const PHASE2_PLAN_DEFAULTS = {
   startAmount: null,
   restartedOn: null,
   unitMinutes: null,
+  method: null,
 };
 const planOut = <T extends object>(plan: T) => ({ ...PHASE2_PLAN_DEFAULTS, ...plan });
 const relativeOut = <T extends object>(relative: T) => ({ circle: 'kin', ...relative });
@@ -82,7 +84,7 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
   it('GET /v1/practice/catalog → 200 { data: { occasions, habits, sinPrograms } }, CDN-cached', async () => {
     const res = await request(server()).get('/v1/practice/catalog').expect(200);
     expect(Object.keys(res.body.data)).toEqual(['occasions', 'habits', 'sinPrograms', 'deedBranches', 'stories', 'mujahada']);
-    expect(Object.keys(res.body.data.sinPrograms)).toEqual(['review', 'common', 'programs', 'moment']);
+    expect(Object.keys(res.body.data.sinPrograms)).toEqual(['review', 'common', 'tracks', 'programs', 'moment']);
     expect(res.body.data.occasions.find((o: { key: string }) => o.key === 'arafah')).toMatchObject({
       deed: 'siyam',
       rule: { kind: 'hijriYearly', month: 12, day: 9 },
@@ -364,6 +366,35 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     await sync(other.auth, { since: null, changes: { plans: plans.slice(0, 50) } }).expect(200);
   });
 
+  it('W1-13: two parallel syncs of 26 plans each cannot pass the 50-plan limit together', async () => {
+    const { auth } = await register();
+    const batch = (prefix: string) =>
+      Array.from({ length: 26 }, (_, i) => ({ ...PLAN, id: `${prefix}-4444-4444-8444-${String(i).padStart(12, '0')}` }));
+    const results = await Promise.all([
+      sync(auth, { since: null, changes: { plans: batch('55555555') } }),
+      sync(auth, { since: null, changes: { plans: batch('66666666') } }),
+    ]);
+    expect(results.map((res) => res.status).sort()).toEqual([200, 422]);
+    expect((await request(server()).get('/v1/me/practice').set(auth).expect(200)).body.data.plans).toHaveLength(26);
+  });
+
+  it('W1-11: a device clock in 2099 does not win against a later edit', async () => {
+    const { auth } = await register();
+    const id = 'abcdefab-1111-4111-8111-000000000011';
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id, title: 'from 2099', clientUpdatedAt: '2099-01-01T00:00:00.000Z' }] } }).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id, title: 'correct', clientUpdatedAt: new Date().toISOString() }] } }).expect(200);
+    const plans = (await request(server()).get('/v1/me/practice').set(auth).expect(200)).body.data.plans as { id: string; title: string }[];
+    expect(plans.find((plan) => plan.id === id)?.title).toBe('correct');
+  });
+
+  it('W1-12: a log dated 2099 is refused', async () => {
+    const { auth } = await register();
+    const id = 'abcdefab-1111-4111-8111-000000000012';
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id }] } }).expect(200);
+    await sync(auth, { since: null, changes: { logs: [{ planId: id, date: '2099-01-01', amount: 1 }] } }).expect(400);
+  });
+
   it('stores the sin vault opaquely with an optimistic version', async () => {
     const { auth } = await register();
     const none = await request(server()).get('/v1/me/sin-vault').set(auth).expect(200);
@@ -432,8 +463,10 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(bad.body.error.code).toBe('PRACTICE_INVALID');
     await sync(auth, { since: null, changes: { relatives: [{ ...sick, circle: 'colleagues' }] } }).expect(400);
     await sync(auth, { since: null, changes: { settings: { excusedDays: ['2026-10-27', '2026-10-26'], clientUpdatedAt: T(40) } } }).expect(400);
-    const tooMany = Array.from({ length: 61 }, (_, i) => new Date(Date.UTC(2026, 7, 1 + i)).toISOString().slice(0, 10));
-    await sync(auth, { since: null, changes: { settings: { excusedDays: tooMany, clientUpdatedAt: T(40) } } }).expect(400);
+    // The server takes as many hard days as practice-core keeps (a running count reads them all), and not one more.
+    const daysFrom = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10));
+    await sync(auth, { since: null, changes: { settings: { excusedDays: daysFrom(MAX_EXCUSED_DAYS), clientUpdatedAt: T(29) } } }).expect(200);
+    await sync(auth, { since: null, changes: { settings: { excusedDays: daysFrom(MAX_EXCUSED_DAYS + 1), clientUpdatedAt: T(40) } } }).expect(400);
 
     const exported = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
     expect(exported.body.data.practice.relatives).toEqual([expect.objectContaining({ id: rid, circle: 'sick' })]);
@@ -639,6 +672,16 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     const removed = await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: null, clientUpdatedAt: T(30) } } }).expect(200);
     expect(removed.body.data.settings.fastingQada).toBeNull();
     await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: { ...record, done: 11 }, clientUpdatedAt: T(40) } } }).expect(400);
+  });
+
+  it('cycle 2 (ر4): at most the newest 60 excused and «حال يومي» days are kept and served, what older apps accept', async () => {
+    const { auth } = await register();
+    const dates = Array.from({ length: 100 }, (_, i) => new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10));
+    const states = dates.map((date) => ({ date, state: 'travel' }));
+    const base = { hijriOffset: 0, reminderTimes: [] };
+    const res = await sync(auth, { since: null, changes: { settings: { ...base, excusedDays: dates, dayStates: states, clientUpdatedAt: T(10) } } }).expect(200);
+    expect(res.body.data.settings.excusedDays).toEqual(dates.slice(40));
+    expect(res.body.data.settings.dayStates).toEqual(states.slice(40));
   });
 
   it('export carries practice data and the vault ciphertext; DELETE /auth/me cascades all of it', async () => {

@@ -39,17 +39,20 @@
  * Pure; the store is never changed. Dates and times are the user's local `YYYY-MM-DD` / `HH:MM`.
  */
 import { addDays, isValidTime, timeToMinutes, weekday, type LocalDate, type LocalTime } from './dates.js';
-import { planAsksOn, type PlanDayOptions } from './agenda.js';
+import { isHiddenOn, planAsksOn, type PlanDayOptions } from './agenda.js';
+import { requiredOnDay } from './day-state.js';
 import { circleOf, isRelativeOpen, nextDue, SICK_VISIT_EVERY_DAYS } from './kinship.js';
-import { isPaused, reminderSlots, requiredOn, type Plan } from './plan.js';
+import { isDayAnswered, isPaused, isTimeless, reminderSlots, type CatalogTrackInfo, type Plan, type PlanUnit } from './plan.js';
 import { activePrograms } from './sin-program.js';
 import { isExcused, type Store } from './storage.js';
 import { isPeriodicPlan } from './wird.js';
 import { cleanStrategyKeys, strategyByKey, strategyOfWeek, STRATEGY_WEEKDAY } from './strategies.js';
 import { periodicActKeyOf } from './periodic.js';
 import { FARD_LABELS, FARD_PRAYERS, fardEnabled, fardOn, missesEarly, type FardPrayer } from './fard.js';
-import type { PrayerTimesLookup } from './prayer.js';
-import { occurrences, type Rule } from './rules.js';
+import { anchorRingsNextDay, anchorRingTime, prayerRingsNextDay, type PrayerTimes, type PrayerTimesLookup } from './prayer.js';
+import { isForbiddenFastingDay, occurrences, type Rule } from './rules.js';
+import { FASTING_DEED } from './plan.js';
+import { streakDay } from './streak.js';
 import type { AgendaOccasion } from './agenda.js';
 
 /** No reminder chosen by the policy rings from this time… */
@@ -221,6 +224,13 @@ export interface NotificationPlanInput {
   prayerTimesOn?: PrayerTimesLookup;
   /** The catalog's suggested slots of a plan: a slot among them was not set by the user (quiet hours apply). */
   defaultSlotsOf?: (plan: Plan) => readonly LocalTime[] | undefined;
+  /**
+   * The catalog fields of a plan's habit (owner 2026-12-22, catalog review): a habit with no time (`isTimeless`) is
+   * reminded once, at the evening time, whatever hour an older build stored for it; one reminded before its prayer
+   * (`beforePrayer`, صلاة الجماعة) rings `BEFORE_PRAYER_MINUTES` before the prayer of each anchored slot; and a
+   * `periodic` one is «الدوري» ({@link isPeriodicPlan}). Absent: the plan's own slots, and «الدوري» by its rule.
+   */
+  habitOf?: (plan: Plan) => ({ unit: PlanUnit; unitSeconds?: number } & CatalogTrackInfo) | undefined;
   /** The kinds this client delivers (default all). The server never plans `private`. */
   kinds?: readonly NotificationKind[];
   /** True when that Friday's review is already saved (no reminder). */
@@ -250,6 +260,39 @@ function quietExempt(plan: Plan, time: LocalTime, defaultSlotsOf: NotificationPl
   return suggested === undefined || !suggested.includes(time);
 }
 
+/** A plan's reminder times on a day: see {@link NotificationPlanInput.habitOf}. */
+function habitSlots(plan: Plan, habit: Parameters<typeof isTimeless>[0] | undefined, eveningTime: LocalTime, prayer?: PrayerTimes): LocalTime[] {
+  const slots = reminderSlots(plan, prayer);
+  if (slots.length === 0 || habit === undefined) return slots;
+  // Only a catalog that says the track moves a reminder (an older one keeps the plan's own hours).
+  if (habit.track !== undefined && isTimeless(habit)) return [eveningTime];
+  if (!habit.beforePrayer || !plan.slotAnchors?.some((a) => a !== null)) return slots;
+  const shifted = plan.slotAnchors.map((anchor, i) => (anchor ? anchorRingTime(anchor, prayer, true) : (plan.slots[i] as LocalTime)));
+  return [...new Set(shifted)].sort().slice(0, slots.length);
+}
+
+/** The slots of a day that an evening anchor rings after midnight (see `anchorRingsNextDay`). */
+function nextDaySlots(plan: Plan, habit: Parameters<typeof isTimeless>[0] | undefined, slots: readonly LocalTime[], prayer?: PrayerTimes): Set<LocalTime> {
+  const out = new Set<LocalTime>();
+  if (habit !== undefined && habit.track !== undefined && isTimeless(habit)) return out;
+  const before = habit?.beforePrayer === true;
+  for (const anchor of plan.slotAnchors ?? []) {
+    if (anchor === null || !anchorRingsNextDay(anchor, prayer, before)) continue;
+    const time = anchorRingTime(anchor, prayer, before);
+    if (slots.includes(time)) out.add(time);
+  }
+  return out;
+}
+
+/**
+ * The planned days with yesterday first: a reminder of yesterday that rings after midnight (a late isha, «بعد العشاء»
+ * at 00:20) is still to come when the plan is made between midnight and its time (cycle 2, ر13). Callers keep only
+ * entries that ring today or later.
+ */
+function withYesterday(today: LocalDate, dates: readonly LocalDate[]): LocalDate[] {
+  return [addDays(today, -1), ...dates];
+}
+
 function habitEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
   const { store, today, now, dayOptions = {} } = input;
   const out: PlannedNotification[] = [];
@@ -259,16 +302,21 @@ function habitEntries(input: NotificationPlanInput, dates: readonly LocalDate[])
     if (reminderSlots(plan).length === 0 || mutedPlans.has(plan.id)) continue;
     const act = periodicActKeyOf(plan);
     if (act !== null && mutedActs.has(act)) continue;
-    const periodic = isPeriodicPlan(plan, dayOptions);
-    for (const date of dates) {
+    const habit = input.habitOf?.(plan);
+    const periodic = isPeriodicPlan(plan, input.habitOf ? { ...dayOptions, isPeriodicAct: (p) => input.habitOf?.(p)?.track === 'periodic' } : dayOptions);
+    for (const date of withYesterday(today, dates)) {
       if (isExcused(store, date) || !planAsksOn(plan, date, dayOptions)) continue;
-      let slots = reminderSlots(plan, input.prayerTimesOn?.(date));
+      const prayer = input.prayerTimesOn?.(date);
+      let slots = habitSlots(plan, habit, input.prefs.eveningTime, prayer);
       if (periodic) slots = slots.slice(0, 1);
-      if (date === today && (plan.log[today] ?? 0) >= requiredOn(plan, today)) continue;
+      if (date <= today && isDayAnswered(plan, date)) continue;
+      const nextDay = nextDaySlots(plan, habit, slots, prayer);
       for (const time of slots) {
-        if (date === today && time <= now) continue;
+        // An evening anchor of a late isha rings after midnight: on the next calendar day (round 9, م14).
+        const ringOn = nextDay.has(time) ? addDays(date, 1) : date;
+        if (ringOn < today || (ringOn === today && time <= now)) continue;
         if (isQuietTime(time) && !quietExempt(plan, time, input.defaultSlotsOf)) continue;
-        out.push({ kind: 'habit', key: `habit:${plan.id}:${date}:${time}`, date, time, planId: plan.id });
+        out.push({ kind: 'habit', key: `habit:${plan.id}:${ringOn}:${time}`, date: ringOn, time, planId: plan.id });
       }
     }
   }
@@ -302,16 +350,23 @@ function periodicEntries(input: NotificationPlanInput, end: LocalDate): PlannedN
   }));
 }
 
+/**
+ * «بقي من يومك قليل»: on a day the streak judges incomplete (`streakDay`, on the habits it counts: periodic acts left out,
+ * a heavy day complete with one act) and that still has a habit to answer, never on an excused day or a day that asks
+ * nothing. A day whose habits are all answered is not reminded even when the streak does not count it (a sin habit's
+ * slips above its target: «فسجّل ما عملت» would ask for what is already entered). Today the log is known; a later day
+ * is planned and re-planned away once it is done.
+ */
 function eveningEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
   const { store, prefs, today, now, dayOptions = {} } = input;
   const time = prefs.eveningTime;
+  const isPeriodicAct = input.habitOf ? (p: Plan) => input.habitOf?.(p)?.track === 'periodic' : (p: Plan) => isPeriodicPlan(p, dayOptions);
   const out: PlannedNotification[] = [];
   for (const date of dates) {
-    if ((date === today && time <= now) || isExcused(store, date)) continue;
-    const asked = store.plans.filter((p) => planAsksOn(p, date, dayOptions));
-    if (asked.length === 0) continue;
-    // Today the log is known; a later day is planned and re-planned away once it is done.
-    if (date === today && asked.every((p) => (p.log[today] ?? 0) >= requiredOn(p, today))) continue;
+    if (date === today && time <= now) continue;
+    if (streakDay(store, date, { ...dayOptions, isPeriodicAct }) !== 'incomplete') continue;
+    const asked = store.plans.filter((p) => !isPeriodicAct(p) && planAsksOn(p, date, dayOptions) && !isHiddenOn(store, p, date, dayOptions));
+    if (asked.length > 0 && asked.every((p) => isDayAnswered(p, date, requiredOnDay(store, p, date)))) continue;
     out.push({ kind: 'evening', key: `evening:${date}`, date, time });
   }
   return out;
@@ -366,15 +421,17 @@ function fardEarlyEntries(input: NotificationPlanInput, dates: readonly LocalDat
   const { store, today, now } = input;
   if (!fardEnabled(store)) return [];
   const out: PlannedNotification[] = [];
-  for (const date of dates) {
+  for (const date of withYesterday(today, dates)) {
     const times = input.prayerTimesOn?.(date);
     if (times === undefined || isExcused(store, date)) continue;
-    const marked = date === today ? fardOn(store, today) : null;
+    const marked = date <= today ? fardOn(store, date) : null;
     for (const prayer of FARD_PRAYERS) {
       const time = times[prayer];
-      if (date === today && (time <= now || marked?.[prayer] != null)) continue;
+      // A late isha (00:20) of a day rings on the next calendar day (round 9, م14).
+      const ringOn = prayerRingsNextDay(prayer, times) ? addDays(date, 1) : date;
+      if (ringOn < today || (ringOn === today && time <= now) || marked?.[prayer] != null) continue;
       if (!missesEarly(store, prayer, date)) continue;
-      out.push({ kind: 'fardEarly', key: `fardEarly:${date}:${prayer}`, date, time, prayer });
+      out.push({ kind: 'fardEarly', key: `fardEarly:${ringOn}:${prayer}`, date: ringOn, time, prayer });
     }
   }
   return out;
@@ -393,13 +450,20 @@ export function isRemindableOccasionRule(rule: Rule): boolean {
  * occasion days (the ten days remind once, before the first). A rule the runtime cannot evaluate (Hijri without
  * Umm al-Qura) gives none: a wrong date is worse than none.
  */
-export function occasionStarts(occasion: Pick<AgendaOccasion, 'rule'>, from: LocalDate, to: LocalDate, hijriOffset = 0): LocalDate[] {
+export function occasionStarts(
+  occasion: Pick<AgendaOccasion, 'rule'>,
+  from: LocalDate,
+  to: LocalDate,
+  hijriOffset = 0,
+  allowed?: (date: LocalDate) => boolean,
+): LocalDate[] {
   let days: LocalDate[];
   try {
     days = occurrences(occasion.rule, addDays(from, -1), to, { hijriOffset });
   } catch {
     return [];
   }
+  if (allowed) days = days.filter(allowed);
   const set = new Set(days);
   return days.filter((d) => d >= from && !set.has(addDays(d, -1)));
 }
@@ -412,8 +476,11 @@ function occasionEntries(input: NotificationPlanInput, dates: readonly LocalDate
   const first = dates[0] as LocalDate;
   const last = dates[dates.length - 1] as LocalDate;
   const byDay = new Map<LocalDate, string[]>();
+  const offset = store.settings.hijriOffset;
   for (const o of occasions) {
-    for (const start of occasionStarts(o, addDays(first, 1), addDays(last, 1), store.settings.hijriOffset)) {
+    // No fast is reminded of on a day whose fast is forbidden (الأيام البيض from 14 Dhu al-Hijja, not 13).
+    const allowed = o.deed === FASTING_DEED ? (d: LocalDate) => !isForbiddenFastingDay(d, offset) : undefined;
+    for (const start of occasionStarts(o, addDays(first, 1), addDays(last, 1), offset, allowed)) {
       const day = addDays(start, -1);
       byDay.set(day, [...(byDay.get(day) ?? []), o.key]);
     }
@@ -511,7 +578,7 @@ export function entryMinutes(entry: Pick<PlannedNotification, 'time'>): number {
 export const NOTIFY_TEXTS = {
   ar: {
     wirdTitle: 'ورد اليوم',
-    eveningBody: 'بقي من يومك قليل، ودقيقة واحدة تحفظ مداومتك',
+    eveningBody: 'بقي من يومك قليل، فسجّل ما عملت',
     fridayTitle: 'المحاسبة',
     fridayBody: 'دقيقتان مع نفسك: ما ثبتَّ عليه هذا الأسبوع، وخطوة للأسبوع القادم',
     digestBody: (n: number) => `عندك ${arabicActs(n)} اليوم`,
@@ -523,11 +590,11 @@ export const NOTIFY_TEXTS = {
     intentionTitle: 'نية اليوم',
     intentionBody: 'دقيقة تجدّد فيها نيتك لهذا اليوم',
     fardEarlyTitle: (prayer: FardPrayer) => `${FARD_LABELS.ar.prayers[prayer]}: أول وقتها`,
-    fardEarlyBody: (prayer: FardPrayer) => `دخل وقت ${FARD_LABELS.ar.prayers[prayer]}. بادِر إليها في أول وقتها.`,
+    fardEarlyBody: (prayer: FardPrayer) => `دخل وقت ${FARD_LABELS.ar.prayers[prayer]}، فبادِر إليها في أول وقتها.`,
   },
   en: {
     wirdTitle: "Today's practice",
-    eveningBody: 'Little is left of your day; one minute keeps your streak',
+    eveningBody: 'Little is left of your day; note what you did',
     fridayTitle: 'Self-review',
     fridayBody: 'Two minutes with yourself: what you kept this week, and one step for the next',
     digestBody: (n: number) => (n === 1 ? 'You have 1 act today' : `You have ${n} acts today`),
@@ -546,6 +613,7 @@ export const NOTIFY_TEXTS = {
 export function arabicActs(n: number): string {
   if (n === 1) return 'عمل واحد';
   if (n === 2) return 'عملان';
-  if (n >= 3 && n <= 10) return `${n} أعمال`;
-  return `${n} عملًا`;
+  const lastTwo = n % 100;
+  if (lastTwo >= 3 && lastTwo <= 10) return `${n} أعمال`;
+  return lastTwo >= 11 ? `${n} عملًا` : `${n} عمل`;
 }

@@ -16,6 +16,7 @@ import {
   parsePrograms,
   pausePlan,
   programCounters,
+  showsHeldLine,
   recordWavePassed,
   sanitizeCheckIn,
   stageTrack,
@@ -142,6 +143,12 @@ describe('no-reset counters', () => {
     expect(c.daysSinceRepentance).toBe(6);
     expect(c.fromStart).toBe(false);
     expect(programCounters(base('x', '2026-10-21'), '2026-10-31')).toMatchObject({ held: 0, daysSinceRepentance: 10, fromStart: true });
+  });
+
+  it('shows «ثبتّ X من 30» only once a day is held, never «ثبتّ 0» (round 9 د24)', () => {
+    const fresh = base('x', '2026-10-31');
+    expect(showsHeldLine(programCounters(fresh, '2026-10-31'))).toBe(false);
+    expect(showsHeldLine(programCounters(checkIn(fresh, '2026-10-31', 'held', undefined, NOW), '2026-10-31'))).toBe(true);
   });
 
   it('a held day older than 30 days leaves the window', () => {

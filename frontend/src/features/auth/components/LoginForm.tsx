@@ -7,6 +7,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from '@/lib/zod';
 import { toast } from 'sonner';
+import { CircleAlert } from 'lucide-react';
 
 import { Button } from '@/components/shared/kit/button';
 import { Input } from '@/components/ui/input';
@@ -54,21 +55,25 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   }, [form]);
 
   async function onSubmit(values: LoginFormValues) {
+    form.clearErrors('root.server');
     try {
       await login(values);
       toast.success(t('loginSuccess'));
       router.push(nextPathFromLocation(redirectTo));
       router.refresh();
     } catch (err) {
-      // Never the raw API text: connection-type failures get the shared localised message.
+      // Never the raw API text: connection-type failures get the shared localised message. It stays above the button
+      // until the next try, not in a toast that fades (round 9, و28).
       const kind = failureKey(err);
-      toast.error(
-        kind === 'network' || kind === 'timeout' || kind === 'server' || kind === 'rateLimited'
-          ? tFeedback(`error.${kind}`)
-          : t('loginError'),
-      );
+      form.setError('root.server', {
+        message:
+          kind === 'network' || kind === 'timeout' || kind === 'server' || kind === 'rateLimited'
+            ? tFeedback(`error.${kind}`)
+            : t('loginError'),
+      });
     }
   }
+  const serverError = form.formState.errors.root?.server?.message;
 
   return (
     <Form {...form}>
@@ -116,6 +121,12 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
           )}
         />
 
+        {serverError ? (
+          <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 px-3 py-2.5 text-sm leading-6 text-destructive">
+            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {serverError}
+          </p>
+        ) : null}
         <Button type="submit" variant="solid" tone="primary" size="md" className="w-full" disabled={isPending}>
           {isPending ? t('signingIn') : t('signIn')}
         </Button>

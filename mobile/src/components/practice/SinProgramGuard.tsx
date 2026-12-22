@@ -16,7 +16,7 @@ import { Check, LockKeyhole } from 'lucide-react-native';
 import { useRequireSignIn } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { unlockWithDevice, useAppInForeground } from '@/lib/practice/use-sin-privacy';
-import { openWithDevice } from '@/lib/practice/vault-runner';
+import { coverAfterOpen, openWithDevice } from '@/lib/practice/vault-runner';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, ButtonPair, Icon, Screen, Text } from '@/ui';
@@ -58,9 +58,9 @@ export function SinProgramGuard({ children, requireAccount = false }: { children
     if (!userId || prompting.current) return;
     prompting.current = true;
     setState('checking');
-    void openWithDevice(userId, labelsRef.current).then((result) => {
+    void coverAfterOpen(openWithDevice(userId, labelsRef.current)).then((next) => {
       prompting.current = false;
-      setState(result === 'code' ? 'code' : result === 'cancelled' ? 'locked' : 'open');
+      setState(next);
     });
   }, [userId]);
 
@@ -89,11 +89,14 @@ export function SinProgramGuard({ children, requireAccount = false }: { children
       } else if (next === 'active' && wasBackground) {
         wasBackground = false;
         prompting.current = true;
-        void unlockWithDevice(labelsRef.current).then((ok) => {
-          prompting.current = false;
-          if (ok) relocked.current = false;
-          setState((s) => (s === 'locked' ? (ok ? 'open' : 'locked') : s));
-        });
+        // A prompt that failed in a way nothing caught keeps the cover locked, with its «افتح» (round 9 ت-26).
+        void unlockWithDevice(labelsRef.current)
+          .catch(() => false)
+          .then((ok) => {
+            prompting.current = false;
+            if (ok) relocked.current = false;
+            setState((s) => (s === 'locked' ? (ok ? 'open' : 'locked') : s));
+          });
       }
     });
     return () => sub.remove();

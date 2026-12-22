@@ -5,17 +5,24 @@ import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { getQuote } from '@/lib/api/quotes';
 import { rethrowUnlessNotFound } from '@/lib/api/server-guard';
+import { isTextId } from '@/lib/nav/text-address';
 import type { LocaleCode } from '@/lib/types/enums';
 import { StudyFullPage } from '@/features/study-panel/components/StudyFullPage';
 import { localeAlternates } from '@/lib/seo';
 
 export const revalidate = 300;
 
+/** Ids render on first visit and are cached; rendered whole before it is sent, a missing id answers 404 (و26). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<'/[locale]/hadith/[id]'>): Promise<Metadata> {
   const { id, locale } = await params;
   const t = await getTranslations({ locale, namespace: 'studyPanel' });
+  if (!isTextId(id)) notFound();
   try {
     const { data } = await getQuote(id, { lang: locale as LocaleCode });
     if (data.type !== 'HADITH') return { title: t('titleSharh') };
@@ -36,6 +43,8 @@ export default async function HadithStudyPage({
 }) {
   const { id, locale } = await params;
   setRequestLocale(locale);
+  // Texts are addressed by UUID: any other id is «غير موجودة», not the API's 400 shown as «حدث خطأ» (و10).
+  if (!isTextId(id)) notFound();
   const tCrumbs = await getTranslations('breadcrumbs');
   const tNav = await getTranslations('nav');
   const t = await getTranslations('studyPanel');
