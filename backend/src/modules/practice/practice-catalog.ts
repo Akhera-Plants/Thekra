@@ -51,6 +51,13 @@ export interface Occasion {
   evidence: string[];
 }
 
+/** What one slip of a habit counted by slips is ({@link Habit.slips}). */
+export interface HabitSlips {
+  ar: string;
+  en: string;
+  category?: SinCategory;
+}
+
 export interface Habit {
   key: string;
   /** `periodic`: a template of «أعمال دورية» (8 periodic acts, not the 3 saplings). Absent: a habit to build. */
@@ -85,9 +92,10 @@ export interface Habit {
   unitSeconds?: number;
   /**
    * «منهجية الزلّات» (owner 2026-12-21): a habit of leaving a sin, counted by slips at the end of the day (a plan of unit
-   * `slips`); what one slip is. Absent on every other habit.
+   * `slips`); what one slip is, and `category` when the sin wrongs people (`haqq_ibad`: its near target is 0 from the
+   * first day). Absent on every other habit.
    */
-  slips?: { ar: string; en: string };
+  slips?: HabitSlips;
   defaultRule: Rule;
   timeHintAr?: string;
   timeHintEn?: string;
@@ -581,7 +589,7 @@ interface TopicShape {
  * A generated habit. Once a day it is «مرة» with a ceiling of one (no «زِد خطوة» on the sincerity of a day); a habit
  * with no time (`counted`, `heart`) and one counted by slips are reminded at the end of the day, never at 10:00.
  */
-function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined, slips: { ar: string; en: string } | undefined, shape: TopicShape): Habit {
+function topicHabit(topic: { slug: string; ar: string; en: string }, unitSeconds: number | undefined, slips: HabitSlips | undefined, shape: TopicShape): Habit {
   const measure = shape.unit;
   const timeless = shape.track === 'counted' || shape.track === 'heart';
   return {
@@ -709,16 +717,19 @@ function readTopicTracks(tracksValue: YamlValue | undefined, chaptersValue: Yaml
 }
 
 /** `topicSlips`: the generated habits counted by slips ({@link Habit.slips}), by topic slug. */
-function readTopicSlips(value: YamlValue | undefined, generated: ReadonlySet<string>): Map<string, { ar: string; en: string }> {
+function readTopicSlips(value: YamlValue | undefined, generated: ReadonlySet<string>): Map<string, HabitSlips> {
   const where = 'deed-schedules.yaml topicSlips';
-  const out = new Map<string, { ar: string; en: string }>();
+  const out = new Map<string, HabitSlips>();
   if (value === undefined || value === null) return out;
   for (const [slug, raw] of Object.entries(asMap(value, where))) {
     if (!generated.has(slug)) throw new Error(`${where}: "${slug}" is not the topic of a generated habit`);
     const names = asMap(raw, `${where}.${slug}`);
-    const { ar, en } = names;
+    const { ar, en, category } = names;
     if (typeof ar !== 'string' || ar.length === 0 || typeof en !== 'string' || en.length === 0) throw new Error(`${where}.${slug} needs ar and en`);
-    out.set(slug, { ar, en });
+    if (category !== undefined && !(CATEGORIES as readonly unknown[]).includes(category)) {
+      throw new Error(`${where}.${slug}.category must be one of ${CATEGORIES.join(', ')}`);
+    }
+    out.set(slug, { ar, en, ...(category !== undefined ? { category: category as SinCategory } : {}) });
   }
   return out;
 }

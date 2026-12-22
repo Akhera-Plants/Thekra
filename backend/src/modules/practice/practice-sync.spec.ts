@@ -1,5 +1,5 @@
 import { BadRequestException, HttpException, PayloadTooLargeException } from '@nestjs/common';
-import { compareVersions, CUSTOM_HABIT_KEY, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
+import { compareVersions, createPlan, CUSTOM_HABIT_KEY, planFields, relativeFields, settingsContent, type Plan } from '@thekra/practice-core';
 import {
   containsProgramsKey,
   fardWins,
@@ -300,6 +300,23 @@ describe('parseSyncRequest', () => {
       deletedAt: new Date('2026-10-28T11:00:00.000Z'),
     };
     expect(planRowToWire(row)).toEqual({ id: PLAN_ID, clientUpdatedAt: '2026-10-28T11:00:00.000Z', deletedAt: '2026-10-28T11:00:00.000Z' });
+  });
+});
+
+describe('a plan the clients create is a plan the server takes (round 9, ش-12)', () => {
+  const slots = Array.from({ length: 12 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`);
+  const edges = { id: PLAN_ID, habitKey: 'duha', deedSlug: 'nawafil', title: 'ض'.repeat(200), unit: 'times' as const, amount: 100_000, activeDaysPerWeek: 7, slots, createdOn: '2020-01-01' };
+  const wire = (p: Plan) => ({ ...PLAN, title: p.title, amount: p.amount, activeDaysPerWeek: p.activeDaysPerWeek, slots: p.slots, createdOn: p.createdOn, amountChangedOn: p.amountChangedOn });
+
+  it('takes every limit createPlan takes', () => {
+    expect(parse({ plans: [wire(createPlan(edges, T0))] }).plans).toHaveLength(1);
+  });
+
+  it('createPlan refuses what the server refuses', () => {
+    for (const over of [{ title: 'ض'.repeat(201) }, { amount: 100_001 }, { slots: [...slots, '19:00'] }, { createdOn: '2019-12-31' }, { deedSlug: 'Nawafil' }]) {
+      expect(() => createPlan({ ...edges, ...over }, T0)).toThrow(RangeError);
+      expect(errorOf(() => parse({ plans: [{ ...PLAN, ...over, ...(over.createdOn ? { amountChangedOn: over.createdOn } : {}) }] })).status).toBe(400);
+    }
   });
 });
 

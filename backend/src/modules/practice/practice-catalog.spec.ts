@@ -126,6 +126,9 @@ describe('practice catalog — the real reviewer files', () => {
     });
     expect(generic.filter((h) => h.slips)).toHaveLength(26);
     expect(generic.find((h) => h.deed === 'shukr')?.slips).toBeUndefined();
+    // A sin that wrongs people (round 9, م1): its near target is 0, so the catalog names it.
+    expect(generic.find((h) => h.deed === 'hifz-al-lisan')?.slips?.category).toBe('haqq_ibad');
+    expect(generic.filter((h) => h.slips?.category === 'haqq_ibad').map((h) => h.deed).sort()).toEqual(['adl', 'hifz-al-lisan', 'husn-ishra', 'kaff-al-ghadab', 'satr-muslim']);
     // Hidden or unlisted topics, the excluded deeds and the Hereafter page are never habits.
     for (const slug of ['jihad', 'kaffarat', 'tark-lillah', 'hajj', 'dhikr-akhira', 'salah']) {
       expect(habits.some((h) => h.deed === slug), slug).toBe(false);
@@ -323,6 +326,12 @@ describe('practice catalog — validation failures', () => {
     );
     expect(text).not.toBe(programsText);
     expect(build(schedulesText, text)).toThrow('haqq_ibad program must have gradualAllowed: false');
+  });
+
+  it('rejects a slip category that is not a sin category', () => {
+    const text = schedulesText.replace('category: haqq_ibad }', 'category: haqq_nafs }');
+    expect(text).not.toBe(schedulesText);
+    expect(build(text)).toThrow('category must be one of haqq_allah, haqq_ibad');
   });
 
   it('rejects an invalid rule', () => {
