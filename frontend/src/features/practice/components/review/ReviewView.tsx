@@ -13,6 +13,7 @@ import {
   intentionOf,
   intentionState,
   isPeopleRight,
+  reviewHabits,
   reviewDayOf,
   reviewHistory,
   reviewSteps,
@@ -390,7 +391,8 @@ function ArchiveRow({ review, context }: { review: WeeklyReview; context: WirdCo
     const plan = context.snapshot.store.plans.find((p) => p.id === planId);
     return plan ? planTitle(plan, context.habits, locale === 'en') : stored;
   };
-  const weak = review.weak.slice(0, 2);
+  const hard = reviewHabits(review, context.snapshot.store.plans).weak;
+  const weak = hard.slice(0, 2);
   const written = [
     review.helped ? { key: 'helped', label: t('archiveHelped'), text: review.helped } : null,
     review.hard ? { key: 'hard', label: t('archiveHard'), text: review.hard } : null,
@@ -416,7 +418,7 @@ function ArchiveRow({ review, context }: { review: WeeklyReview; context: WirdCo
       ) : (
         <p className="text-sm text-muted-foreground">{tWeekly('weakNone')}</p>
       )}
-      {review.weak.length > 2 ? <p className="text-xs text-muted-foreground">{t('moreWeak', { n: formatDigits(review.weak.length - 2) })}</p> : null}
+      {hard.length > 2 ? <p className="text-xs text-muted-foreground">{t('moreWeak', { n: formatDigits(hard.length - 2) })}</p> : null}
       <WrittenLines lines={written} />
       {steps.map((step) => (
         <p key={step.planId} className="text-sm text-muted-foreground">

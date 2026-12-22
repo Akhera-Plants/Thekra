@@ -39,6 +39,12 @@ export const asyncStoragePersister = createAsyncStoragePersister({
   throttleTime: 1000,
 });
 
+/** Forgets every cached answer, on the device too: which texts and evidence were kept says what the member read and follows. */
+export async function clearQueryCache(client: QueryClient): Promise<void> {
+  client.clear();
+  await asyncStoragePersister.removeClient();
+}
+
 /**
  * Allow-list for persisted queries.
  * Only persist sin/deed catalogues, their quote pages, and favorites.

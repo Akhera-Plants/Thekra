@@ -66,6 +66,8 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
   const limitLabel = useLimitLabel(actions);
   const day = program.checkIns.find((c) => c.date === today) ?? null;
   const fell = day !== null && day.value !== 'held';
+  // A return stands on a day of a fall alone: «ضعفت» waits for step 1 (practice-core `validateCheckIn`).
+  const canReturn = day?.value === 'fell_repented';
   const duaId = shortestTextId(common.afterFall.evidence ?? [], quotes);
   const dua = quotes.find((q) => q.id === duaId) ?? null;
   const alt = snapshot ? alternativePlan(snapshot.store.plans, entry.alternatives) : null;
@@ -110,12 +112,12 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
             )}
           </Step>
 
-          <Step n={2} title={isRight ? tRights('owed') : t('step2')} muted={!fell}>
+          <Step n={2} title={isRight ? tRights('owed') : t('step2')} muted={isRight || offer ? !canReturn : !fell}>
             {fell && day.returned ? (
               <MadeUpLine madeUp={day.returned} habits={habits} onUndo={() => edit((p) => annotateCheckIn(p, today, { returned: null }))} />
-            ) : fell && isRight ? (
+            ) : canReturn && isRight ? (
               <RightOwed onGive={() => edit((p) => annotateCheckIn(p, today, { returned: { on: today, by: RIGHT_GIVEN } }))} />
-            ) : fell && offer ? (
+            ) : canReturn && offer ? (
               <SinReturn
                 offer={offer}
                 verse={verse}
@@ -165,7 +167,7 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
             {fell && day.nextLimit ? <p className="text-sm text-muted-foreground">{t('limitPicked')}</p> : null}
           </Step>
         </ol>
-        {!fell ? <p className="text-sm text-muted-foreground">{t('needCheckIn')}</p> : null}
+        {!fell || ((isRight || offer) && !canReturn) ? <p className="text-sm text-muted-foreground">{t('needCheckIn')}</p> : null}
         <DialogFooter className="sm:justify-start">
           <Button variant="ghost" tone="neutral" onClick={() => onOpenChange(false)}>
             {t('done')}

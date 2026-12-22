@@ -34,8 +34,6 @@ export const queryKeys = {
     explanations: (id: string, lang: string) => ['quotes', id, 'explanations', lang] as const,
     /** The site's «تذكرة مختارة» (`GET /v1/quotes/today`): one text per UTC day, so the day is in the key. */
     today: (lang: string, utcDay: number) => ['quotes', 'today', lang, utcDay] as const,
-    /** Every `topics` entry, for sign-out. */
-    allTopics: ['quotes', 'topics'] as const,
     /** The topics of a set of texts (sorted ids, so one set is one entry); never persisted. */
     topics: (ids: readonly string[]) => ['quotes', 'topics', ids] as const,
   },
@@ -121,7 +119,7 @@ export const PERSISTED_QUERY_KEYS = [
   // The Names of Allah list and pages (public).
   'names-of-allah',
   // Public catalog + evidence texts: needed offline for reminder titles and the habit screens.
-  // Nothing user-specific lives under this key.
+  // The evidence of the member's own programs is among them, so signing out clears the whole copy (`clearQueryCache`).
   'practice',
   // Published «مجموعات التذكير» (public): the widget's daily text works offline.
   'reminder-sets',

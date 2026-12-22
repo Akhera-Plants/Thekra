@@ -213,6 +213,10 @@ describe('a return: the day stays a slip', () => {
     const back = markReturned(habit('q'), YESTERDAY, { on: TODAY, by: 'deed-tawba', today: TODAY }, at(9));
     expect(madeUpOn(logDone(back, YESTERDAY, 4), YESTERDAY)).toBe(null);
     expect(correctLog(back, YESTERDAY, 4, at(10))).not.toHaveProperty('madeUp');
+    // A day reopened by a time zone: the amount and the return never travel together (the server refuses the pair).
+    expect(logDone(back, YESTERDAY, 4)).not.toHaveProperty('madeUp');
+    const held = { ...back, log: { ...back.log, [YESTERDAY]: 4 } };
+    expect(localChanges(store(held)).logs.find((l) => l.date === YESTERDAY)).toMatchObject({ amount: 4, madeUp: null });
     expect(madeUpOn(unmarkMadeUp(back, YESTERDAY, at(10)), YESTERDAY)).toBe(null);
   });
 

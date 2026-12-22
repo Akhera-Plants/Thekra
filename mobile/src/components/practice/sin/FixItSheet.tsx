@@ -186,6 +186,8 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, r
   const limitLabel = useLimitLabel(actions);
   const day = program.checkIns.find((c) => c.date === today) ?? null;
   const fell = day !== null && day.value !== 'held';
+  // A return stands on a day of a fall alone: «ضعفت» waits for step 1 (practice-core `validateCheckIn`).
+  const canReturn = day?.value === 'fell_repented';
   const texts = evidenceById ? [...evidenceById.values()] : [];
   const duaId = shortestTextId(common.afterFall.evidence ?? [], texts);
   const dua = duaId ? evidenceById?.get(duaId) : undefined;
@@ -224,18 +226,18 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, r
             </Step>
 
             {isPeopleRight(program) ? (
-              <Step n={++n} title={t('habitsHub.peopleRights.owed')} muted={!fell}>
+              <Step n={++n} title={t('habitsHub.peopleRights.owed')} muted={!canReturn}>
                 {fell && day.returned ? (
                   <MadeUpLine madeUp={day.returned} date={today} onUndo={() => edit((p) => annotateCheckIn(p, today, { returned: null }))} />
-                ) : fell ? (
+                ) : canReturn ? (
                   <RightToGive onGive={() => edit((p) => annotateCheckIn(p, today, { returned: { on: today, by: RIGHT_GIVEN } }))} />
                 ) : null}
               </Step>
             ) : null}
 
             {offer ? (
-              <Step n={++n} title={t('sinProgram.fixit.step2')} muted={!fell}>
-                {fell ? (
+              <Step n={++n} title={t('sinProgram.fixit.step2')} muted={!canReturn}>
+                {canReturn ? (
                   <>
                     <Text variant="body">{pick(offer, 'line', locale)}</Text>
                     {verse ? <QuoteCard quote={verse} shareable={false} /> : null}
@@ -286,7 +288,7 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, r
               ) : null}
             </Step>
 
-            {!fell ? (
+            {!fell || ((isPeopleRight(program) || offer) && !canReturn) ? (
               <Text variant="small" tone="muted">
                 {t('sinProgram.fixit.needCheckIn')}
               </Text>

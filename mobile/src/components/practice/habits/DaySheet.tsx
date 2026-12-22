@@ -27,6 +27,7 @@ import {
   fardAskedOn,
   isDayEditable,
   isPeopleRight,
+  shownDayState,
   FARD_LABELS,
   isCustomPeriodic,
   FARD_PRAYERS,
@@ -181,7 +182,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
             const amount = (n: number) => (plan ? formatAmount(n, plan.unit, habit, locale, unitFallback) : String(n));
             const right = plan && isPeopleRight(plan) ? plan : null;
             const answer = right ? peopleRightDay(right, date) : null;
-            const stateKey = right && h.state === 'notDone' ? 'habitsHub.day.open' : (STATE_KEY[h.state] ?? 'habitsHub.day.notDone');
+            const stateKey = STATE_KEY[right ? shownDayState(right, h.state) : h.state] ?? 'habitsHub.day.notDone';
             const stateWords = answer ? t(`habitsHub.peopleRights.${answer}`) : t(stateKey, { done: amount(h.done), required: amount(h.required) });
             const box = didItBox(h.state, date, d);
             return (

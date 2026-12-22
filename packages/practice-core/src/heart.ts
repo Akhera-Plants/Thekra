@@ -149,6 +149,13 @@ export interface WeeklyReview {
   savedAt: IsoTime;
 }
 
+/** The habits of a saved review as they are shown: one saved before 2026-12-22 may still count people's rights, which no number measures. */
+export function reviewHabits(review: Pick<WeeklyReview, 'steady' | 'weak'>, plans: readonly Plan[]): Pick<WeeklyReview, 'steady' | 'weak'> {
+  const rights = new Set(plans.filter((p) => isPeopleRight(p)).map((p) => p.id));
+  const isCounted = (row: ReviewPlan) => !rights.has(row.planId);
+  return { steady: review.steady.filter(isCounted), weak: review.weak.filter(isCounted) };
+}
+
 /**
  * What the user does when a habit is missed two days in a row: a good deed that wipes out sins (each with its evidence
  * on the clients), `sadaqah` with the user's own amount, or a `custom` line. One per habit, chosen per habit.

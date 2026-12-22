@@ -19,6 +19,7 @@ import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, Sparkles, X } 
 import {
   addDays,
   dayLogState,
+  shownDayState,
   formatHijriAr,
   heavyDaysIn,
   isCustomPeriodic,
@@ -215,7 +216,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
                 </View>
                 {days.map((d) => (
                   <View key={d} style={styles.cellBox}>
-                    <Cell state={dayLogState(store, plan, d, today, planDays)} />
+                    <Cell state={shownDayState(plan, dayLogState(store, plan, d, today, planDays))} />
                   </View>
                 ))}
               </View>
@@ -252,7 +253,7 @@ function Cell({ state }: { state: DayLogState }) {
     notDone: t('habitsHub.week.notDone'),
     markedNotDone: t('habitsHub.week.notDone'),
     excused: t('habitsHub.week.excused'),
-    open: t('practice.today'),
+    open: t('habitsHub.day.open'),
     future: t('habitsHub.week.future'),
   };
   const notDone = state === 'ask' || state === 'notDone' || state === 'markedNotDone';

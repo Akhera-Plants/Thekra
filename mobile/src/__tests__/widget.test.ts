@@ -1,4 +1,4 @@
-import { createPlan, emptyStore, logDone, upsertPlan, type Store } from '@thekra/practice-core';
+import { createPlan, emptyStore, logDone, newMethod, upsertPlan, type Store } from '@thekra/practice-core';
 import { buildWidgetSnapshot, parseWidgetSnapshot, widgetView, type WidgetLabels } from '../widget/snapshot';
 import { EMPTY_SNAPSHOT } from '../widget/empty';
 import ar from '../lib/i18n/ar.json';
@@ -41,6 +41,13 @@ describe('home-screen widget snapshot', () => {
     const view = widgetView(s, TODAY);
     expect(view.streak.line).toBe('بقي 1');
     expect(view.wird.items).toHaveLength(2);
+  });
+
+  it('leaves out people’s rights: they are not counted, and an answer is not a tick', () => {
+    const right = createPlan({ id: 'r', deedSlug: 'hifz-al-lisan', title: 'ترك الغيبة', unit: 'slips', amount: 1, method: newMethod('2026-10-01', { current: 1, target: 0 }), activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-10-01' }, NOW);
+    const s = buildWidgetSnapshot({ store: upsertPlan(store(), right, NOW), today: TODAY, planDays: {}, occasions, titleOf: (id) => id, source: { kind: 'mine' }, texts: [], labels, locale: 'ar' });
+    expect(s.items.map((i) => i.title)).toEqual(['a', 'b']);
+    expect(s.remaining).toBe(1);
   });
 
   it('shows no stale done marks on a later day, but keeps rotating the text', () => {

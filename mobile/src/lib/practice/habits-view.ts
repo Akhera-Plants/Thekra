@@ -14,6 +14,7 @@ import {
   isPrayerAnchor,
   isSlipsPlan,
   markMadeUp,
+  reviewHabits,
   weekday,
   type AgendaOccasion,
   type HabitLoop,
@@ -186,9 +187,10 @@ export function lastReviewDay(today: LocalDate, reviewDay: number): LocalDate {
 }
 
 /** A review's habits, weakest first (A-12 a: one line each with «فاتك n»); the steady ones after, missed 0. */
-export function reviewLines(review: Pick<WeeklyReview, 'steady' | 'weak'>): { planId: string; title: string; missed: number }[] {
-  const weak = [...review.weak].sort((a, b) => b.missed - a.missed);
-  return [...weak, ...review.steady.map((s) => ({ ...s, missed: 0 }))];
+export function reviewLines(review: Pick<WeeklyReview, 'steady' | 'weak'>, plans: readonly Plan[]): { planId: string; title: string; missed: number }[] {
+  const habits = reviewHabits(review, plans);
+  const weak = [...habits.weak].sort((a, b) => b.missed - a.missed);
+  return [...weak, ...habits.steady.map((s) => ({ ...s, missed: 0 }))];
 }
 
 /** How many lines a review shows before «المزيد» (A-12 a: the weakest two). */

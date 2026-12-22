@@ -166,7 +166,7 @@ describe('«محاسبة النفس», «أضف», the habit days and the onboar
         { planId: 'a', title: 'A', missed: 1 },
         { planId: 'b', title: 'B', missed: 3 },
       ],
-    });
+    }, []);
     expect(lines.map((l) => [l.planId, l.missed])).toEqual([
       ['b', 3],
       ['a', 1],

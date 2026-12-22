@@ -17,6 +17,8 @@ import {
   eveningOf,
   isDayEditable,
   isPeopleRight,
+  reviewHabits,
+  shownDayState,
   peopleRightDay,
   FARD_LABELS,
   FARD_PRAYERS,
@@ -63,7 +65,7 @@ export function useDayLogWord() {
   const tRights = useTranslations('practice.rights');
   return (state: DayLogState, plan?: Plan, date?: string) => {
     const right = plan && date && isPeopleRight(plan) ? peopleRightDay(plan, date) : null;
-    return right ? tRights(right) : t(state);
+    return right ? tRights(right) : t(plan ? shownDayState(plan, state) : state);
   };
 }
 
@@ -149,7 +151,7 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
             {t('slipTitle')}
           </h4>
           {review ? (
-            <SavedReview review={review} />
+            <SavedReview review={review} plans={store.plans} />
           ) : (
             <div className="flex flex-col items-start gap-2">
               <p className="text-sm leading-7 text-muted-foreground">{evening ? t('eveningSaved') : t('noReview')}</p>
@@ -254,16 +256,17 @@ export function ReflectionLines({ reflection, sin = false }: { reflection: Pick<
   );
 }
 
-function SavedReview({ review }: { review: WeeklyReview }) {
+function SavedReview({ review, plans }: { review: WeeklyReview; plans: readonly Plan[] }) {
   const t = useTranslations('practice.dayDetails');
   const tWeekly = useTranslations('practice.heart.weekly');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
+  const { weak } = reviewHabits(review, plans);
   return (
     <div className="flex flex-col gap-1 text-sm leading-7">
       <p className="font-medium">{t('reviewSaved', { date: formatGregorian(review.weekOf, locale) })}</p>
-      {review.weak.length > 0 ? (
+      {weak.length > 0 ? (
         <p className="text-muted-foreground">
-          {review.weak.map((w) => `${w.title} (${tWeekly('missed', { count: w.missed, n: formatDigits(w.missed) })})`).join(locale === 'ar' ? '، ' : ', ')}
+          {weak.map((w) => `${w.title} (${tWeekly('missed', { count: w.missed, n: formatDigits(w.missed) })})`).join(locale === 'ar' ? '، ' : ', ')}
         </p>
       ) : null}
       {review.message ? <p className="break-words">«{review.message}»</p> : null}

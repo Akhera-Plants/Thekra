@@ -16,7 +16,7 @@ import { deleteAccount } from '@/lib/api/practice';
 import { signOutWouldLose } from '@/lib/practice/sign-out';
 import { syncPractice, useSyncStatus } from '@/lib/practice/sync-runner';
 import { nowTime } from '@/lib/practice/format';
-import { queryKeys } from '@/lib/query-keys';
+import { clearQueryCache } from '@/lib/query-client';
 import { ApiError } from '@/lib/types/api';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, Field, ListRow, Notice, Text, SectionDivider, ButtonPair, ProfileMark, confirm } from '@/ui';
@@ -51,12 +51,6 @@ export function AccountSettings() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  /** The account's cached copies: what it saved, and the topics of what it read. */
-  function forgetAccountQueries() {
-    qc.removeQueries({ queryKey: queryKeys.favorites.all });
-    qc.removeQueries({ queryKey: queryKeys.quotes.allTopics });
-  }
-
   async function handleDeleteAccount() {
     if (!password) return;
     setDeleting(true);
@@ -65,7 +59,7 @@ export function AccountSettings() {
       await deleteAccount(password);
       // Signed out locally: the account's cached copies and this device's practice data go with it.
       await clearSession();
-      forgetAccountQueries();
+      await clearQueryCache(qc);
       setDeleteOpen(false);
       setPassword('');
       setAccountDeleted(true);
@@ -89,7 +83,7 @@ export function AccountSettings() {
     });
     if (!ok) return;
     await logout();
-    forgetAccountQueries();
+    await clearQueryCache(qc);
   }
 
   function openDelete() {

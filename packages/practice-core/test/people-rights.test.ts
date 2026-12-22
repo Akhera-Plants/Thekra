@@ -49,6 +49,7 @@ import {
   relapseChoices,
   restorePlanInStore,
   returnOffer,
+  reviewHabits,
   RIGHT_GIVEN,
   rightToGive,
   runStatus,
@@ -56,6 +57,7 @@ import {
   setMethodConfig,
   setStep,
   shareSuggestion,
+  shownDayState,
   startProgram,
   stepRange,
   stepStatus,
@@ -303,5 +305,20 @@ describe('a private program', () => {
     const returns: SinReturns = { lineAr: 'x', lineEn: 'x', choices: ['deed-tawba'], sins: { ghibah: { suggested: 'smile' } } };
     expect(returnOffer(returns, given)).toBe(null);
     expect(returnOffer(returns, { sinSlug: 'ghibah', category: 'haqq_allah' })?.choices).toEqual(['smile', 'deed-tawba']);
+  });
+});
+
+describe('what was saved or left open before', () => {
+  const right = createPlan({ id: 'r', deedSlug: 'hifz-al-lisan', title: 'r', unit: 'slips', amount: 1, method: newMethod('2026-12-01', { current: 1, target: 0 }), activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01' });
+  const wird = createPlan({ id: 'w', deedSlug: 'quran', title: 'w', unit: 'count', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01' });
+
+  it('a review saved with a count shows none for it', () => {
+    const saved = { steady: [], weak: [{ planId: 'r', title: 'r', missed: 3 }, { planId: 'w', title: 'w', missed: 2 }] };
+    expect(reviewHabits(saved, [right, wird]).weak.map((x) => x.planId)).toEqual(['w']);
+  });
+
+  it('an unanswered day is not shown as missed', () => {
+    expect(['ask', 'notDone', 'markedNotDone', 'done'].map((s) => shownDayState(right, s as never))).toEqual(['open', 'open', 'markedNotDone', 'done']);
+    expect(shownDayState(wird, 'notDone')).toBe('notDone');
   });
 });

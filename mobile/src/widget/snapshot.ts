@@ -18,6 +18,7 @@ import {
   currentStreak,
   dailyPick,
   dayAgenda,
+  isPeopleRight,
   occurrences,
   type AgendaOccasion,
   type LocalDate,
@@ -121,7 +122,9 @@ function upcomingOccasions(occasions: readonly AgendaOccasion[], today: LocalDat
 
 export function buildWidgetSnapshot(input: SnapshotInput): WidgetSnapshot {
   const { store, today, planDays } = input;
-  const habits = actionable(dayAgenda(store, today, planDays)).filter((item) => item.kind === 'habit');
+  // People's rights are neither counted nor ticked: answering «وقع» would read as «تمّ» here.
+  const rights = new Set(store.plans.filter((p) => isPeopleRight(p)).map((p) => p.id));
+  const habits = actionable(dayAgenda(store, today, planDays)).filter((item) => item.kind === 'habit').filter((item) => !rights.has(item.planId));
   return {
     v: 1,
     date: today,

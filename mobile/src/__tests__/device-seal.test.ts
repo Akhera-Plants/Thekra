@@ -126,7 +126,9 @@ describe('sign-out wipe and the next account', () => {
     expect(dump()).toContain('quran-wird');
     expect(mockStorage.get(HEART_KEY)).toContain('رسالة سرية');
     mockStorage.set(ONBOARDING_KEY, 'seen');
+    usePracticeStore.setState((s) => ({ prefs: { ...s.prefs, sinScreenCapture: true } }));
     await usePracticeStore.getState().wipeAll();
+    expect(usePracticeStore.getState().prefs.sinScreenCapture).toBe(false);
     expect(mockStorage.has(ONBOARDING_KEY)).toBe(false);
     expect(mockStorage.has(SIN_KEY)).toBe(false);
     expect(mockStorage.has(HEART_KEY)).toBe(false);

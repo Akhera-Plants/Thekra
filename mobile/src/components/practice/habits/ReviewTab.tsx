@@ -290,12 +290,13 @@ function PastReview({ review, titleOf }: { review: WeeklyReview; titleOf: (id: s
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const names = useDateNames();
+  const plans = usePracticeStore((s) => s.store.plans);
   return (
     <View style={styles.review}>
       <Text variant="body" weight="medium">
         {t('practice.heart.reviews.weekOf', { date: weekRangeTitle(review.weekOf, names) })}
       </Text>
-      <HabitLines lines={reviewLines(review).map((l) => ({ ...l, title: titleOf(l.planId, l.title) }))} />
+      <HabitLines lines={reviewLines(review, plans).map((l) => ({ ...l, title: titleOf(l.planId, l.title) }))} />
       <WrittenLines lines={weeklyLines(review, t)} />
       {reviewSteps(review).map((step) => (
         <Text key={step.planId} variant="small" tone="muted">

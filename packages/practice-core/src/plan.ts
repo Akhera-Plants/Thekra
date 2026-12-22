@@ -736,7 +736,12 @@ export function requiredOn(plan: Plan, date: LocalDate): number {
 export function logDone(plan: Plan, date: LocalDate, amount: number): Plan {
   if (!isValidDate(date)) throw new RangeError('Invalid date');
   if (!isPositive(amount)) throw new RangeError('amount must be a positive number');
-  return { ...plan, log: { ...plan.log, [date]: (plan.log[date] ?? 0) + amount } };
+  const next: Plan = { ...plan, log: { ...plan.log, [date]: (plan.log[date] ?? 0) + amount } };
+  if (!plan.madeUp?.[date] || madeUpOn(next, date)) return next;
+  // The act was done on its own day after all (a day reopened by a time zone, say): the return that stood for it goes.
+  const { madeUp, ...rest } = next;
+  const { [date]: _replaced, ...others } = madeUp ?? {};
+  return Object.keys(others).length > 0 ? { ...rest, madeUp: others } : rest;
 }
 
 /**
@@ -883,7 +888,7 @@ export interface PlanLog {
 
 /** The entry of `date` in a log, or undefined when it holds none. */
 export function logEntryOn(log: PlanLog, date: LocalDate): LogEntry | undefined {
-  return date in log.log ? logEntry(log.log[date] as number, log.logCorrectedAt?.[date], log.slips?.[date], log.madeUp?.[date]) : undefined;
+  return date in log.log ? logEntry(log.log[date] as number, log.logCorrectedAt?.[date], log.slips?.[date], madeUpOn(log, date) ?? undefined) : undefined;
 }
 
 /** Day by day {@link mergeLogEntry} of two logs. `logCorrectedAt` is left out when no day was corrected. */

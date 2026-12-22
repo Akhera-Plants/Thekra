@@ -47,6 +47,11 @@ export type DayLogState =
   | 'beforeStart'
   | 'future';
 
+/** The state as a list shows it: an unanswered day of people's rights is not a habit missed, so it reads as «لم تُسجَّل بعد». */
+export function shownDayState(plan: Plan, state: DayLogState): DayLogState {
+  return isPeopleRight(plan) && (state === 'ask' || state === 'notDone') ? 'open' : state;
+}
+
 /** True for the states that count as «لم تتم». */
 export function countsAsNotDone(state: DayLogState): boolean {
   return state === 'ask' || state === 'notDone' || state === 'markedNotDone';

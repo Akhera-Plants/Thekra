@@ -16,6 +16,7 @@ import { chosenReciter, GENDERS, isLightenCovered, setLightenCovered, updateSett
 import { exportAccountData } from '@/lib/api/practice';
 import { shareExportFile } from '@/lib/export-file';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { clearQueryCache } from '@/lib/query-client';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { switchDirectionIfNeeded, type SupportedLocale } from '@/lib/i18n';
 import { setApiLocale } from '@/lib/api-client';
@@ -26,7 +27,6 @@ import { ReciterSheet } from '@/components/VerseAudioButton';
 import { FreeMinutesField } from '@/components/practice/add/FreeMinutesField';
 import { BottomSheet, Button, CheckRow, ErrorText, ListRow, SegmentTabs, SwitchRow, Text, confirm, toast, type SegmentItem } from '@/ui';
 
-const QUERY_CACHE_KEY = 'thekra_query_cache';
 const LOCALE_STORAGE_KEY = 'thekra_locale';
 const THEME_OPTIONS: ThemePreference[] = ['system', 'light', 'dark'];
 
@@ -94,8 +94,7 @@ export function PrivacySection() {
       icon: Database,
     }).then(async (ok) => {
       if (!ok) return;
-      qc.clear();
-      await AsyncStorage.removeItem(QUERY_CACHE_KEY);
+      await clearQueryCache(qc);
     });
   }
 

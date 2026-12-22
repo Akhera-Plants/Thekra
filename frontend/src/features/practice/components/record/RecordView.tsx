@@ -10,6 +10,7 @@ import {
   commitmentRates,
   countsAsNotDone,
   dayLogState,
+  shownDayState,
   FARD_LABELS,
   FARD_PRAYERS,
   FARD_STATS_DAYS,
@@ -274,7 +275,7 @@ function WeekRow({
                 onClick={() => onOpenDay(d)}
                 className="mx-auto flex h-11 w-full min-w-9 items-center justify-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <Cell state={state} />
+                <Cell state={shownDayState(plan, state)} />
               </button>
             )}
           </td>
