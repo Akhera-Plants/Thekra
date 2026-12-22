@@ -14,9 +14,8 @@
     "logDay": "Log your day",
     "openHabits": "Open my habits",
     "summary": {
-      "prayers": "Prayers {{done}} of {{total}}",
       "habits": "Habits {{done}} of {{total}}",
-      "empty": "Log your prayers and habits from here"
+      "restDay": "No habit is asked of you today."
     },
     "logEmpty": "You have not added a habit yet. Add one, and log it here each day.",
     "logError": "Habit details could not load right now. What you log is still saved on this device.",
@@ -2503,10 +2502,6 @@
     }
   },
   "homeSections": {
-    "wird": {
-      "progress": "{{done}} of {{total}} today",
-      "restDay": "Nothing asked today"
-    },
     "dailyText": {
       "menu": "Text of the day options",
       "source": "Choose the text's source",

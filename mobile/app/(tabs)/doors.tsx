@@ -15,7 +15,6 @@ import { readSet } from '@thekra/practice-core';
 import { isSignedIn, openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { moreAction, moreItem } from '@/lib/nav/more-menu';
 import { usePracticeStore } from '@/lib/practice/practice-store';
-import { useHubDays } from '@/lib/practice/use-habits-hub';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { HomeSection } from '@/components/home/HomeSections';
 import { space, useStyles, type Theme } from '@/theme';
@@ -38,7 +37,6 @@ const openReads = () => router.push('/reads');
 export default function DoorsScreen() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const { today } = useHubDays();
   const reads = usePracticeStore((s) => s.store.reads);
   // Marks linked to an account are not counted without its sign-in (a guest's own are).
   const isReadShown = usePracticeAccess() === 'open';
@@ -60,7 +58,7 @@ export default function DoorsScreen() {
           </View>
         }
       />
-      <HomeSection name="doors" today={today} />
+      <HomeSection name="doors" />
     </Screen>
   );
 }

@@ -117,8 +117,8 @@ export const STRATEGY_ROUTE = '/practice/strategies';
 export const INTENTION_ROUTE = '/habits?tab=review';
 /** Where the weekly review opens (its reminder, the home's invitation): «محاسبة النفس» on its «الأسبوع» part. */
 export const WEEKLY_REVIEW_ROUTE = '/habits?tab=review&part=week';
-/** Where a tapped «أول وقتها» opens: «ورد اليوم», where «الفرائض» are marked. */
-export const FARD_EARLY_ROUTE = '/habits?tab=today';
+/** Where a tapped «أول وقتها» opens: «عاداتي › فرائضي», where the prayers are marked. */
+export const FARD_EARLY_ROUTE = '/habits?tab=prayers';
 
 /** The catalog habit of a plan (`habitKey`; plans from tests or old data may carry the key as their id). */
 export function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly CatalogHabit[]): CatalogHabit | undefined {
