@@ -44,18 +44,22 @@ export function SiteHeader() {
 
   return (
     <header className="site-header page-width">
-      <Link href="/" className="brand" aria-label={`${tApp('name')}, ${tNav('home')}`}>
-        <svg className="brand-symbol" viewBox="0 0 32 36" fill="none" aria-hidden>
-          <path
-            d="M16 31V14M16 24C5 24 3 17 4 9c8 0 12 5 12 15Zm0 0c11 0 13-7 12-15-8 0-12 5-12 15Zm0-10c-5-5-5-8 0-13 5 5 5 8 0 13Z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span className="wordmark">{tApp('name')}</span>
-        <span className="brand-message">{tApp('tagline')}</span>
-      </Link>
+      {/* «القائمة» sits beside the brand on the inline-start side, where its drawer opens (owner: right of the logo in RTL). */}
+      <div className="header-start">
+        <MenuDrawer key={pathname} current={current} onAppNote={() => setAppNoteOpen(true)} />
+        <Link href="/" className="brand" aria-label={`${tApp('name')}, ${tNav('home')}`}>
+          <svg className="brand-symbol" viewBox="0 0 32 36" fill="none" aria-hidden>
+            <path
+              d="M16 31V14M16 24C5 24 3 17 4 9c8 0 12 5 12 15Zm0 0c11 0 13-7 12-15-8 0-12 5-12 15Zm0-10c-5-5-5-8 0-13 5 5 5 8 0 13Z"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="wordmark">{tApp('name')}</span>
+          <span className="brand-message">{tApp('tagline')}</span>
+        </Link>
+      </div>
 
       <nav className="main-nav" aria-label={tNav('main')}>
         <ul className="header-links">
@@ -87,7 +91,6 @@ export function SiteHeader() {
         <div className="header-auth ms-1 flex items-center gap-1">
           <AuthNavItems />
         </div>
-        <MenuDrawer key={pathname} current={current} onAppNote={() => setAppNoteOpen(true)} />
       </nav>
       <AppOnlyNote open={appNoteOpen} onOpenChange={setAppNoteOpen} />
     </header>
@@ -230,6 +233,8 @@ function MoreMenu({ current, onAppNote }: MenuProps) {
  */
 function MenuDrawer({ current, onAppNote }: MenuProps) {
   const tNav = useTranslations('nav');
+  const tTheme = useTranslations('theme');
+  const tLocale = useTranslations('localeSwitcher');
   const label = useItemLabel();
   const side = useLocale() === 'en' ? 'left' : 'right';
   const isNotesMode = useBetaNotesEnabled();
@@ -275,7 +280,7 @@ function MenuDrawer({ current, onAppNote }: MenuProps) {
             <button
               type="button"
               aria-label={tNav('close')}
-              className="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+              className="inline-flex size-11 items-center justify-center rounded-full border border-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             >
               <X className="size-5" aria-hidden />
             </button>
@@ -310,6 +315,14 @@ function MenuDrawer({ current, onAppNote }: MenuProps) {
               </li>
             </ul>
           </section>
+          {/* Narrow phones (<420px): language and theme leave the bar for here, so «القائمة» stays on screen (round 9, ر1). */}
+          <div className="drawer-prefs items-center gap-3 border-t border-border px-3 pt-4">
+            <LocaleSwitcher label={tLocale('label')} className="rounded-lg border border-border px-4" />
+            <ThemeToggle
+              labels={{ toggle: tTheme('toggle'), light: tTheme('light'), dark: tTheme('dark') }}
+              className="size-11! justify-center rounded-lg! border! border-border! bg-background!"
+            />
+          </div>
         </nav>
       </SheetContent>
     </Sheet>

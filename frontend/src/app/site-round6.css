@@ -12,14 +12,14 @@
 .header-link[aria-current=page]::after{content:"";position:absolute;inset-inline:0;bottom:3px;block-size:2px;border-radius:2px;background:currentColor}
 @media(max-width:1240px){.brand-message{display:none}.header-links{gap:18px}}
 @media(max-width:1120px){.site-public .header-auth .auth-register{display:none}}
-@media(max-width:1023px){.header-links{display:none}.main-nav .menu-toggle{display:inline-flex}}
+@media(max-width:1023px){.header-links{display:none}.site-header .menu-toggle{display:inline-flex}}
 /* Owner round 7: «تذكّر الآخرة» is a sixth header link. Slightly tighter gaps keep the Arabic row inside the page
    width, and the tagline gives way below 1280px. The English labels are much longer and overflowed the row even
    before this link (measured: 136px at 1280px), so on /en the links live in the menu at every width. */
 @media(min-width:1024px){.header-links{gap:16px}.site-public .main-nav{gap:22px}}
 @media(max-width:1279px){.brand-message{display:none}}
 html:lang(en) .header-links{display:none}
-html:lang(en) .main-nav .menu-toggle{display:inline-flex}
+html:lang(en) .site-header .menu-toggle{display:inline-flex}
 /* The global search button (2026-12-20) is one more control in the row; on a phone the gaps narrow so the row is
    no wider than before it (375px, signed out: /en fits; the Arabic row already ran past the screen edge), and from
    1024px the Arabic links and controls keep inside the page width (signed out at 1280px: 47px over without this).

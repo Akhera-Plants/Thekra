@@ -154,7 +154,7 @@
 .nav-more{gap:4px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
 .nav-more[data-current],.nav-more[aria-expanded=true]{color:var(--green)}
 .nav-more svg{transition:transform .2s}.nav-more[aria-expanded=true] svg{transform:rotate(180deg)}
-@media(max-width:650px){.main-nav .nav-link.nav-link-primary{display:none}.main-nav .menu-toggle{display:inline-flex}}
+@media(max-width:650px){.main-nav .nav-link.nav-link-primary{display:none}.site-header .menu-toggle{display:inline-flex}}
 /* «الأسماء الحسنى»: the fourth door, a full-width row under the three (redesign §4.7). */
 
 /* Home, signed in (2026-11-01): «ورد اليوم» and «سجلّي» as two cards the size of the doors, above «أبواب الخير». */
@@ -185,4 +185,10 @@
 .site-public button.save-button[aria-pressed=true]{border-color:var(--brand);background:var(--sage)}
 .site-public .site-header .icon-button.theme-button{width:44px;height:44px;border-radius:10px}
 .site-public .menu-toggle{border:1px solid var(--line);border-radius:10px;padding-inline:10px}
+/* Round 9 (ر1): «القائمة» beside the brand on the inline-start side. Under 420px the language and theme controls move into
+   its drawer, so every header control keeps its 44px and stays on screen down to 320px. */
+.header-start{display:flex;align-items:center;gap:8px;min-width:0}
+.drawer-prefs{display:none}
+@media(max-width:359px){.header-start{gap:4px}.site-public .header-auth .auth-button{padding-inline:10px}}
+@media(max-width:419px){.drawer-prefs{display:flex}.site-header .main-nav>:is([data-locale-switch],.theme-toggle){display:none}}
 @media(max-width:650px){.site-public .footer-links{gap:0}.site-public :is(.footer-links,.breadcrumbs) a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding-block:0}.site-public .brand{min-height:44px}.site-public .featured-reminder .icon-button{width:44px;height:44px}}
