@@ -2588,7 +2588,7 @@
       "prayers": "My obligations",
       "tawba": "My repentances",
       "periodic": "Periodic acts",
-      "record": "Record",
+      "record": "My record",
       "review": "Self-review"
     },
     "dayState": {
@@ -3761,7 +3761,7 @@
     "steps": {
       "tabs": {
         "title": "Sections of My habits",
-        "body": "“All” gathers your day in one place, each kind has its own tab, and “Record” keeps what has passed."
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “My record” keeps what has passed."
       },
       "week": {
         "title": "This week",
