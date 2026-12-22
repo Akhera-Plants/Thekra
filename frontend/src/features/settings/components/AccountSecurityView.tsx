@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { Button } from '@/components/shared/kit/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FormFailure } from '@/features/auth/components/AccountFormParts';
+import { FormFailure, InlineEmail } from '@/features/auth/components/AccountFormParts';
 import { useAccountFailureText, useAccountSecurity } from '@/features/auth/hooks/useAccountSecurity';
 import { useSession } from '@/features/auth/hooks/useSession';
 import { endOtherSessions, sendEmailVerification, type AccountSecurityDto } from '@/lib/api/account-security';
@@ -60,6 +60,7 @@ function EmailSection({ security }: { security: AccountSecurityDto }) {
   const [isChanging, setIsChanging] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const { email, pendingEmail } = security;
   const isUnverified = !security.emailVerified;
 
   async function handleSend() {
@@ -75,28 +76,23 @@ function EmailSection({ security }: { security: AccountSecurityDto }) {
     }
   }
 
-  const address = (
-    <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">
-      {security.email}
-    </bdi>
-  );
   // With e-mail off nothing can be confirmed or changed, so the address stands alone.
   if (!security.emailEnabled) {
     return (
       <Section id="email" title={t('title')}>
-        {address}
+        <InlineEmail email={email} />
       </Section>
     );
   }
   return (
     <Section id="email" title={t('title')}>
       <p className="flex max-w-full flex-wrap items-baseline gap-x-3">
-        {address}
+        <InlineEmail email={email} />
         <span className="text-sm text-muted-foreground">{t(isUnverified ? 'unverified' : 'verified')}</span>
       </p>
       {isUnverified ? <p className="text-sm leading-6 text-muted-foreground">{t('unverifiedHint')}</p> : null}
-      {security.pendingEmail && !isChanging ? (
-        <p className="text-sm leading-6">{t.rich('pending', { email: () => <bdi dir="ltr">{security.pendingEmail}</bdi> })}</p>
+      {pendingEmail && !isChanging ? (
+        <p className="text-sm leading-6">{t.rich('pending', { email: () => <InlineEmail email={pendingEmail} /> })}</p>
       ) : null}
       <FormFailure>{failure}</FormFailure>
       {isChanging ? (

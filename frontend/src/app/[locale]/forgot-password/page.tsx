@@ -14,7 +14,7 @@ export default async function ForgotPasswordPage({ params }: PageProps<'/[locale
   setRequestLocale(locale);
   const t = await getTranslations('account.forgot');
   return (
-    <AuthPage title={t('title')} lead={t('lead')}>
+    <AuthPage title={t('title')}>
       <ForgotPasswordForm />
     </AuthPage>
   );

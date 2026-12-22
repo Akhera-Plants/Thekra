@@ -13,7 +13,7 @@ import { linkFailure, type LinkFailureKey } from '../account-failure';
 import { useAccountFailureText, useForgetEndedSession } from '../hooks/useAccountSecurity';
 import { useLinkToken } from '../hooks/useLinkToken';
 import { useSession } from '../hooks/useSession';
-import { DoneNote, FormFailure } from './AccountFormParts';
+import { DoneNote, FormFailure, InlineEmail } from './AccountFormParts';
 import { DeadLink } from './DeadLink';
 import { NewPasswordForm } from './NewPasswordForm';
 
@@ -83,7 +83,7 @@ export function VerifyEmailPanel() {
   if (result) {
     return (
       <div className="flex flex-col gap-6">
-        <DoneNote>{result.changed ? t.rich('changed', { email: () => <bdi dir="ltr">{result.email}</bdi> }) : t('done')}</DoneNote>
+        <DoneNote>{result.changed ? t.rich('changed', { email: () => <InlineEmail email={result.email} /> }) : t('done')}</DoneNote>
         <p className="text-sm leading-6 text-muted-foreground">{t('doneHint')}</p>
         <Link href="/" className={cn(buttonVariants(), 'w-full')}>
           {t('openThekra')}

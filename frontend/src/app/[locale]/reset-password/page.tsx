@@ -14,7 +14,7 @@ export default async function ResetPasswordPage({ params }: PageProps<'/[locale]
   setRequestLocale(locale);
   const t = await getTranslations('account.reset');
   return (
-    <AuthPage title={t('title')} lead={t('lead')}>
+    <AuthPage title={t('title')}>
       <ResetPasswordPanel />
     </AuthPage>
   );

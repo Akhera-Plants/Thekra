@@ -16,8 +16,13 @@ import { useLinkToken } from '../hooks/useLinkToken';
 import { FormFailure, newPasswordRule, PasswordField } from './AccountFormParts';
 import { DeadLink } from './DeadLink';
 
+interface INewPasswordFormProps {
+  token: string;
+  lead?: string;
+}
+
 /** Spends a reset token: the new password, then «تسجيل الدخول». */
-export function NewPasswordForm({ token }: { token: string }) {
+export function NewPasswordForm({ token, lead }: INewPasswordFormProps) {
   const t = useTranslations('account.reset');
   const tAuth = useTranslations('auth');
   const router = useRouter();
@@ -47,6 +52,7 @@ export function NewPasswordForm({ token }: { token: string }) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4" noValidate>
+        {lead ? <p className="text-base leading-7">{lead}</p> : null}
         <PasswordField control={form.control} name="newPassword" label={t('newPassword')} autoComplete="new-password" />
         <FormFailure>{failure}</FormFailure>
         <Button type="submit" className="w-full" loading={form.formState.isSubmitting}>
@@ -59,8 +65,9 @@ export function NewPasswordForm({ token }: { token: string }) {
 }
 
 export function ResetPasswordPanel() {
+  const t = useTranslations('account.reset');
   const token = useLinkToken();
   if (token === undefined) return null;
   if (token === null) return <DeadLink reason="missing" href="/forgot-password" />;
-  return <NewPasswordForm key={token} token={token} />;
+  return <NewPasswordForm key={token} token={token} lead={t('lead')} />;
 }

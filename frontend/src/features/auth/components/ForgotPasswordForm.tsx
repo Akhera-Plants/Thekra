@@ -52,6 +52,7 @@ export function ForgotPasswordForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4" noValidate>
+        <p className="text-base leading-7">{t('lead')}</p>
         <FormField
           control={form.control}
           name="email"

@@ -52,6 +52,15 @@ export function FormFailure({ children }: { children?: string | null }) {
   );
 }
 
+/** An address inside a sentence: kept in one piece, and broken only when it is wider than the line. */
+export function InlineEmail({ email }: { email: string }) {
+  return (
+    <bdi dir="ltr" className="inline-block max-w-full [overflow-wrap:anywhere]">
+      {email}
+    </bdi>
+  );
+}
+
 /** What was done, where the form was. */
 export function DoneNote({ children }: { children: ReactNode }) {
   return (
