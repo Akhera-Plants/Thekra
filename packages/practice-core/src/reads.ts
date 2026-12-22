@@ -8,6 +8,7 @@
  * a text or a topic. Pure; inputs are never mutated.
  */
 import { isIsoTime, isoMillis, nowIso, type IsoTime } from './dates.js';
+import { AKHIRA_TOPIC } from './nav-map.js';
 import type { Store } from './storage.js';
 
 /** Marks kept per member. */
@@ -81,6 +82,93 @@ export function markRead(store: Store, quoteId: string, now: IsoTime = nowIso())
 /** «غير مقروء». */
 export function markUnread(store: Store, quoteId: string, now: IsoTime = nowIso()): Store {
   return setRead(store, quoteId, false, now);
+}
+
+/** The doors that filter «المقروء» (owner, 2026-12-22), in the order of their chips. */
+export type ReadDoor = 'good-deeds' | 'sins' | 'akhira' | 'branches';
+const READ_DOORS: readonly ReadDoor[] = ['good-deeds', 'sins', 'akhira', 'branches'];
+
+/** `POST /v1/quotes/topics`: the topics of the asked texts. Texts are given by their position in the asked ids. */
+export interface QuoteTopicsAnswer {
+  topics: readonly {
+    kind: 'good-deed' | 'sin' | 'branch';
+    /** The topic page's route key: a slug, or the number of a branch. */
+    slug: string;
+    nameAr: string;
+    name: string | null;
+    quotes: readonly number[];
+  }[];
+  /** Texts that no longer open. */
+  unpublished: readonly number[];
+}
+
+/** One topic with the read texts under it. */
+export interface ReadTopic {
+  door: ReadDoor;
+  slug: string;
+  nameAr: string;
+  name: string | null;
+  quoteIds: string[];
+}
+
+export interface ReadTopics {
+  topics: ReadTopic[];
+  unpublished: string[];
+}
+
+export interface ReadDoorGroup {
+  door: ReadDoor;
+  /** Texts of the door still marked read, each once however many of its topics hold it. */
+  count: number;
+  topics: { slug: string; nameAr: string; name: string | null; count: number }[];
+}
+
+function doorOf(topic: QuoteTopicsAnswer['topics'][number]): ReadDoor {
+  if (topic.kind === 'branch') return 'branches';
+  if (topic.kind === 'sin') return 'sins';
+  return topic.slug === AKHIRA_TOPIC ? 'akhira' : 'good-deeds';
+}
+
+/** The server's answer for `ids`, with the texts' ids back in place of their positions. */
+export function readTopics(ids: readonly string[], answer: QuoteTopicsAnswer): ReadTopics {
+  const idsAt = (positions: readonly number[]) => positions.flatMap((at) => ids[at] ?? []);
+  return {
+    topics: answer.topics.map((topic) => ({
+      door: doorOf(topic),
+      slug: topic.slug,
+      nameAr: topic.nameAr,
+      name: topic.name,
+      quoteIds: idsAt(topic.quotes),
+    })),
+    unpublished: idsAt(answer.unpublished),
+  };
+}
+
+/**
+ * The doors that hold a text of the list, each with its topics, the fullest first (the order does not move when a text
+ * is marked unread). `read`: the ids marked read now, the only ones counted.
+ */
+export function readDoorGroups(topics: readonly ReadTopic[], read: ReadonlySet<string>): ReadDoorGroup[] {
+  const countOf = (quoteIds: Iterable<string>) => [...quoteIds].filter((id) => read.has(id)).length;
+  return READ_DOORS.flatMap((door) => {
+    const own = topics.filter((topic) => topic.door === door && topic.quoteIds.length > 0);
+    if (own.length === 0) return [];
+    return [
+      {
+        door,
+        count: countOf(new Set(own.flatMap((topic) => topic.quoteIds))),
+        topics: own
+          .sort((a, b) => b.quoteIds.length - a.quoteIds.length)
+          .map(({ slug, nameAr, name, quoteIds }) => ({ slug, nameAr, name, count: countOf(quoteIds) })),
+      },
+    ];
+  });
+}
+
+/** The ids of the list under a door, or under one topic of it, in the list's order. */
+export function readIdsUnder(ids: readonly string[], topics: readonly ReadTopic[], door: ReadDoor, slug: string | null): string[] {
+  const kept = new Set(topics.filter((topic) => topic.door === door && (slug === null || topic.slug === slug)).flatMap((topic) => topic.quoteIds));
+  return ids.filter((id) => kept.has(id));
 }
 
 /**

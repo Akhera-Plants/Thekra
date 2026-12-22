@@ -54,7 +54,7 @@ pnpm --filter @thekra/practice-core typecheck  # tsc --noEmit
 | `qada` (round 6) | «قضاء الفوائت»: `QadaPlan` (`settings.qada`), `QadaLog` (`Store.qadaLogs`, synced), `setQadaPlan`, `logQada`, `setQadaCount`, `qadaProgress` (the circle) |
 | `habit-list` (round 6) | «تخفّف» programs as habits: `habitListRows(store, programs or null)`, `isLightenCovered`, `setLightenCovered` (`settings.lightenCovered`, synced) |
 | `periodic` (round 6) | «الأعمال الدورية»: `PERIODIC_ACTS` (8 acts, «صلة الرحم والأحباب» holds every people list), `PERIODIC_TEMPLATE_KEYS`, `activePeriodicActs`, `periodicActKeyOf`, `silatPeople`, `createCustomPeriodic` (`CUSTOM_PERIODIC_KEY`), `withCustomPeriodic` |
-| `reads` (round 6) | read / unread texts: `markRead`, `markUnread`, `isRead`, `readSet`, `READS_MAX` (3000); `Store.reads` (synced) |
+| `reads` (round 6) | read / unread texts: `markRead`, `markUnread`, `isRead`, `readSet`, `READS_MAX` (3000); `Store.reads` (synced). The doors that filter «المقروء» (round 10): `readTopics` (the answer of `POST /v1/quotes/topics`), `readDoorGroups`, `readIdsUnder` |
 | `reciters` (round 6) | `RECITERS` (EveryAyah folders, one constant), `ayahAudioUrl(surah, ayah, reciter?)`, `chosenReciter`, `setReciter` (`settings.reciter`, synced) |
 
 ### Hijri
