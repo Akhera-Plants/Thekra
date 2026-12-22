@@ -8,13 +8,16 @@ import { toast } from 'sonner';
 import {
   baseAmount,
   canIncrease,
+  clearSlips,
   correctLog,
   decreaseTo,
   habitCompletion,
   habitMilestones,
   increase,
   isArchived,
+  isSlipsPlan,
   logForDay,
+  logSlips,
   logMinimum,
   makeUpOffer,
   isCustomPeriodic,
@@ -56,6 +59,7 @@ import { HabitDayDialog, LearnFromSlip } from '../day/DayDetails';
 import { FetchedEvidence } from '../EvidenceQuotes';
 import { ArchiveDialog, DeleteDialog, restoreHabit, HabitLimitSheet } from '../habits/HabitActions';
 import { HabitLoops } from '../LoopBuilder';
+import { SlipCounter, useSlipsDetail } from '../hub/AgendaRows';
 import { editableDays, LogEditor } from '../LogEditor';
 import { PracticeLoading } from '../PracticeLoading';
 import { changePlan, usePlanWords } from '../plan-words';
@@ -135,7 +139,8 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
         </span>
         {/* Under 480px the actions go under the line, so «10 مرات في اليوم» keeps one line (round 9, و24). */}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-[30rem]:basis-full">
-          <p className="text-2xl font-medium">{words.amount(plan.amount)}</p>
+          {/* A habit of slips has a target, not an amount: «مرة واحدة» said nothing (round 9, video #66). */}
+          <p className="text-2xl font-medium">{isSlipsPlan(plan) ? <SlipsTarget plan={plan} /> : words.amount(plan.amount)}</p>
           <p className="text-sm leading-7 text-muted-foreground">
             {archived
               ? t('archivedSince', { date: formatGregorian(plan.pausedOn as string, locale) })
@@ -246,6 +251,15 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
         <aside aria-label={t('evidence')} className="flex min-w-0 flex-col gap-4 lg:border-s lg:border-border lg:ps-10">
           {habit && habit.evidence.length > 0 ? (
             <FetchedEvidence ids={habit.evidence} heading={t('evidence')} subject={words.title} />
+          ) : habit ? (
+            // A habit made from a good deed's topic has no texts of its own: they are on the deed's page.
+            <>
+              <h2 className="text-xl font-medium">{t('evidence')}</h2>
+              <p className="text-sm leading-7 text-muted-foreground">{t('deedTexts')}</p>
+              <Link href={`/good-deeds/${habit.deed}`} className="outline-button button-wrap self-start px-3 text-sm">
+                {tToday('readAbout')}
+              </Link>
+            </>
           ) : (
             <p className="text-sm leading-7 text-muted-foreground">{t('noEvidence')}</p>
           )}
@@ -341,6 +355,8 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
         </div>
         {archived ? (
           <p className="text-sm leading-7 text-muted-foreground">{t('archivedNoLog')}</p>
+        ) : isSlipsPlan(plan) ? (
+          <SlipsLog plan={plan} date={date} today={today} title={words.title} />
         ) : (
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-3">
@@ -583,9 +599,14 @@ function ReturnTab({ plan, context, title }: { plan: Plan; context: WirdContext;
 function LastDays({ plan, today, context }: { plan: Plan; today: string; context: WirdContext }) {
   const t = useTranslations('practice.habitPage');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
+  // A habit of slips is entered by its count: a day is within the target, over it, or not entered (never «أتممتها»).
+  const slipsPlan = isSlipsPlan(plan);
+  const levelLabel = (level: string) => t(slipsPlan ? `levelSlips.${level}` : `level.${level}`);
   const days = useMemo(() => {
     // From the habit's first day only: a new habit has no marks «قبل بدايتها» (round 9, و11).
     return daysSince(plan.createdOn, today, MONTH_DAYS).map((date) => {
+      const slips = plan.slips?.[date];
+      if (slipsPlan && slips !== undefined) return { date, level: slips <= (plan.method?.target ?? 0) ? ('full' as const) : ('some' as const) };
       const done = plan.log[date] ?? 0;
       const level: 'full' | 'some' | 'none' | 'off' =
         done > 0
@@ -597,7 +618,7 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
             : 'off';
       return { date, level };
     });
-  }, [plan, today, context.planDays, context.snapshot.store]);
+  }, [plan, today, context.planDays, context.snapshot.store, slipsPlan]);
   const doneDays = days.filter((d) => d.level === 'full' || d.level === 'some').length;
   const heading = days.length < MONTH_DAYS ? t('sinceStart') : t('lastDays', { n: formatDigits(MONTH_DAYS) });
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -606,7 +627,7 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
       <div className="flex flex-col gap-0.5">
         <h3 className="text-base font-medium">{heading}</h3>
         <p className="text-sm leading-7 text-muted-foreground">
-          {t('doneDays', { count: doneDays, n: formatDigits(doneDays), total: formatDigits(days.length) })}
+          {t(slipsPlan ? 'enteredDays' : 'doneDays', { count: doneDays, n: formatDigits(doneDays), total: formatDigits(days.length) })}
         </p>
       </div>
       {/* Round 7 (C4): a day opens what was logged and written on it; a day with words carries a small dot. A week per
@@ -614,7 +635,7 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
       <ol className="grid grid-cols-7 gap-1 sm:max-w-md sm:grid-cols-15 sm:gap-1.5" aria-label={heading}>
         {days.map((day) => {
           const written = reflectionOf(context.snapshot.store, plan.id, day.date) !== null;
-          const label = `${formatGregorian(day.date, locale, true)}: ${t(`level.${day.level}`)}${written ? ` · ${t('written')}` : ''}`;
+          const label = `${formatGregorian(day.date, locale, true)}: ${levelLabel(day.level)}${written ? ` · ${t('written')}` : ''}`;
           return (
             <li key={day.date} className="aspect-square">
               <button
@@ -659,7 +680,7 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
                 level === 'off' && 'border-transparent bg-muted',
               )}
             />
-            {t(`level.${level}`)}
+            {levelLabel(level)}
           </li>
         ))}
         <li className="flex items-center gap-1.5">
@@ -671,6 +692,44 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
         {t('openRecord')}
       </Link>
       <HabitDayDialog context={context} plan={plan} date={openDay} onClose={() => setOpenDay(null)} />
+    </div>
+  );
+}
+
+/** The target of a habit of slips in the page's header («هدفك ألّا تزلّ فيها»). */
+function SlipsTarget({ plan }: { plan: Plan }) {
+  return useSlipsDetail(plan, undefined);
+}
+
+/**
+ * «منهجية الزلّات» on the habit page: the day's count against the target, «لم أزلّ» (0) or «تراجع» once entered, and «+ / −»,
+ * as on the day's row; never «أتممتها» (a day of slips is entered, not completed).
+ */
+function SlipsLog({ plan, date, today, title }: { plan: Plan; date: string; today: string; title: string }) {
+  const tAsks = useTranslations('practice.asks');
+  const tToday = useTranslations('practice.today');
+  const slips = plan.slips?.[date];
+  const detail = useSlipsDetail(plan, slips);
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      {/* Before the day is entered the header already says the target. */}
+      {slips === undefined ? null : (
+        <p className="text-base leading-8" aria-live="polite">
+          {detail}
+        </p>
+      )}
+      <div className="flex items-center gap-2">
+        {slips === undefined ? (
+          <Button variant="outline" size="sm" onClick={() => changePlan(plan.id, (p) => logSlips(p, date, 0, today))}>
+            {tAsks('noSlip')}
+          </Button>
+        ) : slips === 0 ? (
+          <Button variant="outline" tone="neutral" size="sm" onClick={() => changePlan(plan.id, (p) => clearSlips(p, date))}>
+            {tToday('undo')}
+          </Button>
+        ) : null}
+        <SlipCounter slips={slips} title={title} onCount={(n) => changePlan(plan.id, (p) => logSlips(p, date, n, today))} />
+      </div>
     </div>
   );
 }

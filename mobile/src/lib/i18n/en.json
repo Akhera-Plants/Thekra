@@ -1172,7 +1172,9 @@
       "fix": "Fix the times",
       "unsuitableSlot": "Outside its time"
     },
-    "evidenceDeedTitle": "Verses and hadith to help you with this deed"
+    "evidenceDeedTitle": "Verses and hadith to help you with this deed",
+    "deedTexts": "This deed's texts are on its page, with their sources.",
+    "readAboutDeed": "Read about this deed"
   },
   "kinship": {
     "title": "Ties of kinship and loved ones",

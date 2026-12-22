@@ -12,6 +12,7 @@ import {
   habitCompletion,
   habitListRows,
   habitMilestones,
+  isSlipsPlan,
   LIMITS,
   shareSuggestion,
   type Plan,
@@ -35,6 +36,7 @@ import type { PracticeHabit } from '@/lib/types/practice';
 import { useInCircle } from '../../hooks/useInCircle';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { GraduationOffers } from '../hub/HabitStats';
+import { useSlipsDetail } from '../hub/AgendaRows';
 import { PracticeLoading } from '../PracticeLoading';
 import { usePlanWords } from '../plan-words';
 import { AddHabitFlow } from '../wird/AddHabitFlow';
@@ -197,6 +199,8 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
   const habit = habitOf(plan, habits);
   const words = usePlanWords(plan, habit);
   const daysLine = useDaysLine(plan, habit);
+  // A habit of slips says its target, not «مرة واحدة» (round 9, video #66).
+  const slipsTarget = useSlipsDetail(plan, undefined);
   const completion = habitCompletion(plan, today);
   const milestones = habitMilestones(plan, today);
   // «صحبة» is in the app: the line is the same suggestion as there, without a web page to open (hidden for now).
@@ -215,7 +219,7 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
           <span className="text-lg leading-7 font-medium break-words" lang={words.titleLang}>
             {words.title}
           </span>
-          <span className="text-sm leading-6 text-muted-foreground">{[words.amount(plan.amount), daysLine].filter(Boolean).join(' · ')}</span>
+          <span className="text-sm leading-6 text-muted-foreground">{[isSlipsPlan(plan) ? slipsTarget : words.amount(plan.amount), daysLine].filter(Boolean).join(' · ')}</span>
           {/* A habit with nothing logged yet shows no «0%» line (round 9, ر13). */}
           {completion.percent > 0 ? (
             <span className="flex items-center gap-2">

@@ -2868,9 +2868,16 @@
       "lastDays": "The last {n} days",
       "sinceStart": "Since it began",
       "doneDays": "{count, plural, =0 {Nothing logged yet; every amount counts} one {Done on 1 day of {total}} other {Done on {n} days of {total}}}",
+      "enteredDays": "{count, plural, =0 {Not logged yet} one {Count entered on 1 day of {total}} other {Count entered on {n} days of {total}}}",
       "level": {
         "full": "Done",
         "some": "Some of it",
+        "none": "Not logged",
+        "off": "Not asked"
+      },
+      "levelSlips": {
+        "full": "Within your target",
+        "some": "Above your target",
         "none": "Not logged",
         "off": "Not asked"
       },
@@ -2918,6 +2925,7 @@
       "remindersTitle": "Reminders",
       "allNotifications": "All notifications in Settings",
       "noEvidence": "An act of your own: no texts are linked to it.",
+      "deedTexts": "This deed's texts are on its page, with their sources.",
       "returnTitle": "Coming back after a break",
       "returnLead": "If you break off, do not drop it all: come back with a little, and follow a slip with a good deed.",
       "gapYesterday": "Not done yesterday. Today, even a little.",

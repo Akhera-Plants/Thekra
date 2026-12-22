@@ -265,15 +265,7 @@ export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, o
   const words = usePlanWords(plan, habit);
   const detailId = useId();
   const slips = plan.slips?.[date];
-  const target = plan.method?.target ?? 0;
-  const detail =
-    slips === undefined
-      ? target === 0
-        ? t('targetZero')
-        : t('target', { n: formatDigits(target) })
-      : slips === 0
-        ? t('none')
-        : t(slipsCountKey(slips, target), { n: formatDigits(slips), target: formatDigits(target) });
+  const detail = useSlipsDetail(plan, slips);
   return (
     <RowShell
       lead={
@@ -298,6 +290,15 @@ export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, o
       trailing={isEnabled ? <SlipCounter slips={slips} title={words.title} onCount={onCount} /> : null}
     />
   );
+}
+
+/** The line under a habit of slips: its target before the day is entered, then what was entered against it. */
+export function useSlipsDetail(plan: Plan, slips: number | undefined): string {
+  const t = useTranslations('practice.hub.day.slips');
+  const target = plan.method?.target ?? 0;
+  if (slips === undefined) return target === 0 ? t('targetZero') : t('target', { n: formatDigits(target) });
+  if (slips === 0) return t('none');
+  return t(slipsCountKey(slips, target), { n: formatDigits(slips), target: formatDigits(target) });
 }
 
 /** A day's count of slips: «+» adds one, «−» takes one back (shown once there is one). */

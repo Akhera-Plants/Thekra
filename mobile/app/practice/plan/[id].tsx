@@ -103,6 +103,7 @@ import {
   SectionDivider,
   SwitchRow,
   Text,
+  TextLink,
   UnderlineTabs,
   Wrap,
   toast,
@@ -243,7 +244,14 @@ export default function PlanScreen() {
       <View style={styles.head}>
         <View style={styles.headTop}>
           <View style={styles.grow}>
-            <Text variant="title">{amountLabel(view.required)}</Text>
+            {/* A habit of slips has a target, not an amount: «مرة واحدة» said nothing (round 9, video #66). */}
+            <Text variant="title">
+              {isSlipsPlan(plan)
+                ? (plan.method?.target ?? 0) === 0
+                  ? t('habitsHub.today.slips.targetZero')
+                  : t('habitsHub.today.slips.target', { n: plan.method?.target ?? 0 })
+                : amountLabel(view.required)}
+            </Text>
             <View style={styles.headLine}>
               <Text variant="small" tone="muted" style={styles.shrink}>
                 {headLine}
@@ -445,6 +453,15 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
         limit={1}
         moreHref={habit ? `/good-deeds/${habit.deed}` : undefined}
       />
+      {/* A habit made from a good deed's topic has no texts of its own: they are on the deed's page. */}
+      {habit && !habit.evidence?.length ? (
+        <Section title={t('practice.evidenceDeedTitle')}>
+          <Text variant="small" tone="muted">
+            {t('practice.deedTexts')}
+          </Text>
+          <TextLink label={t('practice.readAboutDeed')} onPress={() => router.push(`/good-deeds/${habit.deed}`)} />
+        </Section>
+      ) : null}
 
     </>
   );
