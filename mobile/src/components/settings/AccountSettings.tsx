@@ -51,6 +51,12 @@ export function AccountSettings() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  /** The account's cached copies: what it saved, and the topics of what it read. */
+  function forgetAccountQueries() {
+    qc.removeQueries({ queryKey: queryKeys.favorites.all });
+    qc.removeQueries({ queryKey: queryKeys.quotes.allTopics });
+  }
+
   async function handleDeleteAccount() {
     if (!password) return;
     setDeleting(true);
@@ -59,7 +65,7 @@ export function AccountSettings() {
       await deleteAccount(password);
       // Signed out locally: the account's cached copies and this device's practice data go with it.
       await clearSession();
-      qc.removeQueries({ queryKey: queryKeys.favorites.all });
+      forgetAccountQueries();
       setDeleteOpen(false);
       setPassword('');
       setAccountDeleted(true);
@@ -81,7 +87,9 @@ export function AccountSettings() {
       tone: 'destructive',
       icon: LogOut,
     });
-    if (ok) await logout();
+    if (!ok) return;
+    await logout();
+    forgetAccountQueries();
   }
 
   function openDelete() {

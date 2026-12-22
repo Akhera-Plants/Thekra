@@ -47,6 +47,8 @@ export const asyncStoragePersister = createAsyncStoragePersister({
 export function shouldPersistQuery(queryKey: readonly unknown[]): boolean {
   const rootKey = queryKey[0];
   if (typeof rootKey !== 'string') return false;
+  // The topics of what a member read say which sins he read about: kept in memory only, never on the device.
+  if (rootKey === 'quotes' && queryKey[1] === 'topics') return false;
   return (PERSISTED_QUERY_KEYS as readonly string[]).includes(rootKey);
 }
 

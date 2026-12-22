@@ -34,7 +34,9 @@ export const queryKeys = {
     explanations: (id: string, lang: string) => ['quotes', id, 'explanations', lang] as const,
     /** The site's «تذكرة مختارة» (`GET /v1/quotes/today`): one text per UTC day, so the day is in the key. */
     today: (lang: string, utcDay: number) => ['quotes', 'today', lang, utcDay] as const,
-    /** The topics of a set of texts (sorted ids, so one set is one entry). */
+    /** Every `topics` entry, for sign-out. */
+    allTopics: ['quotes', 'topics'] as const,
+    /** The topics of a set of texts (sorted ids, so one set is one entry); never persisted. */
     topics: (ids: readonly string[]) => ['quotes', 'topics', ids] as const,
   },
   /** شعب الإيمان: `number` is the branch number (1–77), the site's route key. */

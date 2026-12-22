@@ -47,7 +47,7 @@ export function useQuote(id: string, params: { lang?: string } = {}) {
   });
 }
 
-/** The topics of the texts of «المقروء», asked for all of them in one request; the last answer stays for offline use. */
+/** The topics of the texts of «المقروء», asked for all of them in one request; never kept on the device. */
 export function useReadTopics(ids: readonly string[]) {
   const sorted = useMemo(() => [...ids].sort(), [ids]);
   const query = useQuery({

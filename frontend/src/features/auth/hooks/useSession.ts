@@ -154,6 +154,7 @@ export function useSession(): UseSessionReturn {
       queryClient.setQueryData(queryKeys.session, null);
       queryClient.removeQueries({ queryKey: queryKeys.favorites.all });
       queryClient.removeQueries({ queryKey: queryKeys.favorites.quoteIds });
+      queryClient.removeQueries({ queryKey: queryKeys.quotes.allTopics });
       queryClient.removeQueries({ queryKey: queryKeys.push.browser });
       return 'done';
     },
