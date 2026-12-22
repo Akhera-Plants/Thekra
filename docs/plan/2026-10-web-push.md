@@ -32,7 +32,7 @@ All `private, no-store`. Responses use the usual `{ data }` envelope.
 | Route | Auth | Body | Answer |
 | --- | --- | --- | --- |
 | `GET /v1/push/config` | none | — | `{ enabled, publicKey }` (`publicKey` = VAPID public key, base64url; `null` when off) |
-| `POST /v1/me/push/subscriptions` | JWT | `{ endpoint, keys: { p256dh, auth }, timeZone, locale, prefs? }` (the browser's `subscription.toJSON()` plus zone, language and the optional switches `{ habits, periodic, periodicTime, eveningNudge, eveningTime, fridayReview, fridayTime, reviewDay, occasions, occasionTime, anchorTimes? }` (round 5; `strategies` / `strategyTime` are still accepted from older builds and ignored); an absent `prefs` keeps what is stored. `anchorTimes` (phase 6) =
+| `POST /v1/me/push/subscriptions` | JWT | `{ endpoint, keys: { p256dh, auth }, timeZone, locale, prefs? }` (the browser's `subscription.toJSON()` plus zone, language and the optional switches `{ habits, periodic, periodicTime, eveningNudge, eveningTime, fridayReview, fridayTime, reviewDay, occasions, occasionTime, unloggedReminder?, anchorTimes? }` (round 5; `strategies` / `strategyTime` are still accepted from older builds and ignored); an absent `prefs` keeps what is stored. `anchorTimes` (phase 6) =
 `{ 'YYYY-MM-DD': { 'after-fajr': 'HH:MM', … every anchor } }` for at most 30 days, resolved by the browser from its own
 AlAdhan cache (practice-core `resolvedAnchorTimes`, 14 days sent): the server cannot call AlAdhan per user, so anchored
 habit slots use these times and fall back to the default anchor times on days without an entry) | `{ id, scheduled }`; 503 `PUSH_DISABLED` when off; 400 `PUSH_INVALID` for an unknown zone |
@@ -54,7 +54,10 @@ suggestions), at most 4 a day and the rest as one digest «عندك n أعمال
 `url` = `/<locale>/practice`, `tag` = `evening` / `friday` / `digest`. «ذكّرني بها» (phase 5) was removed in round 5
 (F-12 a): stored prefs that still hold strategies plan nothing. «مناسبة قريبة» (round 5, opt-in, `occasions` /
 `occasionTime`): the day before a non-weekly occasion of the catalog (deed-schedules.yaml) starts, `tag` = `occasion`,
-`url` = `/<locale>/good-deeds/<deed>`, outside the daily cap. The private moment never reaches the server.
+`url` = `/<locale>/good-deeds/<deed>`, outside the daily cap. The private moment never reaches the server. «ما لم يُسجَّل» (round 10, `unloggedReminder`, on
+unless switched off, rings at `eveningTime`): one a day, on the last evening a past day can be logged about that day,
+otherwise about today while a habit has no log; `tag` = `evening`, names no habit. The server plans with the numbers of
+the method in force (`PracticeMethodService`), not with the defaults.
 
 
 The service worker receives JSON `{ title, body, url, tag }` and shows it; a click focuses an open tab of the site or

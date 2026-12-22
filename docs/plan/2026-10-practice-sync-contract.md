@@ -119,6 +119,26 @@ leaves the stored record as it is: only `null` from a client that knows the fiel
 record an older version kept on the device only (web `thekra.practice.fasting-qada.v1`, app prefs `fastingQada`), never
 over a synced one.
 
+**Round 10 (owner, 2026-12-22, additive migrations `20261222160000_practice_gender`, `20261222180000_habit_log_made_up`):**
+
+| Change | Column | Rule |
+| --- | --- | --- |
+| «الجنس» | `PracticeSettings.gender String?` | `male` / `female`; null = not answered. Part of the settings record, last in `settingsContent`, only when set. A client that omits the key leaves the stored value; `null` removes it |
+| «مانع شرعي» stays on the device | none | the state `shari` never travels: its day goes in `excusedDays` as a date with no reason, exactly like any excused day. The server drops a `shari` entry a client sends in `dayStates`. After a pull, the device keeps its own `shari` on every day that is still excused and has no other state; another device shows such a day as excused with no reason (`legacy`) |
+| A day made up or returned from | `HabitLog.madeUpOn String?`, `HabitLog.madeUpBy String?` | on the wire `log.madeUp: { "on": "2026-12-22", "by"?: "deed-tawba" } \| null`. `on` = the day it was done; `by` = the deed done in place of it. Without `by` the habit itself was made up and `amount` > 0; with `by` the day stays not done (`amount` 0, or a sin's slips) and only says what followed it. It comes with `correctedAt` and `on` is never in the future (else 400) |
+
+`log.madeUp`: absent = this client does not know it, and the stored one stays while it still goes with the new amount
+(`madeUpFits`); `null` = there is none. The log's own rule is unchanged (later `correctedAt`, then the larger amount); at the
+same correction and amount, a make-up only one side knows is kept. The return after a fall in a private program is
+`CheckIn.returned`, inside the vault only.
+
+The time a day can be made up is no longer one noon for all: the catalog carries `habit.makeup`, `customMakeUp` and
+`sinReturns` (`backend/prisma/taxonomy/makeup.yaml`). A day can be logged within `graceDays` whatever its rule, so days an
+older build logged after noon count again, and nothing stored is rewritten.
+
+The numbers of the method are not user data: `GET /v1/practice/method` (public) and `/v1/admin/practice-method` (admin
+only). A client keeps practice-core's defaults for a number it does not receive, and ignores one it does not know.
+
 Device-local in round 6 (never synced): «رسائلي إلى نفسي» (`HeartData.messages`, at most 10: private words, like the rest
 of HeartData), the notification switches (the web sends its own with its push subscription, now with `strategies`,
 `strategyDay`, `strategyTime`, `intentionReminder`, `intentionTime`, `mutedPlans`, `mutedActs`). «الأعمال الدورية» needs
