@@ -1484,7 +1484,9 @@
     "asImage": "Image",
     "shareText": "Share the text",
     "shareImage": "Share the image",
-    "imageSaved": "Image saved",
+    "downloadImage": "Download the image",
+    "imageSaved": "Image downloaded",
+    "imageRefused": "This folder did not allow saving the image. Choose another folder.",
     "imageFailed": "Could not prepare the image. Share the text instead."
   },
   "vault": {
