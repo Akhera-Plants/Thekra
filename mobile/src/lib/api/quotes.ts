@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
+import { readTopics, type QuoteTopicsAnswer } from '@thekra/practice-core';
 import { useTranslation } from 'react-i18next';
 import { apiGet, apiPost } from '../api-client';
 import { queryKeys } from '../query-keys';
@@ -29,6 +31,11 @@ export async function fetchReminderOfTheDay(lang: 'ar' | 'en') {
   return apiGet<QuoteDto | null>('/quotes/today', { params: { lang } });
 }
 
+/** The topics of many published texts at once (at most `READS_MAX` ids); only the ids are sent. */
+export async function fetchQuoteTopics(ids: readonly string[]) {
+  return apiPost<QuoteTopicsAnswer>('/quotes/topics', { ids });
+}
+
 // ── Hooks ─────────────────────────────────────────────────────────────────────
 
 export function useQuote(id: string, params: { lang?: string } = {}) {
@@ -38,6 +45,18 @@ export function useQuote(id: string, params: { lang?: string } = {}) {
     enabled: Boolean(id),
     select: (r) => r.data,
   });
+}
+
+/** The topics of the texts of «المقروء», asked for all of them in one request; the last answer stays for offline use. */
+export function useReadTopics(ids: readonly string[]) {
+  const sorted = useMemo(() => [...ids].sort(), [ids]);
+  const query = useQuery({
+    queryKey: queryKeys.quotes.topics(sorted),
+    queryFn: async () => (await fetchQuoteTopics(sorted)).data,
+    enabled: sorted.length > 0,
+  });
+  const data = useMemo(() => (query.data ? readTopics(sorted, query.data) : undefined), [query.data, sorted]);
+  return { ...query, data };
 }
 
 /**
