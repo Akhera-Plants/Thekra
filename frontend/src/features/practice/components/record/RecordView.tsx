@@ -524,6 +524,10 @@ function FardStats({ context }: { context: WirdContext }) {
             qada: formatDigits(stats.qada),
           })}
         </p>
+        {/* As the app's record has it (م24); no line at all before the first such day. */}
+        {stats.allOnTimeDays > 0 ? (
+          <p className="text-sm leading-7">{t('fardFullDays', { count: stats.allOnTimeDays, n: formatDigits(stats.allOnTimeDays) })}</p>
+        ) : null}
       </div>
       <ul className="grid grid-cols-5 gap-2 text-center">
         {FARD_PRAYERS.map((prayer) => {
