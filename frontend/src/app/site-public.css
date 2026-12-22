@@ -204,3 +204,5 @@
 html[data-beta-notes] body{padding-bottom:4.5rem}
 /* On a phone, a sentence to read is 16px; only short labels stay smaller (round 9, و19). */
 @media(max-width:650px){.site-public :is(.page-lead,.about-fact__line,.next-step p,.empty-state p,.page-footnote,.section-side-heading p,.sources-heading p),main :is(p,figcaption,dd).text-sm,main span.text-sm:is(.leading-6,.leading-7){font-size:1rem}}
+/* «المزيد» opens a menu: a button among the links, so it carries the buttons' frame (round 9, و17). */
+.site-header .nav-more{border:1px solid var(--line);border-radius:10px;padding-inline:10px;min-height:44px}
