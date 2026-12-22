@@ -7,7 +7,7 @@
 import i18next from 'i18next';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
-import { buildTopicSections, showsTypeTabs, topicMeta } from '../lib/topics';
+import { buildTopicSections, kabiraReferenceLine, showsTypeTabs, topicMeta } from '../lib/topics';
 import type { QuoteDto, TopicText } from '../lib/types/api';
 
 const text = (id: string): TopicText => ({ link: { id: `l-${id}`, relevanceScore: null, note: null }, quote: { id } as QuoteDto });
@@ -102,5 +102,12 @@ describe('showsTypeTabs (round 9 ت-5)', () => {
     expect(showsTypeTabs({ tabCount: 5, countsKnown: false, hasTexts: false, filtered: true })).toBe(true);
     expect(showsTypeTabs({ tabCount: 3, countsKnown: true, hasTexts: false, filtered: false })).toBe(true);
     expect(showsTypeTabs({ tabCount: 1, countsKnown: true, hasTexts: true, filtered: false })).toBe(false);
+  });
+});
+
+describe('kabiraReferenceLine (round 9 د23)', () => {
+  it('says the kabira once when the heading names it, and keeps the number without a heading', () => {
+    expect(kabiraReferenceLine('الكبائر للذهبي، الكبيرة رقم 4 — الكبيرة الرابعة في ترك الصلاة')).toBe('الكبائر للذهبي، الكبيرة الرابعة في ترك الصلاة');
+    expect(kabiraReferenceLine('الكبائر للذهبي، الكبيرة رقم 4')).toBe('الكبائر للذهبي، الكبيرة رقم 4');
   });
 });

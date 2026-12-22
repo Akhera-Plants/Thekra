@@ -28,6 +28,15 @@ export interface TopicMetaEntry {
 
 type Translate = (key: string, options?: { count?: number }) => string;
 
+/**
+ * A stored kabira reference without its number when the book's heading already says it: «الكبائر للذهبي، الكبيرة رقم 4
+ * — الكبيرة الرابعة في ترك الصلاة» → «الكبائر للذهبي، الكبيرة الرابعة في ترك الصلاة» (round 9 د23). A reference with no
+ * heading keeps its number.
+ */
+export function kabiraReferenceLine(reference: string): string {
+  return reference.replace(/الكبيرة رقم \d+ — (?=الكبيرة)/, '');
+}
+
 /** `omitDomain`: the row already sits under its domain's heading (the grouped list). */
 export function topicMeta(entry: TopicMetaEntry, t: Translate, omitDomain = false): string | undefined {
   const parts: string[] = [];

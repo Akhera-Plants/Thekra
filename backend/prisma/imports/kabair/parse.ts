@@ -113,5 +113,6 @@ export function kabiraSlug(number: number): string {
 }
 
 export function kabiraReference(heading: KabiraHeading): string {
-  return `الكبائر للذهبي، الكبيرة رقم ${heading.number} — ${heading.headingText}`;
+  // The heading names the kabira («الكبيرة الرابعة…»), so its number is not said again (round 9 د23).
+  return heading.headingText.startsWith('الكبيرة') ? `الكبائر للذهبي، ${heading.headingText}` : `الكبائر للذهبي، الكبيرة رقم ${heading.number} — ${heading.headingText}`;
 }
