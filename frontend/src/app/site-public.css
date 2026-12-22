@@ -116,7 +116,7 @@
 .featured-body>.featured-verse,.featured-full>.featured-verse{margin-block:0;overflow-wrap:break-word}
 .featured-body>.featured-verse{display:block;overflow:hidden;max-height:calc(var(--clamp) * 1lh)}
 /* A cut text fades out on its last line instead of ending in «…» mid-word, a verse above all (round 9, ت-4). */
-.featured-body>.featured-verse[data-cut]{mask-image:linear-gradient(to bottom,#000 calc(100% - 1lh),transparent)}
+.featured-body>.featured-verse[data-cut]{mask-image:linear-gradient(to bottom,currentColor calc(100% - 1lh),transparent)}
 @media(min-width:651px){
   .featured-reminder,.good-deed{min-height:300px}
   .featured-body{flex:1 1 0;min-height:0}
