@@ -67,27 +67,44 @@ export function shiftTime(time: LocalTime, minutes: number): LocalTime {
   return minutesToTime(timeToMinutes(time) + minutes);
 }
 
-/** The time an anchor rings on a day with these prayer times (or the defaults). */
-export function resolveAnchor(anchor: PrayerAnchor, times: PrayerTimes | undefined = undefined): LocalTime {
-  const t = times ?? DEFAULT_PRAYER_TIMES;
+const DAY_MINUTES = 1440;
+const NOON_MINUTES = 720;
+
+/**
+ * Minutes of an evening prayer time counted on its own night: a time before noon is past midnight (a late isha at 00:20
+ * in a northern summer is 1460).
+ */
+function nightMinutes(time: LocalTime): number {
+  const m = timeToMinutes(time);
+  return m < NOON_MINUTES ? m + DAY_MINUTES : m;
+}
+
+/** When an anchor rings, in minutes from the start of the day it belongs to (1440 and more: after midnight). */
+function anchorMinutes(anchor: PrayerAnchor, t: PrayerTimes): number {
   switch (anchor) {
     case 'after-fajr':
-      return shiftTime(t.fajr, AFTER_PRAYER_MINUTES);
+      return timeToMinutes(t.fajr) + AFTER_PRAYER_MINUTES;
     case 'after-dhuhr':
-      return shiftTime(t.dhuhr, AFTER_PRAYER_MINUTES);
+      return timeToMinutes(t.dhuhr) + AFTER_PRAYER_MINUTES;
     case 'after-asr':
-      return shiftTime(t.asr, AFTER_PRAYER_MINUTES);
+      return timeToMinutes(t.asr) + AFTER_PRAYER_MINUTES;
     case 'after-maghrib':
-      return shiftTime(t.maghrib, AFTER_PRAYER_MINUTES);
+      return nightMinutes(t.maghrib) + AFTER_PRAYER_MINUTES;
     case 'after-isha':
-      return shiftTime(t.isha, AFTER_PRAYER_MINUTES);
+      return nightMinutes(t.isha) + AFTER_PRAYER_MINUTES;
     case 'before-sleep': {
-      const m = timeToMinutes(t.isha) + BEFORE_SLEEP_AFTER_ISHA_MINUTES;
+      // Two hours after isha, between 21:30 and 22:45, and never before «بعد العشاء» (a late isha comes first).
+      const isha = nightMinutes(t.isha);
       const lo = timeToMinutes(BEFORE_SLEEP_EARLIEST);
       const hi = timeToMinutes(BEFORE_SLEEP_LATEST);
-      return minutesToTime(Math.min(hi, Math.max(lo, m)));
+      return Math.max(Math.min(hi, Math.max(lo, isha + BEFORE_SLEEP_AFTER_ISHA_MINUTES)), isha + AFTER_PRAYER_MINUTES);
     }
   }
+}
+
+/** The time an anchor rings on a day with these prayer times (or the defaults). Past midnight: see {@link anchorRingsNextDay}. */
+export function resolveAnchor(anchor: PrayerAnchor, times: PrayerTimes | undefined = undefined): LocalTime {
+  return minutesToTime(anchorMinutes(anchor, times ?? DEFAULT_PRAYER_TIMES));
 }
 
 /** The fixed times anchors fall back to (no prayer times known). */
@@ -492,10 +509,27 @@ const BEFORE_PRAYER_LABELS: Record<'ar' | 'en', Partial<Record<PrayerAnchor, str
 /** «قبل الصلاة»: a habit reminded before its prayer (صلاة الجماعة) rings this long before the adhan time. */
 export const BEFORE_PRAYER_MINUTES = 15;
 
+function anchorRingMinutes(anchor: PrayerAnchor, times: PrayerTimes | undefined, beforePrayer: boolean): number {
+  const after = anchorMinutes(anchor, times ?? DEFAULT_PRAYER_TIMES);
+  return beforePrayer && anchor !== 'before-sleep' ? after - (AFTER_PRAYER_MINUTES + BEFORE_PRAYER_MINUTES) : after;
+}
+
 /** When an anchor rings: {@link resolveAnchor}, or {@link BEFORE_PRAYER_MINUTES} before the prayer for `beforePrayer`. */
 export function anchorRingTime(anchor: PrayerAnchor, times: PrayerTimes | undefined, beforePrayer = false): LocalTime {
-  const after = resolveAnchor(anchor, times);
-  return beforePrayer && anchor !== 'before-sleep' ? shiftTime(after, -(AFTER_PRAYER_MINUTES + BEFORE_PRAYER_MINUTES)) : after;
+  return minutesToTime(anchorRingMinutes(anchor, times, beforePrayer));
+}
+
+/**
+ * True when the anchor of a day rings after midnight, on the next calendar day (round 9, م14: «بعد العشاء» of an isha at
+ * 23:55 is 00:15 of the next day, not 00:15 of the same day, 24 hours early).
+ */
+export function anchorRingsNextDay(anchor: PrayerAnchor, times: PrayerTimes | undefined, beforePrayer = false): boolean {
+  return anchorRingMinutes(anchor, times, beforePrayer) >= DAY_MINUTES;
+}
+
+/** True when an evening prayer's time of a day falls after midnight (an isha at 00:20): it rings on the next calendar day. */
+export function prayerRingsNextDay(prayer: Prayer, times: PrayerTimes): boolean {
+  return (prayer === 'maghrib' || prayer === 'isha') && timeToMinutes(times[prayer]) < NOON_MINUTES;
 }
 
 /** An anchor's name in the pickers: «بعد الفجر», or «قبل الفجر» for a habit reminded before its prayer. */

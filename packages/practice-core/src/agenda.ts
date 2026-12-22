@@ -15,14 +15,16 @@ import {
   isPaused,
   isPausedOn,
   isDayAnswered,
+  isFastingPlan,
   isPlanDueOn,
+  FASTING_DEED,
   minimumOf,
   type AdherenceBand,
   type Plan,
 } from './plan.js';
 import { isExcused } from './storage.js';
-import { requiredOnDay } from './day-state.js';
-import { occurrences, type Rule } from './rules.js';
+import { isBarredOnDay, requiredOnDay } from './day-state.js';
+import { isForbiddenFastingDay, occurrences, type Rule } from './rules.js';
 import { activePrograms, type SinProgram } from './sin-program.js';
 import type { Store } from './storage.js';
 
@@ -99,11 +101,21 @@ export function planAsksOn(plan: Plan, date: LocalDate, opts: PlanDayOptions = {
 }
 
 /**
+ * True when the day leaves the plan out of view altogether: an act a day of a legal bar does not ask
+ * (`isBarredOnDay`), or a fast on a day whose fast is forbidden (`isForbiddenFastingDay`). Such a plan is neither asked
+ * nor offered as «ليست مطلوبة اليوم».
+ */
+export function isHiddenOn(store: Pick<Store, 'settings'>, plan: Plan, date: LocalDate, opts: PlanDayOptions = {}): boolean {
+  return isBarredOnDay(store, plan, date) || (isFastingPlan(plan) && isForbiddenFastingDay(date, opts.hijriOffset ?? 0));
+}
+
+/**
  * Plans that exist on `date` but do not ask for it («ليست مطلوبة اليوم»): still loggable, never counted as missed.
- * A plan paused on that day is not among them (it lives under «موقوفة مؤقتًا» in «عاداتي»).
+ * A plan paused on that day is not among them (it lives under «موقوفة مؤقتًا» in «عاداتي»), nor one the day hides
+ * ({@link isHiddenOn}).
  */
 export function plansNotAskedOn(store: Store, date: LocalDate, opts: PlanDayOptions = {}): Plan[] {
-  return store.plans.filter((p) => p.createdOn <= date && !isPausedOn(p, date) && !planAsksOn(p, date, opts));
+  return store.plans.filter((p) => p.createdOn <= date && !isPausedOn(p, date) && !planAsksOn(p, date, opts) && !isHiddenOn(store, p, date, opts));
 }
 
 /**
@@ -133,6 +145,9 @@ function habitItem(store: Pick<Store, 'settings' | 'plans'>, plan: Plan, date: L
  */
 function relativeItem(rel: Relative, date: LocalDate): RelativeItem | null {
   if (rel.history.includes(date)) return { kind: 'relative', relativeId: rel.id, done: true, overdueDays: 0 };
+  // A person is not due before he was in the list: before his rhythm's first day, or before his first contact.
+  if ((rel.rule.kind === 'everyNDays' || rel.rule.kind === 'everyNWeeks') && date < rel.rule.anchor) return null;
+  if (rel.history.length > 0 && rel.history.every((d) => d > date)) return null;
   const before = rel.history.filter((d) => d < date);
   const asOfDay: Relative = { ...rel, history: before, lastContactedOn: latestDate(before) };
   const due = nextDue(asOfDay, date);
@@ -150,6 +165,8 @@ function programItem(programs: readonly SinProgram[], date: LocalDate): ProgramI
 function occasionItems(occasions: readonly AgendaOccasion[], date: LocalDate, hijriOffset: number): OccasionItem[] {
   const out: OccasionItem[] = [];
   for (const o of occasions) {
+    // No fast is offered on a day whose fast is forbidden (الأيام البيض on 13 Dhu al-Hijja).
+    if (o.deed === FASTING_DEED && isForbiddenFastingDay(date, hijriOffset)) continue;
     try {
       if (occurrences(o.rule, date, date, { hijriOffset }).length === 0) continue;
     } catch {
@@ -167,7 +184,7 @@ function occasionItems(occasions: readonly AgendaOccasion[], date: LocalDate, hi
  * first habit; paused plans and visited sick people are not in the day. Pure; the store is not changed.
  */
 export function dayAgenda(store: Store, date: LocalDate, opts: AgendaOptions = {}): AgendaItem[] {
-  const asked = store.plans.filter((p) => planAsksOn(p, date, opts)).map((p) => {
+  const asked = store.plans.filter((p) => planAsksOn(p, date, opts) && !isBarredOnDay(store, p, date)).map((p) => {
     const item = habitItem(store, p, date);
     if (missedDayBefore(store, p, date, opts)) {
       item.missedYesterday = true;

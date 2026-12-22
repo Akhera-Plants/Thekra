@@ -21,7 +21,7 @@
  * {@link StreakOptions.isPeriodicAct} as to `limits`.
  * Pure; the store is not changed.
  */
-import { addDays, isoMillis, parseDate, type IsoTime, type LocalDate } from './dates.js';
+import { addDays, isoMillis, maxDate, parseDate, type IsoTime, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
 import { correctLog, isEbbOn, logDone, type Plan } from './plan.js';
 import { isExcused, type Store } from './storage.js';
@@ -58,8 +58,10 @@ export function canMakeUp(date: LocalDate, today: LocalDate, now: number = Date.
 }
 
 /**
- * Logs `amount` on `date` the way the streak expects: a plain add (`logDone`) inside the make-up window, otherwise a
- * correction stamped `nowIso` (the amount is kept in the record; the streak ignores it). Use for every log of a past day.
+ * Logs `amount` on `date` the way the streak expects: a plain add (`logDone`) inside the make-up window, or on a day
+ * that already holds an amount (more on a day already done keeps it counting, round 9 ش-1); otherwise a correction
+ * stamped `nowIso` (an empty day filled late is kept in the record; the streak ignores it). Use for every log of a past
+ * day.
  */
 export function logForDay(
   plan: Plan,
@@ -69,8 +71,8 @@ export function logForDay(
   nowIso: IsoTime = new Date().toISOString(),
   deadlineOf = makeUpDeadline,
 ): Plan {
-  if (canMakeUp(date, today, isoMillis(nowIso), deadlineOf)) return logDone(plan, date, amount);
-  return correctLog(plan, date, (plan.log[date] ?? 0) + amount, nowIso);
+  if (canMakeUp(date, today, isoMillis(nowIso), deadlineOf) || (plan.log[date] ?? 0) > 0) return logDone(plan, date, amount);
+  return correctLog(plan, date, amount, nowIso);
 }
 
 /** True when the plan's log on `date` counts for the streak: above 0 and written before the make-up deadline. */
@@ -89,7 +91,7 @@ export function streakDay(store: Store, date: LocalDate, opts: StreakOptions = {
   const deadlineOf = opts.deadlineOf ?? makeUpDeadline;
   // «يومي ثقيل» (a plan ebb) or «انشغالات طارئة» (round 6 `busy`): the minimum counts, anything logged completes the day.
   if (asked.some((p) => isEbbOn(p, date)) || store.settings.dayStates?.some((e) => e.date === date && e.state === 'busy')) {
-    return habits.some((p) => countsOn(p, date, deadlineOf)) ? 'complete' : 'incomplete';
+    return asked.some((p) => countsOn(p, date, deadlineOf)) ? 'complete' : 'incomplete';
   }
   return asked.every((p) => countsOn(p, date, deadlineOf)) ? 'complete' : 'incomplete';
 }
@@ -100,11 +102,17 @@ function streakPlans(store: Store, opts: StreakOptions): Plan[] {
   return store.plans.filter((p) => !periodic(p));
 }
 
-/** The first day any habit plan exists, or null without one: nothing before it can be asked. */
-function firstPlanDay(store: Store, opts: StreakOptions): LocalDate | null {
+/** The streak never reads further back than this many days (about ten years): a bad `createdOn` costs nothing. */
+export const STREAK_HORIZON_DAYS = 3650;
+
+/**
+ * The first day any habit plan exists, or null without one: nothing before it can be asked. Never earlier than
+ * {@link STREAK_HORIZON_DAYS} before `today`.
+ */
+function firstPlanDay(store: Store, today: LocalDate, opts: StreakOptions): LocalDate | null {
   let first: LocalDate | null = null;
   for (const p of streakPlans(store, opts)) if (first === null || p.createdOn < first) first = p.createdOn;
-  return first;
+  return first === null ? null : maxDate(first, addDays(today, -STREAK_HORIZON_DAYS));
 }
 
 /** An incomplete day that may still be completed: today, or yesterday inside its make-up window. */
@@ -114,7 +122,7 @@ function isOpenDay(date: LocalDate, today: LocalDate, opts: StreakOptions): bool
 
 /** Complete days in a row up to `today` (an open day does not break it; skipped and excused days pass through). */
 export function currentStreak(store: Store, today: LocalDate, opts: StreakOptions = {}): number {
-  const first = firstPlanDay(store, opts);
+  const first = firstPlanDay(store, today, opts);
   if (first === null) return 0;
   let count = 0;
   for (let d = today; d >= first; d = addDays(d, -1)) {
@@ -127,7 +135,7 @@ export function currentStreak(store: Store, today: LocalDate, opts: StreakOption
 
 /** The longest run of complete days from the first plan up to `today` (an open day does not end a run). */
 export function longestStreak(store: Store, today: LocalDate, opts: StreakOptions = {}): number {
-  const first = firstPlanDay(store, opts);
+  const first = firstPlanDay(store, today, opts);
   if (first === null || first > today) return 0;
   let best = 0;
   let run = 0;
