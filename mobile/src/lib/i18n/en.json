@@ -158,9 +158,9 @@
   "home": {
     "title": "Thekra",
     "subtitle": "Where would you like to start today?",
-    "sinAction": "Help me lighten a sin",
+    "sinAction": "Lighten a sin",
     "sinSubtitle": "Read what helps you resist it",
-    "goodDeedAction": "Guide me to an act of obedience",
+    "goodDeedAction": "Help me do a good deed",
     "goodDeedSubtitle": "Read what motivates and rewards",
     "continueReading": "Continue reading",
     "eyebrow": "A reminder for every step",
@@ -233,7 +233,7 @@
     "lead": "Know its virtue, and take the first step."
   },
   "motivations": {
-    "title": "Motivations",
+    "title": "Its virtue and reward",
     "reward": "Reward",
     "oppositeSin": "Opposite sin",
     "empty": "No motivations yet",
@@ -295,7 +295,7 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "clearCache": "Clear offline cache",
-    "clearCacheConfirm": "This will delete saved content for offline use. Are you sure?",
+    "clearCacheConfirm": "Saved content for offline reading will be deleted. Continue?",
     "version": "Version",
     "syncNow": "Sync now",
     "syncOk": "Synced",
@@ -314,7 +314,7 @@
     "syncLast": "last sync {{time}}",
     "signedIn": "Signed in on this device",
     "vaultHint": "An encrypted copy of your “Lighten” programs in your account.",
-    "exportHint": "A file, thekra-export.json, with your account data. It contains private data: keep it somewhere safe and do not send it to anyone.",
+    "exportHint": "Your data file. It contains private data: keep it somewhere safe and do not send it to anyone.",
     "clearCacheHint": "Texts saved for reading offline.",
     "clearCacheAction": "Clear it",
     "signOutTitle": "Sign out of your account?",
@@ -345,7 +345,7 @@
     "freeTime": {
       "title": "Your free time a day",
       "lead": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
-      "question": "How many free minutes are in your day?",
+      "question": "How many minutes can you free up in your day after your obligations and roles?",
       "unset": "Not set yet",
       "saved": "Free time saved: {{time}}.",
       "save": "Save"
@@ -440,7 +440,7 @@
     "notFound": "Content not found",
     "unknown": "An unexpected error occurred",
     "title": "This couldn't load right now",
-    "screen": "Something went wrong on this screen. Try again, or go back to home."
+    "screen": "This screen could not be shown. Try again, or go back to home."
   },
   "practice": {
     "title": "My habits",
@@ -616,14 +616,14 @@
       "fixItBody": "Finish today with whatever you can: any amount counts, and nothing is added to tomorrow.",
       "partialLabel": "Amount done ({{unit}})",
       "logPartial": "Log",
-      "helpers": "What helps",
+      "helpers": "Texts that help you",
       "today": "Today",
       "fixSaved": "The log was corrected",
       "settingsSaved": "Settings saved",
       "deleted": "Habit deleted"
     },
     "duties": {
-      "title": "My duties and roles",
+      "title": "Obligatory prayers and your roles",
       "intro": "Before voluntary deeds: obligations first. Choose your roles, then estimate your free time per day.",
       "roles": "My roles",
       "role": {
@@ -634,7 +634,7 @@
         "study": "Study",
         "home": "Home"
       },
-      "freeMinutes": "How many free minutes do you have per day after your duties and roles?",
+      "freeMinutes": "How many minutes can you free up in your day after your obligations and roles?",
       "freeHint": "Usually between two and five hours.",
       "minutes_one": "1 minute",
       "minutes_other": "{{count}} minutes",
@@ -747,16 +747,16 @@
     },
     "periodic": {
       "title": "Periodic acts",
-      "lead": "Ties of kinship and the habits that do not repeat every day.",
+      "lead": "Ties of kinship and loved ones, and the habits that do not repeat every day.",
       "all": "All",
       "add": "Add a periodic act",
       "addHabit": "A habit on set days",
       "addHabitHint": "A weekly sadaqah or the Friday night prayer, for example; you choose its days when adding it.",
       "habitsTitle": "Periodic habits",
-      "manageKinship": "Manage ties of kinship",
+      "manageKinship": "Edit the lists",
       "empty": "No periodic acts yet",
       "noNext": "No date soon",
-      "people": "People lists",
+      "people": "Ties of kinship and loved ones",
       "count": "Your periodic acts: {{n}} of {{max}}",
       "added": "Added"
     },
@@ -886,7 +886,7 @@
         "lead": "Two minutes with yourself, without blame. Everything here is optional.",
         "steady": "What you kept",
         "steadyNone": "Nothing was complete this week; next week is a new chance.",
-        "weak": "Where you weakened",
+        "weak": "What was hard for you?",
         "weakNone": "You missed nothing, praise be to Allah.",
         "step": "One step for next week",
         "stepHabit": "Habit",
@@ -967,7 +967,7 @@
       "pledgeIfShort": "If I miss it two days: {{deed}}",
       "pledgeChoose": "Choose a deed",
       "pledgeAmount": "Amount",
-      "pledgeEvidence": "What helps",
+      "pledgeEvidence": "Texts that help you",
       "pledgeSave": "Save",
       "pledgeDelete": "Delete the pledge",
       "pledgeDeleteConfirm": "The pledge for “{{habit}}” will be deleted.",
@@ -1245,7 +1245,7 @@
     "start": "Start the program",
     "stage": "Stage {{n}} of {{total}}",
     "since": "Since {{date}}",
-    "stageHint": "Each stage lasts at least 7 days; you move on after logging 4 of them. Staying longer carries no penalty.",
+    "stageHint": "You stay in each stage at least 7 days, and move on to the next when you log your state on 4 of them; there is nothing against you if you stay.",
     "actions": "Practical steps",
     "gradualSteps": "Gradual steps",
     "alternatives": "Good habits in its place",
@@ -1303,8 +1303,8 @@
       "verseCitation": "{{surah}} {{chapter}}:{{ayah}}",
       "which": "Which program is this moment for?",
       "toolsTitle": "Tools that help",
-      "evidence": "What helps",
-      "evidenceFor": "What helps: {{act}}",
+      "evidence": "Texts that help you",
+      "evidenceFor": "Texts that help you: {{act}}",
       "evidenceMissing": "The text could not be shown now. Try again shortly.",
       "kicker": "Do this now",
       "orOther": "Or one of these:",
@@ -1414,7 +1414,7 @@
       "stages": "Stages",
       "loops": "Its loop",
       "notebook": "Notebook",
-      "journey": "My journey"
+      "journey": "Stages"
     },
     "notebookEmpty": "What you log each day shows here, with your notes.",
     "textsAll": "All the verses and hadith on its page",
@@ -1950,7 +1950,7 @@
   "topic": {
     "branchesTitle": "From the branches of faith",
     "branchRelatedTitle": "Linked to this branch",
-    "makeHabit": "Make it my habit",
+    "makeHabit": "Make it a habit",
     "habitAdded": "In your habits",
     "pairTitle": "Opposite virtue",
     "oppositeTitle": "Opposite sin",
@@ -2393,14 +2393,14 @@
     "fard": {
       "early": "Start of its time",
       "onTime": "Within its time",
-      "evidence": "What helps",
-      "off": "Stop tracking the obligatory prayers",
+      "evidence": "Texts that help you",
+      "off": "Stop following the obligatory prayers",
       "offHint": "Your marks are kept; turn it on again from «Add».",
-      "offToast": "Obligatory prayers tracking is off",
+      "offToast": "Following the obligatory prayers is off",
       "qada": "Made up"
     },
     "mend": {
-      "evidence": "What helps",
+      "evidence": "Texts that help you",
       "choose": "Choose it for today",
       "chosenToast": "Your deed for today is chosen",
       "doneLine": "Done.",
@@ -2412,7 +2412,7 @@
       "fard": "Obligatory prayers",
       "fardHint": "Mark each prayer: at the start of its time, within it, or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
-      "freeQuestion": "How many free minutes are in your day? (optional)",
+      "freeQuestion": "How many minutes can you free up in your day after your obligations and roles? (optional)",
       "freeDrag": "Drag to choose"
     },
     "loop": {
@@ -2732,7 +2732,7 @@
     },
     "lighten": {
       "title": "Lighten",
-      "type": "Lighten habit",
+      "type": "Lighten program",
       "covered": "Lighten · covered",
       "tapHint": "Tap to open it with your fingerprint or device code",
       "coveredDay": "Lighten details are covered.",
@@ -2750,7 +2750,7 @@
       "learnLine": "Look at what came before the slip (the time, the place, the feeling) and close that door before it opens."
     },
     "habits": {
-      "title": "Your habits",
+      "title": "Habits",
       "maxLine": "{{max}} habits at most · you have {{count}}",
       "add": "Add a habit",
       "empty": "No habit yet. Start with a small one you can keep.",

@@ -191,6 +191,7 @@
     "signInNow": "Sign in",
     "later": "Later",
     "passwordHint": "At least 10 characters.",
+    "sessionUnknown": "We couldn't check your sign-in right now. You are still signed in; try again in a moment.",
     "privacyPolicy": "Privacy policy",
     "why": {
       "bookmark": "Saved texts are kept in your account, so you find them on all your devices.",
@@ -277,7 +278,7 @@
       "unset": "Not set yet",
       "hint": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
       "saved": "Free time saved: {time}.",
-      "question": "How many free minutes are in your day?",
+      "question": "How many minutes can you free up in your day after your obligations and roles?",
       "save": "Save"
     }
   },
@@ -766,7 +767,7 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "back": "Back",
-      "confirmDelete": "Are you sure you want to delete this?",
+      "confirmDelete": "Delete it?",
       "prev": "Previous",
       "next": "Next",
       "showing": "Showing {count} of {total}"
@@ -1522,7 +1523,7 @@
         "outside": "This deed’s time: {range}. Choose a time inside it."
       },
       "added": "«{title}» is in your habits; you will find it under «Today».",
-      "freeMinutesQuestion": "How many free minutes are in your day? (optional)",
+      "freeMinutesQuestion": "How many minutes can you free up in your day after your obligations and roles? (optional)",
       "strategy": "A strategy",
       "days": "The days",
       "daysCount": "{count, plural, one {1 day a week} other {{n} days a week}}",
@@ -1643,7 +1644,7 @@
       "d6": "Saturday"
     },
     "kinship": {
-      "title": "Ties of kinship",
+      "title": "Ties of kinship and loved ones",
       "lead": "Your relatives and how often to reach each one. A name or nickname only, no phone numbers.",
       "form": {
         "title": "Add a relative",
@@ -1694,7 +1695,7 @@
       "export": "Download the calendar file",
       "icsTitle": "Ties of kinship",
       "icsTitleNamed": "Ties of kinship: {name}",
-      "icsName": "Ties of kinship",
+      "icsName": "Ties of kinship and loved ones",
       "edit": "Edit",
       "removeNoteDevice": "This relative is removed from your list.",
       "removeNoteAccount": "This relative is removed from your account and all your devices.",
@@ -1838,7 +1839,7 @@
       "addRelative": "Add a relative",
       "addHabit": "Add a habit on set days",
       "empty": "No periodic acts yet: a relative to keep in touch with, or a habit on set days.",
-      "kinship": "People lists",
+      "kinship": "Ties of kinship and loved ones",
       "habitsTitle": "Dated acts",
       "habitNote": "Periodic act · reminder",
       "none": "No date soon",
@@ -2117,7 +2118,7 @@
         "lead": "Two minutes with yourself, without blame. Everything here is optional.",
         "steady": "What you kept",
         "steadyNone": "Nothing was complete this week; next week is a new chance.",
-        "weak": "What was hard",
+        "weak": "What was hard for you?",
         "weakNone": "You missed nothing, praise be to Allah.",
         "missed": "{count, plural, one {Not done on 1 day} other {Not done on {n} days}}",
         "step": "One step for next week",
@@ -2666,8 +2667,8 @@
       "turnOn": "Track your prayers"
     },
     "evidenceButton": {
-      "evidence": "What helps",
-      "evidenceOf": "What helps: {deed}"
+      "evidence": "Texts that help you",
+      "evidenceOf": "Texts that help you: {deed}"
     },
     "start": {
       "skipAll": "Skip the start",
@@ -3177,7 +3178,7 @@
       "back": "Back"
     },
     "myHabits": {
-      "title": "Your habits",
+      "title": "Habits",
       "add": "Add a habit",
       "limitLine": "{max} habits at most",
       "count": "you have {n}",
@@ -3459,7 +3460,7 @@
       "pathPeople": "People’s rights: leave it or lighten it with real effort.",
       "gradualTitle": "Gradual steps",
       "stageOf": "Stage {n} of {total}",
-      "stageRule": "Each stage lasts at least {days} days; you move on when you check in on most days of the week.",
+      "stageRule": "You stay in each stage at least {days} days, and move on to the next when you log your state on 4 of them; there is nothing against you if you stay.",
       "actionsTitle": "Practical steps",
       "heartNote": "A sound heart needs two things: close the doors to the sin, and fill your time with good deeds so it holds firm against temptation.",
       "alternativesTitle": "Good habits to put in its place",
@@ -3485,7 +3486,7 @@
       "tabsLabel": "Program sections",
       "tabs": {
         "today": "Today",
-        "journey": "My journey"
+        "journey": "Stages"
       },
       "switchLabel": "{name}. Switch the program or start another",
       "switchTitle": "Your programs",
@@ -3746,7 +3747,7 @@
   "topic": {
     "branchesTitle": "From the branches of faith",
     "branchRelatedTitle": "Linked to this branch",
-    "makeHabit": "Add to your plan",
+    "makeHabit": "Make it a habit",
     "habitAdded": "Added to your plan",
     "makePeriodic": "Make it a periodic act",
     "periodicAdded": "In your periodic acts",
