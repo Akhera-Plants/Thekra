@@ -190,6 +190,9 @@
 /* Round 9 (ر1): «القائمة» beside the brand on the inline-start side. Under 420px the language and theme controls move into
    its drawer, so every header control keeps its 44px and stays on screen down to 320px. */
 .header-start{display:flex;align-items:center;gap:8px;min-width:0}
+/* With large text (200%) the controls wrap under the brand instead of covering it (round 9, ر9). */
+.site-header{height:auto;min-height:94px;flex-wrap:wrap;row-gap:4px}.site-header .main-nav{margin-inline-start:auto}
+@media(max-width:650px){.site-header{min-height:77px}}
 .drawer-prefs{display:none}
 @media(max-width:359px){.header-start{gap:4px}.site-public .header-auth .auth-button{padding-inline:10px}}
 @media(max-width:419px){.drawer-prefs{display:flex}.site-header .main-nav>:is([data-locale-switch],.theme-toggle){display:none}}

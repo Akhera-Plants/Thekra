@@ -270,7 +270,8 @@ export function QuoteCard({
         aria-labelledby={`quote-${quote.id}-text`}
       >
         <header className="flex flex-wrap items-start justify-between gap-x-3">
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          {/* min-w-min: with large text the tools wrap under the chip instead of covering it (round 9, ر9). */}
+          <div className="flex min-w-min flex-1 flex-col items-start gap-2">
             {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only; the type opens the sources (round 8). */}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <QuoteTypeChip
