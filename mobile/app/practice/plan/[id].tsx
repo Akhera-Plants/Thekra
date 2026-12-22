@@ -78,6 +78,7 @@ import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { EvidenceList } from '@/components/practice/EvidenceList';
 import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
+import { MakeUpAction, useMakeUpOffer } from '@/components/practice/MakeUp';
 import { MonthPanel } from '@/components/practice/PlanHistoryAndSettings';
 import { PlanEditSheet } from '@/components/practice/PlanEditSheet';
 import { TodayPanel } from '@/components/practice/PlanTodayCard';
@@ -333,6 +334,8 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const [relapseDismissed, setRelapseDismissed] = useState(false);
   const d = today();
   const view = planView(plan, d, { store, planDays });
+  const missedDay = useMakeUpOffer(plan, d);
+  const makeUp = missedDay ? <MakeUpAction plan={plan} offer={missedDay} title={title} today={d} /> : null;
   const completion = habitCompletion(plan, d);
   const lines = milestoneLines(habitMilestones(plan, d));
   const update = (fn: (p: Plan) => Plan) => setStore((s) => updatePlan(s, plan.id, fn));
@@ -348,6 +351,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
           canLog
           last
           linked={false}
+          makeUp={makeUp}
           onToggle={() => update((p) => (p.slips?.[d] !== undefined ? clearSlips(p, d) : logSlips(p, d, 0, today())))}
           onCount={(n) => update((p) => logSlips(p, d, n, today()))}
         />
@@ -373,6 +377,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
           onFixCancel={() => setFixing(false)}
         />
       ) : null}
+      {makeUp && !isSlipsPlan(plan) ? <Wrap>{makeUp}</Wrap> : null}
 
       {periodicAct ? null : (
         <>
@@ -384,7 +389,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
       <SectionDivider />
       {periodicAct ? null : (
       <Section title={t('habitsHub.plan.progress')}>
-        <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}</Text>
+        {completion ? <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}</Text> : null}
         {lines.map((key) => (
           <Text key={key} variant="small" tone="link">
             {t(key)}

@@ -10,7 +10,10 @@
 import {
   addDays,
   ANCHOR_LABELS,
+  defaultMakeUpRule,
   isPrayerAnchor,
+  isSlipsPlan,
+  markMadeUp,
   weekday,
   type AgendaOccasion,
   type HabitLoop,
@@ -18,10 +21,16 @@ import {
   type IsoTime,
   type LocalDate,
   type MakeUpOffer,
+  type MakeUpOffered,
+  type MakeUpRule,
+  type Plan,
   type PrayerAnchor,
   type Rule,
+  type Store,
   type WeeklyReview,
 } from '@thekra/practice-core';
+import { pick, SIN_RETURN_VERSE, type CatalogHabit, type PracticeCatalog, type UiLocale } from './catalog-types';
+import { habitFor, isPeriodicPlan } from './reminders';
 
 // ── The tabs of «عاداتي» ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -70,7 +79,7 @@ export function heartCardView(slot: HeartSlot | null): HeartCardView | null {
 /**
  * What «صلّحها» shows for one habit:
  * - `none`: nothing to mend (no button on the row);
- * - `steps`: missed yesterday only: the three steps («لا تفوّتها مرتين», «اقضِ ما فاتك», «خفّف المقدار»);
+ * - `steps`: missed yesterday only: the steps («لا تفوّتها مرتين», «ما فاتك» when its rule still offers something, «خفّف المقدار»);
  * - `offer`: missed two asked days in a row (practice-core `makeUpOffer`): «أتبع السيئة الحسنة: اختر عملًا واحدًا
  *   اليوم» with the deeds, then the steps;
  * - `chosen`: a deed was chosen for this run of misses and is not done yet: the deed and «فعلته»;
@@ -91,6 +100,56 @@ export function mendState(args: { offer: MakeUpOffer | null; missedYesterday: bo
 /** The row carries «صلّحها» in these states. */
 export function showsMend(state: MendState): boolean {
   return state === 'steps' || state === 'offer' || state === 'chosen';
+}
+
+// ── «عوّضها» ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** What becomes of a missed day of a habit, with the line and the texts beside it. */
+export interface HabitMakeUpView {
+  rule: MakeUpRule;
+  line: string;
+  /** Public Quote ids. */
+  evidence: readonly string[];
+}
+
+/**
+ * The habit's own rule in the catalog; else, for a habit of leaving a sin, the return after a sin with its verse; else the
+ * default of a habit the member wrote. Null while none is served.
+ */
+export function habitMakeUpView(plan: Plan, catalog: Pick<PracticeCatalog, 'habits' | 'customMakeUp' | 'sinReturns'>, locale: UiLocale): HabitMakeUpView | null {
+  const own = habitFor(plan, catalog.habits)?.makeup;
+  if (own) return { rule: own, line: pick(own, 'line', locale), evidence: own.evidence };
+  if (isSlipsPlan(plan)) {
+    const returns = catalog.sinReturns;
+    return returns ? { rule: { kind: 'substitute', substitutes: returns.choices }, line: pick(returns, 'line', locale), evidence: [SIN_RETURN_VERSE] } : null;
+  }
+  const written = catalog.customMakeUp?.[isPeriodicPlan(plan, catalog.habits) ? 'periodic' : 'habit'];
+  return written ? { rule: defaultMakeUpRule(plan), line: pick(written, 'line', locale), evidence: [] } : null;
+}
+
+/**
+ * The day the act of a missed day is entered on: today while its time is open, else the latest day of its window, for an
+ * act already done then. practice-core refuses a fast on a day not fasted and one that already counts, so the day before is
+ * tried. Null: it cannot be entered.
+ */
+export function makeUpEntryDay(store: Pick<Store, 'settings' | 'plans'>, plan: Plan, offered: Extract<MakeUpOffered, { kind: 'later' }>, today: LocalDate): LocalDate | null {
+  const { window, isOpen, date } = offered;
+  const last = isOpen || window.lastDay > today ? today : window.lastDay;
+  const first = isOpen ? today : window.from.date;
+  for (let on = last; on >= first; on = addDays(on, -1)) {
+    try {
+      markMadeUp(store, plan, date, { on, today });
+      return on;
+    } catch {
+      // This day does not take the act.
+    }
+  }
+  return null;
+}
+
+/** The catalog habits behind the proposed keys, in order; a key the catalog does not hold is left out. */
+export function proposedDeeds(keys: readonly string[], habits: readonly CatalogHabit[]): CatalogHabit[] {
+  return keys.flatMap((key) => habits.find((h) => h.key === key) ?? []);
 }
 
 // ── Occasions ─────────────────────────────────────────────────────────────────────────────────────────────────

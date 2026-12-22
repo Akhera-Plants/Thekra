@@ -7,7 +7,7 @@
  * 4. the groups «الفرائض · عادات اليوم · الأعمال الدورية» right under the title: a badge row picks one on a phone, so
  *    no group needs scrolling to reach; from {@link SIDE_BY_SIDE_WIDTH} they show side by side. «عادات اليوم» opens
  *    with «هل فعلتها؟» for the past days still in the ask window (practice-core `pendingAsks`: فعلتها / لم أفعل), then
- *    the habits by part of the day (الصباح / النهار / المساء, hub-view `dayPartOf`) with the inline counter; «صلّحها» only on a row in the gap context;
+ *    the habits by part of the day (الصباح / النهار / المساء, hub-view `dayPartOf`) with the inline counter; «عوّضها» or «صلّحها» only on a row with a missed day;
  *    «قضاء الفوائت» is inside «الفرائض»;
  * 5. ONE heart card (practice-core `heartSlot`), as in the reference (after the day's list);
  * 6. one collapsed «المزيد لليوم» and the widget line. No «صحبتك»: «صحبة» is not shown for now (owner 2026-12-11).
@@ -28,12 +28,14 @@ import {
   dayStateOn,
   didItBox,
   FARD_LABELS,
+  fardAskedOn,
   fardEnabled,
   isPaused,
   clearSlips,
   isSlipsPlan,
   logForDay,
   logSlips,
+  madeUpOn,
   makeUpOffer,
   missedDayBefore,
   methodConfig,
@@ -44,6 +46,7 @@ import {
   qadaProgress,
   resolveHomeSections,
   setFardTracking,
+  unloggedDays,
   updatePlan,
   type HabitItem,
   type LocalDate,
@@ -62,6 +65,7 @@ import { useAgendaActions, useAgendaRows, useDateNames, useDayAgenda, useOffDayH
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import type { AgendaRowModel } from '@/lib/practice/wird';
 import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
+import { MakeUpAction, useMakeUpOffers } from '@/components/practice/MakeUp';
 import { DayState } from '@/components/practice/hub/DayState';
 import { HeartSlotCard, planTitleOf } from '@/components/practice/hub/HeartCards';
 import { DayMessageCard } from '@/components/practice/hub/SelfMessageCards';
@@ -120,6 +124,8 @@ export function TodayTab({ today }: { today: LocalDate }) {
   const store = usePracticeStore((s) => s.store);
   const [openDay, setOpenDay] = useState<LocalDate | null>(null);
   const day = dayStateOn(store, today);
+  // A day of a legal bar asks no prayer: the group is not shown, and «فرائضي» carries its message.
+  const groups = TODAY_GROUPS.filter((key) => key !== 'fard' || day.state !== 'shari');
   const lineKey = dayStateLineKey(day);
   const lightenKey = dayStateLightenKey(day, activePrograms(store.programs).length > 0);
   const model = useTodayModel(today);
@@ -146,7 +152,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
       {/* Every group on screen, side by side when wide and one after the other on a phone: the tabs above already name
           each kind, so a segment row here repeated them (round 9 د21, ت-12). */}
       <View style={wide ? styles.columns : styles.groups}>
-        {TODAY_GROUPS.map((key) => (
+        {groups.map((key) => (
           <View key={key} style={styles.column}>
             <Text variant="title" accessibilityRole="header">
               {t(`habitsHub.today.groups.${key}`)}
@@ -255,6 +261,7 @@ function TitleRow({ today }: { today: LocalDate }) {
  * of a habit has no log, opens a sheet listing those days (`planId` keeps one habit's). One «فعلتها» box per row (owner
  * 2026-12-21): ticking logs the day, unticking marks «لم أفعل». An answered row stays while the sheet is open, so a
  * wrong tick can be undone. Until filled the day counts as «لم تتم»; after the method's `graceDays` it cannot be filled.
+ * Over the button, the days left for the day whose time ends first (owner round 10, practice-core `unloggedDays`).
  */
 export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?: string }) {
   const { t } = useTranslation();
@@ -270,6 +277,10 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
   const askOptions = useMemo(() => ({ ...planDays, isPeriodicAct: (p: Plan) => habitFor(p, habits)?.kind === 'periodic' }), [planDays, habits]);
   const mine = useCallback((a: { planId: string }) => only === undefined || a.planId === only, [only]);
   const unanswered = useMemo(() => pendingAsks(store, today, askOptions).filter(mine).length, [store, today, askOptions, mine]);
+  const nextToClose = useMemo(
+    () => unloggedDays(store, today, askOptions).find((day) => only === undefined || day.planIds.includes(only)),
+    [store, today, askOptions, only],
+  );
   const asks = useMemo(() => pendingAsks(store, today, { ...askOptions, keep: answered }).filter(mine), [store, today, askOptions, answered, mine]);
   const toggle = useCallback(
     (planId: string, date: LocalDate, did: boolean) => {
@@ -294,7 +305,8 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
   if (asks.length === 0 && !isOpen) return null;
   const yesterday = addDays(today, -1);
   return (
-    <>
+    <View style={styles.asks}>
+      {nextToClose ? <Text variant="small">{t('habitsHub.ask.left', { count: nextToClose.daysLeft })}</Text> : null}
       <Button
         label={unanswered > 0 ? t('habitsHub.ask.openCount', { n: unanswered }) : t('habitsHub.ask.open')}
         icon={CalendarClock}
@@ -304,7 +316,7 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
       {isOpen ? (
         <BottomSheet visible title={t('habitsHub.ask.title')} onClose={close} footer={<Button label={t('habitsHub.ask.close')} variant="outline" size="lg" onPress={close} />}>
           <View style={styles.asks}>
-            <Text tone="muted">{t('habitsHub.ask.note', { days: methodConfig().graceDays })}</Text>
+            <Text tone="muted">{t('habitsHub.ask.note', { days: t('habitsHub.ask.days', { count: methodConfig().graceDays }) })}</Text>
             {asks.length === 0 ? <Text>{t('habitsHub.ask.allFilled')}</Text> : null}
             {asks.map(({ planId, date }) => {
               const plan = store.plans.find((p) => p.id === planId);
@@ -342,7 +354,7 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
           </View>
         </BottomSheet>
       ) : null}
-    </>
+    </View>
   );
 }
 
@@ -362,6 +374,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const [fixing, setFixing] = useState<string | null>(null);
   const [offOpen, setOffOpen] = useState(false);
   const fixPlan = store.plans.find((p) => p.id === fixing);
+  const makeUps = useMakeUpOffers(store.plans, today);
 
   const mendFor = useMemo(() => {
     const out = new Map<string, boolean>();
@@ -378,17 +391,24 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         doneToday: plan.log[today] ?? 0,
         paused: isPaused(plan),
       });
-      out.set(plan.id, showsMend(state));
+      // One way back on a row: the habit's own «عوّضها» comes before the steps, is one of them after two missed days, and
+      // once yesterday is answered the row asks for nothing more.
+      const isAnswered = makeUps.has(plan.id) || madeUpOn(plan, addDays(today, -1)) !== null;
+      out.set(plan.id, showsMend(state) && !(state === 'steps' && isAnswered));
     }
     return out;
-  }, [store, today, planDays, heart, habits]);
+  }, [store, today, planDays, heart, habits, makeUps]);
 
   const addOne = useCallback(
     (item: HabitItem) => setStore((s) => updatePlan(s, item.planId, (p) => logForDay(p, today, 1, todayFn()))),
     [setStore, today],
   );
 
-  const habitRows = model.habitRows.filter((r): r is Extract<AgendaRowModel, { kind: 'habit' }> => r.kind === 'habit');
+  const isHabitRow = (r: AgendaRowModel): r is Extract<AgendaRowModel, { kind: 'habit' }> => r.kind === 'habit';
+  // A habit not asked today that can still be made up stands with today's, not in the collapsed row.
+  const offDayRows = model.offDayRows.filter(isHabitRow);
+  const habitRows = [...model.habitRows.filter(isHabitRow), ...offDayRows.filter((r) => makeUps.has(r.item.planId))];
+  const restRows = offDayRows.filter((r) => !makeUps.has(r.item.planId));
   const occasions = model.habitRows.filter((r): r is Extract<AgendaRowModel, { kind: 'occasion' }> => r.kind === 'occasion');
   const program = model.habitRows.find((r): r is Extract<AgendaRowModel, { kind: 'program' }> => r.kind === 'program');
   const planOf = (planId: string) => store.plans.find((p) => p.id === planId);
@@ -407,6 +427,9 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
   const firstRowKey = bands[0]?.items[0]?.key;
   const renderHabit = (row: Extract<AgendaRowModel, { kind: 'habit' }>, last: boolean) => {
     const plan = planOf(row.item.planId);
+    const offer = makeUps.get(row.item.planId);
+    const hasFix = mendFor.get(row.item.planId) === true;
+    const makeUp = plan && offer && !hasFix ? <MakeUpAction plan={plan} offer={offer} title={row.title} today={today} /> : undefined;
     if (plan && isSlipsPlan(plan)) {
       return (
         <SlipsTodayRow
@@ -417,6 +440,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
           target={plan.method?.target ?? 0}
           canLog
           last={last}
+          makeUp={makeUp}
           onToggle={() => setStore((s) => updatePlan(s, plan.id, (p) => (p.slips?.[today] !== undefined ? clearSlips(p, today) : logSlips(p, today, 0, todayFn()))))}
           onCount={(n) => setStore((s) => updatePlan(s, plan.id, (p) => logSlips(p, today, n, todayFn())))}
         />
@@ -437,7 +461,8 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         onAddOne={addOne}
         onUndo={actions.undo}
         onMinimum={row.canMinimum ? actions.logMinimum : undefined}
-        onFix={mendFor.get(row.item.planId) ? (item) => setFixing(item.planId) : undefined}
+        makeUp={makeUp}
+        onFix={hasFix ? (item) => setFixing(item.planId) : undefined}
         afterLog={<AfterLog planId={row.item.planId} today={today} returned={actions.returned} />}
       />
     );
@@ -474,7 +499,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
         </View>
       ))}
       {program ? <ProgramRow done={program.done} meta={program.meta} /> : null}
-      {model.offDayRows.length > 0 ? (
+      {restRows.length > 0 ? (
         <View>
           <Pressable
             onPress={() => setOffOpen((v) => !v)}
@@ -483,14 +508,12 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
             style={({ pressed }) => [styles.toggle, pressed && styles.togglePressed]}
           >
             <Text variant="small" weight="medium" tone="muted" style={styles.toggleText}>
-              {t('practice.wird.notDueToday', { count: model.offDayRows.length })}
+              {t('practice.wird.notDueToday', { count: restRows.length })}
             </Text>
             <Icon icon={offOpen ? ChevronUp : ChevronDown} size={18} tone="muted" />
           </Pressable>
           {offOpen
-            ? model.offDayRows
-                .filter((r): r is Extract<AgendaRowModel, { kind: 'habit' }> => r.kind === 'habit')
-                .map((row, i, all) => renderHabit(row, i === all.length - 1))
+            ? restRows.map((row, i, all) => renderHabit(row, i === all.length - 1))
             : null}
         </View>
       ) : null}
@@ -512,7 +535,10 @@ interface IFardGroupProps {
   showQada?: boolean;
 }
 
-/** «الفرائض»: the five prayers when tracked (or the switch to track them), then «قضاء الفوائت». */
+/**
+ * «الفرائض»: the five prayers when tracked and asked today (or the switch to track them), then «قضاء الفوائت». A day of a
+ * legal bar asks none of it, so neither screen draws the group then.
+ */
 export function FardGroup({ today, showQada = true }: IFardGroupProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
@@ -523,7 +549,7 @@ export function FardGroup({ today, showQada = true }: IFardGroupProps) {
   return (
     <View style={styles.groups}>
       {fardEnabled(store) ? (
-        <FardSection today={today} />
+        fardAskedOn(store, today) ? <FardSection today={today} /> : null
       ) : (
         <SectionHeader
           title={FARD_LABELS[locale].title}

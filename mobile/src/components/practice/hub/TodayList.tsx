@@ -3,14 +3,14 @@
  * one row per task (habits, relatives as periodic acts, the generic private check-in), open ones first and done ones
  * sunk to the bottom, dimmed (`groupTodayRows`). Habits the day does not ask for sit in ONE collapsed row
  * «ليست مطلوبة اليوم (n)» that opens to loggable rows, never counted as missed. With no task: one line and an outlined «أضف عادة».
- * Logging works for today and the 6 days before; another day shows a quiet note and its state only.
+ * With `canLog` off a row shows its state only.
  */
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CalendarClock, ChevronDown, ChevronUp, Eye, Plus } from 'lucide-react-native';
-import type { HabitItem, LocalDate, RelativeItem } from '@thekra/practice-core';
+import { methodConfig, type HabitItem, type LocalDate, type RelativeItem } from '@thekra/practice-core';
 import type { HubLastLog } from '@/lib/practice/use-habits-hub';
 import { groupTodayRows, type AgendaRowModel } from '@/lib/practice/wird';
 import { radius, space, useStyles, type Theme } from '@/theme';
@@ -145,7 +145,7 @@ export function TodayList({
 
       {!canLog && (tasks.length > 0 || offDayRows.length > 0) ? (
         <Notice icon={date > today ? CalendarClock : Eye}>
-          {t(date > today ? 'practice.hub.futureNote' : 'practice.hub.pastNote')}
+          {date > today ? t('practice.hub.futureNote') : t('practice.hub.pastNote', { days: t('habitsHub.ask.days', { count: methodConfig().graceDays }) })}
         </Notice>
       ) : null}
 

@@ -198,6 +198,7 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
   const show = useDisplayTime();
   const prefs = usePracticeStore((s) => s.prefs);
   const setPrefs = usePracticeStore((s) => s.setPrefs);
+  const setHeart = usePracticeStore((s) => s.setHeart);
   const plans = usePracticeStore((s) => s.store.plans);
   const hasProgram = usePracticeStore((s) => s.store.programs.some((p) => p.endedAt === undefined));
   const fardTracked = usePracticeStore((s) => fardEnabled(s.store));
@@ -208,7 +209,13 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
   const timeLabel = t('practice.notifyPrefs.time');
   const showPrivate = hasProgram || prefs.sinReminders;
 
-  async function toggle(key: 'habitReminders' | 'sinReminders' | 'fardEarly', on: boolean) {
+  /** One evening time for this reminder and «محاسبة المساء». */
+  function setEveningTime(time: string) {
+    setHeart((h) => setHeartPrefs(h, { eveningFrom: time }));
+    setPrefs((p) => ({ ...p, eveningTime: time }));
+  }
+
+  async function toggle(key: 'habitReminders' | 'unloggedReminder' | 'sinReminders' | 'fardEarly', on: boolean) {
     if (await allowed(on)) setPrefs((p) => ({ ...p, [key]: on }));
   }
 
@@ -242,6 +249,14 @@ function HabitsTab({ allowed }: { allowed: Allowed }) {
           <Text variant="caption" tone="muted">
             {t('notifications.habit.timesHint')}
           </Text>
+        </View>
+      ) : null}
+      <View style={styles.switchRow}>
+        <SwitchRow label={t('practice.notifyPrefs.unlogged')} value={prefs.unloggedReminder} onValueChange={(v) => void toggle('unloggedReminder', v)} />
+      </View>
+      {prefs.unloggedReminder ? (
+        <View style={styles.sub}>
+          <TimeValueRow label={timeLabel} value={prefs.eveningTime} last onChange={setEveningTime} />
         </View>
       ) : null}
       {fardTracked ? (

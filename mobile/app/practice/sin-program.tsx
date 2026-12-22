@@ -105,6 +105,7 @@ import { useAuthStore } from '@/lib/stores/auth-store';
 import type { QuoteDto } from '@/lib/types/api';
 import { EvidenceList } from '@/components/practice/EvidenceList';
 import { SinProgramGuard, useLockProgram } from '@/components/practice/SinProgramGuard';
+import { MadeUpLine } from '@/components/practice/MakeUp';
 import { FixItSheet, useLimitLabel } from '@/components/practice/sin/FixItSheet';
 import { ProgramMethodNotice } from '@/components/practice/sin/ProgramMethodNotice';
 import { SinCaptureNote, SinCaptureSwitch } from '@/components/practice/sin/SinCapture';
@@ -859,12 +860,14 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
           ) : null}
 
           {/* ONE counter line (A-21 a): held days of the window and the days since the start or the last repentance. */}
-          <Text variant="body" weight="medium">
-            {`${showsHeldLine(counters) ? `${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ` : ''}${t(
-              counters.fromStart ? 'sinProgram.counters.sinceStart' : 'sinProgram.counters.sinceRepentance',
-              { count: counters.daysSinceRepentance },
-            )}`}
-          </Text>
+          {counters ? (
+            <Text variant="body" weight="medium">
+              {`${showsHeldLine(counters) ? `${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ` : ''}${t(
+                counters.fromStart ? 'sinProgram.counters.sinceStart' : 'sinProgram.counters.sinceRepentance',
+                { count: counters.daysSinceRepentance },
+              )}`}
+            </Text>
+          ) : null}
 
           <ProgramMethodNotice program={program} title={sinName} today={d} />
 
@@ -1011,6 +1014,7 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
           entry={entry}
           common={common}
           habits={catalog.data?.habits ?? []}
+          returns={catalog.data?.sinReturns}
           evidenceById={evidenceById}
           today={d}
         />
@@ -1194,6 +1198,7 @@ function Notebook({ program }: { program: SinProgram }) {
           <Text variant="small" tone="muted">
             {[shortDate(c.date), t(CHECK_IN_KEYS[checkInState(c)]), triggerLine(c, t)].filter(Boolean).join(' · ')}
           </Text>
+          {c.returned ? <MadeUpLine madeUp={c.returned} date={c.date} /> : null}
           {c.note ? <Text variant="body">{c.note}</Text> : null}
         </View>
       ))}

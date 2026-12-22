@@ -314,13 +314,14 @@ export function remindersOn(planned: readonly Pick<PlannedReminder, 'date'>[], d
 
 /** True when at least one reminder switch is on (otherwise the page says they are all off). */
 export function anyReminderOn(
-  prefs: Pick<PracticePrefs, 'habitReminders' | 'kinshipReminders' | 'eveningNudge' | 'fridayReminder' | 'sinReminders' | 'occasionReminders'> &
+  prefs: Pick<PracticePrefs, 'habitReminders' | 'kinshipReminders' | 'eveningNudge' | 'unloggedReminder' | 'fridayReminder' | 'sinReminders' | 'occasionReminders'> &
     Partial<Pick<PracticePrefs, 'intentionReminder' | 'weeklyStrategies'>>,
 ): boolean {
   return (
     prefs.habitReminders ||
     prefs.kinshipReminders ||
     prefs.eveningNudge ||
+    prefs.unloggedReminder ||
     prefs.fridayReminder ||
     prefs.sinReminders ||
     prefs.occasionReminders ||

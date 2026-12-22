@@ -5,8 +5,8 @@
  *   first, the deeds of `PLEDGE_DEED_INFO` (each with «المعينات»: public Quote ids read from the API), then «أتصدّق» and
  *   «عمل أختاره بنفسي»; once one is chosen, the deed and «فعلته»;
  * - then the steps, each with its own action and its strategy line in the moment it helps (F-12 a): (1) «لا تفوّتها
- *   مرتين»: log the least of it today; (2) «اقضِ ما فاتك»: log yesterday while it can still be logged (practice-core
- *   `isDayEditable`); (3) «خفّف المقدار»: open the habit to lower its amount.
+ *   مرتين»: log the least of it today; (2) «ما فاتك»: what the habit's own rule still offers for its last missed
+ *   day (MakeUp.tsx); (3) «خفّف المقدار»: open the habit to lower its amount.
  * Every change goes through practice-core; nothing is said about failing.
  */
 
@@ -16,10 +16,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BookOpenText, CircleCheck } from 'lucide-react-native';
 import {
-  addDays,
-  baseAmount,
   chooseMakeUp,
-  isDayEditable,
   logForDay,
   MAKE_UP_TEXTS,
   makeUpOffer,
@@ -40,6 +37,7 @@ import { formatAmount } from '@/lib/practice/reminders';
 import { usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { EvidenceList } from '@/components/practice/EvidenceList';
+import { makeUpActionKey, MakeUpBody, useMakeUpOffer } from '@/components/practice/MakeUp';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, CheckRow, Field, IconButton, Notice, Text, toast } from '@/ui';
 
@@ -91,47 +89,49 @@ function Step({ n, title, body, children }: { n: number; title: string; body: st
   );
 }
 
-export function HabitFixSheet({ visible, onClose, plan, habit, title, today }: HabitFixSheetProps) {
+export function HabitFixSheet({ visible, plan, ...rest }: HabitFixSheetProps) {
+  return visible && plan ? <FixSheet plan={plan} {...rest} /> : null;
+}
+
+function FixSheet({ onClose, plan, habit, title, today }: Omit<HabitFixSheetProps, 'visible' | 'plan'> & { plan: Plan }) {
   const { t } = useTranslation();
   const locale = useUiLocale();
   const store = usePracticeStore((s) => s.store);
   const heart = usePracticeStore((s) => s.heart);
   const setStore = usePracticeStore((s) => s.setStore);
   const planDays = usePlanDays();
+  const makeUp = useMakeUpOffer(plan, today);
   const [evidenceOf, setEvidenceOf] = useState<PledgeAction | null>(null);
-  if (!plan) return null;
+  const [isMakingUp, setIsMakingUp] = useState(false);
   const offer = makeUpOffer(store, plan, today, { ...planDays, heart });
-  const yesterday = addDays(today, -1);
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amount = (n: number) => formatAmount(n, plan.unit, habit, locale, unitFallback);
-  const doneToday = plan.log[today] ?? 0;
-  const least = minimumToLog(plan, today) ?? Math.max(0, requiredOn(plan, today) - doneToday);
-  const makeUp = isDayEditable(yesterday, today) && (plan.log[yesterday] ?? 0) <= 0;
-  const yesterdayAmount = baseAmount(plan);
+  const least = minimumToLog(plan, today) ?? Math.max(0, requiredOn(plan, today) - (plan.log[today] ?? 0));
   let n = 0;
 
-  function log(date: LocalDate, value: number) {
-    if (!plan || value <= 0) return;
-    setStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, date, value, today)));
+  function logLeast() {
+    setStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, today, least, today)));
     toast(t('practice.plan.logged'));
     onClose();
   }
 
+  if (makeUp && isMakingUp) {
+    return (
+      <BottomSheet visible title={title} onClose={onClose}>
+        <MakeUpBody plan={plan} offer={makeUp} today={today} onDone={onClose} />
+      </BottomSheet>
+    );
+  }
   return (
     <>
-      <BottomSheet visible={visible && evidenceOf === null} title={`${t('myHabits.fixTitle')}: ${title}`} onClose={onClose}>
+      <BottomSheet visible={evidenceOf === null} title={`${t('myHabits.fixTitle')}: ${title}`} onClose={onClose}>
         {offer ? <MakeUpPart plan={plan} on={offer.on} today={today} onEvidence={setEvidenceOf} /> : null}
         <Step n={++n} title={t('myHabits.fixSteps.least.title')} body={t('myHabits.fixSteps.least.body')}>
-          {least > 0 ? <Button label={t('myHabits.fixSteps.least.action', { amount: amount(least) })} onPress={() => log(today, least)} block /> : null}
+          {least > 0 ? <Button label={t('myHabits.fixSteps.least.action', { amount: amount(least) })} onPress={logLeast} block /> : null}
         </Step>
         {makeUp ? (
-          <Step n={++n} title={t('myHabits.fixSteps.makeUp.title')} body={t('myHabits.fixSteps.makeUp.body')}>
-            <Button
-              label={t('myHabits.fixSteps.makeUp.action', { amount: amount(yesterdayAmount) })}
-              onPress={() => log(yesterday, yesterdayAmount)}
-              variant="outline"
-              block
-            />
+          <Step n={++n} title={t('myHabits.fixSteps.makeUp.title')} body={makeUp.line}>
+            <Button label={t(makeUpActionKey(plan, makeUp.offered))} onPress={() => setIsMakingUp(true)} variant="outline" block />
           </Step>
         ) : null}
         <Step n={++n} title={t('myHabits.fixSteps.lighter.title')} body={t('myHabits.fixSteps.lighter.body')}>

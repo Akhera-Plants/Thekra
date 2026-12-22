@@ -366,3 +366,18 @@ describe('the policy words match practice-core (one wording on every client)', (
     }
   });
 });
+
+describe('planReminders — «ذكّرني إن لم أسجّل يومي»', () => {
+  const evenings = (prefs: Partial<PracticePrefs>) =>
+    planReminders(input({ ...emptyStore(), plans: [plan(quran, 2, ['06:00'])] }, { habitReminders: false, eveningNudge: false, ...prefs }, { days: 6 })).filter(
+      (r) => r.kind === 'unlogged' || r.kind === 'evening',
+    );
+
+  it('rings at most once a day, also beside «محاسبة المساء», and not at all when off', () => {
+    const list = evenings({ unloggedReminder: true, eveningNudge: true });
+    expect(list.length).toBeGreaterThan(0);
+    expect(new Set(list.map((r) => r.date)).size).toBe(list.length);
+    expect(evenings({ unloggedReminder: true }).some((r) => r.kind === 'unlogged')).toBe(true);
+    expect(evenings({})).toEqual([]);
+  });
+});

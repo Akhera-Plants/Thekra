@@ -118,7 +118,9 @@ describe('«التنبيهات» status (F-29 a): only what is true', () => {
   it('counts what rings on the day, and knows when every switch is off', () => {
     expect(remindersOn([{ date: '2026-11-07' }, { date: '2026-11-08' }, { date: '2026-11-07' }], '2026-11-07')).toBe(2);
     expect(anyReminderOn(DEFAULT_PREFS)).toBe(true);
-    expect(anyReminderOn({ ...off, kinshipReminders: false, eveningNudge: false, sinReminders: false, occasionReminders: false })).toBe(false);
+    const allOff = { ...off, kinshipReminders: false, eveningNudge: false, unloggedReminder: false, sinReminders: false, occasionReminders: false };
+    expect(anyReminderOn(allOff)).toBe(false);
+    expect(anyReminderOn({ ...allOff, unloggedReminder: true })).toBe(true);
     expect(anyReminderOn({ ...off, occasionReminders: true })).toBe(true);
   });
 });

@@ -481,6 +481,7 @@ function MujahadaContent() {
           entry={entry}
           common={common}
           habits={catalog.data?.habits ?? []}
+          returns={catalog.data?.sinReturns}
           evidenceById={evidence.data}
           today={d}
         />

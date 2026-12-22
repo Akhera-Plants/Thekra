@@ -24,12 +24,14 @@ import {
   dayDetails,
   didItBox,
   eveningOf,
-  fardEnabled,
+  fardAskedOn,
+  isDayEditable,
   FARD_LABELS,
   isCustomPeriodic,
   FARD_PRAYERS,
   programDayDetails,
   reviewDayOf,
+  unmarkMadeUp,
   updatePlan,
   weeklyOf,
   type DayLogState,
@@ -38,7 +40,7 @@ import {
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { shortDayTitle } from '@/lib/practice/calendar-grid';
-import { reviewWeekOf, slipPath, type SlipPath } from '@/lib/practice/hub-view';
+import { dayStateNameKey, reviewWeekOf, slipPath, type SlipPath } from '@/lib/practice/hub-view';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
 import { useDateNames, usePlanDays } from '@/lib/practice/use-habits-hub';
@@ -47,6 +49,7 @@ import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
 import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { CheckControl } from '@/components/practice/hub/AgendaRows';
+import { MadeUpLine } from '@/components/practice/MakeUp';
 import { HeartSheetView, planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, Icon, SectionDivider, Text, toast } from '@/ui';
@@ -157,7 +160,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
     <>
       {details.dayState.state !== 'normal' ? (
         <Text variant="small" tone="muted">
-          {t('habitsHub.day.state', { state: t(`habitsHub.dayState.states.${details.dayState.state}`) })}
+          {t('habitsHub.day.state', { state: t(dayStateNameKey(details.dayState)) })}
         </Text>
       ) : null}
 
@@ -196,6 +199,13 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                     <Text variant="small">{t('habitsHub.ask.did')}</Text>
                   </View>
                 ) : null}
+                {h.madeUp ? (
+                  <MadeUpLine
+                    madeUp={h.madeUp}
+                    date={date}
+                    onUndo={isDayEditable(h.madeUp.on, d) ? () => setStore((s) => updatePlan(s, h.planId, (p) => unmarkMadeUp(p, date))) : undefined}
+                  />
+                ) : null}
                 {h.reflection ? (
                   <Answers
                     items={[
@@ -215,7 +225,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
         </View>
       )}
 
-      {!single && fardEnabled(store) && marks.length > 0 ? (
+      {!single && fardAskedOn(store, date) && marks.length > 0 ? (
         <Text variant="small">
           {`${FARD_LABELS[locale].title}: ${marks
             .map(({ prayer, status }) => `${FARD_LABELS[locale].prayers[prayer]} ${t(`habitsTab.fard.${status}`)}`)
@@ -375,6 +385,7 @@ function ProgramsOfDay({ date, onClose }: { date: LocalDate; onClose: () => void
               <Text variant="small" tone="muted">
                 {p.checkIn ? t(`habitsHub.lighten.value.${checkInState(p.checkIn)}`) : t('habitsHub.lighten.noCheckIn')}
               </Text>
+              {p.checkIn?.returned ? <MadeUpLine madeUp={p.checkIn.returned} date={date} /> : null}
               {p.checkIn ? (
                 <Answers
                   items={[

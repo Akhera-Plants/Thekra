@@ -2,8 +2,8 @@
  * A habit row of «اليوم» (owner round 6, C-02a; the reference's row, our kit): the round check (logs what is left),
  * the title and one short line, opening the habit page; for a counted habit asked for more than one unit the
  * reference's inline counter «2 / 4» with «+» (one unit a tap, hub-view `hasCounter`). Under the row, only when they
- * apply: «صلّحها» (the gap context: a missed day, practice-core `makeUpOffer`) and «القدر الأدنى» (after a missed
- * day), or «سُجِّل · تراجع» after the last quick log.
+ * apply: «عوّضها» or «صلّحها» (a missed day: MakeUp.tsx, practice-core `makeUpOffer`) and «القدر الأدنى» (after a
+ * missed day), or «سُجِّل · تراجع» after the last quick log.
  */
 
 import React, { memo, useCallback } from 'react';
@@ -44,6 +44,8 @@ export interface TodayHabitRowProps {
   onUndo: () => void;
   onMinimum?: (item: HabitItem) => void;
   onFix?: (item: HabitItem) => void;
+  /** «عوّضها» / «اختر عملًا صالحًا بدلها» for the last missed day (MakeUp.tsx). */
+  makeUp?: React.ReactNode;
   /** Shown under «سُجِّل · تراجع» right after a tick («ترحيب حين تعود» or «نصّ في فضل العمل»). */
   afterLog?: React.ReactNode;
 }
@@ -62,6 +64,7 @@ export const TodayHabitRow = memo(function TodayHabitRow({
   onUndo,
   onMinimum,
   onFix,
+  makeUp,
   afterLog,
 }: TodayHabitRowProps) {
   const { t } = useTranslation();
@@ -89,8 +92,9 @@ export const TodayHabitRow = memo(function TodayHabitRow({
           <UndoLine kind={undo} onUndo={onUndo} />
           {undo === 'logged' && afterLog ? <View style={styles.after}>{afterLog}</View> : null}
         </>
-      ) : onMinimum || onFix ? (
+      ) : onMinimum || onFix || makeUp ? (
         <View style={styles.under}>
+          {makeUp}
           {onFix ? <Button label={t('myHabits.fix')} onPress={() => onFix(item)} variant="outline" size="sm" accessibilityLabel={`${t('myHabits.fix')}: ${title}`} /> : null}
           {onMinimum ? <Button label={t('habitsHub.today.minimum')} onPress={() => onMinimum(item)} variant="outline" size="sm" /> : null}
         </View>
@@ -137,6 +141,8 @@ export interface ISlipsTodayRowProps {
   last?: boolean;
   /** Opens the habit's page on a tap (not on that page itself). */
   linked?: boolean;
+  /** «عُد بعمل صالح» after a slip (MakeUp.tsx). */
+  makeUp?: React.ReactNode;
   /** «لم أزلّ اليوم» (0), or the count taken back when the day is entered. */
   onToggle: () => void;
   onCount: (slips: number) => void;
@@ -146,7 +152,7 @@ export interface ISlipsTodayRowProps {
  * «منهجية الزلّات»: a habit of leaving a sin, entered by its count. The circle says «لم أزلّ» (0); «+» adds a slip as it
  * happens, so the evening only confirms. Over the near target the day is a slip day, said nowhere here: no blame on the row.
  */
-export function SlipsTodayRow({ planId, title, slips, target, canLog, last, linked = true, onToggle, onCount }: ISlipsTodayRowProps) {
+export function SlipsTodayRow({ planId, title, slips, target, canLog, last, linked = true, makeUp, onToggle, onCount }: ISlipsTodayRowProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const open = useCallback(() => router.push(`/practice/plan/${planId}`), [planId]);
@@ -174,6 +180,7 @@ export function SlipsTodayRow({ planId, title, slips, target, canLog, last, link
         </View>
         <SlipCounter slips={slips} title={title} disabled={!canLog} onCount={onCount} />
       </View>
+      {makeUp ? <View style={styles.under}>{makeUp}</View> : null}
     </View>
   );
 }

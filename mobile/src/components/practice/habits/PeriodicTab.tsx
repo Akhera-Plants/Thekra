@@ -38,6 +38,7 @@ import {
   LIMITS,
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
+import { MakeUpAction, useMakeUpOffer } from '@/components/practice/MakeUp';
 import { hijriDayTitle } from '@/lib/practice/calendar-grid';
 import { pick } from '@/lib/practice/catalog-types';
 import { offeredPeriodicActs } from '@/lib/practice/periodic-suggestions';
@@ -179,6 +180,7 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   const signedIn = useAuthStore((s) => Boolean(s.user));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const [confirming, setConfirming] = useState(false);
+  const missedDay = useMakeUpOffer(plan, today);
   const habit = habitFor(plan, habits);
   const title = isCustomPeriodic(plan) ? plan.title : habit ? pick(habit, 'title', locale) : act.info ? act.info[locale] : plan.title;
   const doneToday = (plan.log[today] ?? 0) > 0;
@@ -230,6 +232,11 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
         <View style={styles.grow} />
         <EditLink onPress={edit} label={title} />
       </View>
+      {missedDay && !doneToday ? (
+        <View style={styles.actions}>
+          <MakeUpAction plan={plan} offer={missedDay} title={title} today={today} />
+        </View>
+      ) : null}
       {/* The same small confirmation as the website's (owner round 7, R7-A2): ConfirmDialog, not a sheet. */}
       <ConfirmDialog
         visible={confirming}
