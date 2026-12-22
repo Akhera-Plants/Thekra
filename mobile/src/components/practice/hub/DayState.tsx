@@ -55,7 +55,8 @@ export function DayState({ today, date = today }: { today: LocalDate; date?: Loc
           style={on ? styles.on : undefined}
           size="sm"
           onPress={() => setOpen(true)}
-          accessibilityLabel={`${t('habitsHub.dayState.button')}: ${label}`}
+          // «حال يومي: مرض شديد» when a state is on; plain «حال يومي» otherwise, not «حال يومي: حال يومي» (round 9 ت-23).
+          accessibilityLabel={on ? `${t('habitsHub.dayState.button')}: ${label}` : label}
         />
       </TourTarget>
       <BottomSheet visible={open} title={t('habitsHub.dayState.button')} onClose={() => setOpen(false)}>

@@ -67,3 +67,12 @@ export function verseSourceLine(
   if (!name || !quran.surahNumber || !ayah) return null;
   return `${name} ${quran.surahNumber}:${ayah}`;
 }
+
+/**
+ * One screen-reader label from a card's parts (round 9 ت-23): each part without its closing «.» or «،» (so no «..»),
+ * empty parts and a part that repeats the one before left out, joined by the UI language's separator («، » in Arabic).
+ */
+export function spokenLabel(parts: readonly (string | null | undefined)[], separator: string): string {
+  const clean = parts.map((part) => (part ?? '').trim().replace(/[.,،؛;:]+$/u, '').trim()).filter(Boolean);
+  return clean.filter((part, i) => part !== clean[i - 1]).join(separator);
+}
