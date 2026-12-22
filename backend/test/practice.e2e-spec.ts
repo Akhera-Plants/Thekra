@@ -5,6 +5,7 @@
  */
 
 import { INestApplication } from '@nestjs/common';
+import { MAX_EXCUSED_DAYS } from '@thekra/practice-core';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -462,8 +463,10 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(bad.body.error.code).toBe('PRACTICE_INVALID');
     await sync(auth, { since: null, changes: { relatives: [{ ...sick, circle: 'colleagues' }] } }).expect(400);
     await sync(auth, { since: null, changes: { settings: { excusedDays: ['2026-10-27', '2026-10-26'], clientUpdatedAt: T(40) } } }).expect(400);
-    const tooMany = Array.from({ length: 61 }, (_, i) => new Date(Date.UTC(2026, 7, 1 + i)).toISOString().slice(0, 10));
-    await sync(auth, { since: null, changes: { settings: { excusedDays: tooMany, clientUpdatedAt: T(40) } } }).expect(400);
+    // The server takes as many hard days as practice-core keeps (a running count reads them all), and not one more.
+    const daysFrom = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10));
+    await sync(auth, { since: null, changes: { settings: { excusedDays: daysFrom(MAX_EXCUSED_DAYS), clientUpdatedAt: T(29) } } }).expect(200);
+    await sync(auth, { since: null, changes: { settings: { excusedDays: daysFrom(MAX_EXCUSED_DAYS + 1), clientUpdatedAt: T(40) } } }).expect(400);
 
     const exported = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
     expect(exported.body.data.practice.relatives).toEqual([expect.objectContaining({ id: rid, circle: 'sick' })]);
