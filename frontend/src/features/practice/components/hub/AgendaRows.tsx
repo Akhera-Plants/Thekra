@@ -5,6 +5,7 @@ import { Check, Minus, NotebookPen, Plus, Sparkles, Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   showsInlineCounter,
+  slipsCountKey,
   type HabitItem,
   type MakeUpOffer,
   type OccasionItem,
@@ -272,7 +273,7 @@ export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, o
         : t('target', { n: formatDigits(target) })
       : slips === 0
         ? t('none')
-        : t('count', { n: formatDigits(slips), target: formatDigits(target) });
+        : t(slipsCountKey(slips, target), { n: formatDigits(slips), target: formatDigits(target) });
   return (
     <RowShell
       lead={

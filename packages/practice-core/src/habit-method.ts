@@ -60,6 +60,16 @@ export function isSlipsPlan(plan: Pick<Plan, 'unit'>): boolean {
 }
 
 /**
+ * The line that says a day's slips (more than 0) against the near target, the same key on the web and the app:
+ * `count` within the target («اليوم: 2 من 3 أو أقل»), `countOver` above it, `countZero` for a target of 0, which has
+ * no «من 0» (owner rule: no zero without meaning).
+ */
+export function slipsCountKey(slips: number, target: number): 'count' | 'countOver' | 'countZero' {
+  if (target <= 0) return 'countZero';
+  return slips > target ? 'countOver' : 'count';
+}
+
+/**
  * True for a habit asked every day: a `slips` plan, or a plan whose rule (its own, else the catalog's) is daily or
  * absent and that is kept all seven days of the week. A daily rule with fewer active days (الضحى three days a week)
  * is not daily: the method would make its four other days slips (م18).

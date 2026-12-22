@@ -16,6 +16,7 @@ import {
   planScheduleIn,
   planStatusIn,
   setDayState,
+  slipsCountKey,
   status,
   type DayStateEntry,
   type Plan,
@@ -111,5 +112,14 @@ describe('ر4: excused days that travel stay within what older app builds accept
     const short = applyServerChanges(local, echo({ clientUpdatedAt: later, excusedDays: days.slice(70), dayStates: states.slice(70) }));
     expect(short.settings.excusedDays).toEqual(days.slice(70));
     expect(short.settings.dayStates).toEqual(states.slice(70));
+  });
+});
+
+describe('ر2 of the UI review: the slips line against the target', () => {
+  it('says within, above, and against a target of 0', () => {
+    expect(slipsCountKey(2, 3)).toBe('count');
+    expect(slipsCountKey(3, 3)).toBe('count');
+    expect(slipsCountKey(5, 2)).toBe('countOver');
+    expect(slipsCountKey(3, 0)).toBe('countZero');
   });
 });

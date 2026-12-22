@@ -2603,6 +2603,8 @@
         "targetZero": "Your target: no slip in it",
         "none": "No slip today",
         "count": "Today: {{n}} of {{target}} or fewer",
+        "countOver": "Today: {{n}}, and your target is {{target}} or fewer",
+        "countZero": "Today: {{n}}, and your target is no slip in it",
         "entered": "Your day is entered in {{habit}}",
         "noSlip": "No slip today in {{habit}}",
         "add": "A slip in {{habit}}",

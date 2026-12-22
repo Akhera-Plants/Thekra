@@ -11,7 +11,7 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus } from 'lucide-react-native';
-import type { HabitItem, PlanUnit, RakahCount } from '@thekra/practice-core';
+import { slipsCountKey, type HabitItem, type PlanUnit, type RakahCount } from '@thekra/practice-core';
 import { hasCounter } from '@/lib/practice/hub-view';
 import { space, useStyles, type Theme } from '@/theme';
 import { Button, IconButton, Text } from '@/ui';
@@ -157,7 +157,7 @@ export function SlipsTodayRow({ planId, title, slips, target, canLog, last, link
         : t('habitsHub.today.slips.target', { n: target })
       : slips === 0
         ? t('habitsHub.today.slips.none')
-        : t('habitsHub.today.slips.count', { n: slips, target });
+        : t(`habitsHub.today.slips.${slipsCountKey(slips, target)}`, { n: slips, target });
   const settled = slips === 0;
   return (
     <View style={[styles.row, last && styles.last]}>
