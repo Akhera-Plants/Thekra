@@ -683,6 +683,9 @@
       "presentDays_zero": "Nothing logged in the last 30 days yet, and today is a good start.",
       "presentDays_one": "Present on 1 of the last 30 days",
       "presentDays_other": "Present on {{count}} of the last 30 days",
+      "presentDaysSince_zero": "Nothing logged yet, and today is a good start.",
+      "presentDaysSince_one": "Present on 1 day since your first habit",
+      "presentDaysSince_other": "Present on {{count}} days since your first habit",
       "legendFull": "All done",
       "legendPartial": "Some",
       "months": {

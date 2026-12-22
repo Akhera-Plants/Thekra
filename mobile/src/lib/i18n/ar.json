@@ -740,6 +740,12 @@
       "presentDays_few": "حضرت {{count}} أيام من آخر 30 يومًا",
       "presentDays_many": "حضرت {{count}} يومًا من آخر 30 يومًا",
       "presentDays_other": "حضرت {{count}} يوم من آخر 30 يومًا",
+      "presentDaysSince_zero": "لم تسجّل شيئًا بعد، واليوم بداية طيبة.",
+      "presentDaysSince_one": "حضرت يومًا واحدًا منذ أضفت أول عادة",
+      "presentDaysSince_two": "حضرت يومين منذ أضفت أول عادة",
+      "presentDaysSince_few": "حضرت {{count}} أيام منذ أضفت أول عادة",
+      "presentDaysSince_many": "حضرت {{count}} يومًا منذ أضفت أول عادة",
+      "presentDaysSince_other": "حضرت {{count}} يوم منذ أضفت أول عادة",
       "legendFull": "أتممته",
       "legendPartial": "بعضه",
       "months": {
