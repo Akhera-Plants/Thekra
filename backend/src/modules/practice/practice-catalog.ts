@@ -8,6 +8,7 @@ import {
   isValidTime,
   MAX_UNIT_MINUTES,
   PEOPLE_CIRCLES,
+  PEOPLE_RIGHT_DEEDS,
   type PeopleCircle,
   STAGE_MIN_DAYS,
   stagesFor,
@@ -150,6 +151,8 @@ export interface SinProgramsCommon {
   helpEn: string;
   /** How repentance from a sin in people's rights is made (owner, round 8: S2). */
   peopleRightsRuling: QuotedRuling;
+  /** Its last sentence, word for word: what the member gives back, beside «أدّيت ما استطعت من حقه» (owner, 2026-12-22). */
+  peopleRightsCondition: Pick<QuotedRuling, 'textAr' | 'textEn' | 'sourceAr' | 'sourceEn'>;
 }
 
 export interface SinProgramEntry {
@@ -480,6 +483,17 @@ function readQuotedRuling(value: YamlValue | undefined, where: string): QuotedRu
   };
 }
 
+/** How the fourth condition of repentance begins in an-Nawawi's text, the last line of `peopleRightsRuling`. */
+const FOURTH_CONDITION = { textAr: 'وإن كانت المعصية تتعلق بآدمي', textEn: 'If the sin touches a human being' } as const;
+
+function fourthCondition({ textAr, textEn, sourceAr, sourceEn }: QuotedRuling, where: string): SinProgramsCommon['peopleRightsCondition'] {
+  const last = { textAr: textAr.trimEnd().split('\n').at(-1) ?? '', textEn: textEn.trimEnd().split('\n').at(-1) ?? '' };
+  if (!last.textAr.startsWith(FOURTH_CONDITION.textAr) || !last.textEn.startsWith(FOURTH_CONDITION.textEn)) {
+    throw new Error(`${where}: the last line of textAr and textEn must be the fourth condition of repentance`);
+  }
+  return { ...last, sourceAr, sourceEn };
+}
+
 function readCommon(value: YamlValue | undefined, where: string): SinProgramsCommon {
   const f = new Fields(asMap(value, where), where, [
     'willQuestionAr', 'willQuestionEn', 'stageMinDays', 'stages', 'afterFall', 'helpAr', 'helpEn', 'peopleRightsRuling',
@@ -491,6 +505,7 @@ function readCommon(value: YamlValue | undefined, where: string): SinProgramsCom
   const stages = Object.fromEntries(
     Object.keys(stagesMap).map((stage) => [stage, readProgramText(stagesMap[stage], `${where}.stages.${stage}`)]),
   ) as Record<ServedStage, ProgramText>;
+  const peopleRightsRuling = readQuotedRuling(f.mapping('peopleRightsRuling'), `${where}.peopleRightsRuling`);
   const common: SinProgramsCommon = {
     willQuestionAr: f.string('willQuestionAr'),
     willQuestionEn: f.string('willQuestionEn'),
@@ -499,7 +514,8 @@ function readCommon(value: YamlValue | undefined, where: string): SinProgramsCom
     afterFall: readProgramText(f.mapping('afterFall'), `${where}.afterFall`),
     helpAr: f.string('helpAr'),
     helpEn: f.string('helpEn'),
-    peopleRightsRuling: readQuotedRuling(f.mapping('peopleRightsRuling'), `${where}.peopleRightsRuling`),
+    peopleRightsRuling,
+    peopleRightsCondition: fourthCondition(peopleRightsRuling, `${where}.peopleRightsRuling`),
   };
   if (common.stageMinDays !== STAGE_MIN_DAYS) {
     f.fail(`stageMinDays ${common.stageMinDays} differs from practice-core STAGE_MIN_DAYS ${STAGE_MIN_DAYS}`);
@@ -733,6 +749,9 @@ function readTopicSlips(value: YamlValue | undefined, generated: ReadonlySet<str
     if (typeof ar !== 'string' || ar.length === 0 || typeof en !== 'string' || en.length === 0) throw new Error(`${where}.${slug} needs ar and en`);
     if (category !== undefined && !(CATEGORIES as readonly unknown[]).includes(category)) {
       throw new Error(`${where}.${slug}.category must be one of ${CATEGORIES.join(', ')}`);
+    }
+    if ((category === 'haqq_ibad') !== PEOPLE_RIGHT_DEEDS.includes(slug)) {
+      throw new Error(`${where}.${slug}: category haqq_ibad and practice-core PEOPLE_RIGHT_DEEDS must name the same habits`);
     }
     out.set(slug, { ar, en, ...(category !== undefined ? { category: category as SinCategory } : {}) });
   }

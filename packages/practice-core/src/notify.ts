@@ -361,8 +361,8 @@ function periodicEntries(input: NotificationPlanInput, end: LocalDate): PlannedN
 }
 
 /**
- * «بقي من يومك قليل»: on a day the streak judges incomplete (`streakDay`, on the habits it counts: periodic acts left out,
- * a heavy day complete with one act) and that still has a habit to answer, never on an excused day or a day that asks
+ * «بقي من يومك قليل»: on a day the streak judges incomplete (`streakDay`, on the habits it counts and people's rights:
+ * periodic acts left out, a heavy day complete with one act) and that still has a habit to answer, never on an excused day or a day that asks
  * nothing. A day whose habits are all answered is not reminded even when the streak does not count it (a sin habit's
  * slips above its target: «فسجّل ما عملت» would ask for what is already entered). Today the log is known; a later day
  * is planned and re-planned away once it is done.
@@ -383,7 +383,7 @@ function eveningEntries(input: NotificationPlanInput, dates: readonly LocalDate[
       continue;
     }
     if (!kinds.has('evening')) continue;
-    if (streakDay(store, date, { ...dayOptions, isPeriodicAct }) !== 'incomplete') continue;
+    if (streakDay(store, date, { ...dayOptions, isPeriodicAct, withPeopleRights: true }) !== 'incomplete') continue;
     const asked = store.plans.filter((p) => !isPeriodicAct(p) && planAsksOn(p, date, dayOptions) && !isHiddenOn(store, p, date, dayOptions));
     if (asked.length > 0 && asked.every((p) => isDayAnswered(p, date, requiredOnDay(store, p, date)))) continue;
     out.push({ kind: 'evening', key: `evening:${date}`, date, time });

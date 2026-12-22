@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isOfferedSin, MURAQABA_QUOTE_IDS, PERIODIC_ACTS, PERIODIC_TEMPLATE_KEYS, returnOffer, sinTrackOf, stagesFor, validateRule } from '@thekra/practice-core';
+import { isOfferedSin, MURAQABA_QUOTE_IDS, PEOPLE_RIGHT_DEEDS, PERIODIC_ACTS, PERIODIC_TEMPLATE_KEYS, returnOffer, sinTrackOf, stagesFor, validateRule } from '@thekra/practice-core';
 import { taxonomyFilePath } from '../taxonomy/taxonomy-files.js';
 import { listedDeedTopics, topicSide } from '../taxonomy/topic-pairs.js';
 import { buildPracticeCatalog, practiceCatalog, programForSin, scheduleForDeed } from './practice-catalog.js';
@@ -68,7 +68,9 @@ describe('practice catalog — the real reviewer files', () => {
     const written = (schedules['habits'] as YamlMap[]).map((h) => ({ ...h, track: h['track'] ?? (h['kind'] === 'periodic' ? 'periodic' : 'timed') }));
     // `makeup` is joined from makeup.yaml.
     expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic).map(({ makeup: _joined, ...h }) => h)))).toEqual(written);
-    expect(JSON.parse(JSON.stringify(sinPrograms))).toEqual(parseYaml(programsText));
+    // `peopleRightsCondition` is the last line of `peopleRightsRuling`.
+    const { peopleRightsCondition: _derived, ...common } = sinPrograms.common;
+    expect(JSON.parse(JSON.stringify({ ...sinPrograms, common }))).toEqual(parseYaml(programsText));
     expect(Object.keys(sinPrograms.common.stages)).toEqual(Object.keys((parseYaml(programsText) as { common: { stages: YamlMap } }).common.stages));
   });
 
@@ -424,25 +426,46 @@ describe('makeup.yaml — what becomes of a missed day, and the return after a s
   const rows = (name: string) => file[name] as YamlMap[];
   const build = (makeUp: string) => () => buildPracticeCatalog(schedulesText, programsText, makeUp);
 
-  it('every habit that can be added has a rule, a chapter none, and no two habits share one noon', () => {
-    for (const habit of habits) expect(habit.makeup === undefined, habit.key).toBe(habit.track === 'chapter');
+  it('every habit that can be added has a rule, a chapter and a habit of people\'s rights none, and no two habits share one noon', () => {
+    for (const habit of habits) expect(habit.makeup === undefined, habit.key).toBe(habit.track === 'chapter' || habit.slips?.category === 'haqq_ibad');
     expect(rowOf('quran-wird')).toMatchObject({ kind: 'later', until: { event: 'next-dhuhr' }, basis: 'text' });
     expect(rowOf('birr-call')).toMatchObject({ kind: 'later', until: { days: 1 }, basis: 'organizational', evidence: [] });
     expect(rowOf('smile')).toMatchObject({ kind: 'substitute', substitutes: ['salam'] });
-    expect(customMakeUp.habit.lineAr).toBe('فاتك العمل اليوم؟ افعله غدًا.');
+    expect(customMakeUp.habit.lineAr).toBe('إن فاتك العمل اليوم فافعله غدًا.');
     for (const habit of habits) if (habit.slips && habit.makeup) expect(habit.makeup.kind, habit.key).toBe('substitute');
+  });
+
+  it("people's rights: no deed in their place, and an-Nawawi's fourth condition word for word", () => {
+    const right = rows('habits').filter((row) => row['kind'] === 'right').map((row) => row['key']);
+    expect(right.sort()).toEqual(['deed-hifz-al-lisan', 'deed-kaff-al-ghadab', 'deed-satr-muslim']);
+    expect(habits.filter((habit) => habit.slips?.category === 'haqq_ibad').map((habit) => habit.deed).sort()).toEqual([...PEOPLE_RIGHT_DEEDS].sort());
+    const { peopleRightsCondition: condition, peopleRightsRuling: ruling } = sinPrograms.common;
+    expect(condition.textAr).toMatch(/^وإن كانت المعصية تتعلق بآدمي فشروطها أربعة: هذه الثلاثة، وأن يبرأ من حق صاحبها/);
+    expect(ruling.textAr.endsWith(condition.textAr)).toBe(true);
+    expect(ruling.textEn.endsWith(condition.textEn)).toBe(true);
+    expect(condition.sourceAr).toBe(ruling.sourceAr);
+    expect(build(makeUpText.replace('    kind: right\n', '    kind: substitute\n    substitutes: [deed-tawba]\n    basis: organizational\n    lineAr: "x"\n    lineEn: "x"\n'))).toThrow('kind right is for');
+    expect(build(makeUpText.replace('    kind: right\n', '    kind: right\n    substitutes: [deed-tawba]\n'))).toThrow('unknown field "substitutes"');
+    expect(() => buildPracticeCatalog(schedulesText.replace(', category: haqq_ibad }', ' }'), programsText, makeUpText)).toThrow('PEOPLE_RIGHT_DEEDS');
+    expect(() => buildPracticeCatalog(schedulesText, programsText.replace('وإن كانت المعصية تتعلق بآدمي', 'وإن تعلقت بآدمي'), makeUpText)).toThrow('fourth condition');
+  });
+
+  it('every line is one connected sentence', () => {
+    for (const row of [...rows('habits'), ...rows('custom'), ...rows('returns'), ...rows('heldSins')]) {
+      if (row['lineAr'] !== undefined) expect(String(row['lineAr']), String(row['key'] ?? row['sin'])).toMatch(/^[^.؟!]+\.$/);
+    }
   });
 
   it('a row waiting for the sheikh works, but only its neutral line is served', () => {
     const pending = rows('habits').filter((row) => row['pendingSheikh'] === true);
-    expect(pending).toHaveLength(11);
+    expect(pending).toHaveLength(9);
     const neutral = file['neutral'] as YamlMap;
     for (const row of pending) {
       expect(rowOf(row['key'] as string), String(row['key'])).toMatchObject({ kind: row['kind'], lineAr: neutral['lineAr'], lineEn: neutral['lineEn'], evidence: [], suggested: true });
     }
     // Deleting the one line publishes the row.
-    const approved = build(makeUpText.replace(/(lineEn: "Missed Duha[^\n]*\n)    pendingSheikh: true\n/, '$1'))().habits.find((habit) => habit.key === 'duha')?.makeup;
-    expect(approved?.lineAr).toMatch(/^فاتتك الضحى/);
+    const approved = build(makeUpText.replace(/(lineEn: "If you missed Duha[^\n]*\n)    pendingSheikh: true\n/, '$1'))().habits.find((habit) => habit.key === 'duha')?.makeup;
+    expect(approved?.lineAr).toMatch(/^إن فاتتك الضحى/);
     expect(approved).not.toHaveProperty('suggested');
   });
 
@@ -457,11 +480,14 @@ describe('makeup.yaml — what becomes of a missed day, and the return after a s
   });
 
   it('a sin has a return, never a make-up; a waiting one gets no suggestion, a held one nothing', () => {
-    expect(returnOffer(sinReturns, 'ghibah')).toMatchObject({ lineAr: 'اتركه الآن واندم واعزم ألّا تعود.', choices: ['smile', ...sinReturns.choices] });
-    expect(returnOffer(sinReturns, 'riba')?.choices).toEqual(sinReturns.choices);
-    expect(returnOffer(sinReturns, 'qat-al-rahim')?.lineAr).toBe('قطعت قريبًا؟ اتصل به اليوم.');
-    for (const sin of ['tark-as-salah', 'iftar-ramadan', 'tark-hajj', 'man-zakah', 'qatl', 'shirk']) expect(returnOffer(sinReturns, sin), sin).toBeNull();
-    expect(returnOffer(sinReturns, 'own:abc')?.choices).toEqual(sinReturns.choices);
+    const offer = (sinSlug: string) => returnOffer(sinReturns, { sinSlug, category: 'haqq_allah' });
+    expect(offer('tanammur')).toMatchObject({ lineAr: 'اتركه الآن واندم واعزم ألّا تعود.', choices: ['smile', ...sinReturns.choices] });
+    expect(offer('riba')?.choices).toEqual(sinReturns.choices);
+    expect(offer('qat-al-rahim')?.lineAr).toBe('إن قطعت قريبًا فاتصل به اليوم.');
+    for (const sin of ['tark-as-salah', 'iftar-ramadan', 'tark-hajj', 'man-zakah', 'qatl', 'shirk']) expect(offer(sin), sin).toBeNull();
+    expect(offer('own:abc')?.choices).toEqual(sinReturns.choices);
+    // A wrong done to someone: his right is given back, and no deed is offered in its place.
+    expect(returnOffer(sinReturns, { sinSlug: 'ghibah', category: 'haqq_ibad' })).toBeNull();
   });
 
   it('every sin a program is offered for is either answered or held', () => {

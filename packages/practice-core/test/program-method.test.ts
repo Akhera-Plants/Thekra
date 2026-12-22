@@ -25,7 +25,7 @@ const UPDATE = '2026-12-01';
 const NOW = '2026-12-21T08:00:00.000Z';
 
 function program(slug = 'ghiba', startedOn = START): SinProgram {
-  return startProgram({ sinSlug: slug, category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn }, NOW);
+  return startProgram({ sinSlug: slug, category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn }, NOW);
 }
 
 function withDays(p: SinProgram, from: string, states: CheckInState[]): SinProgram {

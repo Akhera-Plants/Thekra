@@ -14,7 +14,7 @@
  * Pure; inputs are never mutated.
  */
 import { addDays, diffDays, nowIso, type IsoTime, type LocalDate } from './dates.js';
-import { isPaused, pausePlan, restartProgress, resumePlan, type Plan } from './plan.js';
+import { isPaused, isPeopleRight, pausePlan, restartProgress, resumePlan, type Plan } from './plan.js';
 import { limits, LIMITS, type LimitOptions } from './limits.js';
 import { updatePlan, type Store } from './storage.js';
 import { restartRun } from './habit-method.js';
@@ -82,7 +82,7 @@ export function restorePlan(plan: Plan, today: LocalDate, now: IsoTime = nowIso(
   if (!reset) return { plan: resumed, reset };
   const restarted = restartProgress(resumed, today, now);
   // A method habit opens a new count too (round 9, م19): its milestones never count the days of the old amount.
-  return { plan: restarted.method ? restartRun(restarted, today, { cause: 'change' }, now) : restarted, reset };
+  return { plan: restarted.method && !isPeopleRight(restarted) ? restartRun(restarted, today, { cause: 'change' }, now) : restarted, reset };
 }
 
 /** {@link restorePlan} inside a store. Throws when the plan is unknown. */

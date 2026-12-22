@@ -15,14 +15,14 @@
  *   whenever it was entered: days logged late under the old rule count too. An act done after its day is `make-up.ts`.
  * - Today counts only once complete; until then the current streak is the run that ended yesterday.
  *
- * Only habit plans count. Relatives and the private program never enter a streak (the program stays generic), and
- * neither do periodic acts (owner, 2026-11-01: they are reminders, not habits): pass the same
- * {@link StreakOptions.isPeriodicAct} as to `limits`.
+ * Only habit plans count, and never people's rights (`isPeopleRight`: not measured). Relatives and the private program
+ * never enter a streak (the program stays generic), and neither do periodic acts (owner, 2026-11-01: they are
+ * reminders, not habits): pass the same {@link StreakOptions.isPeriodicAct} as to `limits`.
  * Pure; the store is not changed.
  */
 import { addDays, diffDays, maxDate, type IsoTime, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
-import { correctLog, isEbbOn, logDone, type Plan } from './plan.js';
+import { correctLog, isEbbOn, isPeopleRight, logDone, type Plan } from './plan.js';
 import { isExcused, type Store } from './storage.js';
 import { withCustomPeriodic } from './periodic.js';
 import { methodConfig, type MethodConfig } from './method-config.js';
@@ -33,6 +33,8 @@ export type StreakDay = 'complete' | 'incomplete' | 'skipped';
 export interface StreakOptions extends PlanDayOptions {
   /** True for a plan from a periodic template (catalog `kind: periodic`): it never enters the streak. */
   isPeriodicAct?: (plan: Plan) => boolean;
+  /** Asks about the day itself, not the streak: people's rights count too (the evening reminder, `notify.ts`). */
+  withPeopleRights?: true;
   config?: MethodConfig;
 }
 
@@ -75,10 +77,10 @@ export function streakDay(store: Store, date: LocalDate, opts: StreakOptions = {
   return asked.every((p) => countsOn(p, date)) ? 'complete' : 'incomplete';
 }
 
-/** The plans that may enter the streak: every plan but the periodic acts. */
+/** The plans that may enter the streak: every plan but the periodic acts and people's rights. */
 function streakPlans(store: Store, opts: StreakOptions): Plan[] {
   const periodic = withCustomPeriodic(opts.isPeriodicAct);
-  return store.plans.filter((p) => !periodic(p));
+  return store.plans.filter((p) => !periodic(p) && (opts.withPeopleRights || !isPeopleRight(p)));
 }
 
 /** The streak never reads further back than this many days (about ten years): a bad `createdOn` costs nothing. */

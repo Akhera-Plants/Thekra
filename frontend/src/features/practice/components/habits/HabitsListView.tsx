@@ -221,7 +221,7 @@ function HabitRowItem({ plan, context, onArchive, onDelete }: { plan: Plan; cont
           </span>
           <span className="text-sm leading-6 text-muted-foreground">{[isSlipsPlan(plan) ? slipsTarget : words.amount(plan.amount), daysLine].filter(Boolean).join(' · ')}</span>
           {/* A habit with nothing logged yet shows no «0%» line (round 9, ر13). */}
-          {completion.percent > 0 ? (
+          {completion && completion.percent > 0 ? (
             <span className="flex items-center gap-2">
               <span aria-hidden className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-muted">
                 <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${completion.percent}%` }} />

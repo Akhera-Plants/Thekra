@@ -369,7 +369,7 @@ describe('completion and milestones (round 6 §2)', () => {
     expect(shareSuggestion(p, TODAY)).toBeNull();
     expect(shareSuggestion(p, '2026-10-30')?.key).toBe('hardest-passed');
     const made = { ...p, establishedOn: '2026-11-08' };
-    expect(habitCompletion(made, TODAY).percent).toBe(100);
+    expect(habitCompletion(made, TODAY)?.percent).toBe(100);
     expect(habitMilestones(made, TODAY).map((m) => m.key)).toEqual(['hardest-passed', 'habit-made']);
     // A habit kept poorly in its first month has not passed the hardest stretch.
     expect(habitMilestones(plan('b', { createdOn: '2026-10-01', log: { '2026-10-02': 10 } }), TODAY)).toEqual([]);
@@ -383,10 +383,8 @@ describe('completion measures days done, not the habit age (round 8)', () => {
     for (const d of ['2026-10-21', '2026-10-24', '2026-10-27', '2026-10-30', '2026-11-02', '2026-11-05', '2026-11-07']) delete log[d];
     const p = plan('a', { createdOn: '2026-10-19', log });
     const c = habitCompletion(p, TODAY);
-    expect(c.keptDays).toBe(21);
-    expect(c.doneDays).toBe(14);
-    expect(c.percent).toBe(21);
-    expect(habitCompletion(plan('b', { createdOn: '2026-10-19' }), TODAY).percent).toBe(0);
+    expect(c).toMatchObject({ keptDays: 21, doneDays: 14, percent: 21 });
+    expect(habitCompletion(plan('b', { createdOn: '2026-10-19' }), TODAY)?.percent).toBe(0);
   });
 });
 

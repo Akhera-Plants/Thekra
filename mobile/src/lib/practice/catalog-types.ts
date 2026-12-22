@@ -100,6 +100,8 @@ export interface SinProgramsCommon {
   peopleRightsRuling?: QuotedRuling;
   /** Its fourth condition alone, word for word: beside «أدّيت ما استطعت من حقه» (owner, 2026-12-22). */
   peopleRightsCondition?: Pick<QuotedRuling, 'textAr' | 'textEn' | 'sourceAr' | 'sourceEn'>;
+  /** Its fourth condition alone, word for word: beside «أدّيت ما استطعت من حقه» (owner, 2026-12-22). */
+  peopleRightsCondition?: Pick<QuotedRuling, 'textAr' | 'textEn' | 'sourceAr' | 'sourceEn'>;
 }
 
 export interface CatalogSinProgram {

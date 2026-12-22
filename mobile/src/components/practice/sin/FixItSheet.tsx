@@ -186,7 +186,7 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, r
   const texts = evidenceById ? [...evidenceById.values()] : [];
   const duaId = shortestTextId(common.afterFall.evidence ?? [], texts);
   const dua = duaId ? evidenceById?.get(duaId) : undefined;
-  const offer = returnOffer(returns, program.sinSlug);
+  const offer = returnOffer(returns, program);
   const verse = evidenceById?.get(SIN_RETURN_VERSE);
   const alt = alternativePlan(plans, entry.alternatives ?? []);
   const altHabit = alt ? habitFor(alt.plan, habits) : undefined;

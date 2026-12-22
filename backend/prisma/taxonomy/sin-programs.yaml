@@ -99,6 +99,8 @@ common:
   # from an-Nawawi, «رياض الصالحين», the opening of «باب التوبة» (tahqiq al-Arna'ut, 3rd ed.; Aljam3 file 4971, pages
   # 33–34: https://aljam3.com/ar/1889/4971/33). It is a scholar's statement, not a hadith, so it carries no grade.
   # `textEn` is a translation of its meaning. The intro is the owner's wording (round 8) and only restates what the quoted text says.
+  # The last line of textAr / textEn (the fourth condition) is also served alone, as `peopleRightsCondition`: it stands
+  # beside «أدّيت ما استطعت من حقه» in a habit or a program of people's rights (owner, 2026-12-22).
   peopleRightsRuling:
     titleAr: التوبة من حقوق الناس
     titleEn: Repenting from a wrong done to people

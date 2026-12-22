@@ -110,7 +110,7 @@ describe('each number is the rule', () => {
 
   it('«راسخة»: its age, its share and the days the share is counted over', () => {
     expect(moved(() => graduationReady(logged(70), day(70)), { graduationDays: 80 })).toEqual([true, false]);
-    expect(moved(() => habitCompletion(logged(70), day(70)).targetDays, { graduationDays: 80 })).toEqual([66, 80]);
+    expect(moved(() => habitCompletion(logged(70), day(70))?.targetDays, { graduationDays: 80 })).toEqual([66, 80]);
     expect(moved(() => graduationReady(logged(70, 2), day(70)), { graduationShare: 0.9 })).toEqual([true, false]);
     // The last ten days empty: 20 of the last 30, none of the last 10.
     expect(moved(() => graduationReady(logged(70), day(79)), { graduationWindowDays: 10 })).toEqual([true, false]);

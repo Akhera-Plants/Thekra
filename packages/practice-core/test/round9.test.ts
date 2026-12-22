@@ -112,17 +112,14 @@ describe('S4: a method habit is measured by its milestones (م7)', () => {
 
   it('reads 66 of 90 performed days: not made, no «تعدّيت أصعب فترة»', () => {
     const c = habitCompletion(p, today);
-    expect(c.targetDays).toBe(90);
-    expect(c.doneDays).toBe(66);
-    expect(c.percent).toBe(73);
-    expect(c.established).toBe(false);
+    expect(c).toMatchObject({ targetDays: 90, doneDays: 66, percent: 73, established: false });
     expect(graduationReady(p, today)).toBe(false);
     expect(habitMilestones(p, today).map((m) => m.key)).not.toContain('hardest-passed');
   });
 
   it('does not count a day under the minimum', () => {
     const low = logDone(habit('l', start, { method: newMethod(start), minimum: 3 }), start, 1);
-    expect(habitCompletion(low, start).doneDays).toBe(0);
+    expect(habitCompletion(low, start)?.doneDays).toBe(0);
   });
 });
 

@@ -21,7 +21,7 @@
  */
 import { addDays, diffDays, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
-import { adherence, isEstablished, progressStart, type Plan } from './plan.js';
+import { adherence, isEstablished, isPeopleRight, progressStart, type Plan } from './plan.js';
 import { keptDays } from './limits.js';
 import { countsOn, isUnanswered } from './streak.js';
 import { runPerformed } from './habit-method.js';
@@ -60,9 +60,10 @@ export function doneDays(plan: Plan, today: LocalDate): number {
 /**
  * The completion of a habit. A method habit («منهجية الزلّات», round 9 م7) is measured by its milestones: the performed
  * days of its current count (`runPerformed`: a day under its «القدر الأدنى» is not performed) over the last milestone,
- * and it is made once past it; never by the 66 days of the older rule.
+ * and it is made once past it; never by the 66 days of the older rule. Null for people's rights: they are not measured.
  */
-export function habitCompletion(plan: Plan, today: LocalDate): HabitCompletion {
+export function habitCompletion(plan: Plan, today: LocalDate): HabitCompletion | null {
+  if (isPeopleRight(plan)) return null;
   const kept = keptDays(plan, today);
   if (plan.method) {
     const target = lastMilestone();
@@ -77,8 +78,9 @@ export function habitCompletion(plan: Plan, today: LocalDate): HabitCompletion {
   return { percent, keptDays: kept, doneDays: done, targetDays: graduationDays, established };
 }
 
-/** The milestones reached by `today`, in the order they were reached. */
+/** The milestones reached by `today`, in the order they were reached; none for people's rights. */
 export function habitMilestones(plan: Plan, today: LocalDate): Milestone[] {
+  if (isPeopleRight(plan)) return [];
   const out: Milestone[] = [];
   const start = progressStart(plan);
   const { holdDays, hardestShare } = methodConfig();
@@ -100,13 +102,14 @@ export function shareSuggestion(plan: Plan, today: LocalDate): Milestone | null 
   return latest && diffDays(latest.on, today) < methodConfig().newsDays ? latest : null;
 }
 
-/** The habit's own run of kept asked days up to `today` (see the rules at the top). */
+/** The habit's own run of kept asked days up to `today` (see the rules at the top); null for people's rights. */
 export function habitStreak(
   store: Pick<Store, 'settings'>,
   plan: Plan,
   today: LocalDate,
   opts: PlanDayOptions = {},
-): number {
+): number | null {
+  if (isPeopleRight(plan)) return null;
   const start = progressStart(plan);
   let count = 0;
   for (let d = today; d >= start; d = addDays(d, -1)) {

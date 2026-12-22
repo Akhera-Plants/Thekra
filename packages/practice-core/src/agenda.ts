@@ -14,6 +14,7 @@ import {
   adherenceBand,
   isPaused,
   isPausedOn,
+  isPeopleRight,
   isDayAnswered,
   isFastingPlan,
   isPlanDueOn,
@@ -252,13 +253,14 @@ export interface DayPresence {
   share: number;
 }
 
-/** Presence per day from `from` to `to` (inclusive): the marks of the month grid in «سجلّي». */
+/** Presence per day from `from` to `to` (inclusive): the marks of the month grid in «سجلّي»; people's rights are left out of it. */
 export function presence(store: Store, from: LocalDate, to: LocalDate, opts: PlanDayOptions = {}): DayPresence[] {
+  const measured = { ...store, plans: store.plans.filter((p) => !isPeopleRight(p)) };
   return eachDay(from, to).map((date) => {
-    const items = actionable(dayAgenda(store, date, opts));
+    const items = actionable(dayAgenda(measured, date, opts));
     const doneCount = items.filter(isItemDone).length;
     const present =
-      store.plans.some((p) => (p.log[date] ?? 0) > 0) ||
+      measured.plans.some((p) => (p.log[date] ?? 0) > 0) ||
       store.relatives.some((r) => r.history.includes(date)) ||
       activePrograms(store.programs).some((p) => p.checkIns.some((c) => c.date === date));
     return { date, asked: items.length > 0, present, share: items.length === 0 ? 1 : doneCount / items.length };
@@ -268,7 +270,7 @@ export function presence(store: Store, from: LocalDate, to: LocalDate, opts: Pla
 export interface MonthSummary {
   /** Days with anything done in the window. */
   presentDays: number;
-  /** Mean adherence of the plans over the window (0…1), or null without plans. */
+  /** Mean adherence of the plans over the window (0…1), people's rights left out, or null without plans. */
   adherence: number | null;
   /** The band of that adherence, shown as a description without a verdict («أتممت أكثر أيامك»…), or null without plans. */
   band: AdherenceBand | null;
@@ -278,7 +280,7 @@ export interface MonthSummary {
 export function monthSummary(store: Store, today: LocalDate, days = 30, opts: PlanDayOptions = {}): MonthSummary {
   const from = addDays(today, -(days - 1));
   const presentDays = presence(store, from, today, opts).filter((d) => d.present).length;
-  const plans = store.plans.filter((p) => p.createdOn <= today && !isPaused(p));
+  const plans = store.plans.filter((p) => p.createdOn <= today && !isPaused(p) && !isPeopleRight(p));
   if (plans.length === 0) return { presentDays, adherence: null, band: null };
   const mean = plans.reduce((sum, p) => sum + adherence(p, from, today, [], planScheduleIn(store, p, opts)), 0) / plans.length;
   const youngest = Math.min(...plans.map((p) => diffDays(p.createdOn, today)));

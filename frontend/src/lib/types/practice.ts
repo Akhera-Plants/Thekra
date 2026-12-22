@@ -91,6 +91,8 @@ export interface SinProgramCommon {
   helpEn: string;
   /** How repentance from a sin in people's rights is made (owner, round 8: S2). Absent from an older API: hidden. */
   peopleRightsRuling?: QuotedRuling;
+  /** Its fourth condition alone, word for word: beside «أدّيت ما استطعت من حقه» (owner, 2026-12-22). */
+  peopleRightsCondition?: Pick<QuotedRuling, 'textAr' | 'textEn' | 'sourceAr' | 'sourceEn'>;
 }
 
 /** One act of «لحظة مجاهدة» (owner round 5, F-09): a short command tied to public texts (read by id). */

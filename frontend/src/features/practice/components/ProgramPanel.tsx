@@ -218,16 +218,18 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {todayLimitText ? <p className="next-step !mt-0">{tLimits('today', { limit: todayLimitText })}</p> : null}
 
           {/* ONE counter line (A-21 a): held days of the window, and the days since the start or the last repentance. */}
-          <p className="flex flex-wrap items-center gap-x-1 text-lg leading-8 font-medium">
-            <span>
-              {showsHeldLine(counters) ? <>{tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} · </> : null}
-              {tCounters(counters.fromStart ? 'sinceStart' : 'sinceRepentance', {
-                count: counters.daysSinceRepentance,
-                n: formatDigits(counters.daysSinceRepentance),
-              })}
-            </span>
-            <InfoTip>{tCounters('note')}</InfoTip>
-          </p>
+          {counters ? (
+            <p className="flex flex-wrap items-center gap-x-1 text-lg leading-8 font-medium">
+              <span>
+                {showsHeldLine(counters) ? <>{tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} · </> : null}
+                {tCounters(counters.fromStart ? 'sinceStart' : 'sinceRepentance', {
+                  count: counters.daysSinceRepentance,
+                  n: formatDigits(counters.daysSinceRepentance),
+                })}
+              </span>
+              <InfoTip>{tCounters('note')}</InfoTip>
+            </p>
+          ) : null}
 
           <ProgramMethodNotice program={program} title={shownName} today={today} />
 

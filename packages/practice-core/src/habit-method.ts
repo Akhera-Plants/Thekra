@@ -23,6 +23,9 @@
  *   run is archived (never deleted, its performed days kept) and a new one starts. Any change of the amount other than a
  *   step up after the first milestone also starts a new run.
  *
+ * - **People's rights** (`isPeopleRight`): a day is kept or not, and nothing is counted over days: no run, no relapse, no
+ *   milestone ({@link runStatus} and {@link programRunStatus} give null).
+ *
  * Pure, apart from {@link methodConfig} (the numbers in force). Plans are never mutated.
  */
 import { addDays, diffDays, isValidDate, maxDate, nowIso, type IsoTime, type LocalDate } from './dates.js';
@@ -31,8 +34,10 @@ import {
   baseAmount,
   correctLog,
   isPausedOn,
+  isPeopleRight,
   isPerformedDay,
   minimumOf,
+  peopleRightDay,
   performedDays,
   MAX_DAY_SLIPS,
   MAX_METHOD_RUNS,
@@ -154,6 +159,7 @@ export function methodDay(store: Pick<Store, 'settings'>, plan: Plan, date: Loca
   const judged = date >= m.from;
   const amount = plan.log[date] ?? 0;
   const marked = plan.logCorrectedAt?.[date] !== undefined;
+  if (isPeopleRight(plan) && peopleRightDay(plan, date) === 'happened') return 'slip';
   if (amount > 0) {
     if (isSlipsPlan(plan) || !judged) return 'kept';
     const season = seasonOn(plan, date);
@@ -215,10 +221,10 @@ export interface RunStatus {
   manyMinimumDays: boolean;
 }
 
-/** The current run of a method habit up to `today`, or null for a plan without a method. */
+/** The current run of a method habit up to `today`, or null for a plan without a method and for people's rights. */
 export function runStatus(store: Pick<Store, 'settings'>, plan: Plan, today: LocalDate, opts: MethodOptions = {}): RunStatus | null {
   const m = plan.method;
-  if (!m) return null;
+  if (!m || isPeopleRight(plan)) return null;
   const config = opts.config ?? methodConfig();
   return judgeRun(m.runFrom, today, config, (d) => {
     const day = methodDay(store, plan, d, today, { ...opts, config });
@@ -301,13 +307,17 @@ export function milestoneNews(status: RunStatus | null, today: LocalDate, days =
 /**
  * Enters the slips of a day of a `slips` plan: `log` becomes 1 when they stay within the near target, else 0, both as a
  * correction (the latest entry wins on every device), with the count beside it. Throws on a future day or a bad count.
+ * For people's rights any count is one, whatever the target, and saying again that it happened changes nothing (what the
+ * member already gave back stays marked).
  */
 export function logSlips(plan: Plan, date: LocalDate, slips: number, today: LocalDate, now: IsoTime = nowIso()): Plan {
   if (!isSlipsPlan(plan) || plan.method?.target === undefined) throw new RangeError('Not a slips plan');
   if (date > today) throw new RangeError('A future day cannot be entered');
   if (!Number.isInteger(slips) || slips < 0 || slips > MAX_DAY_SLIPS) throw new RangeError('slips must be a whole number 0–999');
-  const next = correctLog(plan, date, slips <= plan.method.target ? 1 : 0, now);
-  return { ...next, slips: { ...plan.slips, [date]: slips } };
+  const isRight = isPeopleRight(plan);
+  if (isRight && slips > 0 && peopleRightDay(plan, date) === 'happened') return plan;
+  const next = correctLog(plan, date, slips <= (isRight ? 0 : plan.method.target) ? 1 : 0, now);
+  return { ...next, slips: { ...plan.slips, [date]: isRight ? Math.min(slips, 1) : slips } };
 }
 
 /** Takes back a day's count of slips: the day waits again like one never entered (within the grace days). */
@@ -479,7 +489,7 @@ export function isSlipCheckIn(c: Pick<CheckIn, 'value'>): boolean {
 
 /** A running program takes the method once: judged from `today`, its count running from the day it started. */
 export function adoptProgramMethod(program: SinProgram, today: LocalDate): SinProgram {
-  if (program.method || program.endedAt !== undefined) return program;
+  if (program.method || program.endedAt !== undefined || isPeopleRight(program)) return program;
   return { ...program, method: { from: maxDate(today, program.startedOn), runFrom: program.startedOn } };
 }
 
@@ -493,10 +503,10 @@ export function programDay(program: SinProgram, date: LocalDate, today: LocalDat
   return diffDays(date, today) <= config.graceDays ? 'open' : 'slip';
 }
 
-/** The current count of a running program up to `today`, or null without a method. */
+/** The current count of a running program up to `today`, or null without a method and for people's rights. */
 export function programRunStatus(program: SinProgram, today: LocalDate, config: MethodConfig = methodConfig()): RunStatus | null {
   const m = program.method;
-  if (!m || program.endedAt !== undefined) return null;
+  if (!m || program.endedAt !== undefined || isPeopleRight(program)) return null;
   return judgeRun(m.runFrom, today, config, (d) => {
     const day = programDay(program, d, today, config);
     return { day, performed: day === 'kept' };

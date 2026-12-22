@@ -101,7 +101,8 @@ function ProgramRow({ program, today }: { program: SinProgram; today: string }) 
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-lg leading-7 font-medium break-words">{name}</span>
           <span className="text-sm leading-6 text-muted-foreground">
-            {t('lightenType')} · {t('lightenDays', { count: counters.daysSinceRepentance, n: formatDigits(counters.daysSinceRepentance) })}
+            {t('lightenType')}
+            {counters ? ` · ${t('lightenDays', { count: counters.daysSinceRepentance, n: formatDigits(counters.daysSinceRepentance) })}` : null}
           </span>
         </span>
         <DirectionalArrow className="size-4 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />

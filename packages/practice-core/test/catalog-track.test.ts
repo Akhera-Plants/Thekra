@@ -122,7 +122,7 @@ describe('sin tracks', () => {
   });
 
   it('only a counted sin takes the method of slips', () => {
-    const start = (sinSlug: string) => startProgram({ sinSlug, category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: '2026-12-01' }, NOW);
+    const start = (sinSlug: string) => startProgram({ sinSlug, category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: '2026-12-01' }, NOW);
     const store = { ...emptyStore(), programs: [start('ghibah'), start('sariqa')] };
     const out = adoptMethodAll(store, TODAY, { countsSlips: (p) => sinCountsSlips(sinTrackOf(tracks, p.sinSlug)) });
     expect(out.programs.map((p) => p.method !== undefined)).toEqual([true, false]);

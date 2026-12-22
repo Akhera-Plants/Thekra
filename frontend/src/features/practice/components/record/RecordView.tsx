@@ -506,7 +506,7 @@ function CommitmentRow({ plan, percent, habit, today }: { plan: Plan; percent: n
           <span aria-hidden className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted">
             <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${percent}%` }} />
           </span>
-          {completion.percent > 0 ? <span className="text-xs text-muted-foreground">{t('completionLine', { n: formatDigits(completion.percent) })}</span> : null}
+          {completion && completion.percent > 0 ? <span className="text-xs text-muted-foreground">{t('completionLine', { n: formatDigits(completion.percent) })}</span> : null}
         </span>
         <span className="shrink-0 text-base tabular-nums">{formatDigits(percent)}%</span>
         <DirectionalArrow className="size-4 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />

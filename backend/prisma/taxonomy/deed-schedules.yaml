@@ -532,8 +532,9 @@ topicSeconds:
 # «منهجية الزلّات» (owner 2026-12-21): the generated habits of leaving a sin, counted by slips at the end of the day
 # (a plan of unit `slips`: the final goal is 0 and the member sets a near target). `ar` / `en` name one slip. The list
 # and the names are from the side table of #56 («زلات العادات التي لا وقت لها»); to be reviewed with the sheikh.
-# `category: haqq_ibad` (round 9, م1): a sin that wrongs people, whose near target is 0 from the first day (the count is
-# for knowing only). Only the five the spec names; the rest wait for the sheikh.
+# `category: haqq_ibad` (round 9, م1): a sin that wrongs people. It is never measured by a number (owner, 2026-12-22): no
+# target, no count, and what follows it is giving its owner his right. Only the five the spec names (the same list as
+# practice-core PEOPLE_RIGHT_DEEDS); the rest wait for the sheikh.
 topicSlips:
   sidq: { ar: كذبة, en: a lie }
   hifz-al-lisan: { ar: كلمة سوء أو غيبة, en: an evil word or backbiting, category: haqq_ibad }

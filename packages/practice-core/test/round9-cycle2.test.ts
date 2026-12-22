@@ -147,7 +147,7 @@ describe('ر11: a bad Hijri offset does not throw for a fast', () => {
 describe('ر9: the evening reminder stays quiet once the day is entered', () => {
   const today = '2026-12-21';
   const sin = createPlan(
-    { id: 's', deedSlug: 'hifz-al-lisan', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current: 4, target: 1 }) },
+    { id: 's', deedSlug: 'sidq', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current: 4, target: 1 }) },
     NOW,
   );
   const run = (s: Store) =>
@@ -236,7 +236,7 @@ describe('ر3 (الواجهة): «القدر الأدنى» shows only below the
     expect(showsMinimum(duha(2, 2))).toBe(false);
     expect(showsMinimum(duha(4, 1))).toBe(true);
     const sinHabit = createPlan(
-      { id: 's', deedSlug: 'hifz-al-lisan', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current: 4, target: 1 }) },
+      { id: 's', deedSlug: 'sidq', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current: 4, target: 1 }) },
       NOW,
     );
     expect(showsMinimum({ ...sinHabit, amount: 4, minimum: 1 })).toBe(false);

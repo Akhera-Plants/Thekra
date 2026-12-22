@@ -15,7 +15,7 @@
  */
 import { addDays, DEFAULT_REVIEW_DAY, diffDays, isValidDate, nowIso, weekday, type IsoTime, type LocalDate } from './dates.js';
 import { planAsksOn, type PlanDayOptions } from './agenda.js';
-import { correctLog, isPausedOn, madeUpOn, type MadeUp, type Plan } from './plan.js';
+import { correctLog, isPausedOn, isPeopleRight, madeUpOn, peopleRightDay, type MadeUp, type Plan } from './plan.js';
 import { isDayEditable, logForDay } from './streak.js';
 import { methodConfig } from './method-config.js';
 import { isExcused, type Store } from './storage.js';
@@ -58,6 +58,8 @@ export function dayLogState(store: Pick<Store, 'settings' | 'plans'>, plan: Plan
   if (date < plan.createdOn) return 'beforeStart';
   if (isPausedOn(plan, date)) return 'archived';
   const done = plan.log[date] ?? 0;
+  // People's rights: it happened or it did not, whatever target an older entry was held against.
+  if (isPeopleRight(plan) && peopleRightDay(plan, date) === 'happened') return 'markedNotDone';
   if (done > 0) return done >= requiredOnDay(store, plan, date) ? 'done' : 'partial';
   if (!planAsksOn(plan, date, opts)) return 'notAsked';
   // «منهجية الزلّات»: a sin has no excuse, and its day is answered by its count (a count taken back asks again).
@@ -166,7 +168,7 @@ export interface WeekStripDay {
 
 /**
  * The week strip at the top of «عاداتي» (the week of `date`, from the review day): each day's status over the habits
- * (periodic acts left out). Days after `today` are `future`.
+ * (periodic acts and people's rights left out: the counts hold only what is measured). Days after `today` are `future`.
  */
 export function weekStrip(
   store: Store,
@@ -175,7 +177,7 @@ export function weekStrip(
   opts: PlanDayOptions & { reviewDay?: number; isPeriodicAct?: (plan: Plan) => boolean } = {},
 ): WeekStripDay[] {
   const periodic = withCustomPeriodic(opts.isPeriodicAct);
-  const habits = store.plans.filter((p) => !periodic(p));
+  const habits = store.plans.filter((p) => !periodic(p) && !isPeopleRight(p));
   return weekDays(date, opts.reviewDay).map((d) => {
     const dayState = dayStateOn(store, d);
     const base = { date: d, isToday: d === today, dayState };

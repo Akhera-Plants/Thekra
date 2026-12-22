@@ -2,9 +2,10 @@
  * Reads prisma/taxonomy/makeup.yaml: what becomes of each habit's day that passed without it, and the good deed offered
  * after a sin (practice-core `make-up.ts`). A row the sheikh has not answered (`pendingSheikh`) keeps its rule but is
  * served with the neutral line and no evidence; a sin's first suggestion is left out until then, and nothing of
- * `heldSins` is served. Any problem throws with the row's name, so a reviewer's mistake fails the unit test.
+ * `heldSins` is served. A habit of people's rights has `kind: right`: nothing is served for it, since no deed stands in
+ * place of the right (practice-core `markRightGiven`). Any problem throws with the row's name, so a reviewer's mistake fails the unit test.
  */
-import { CUSTOM_HABIT_KEY, CUSTOM_PERIODIC_KEY, validateMakeUpRule, type HabitMakeUp, type MakeUpRule, type SinReturns } from '@thekra/practice-core';
+import { CUSTOM_HABIT_KEY, CUSTOM_PERIODIC_KEY, validateMakeUpRule, type HabitMakeUp, type MakeUpRule, type SinCategory, type SinReturns } from '@thekra/practice-core';
 import { topicSide } from '../taxonomy/topic-pairs.js';
 import { parseYaml, type YamlMap, type YamlValue } from './practice-yaml.js';
 
@@ -34,7 +35,7 @@ export interface MakeUpCatalog {
 interface KnownHabit {
   key: string;
   track: string;
-  slips?: unknown;
+  slips?: { category?: SinCategory };
 }
 
 function fail(where: string, message: string): never {
@@ -69,13 +70,18 @@ function isPending(row: YamlMap, where: string): boolean {
   return true;
 }
 
-function readHabitRow(raw: YamlValue, index: number, offered: ReadonlyMap<string, KnownHabit>, neutral: Line): [string, HabitMakeUp] {
+function readHabitRow(raw: YamlValue, index: number, offered: ReadonlyMap<string, KnownHabit>, neutral: Line): [string, HabitMakeUp | null] {
   const row = map(raw, `habits[${index}]`, HABIT_FIELDS);
   const key = text(row, 'key', `habits[${index}]`);
   const where = `habits.${key}`;
   const habit = offered.get(key);
   if (!habit) fail(where, 'is not a habit that can be added');
   const { kind, from, until, substitutes, basis } = row;
+  if ((kind === 'right') !== (habit.slips?.category === 'haqq_ibad')) fail(where, "kind right is for the habits of people's rights, and only right is");
+  if (kind === 'right') {
+    map(raw, where, ['key', 'kind', 'sheikhQuestion']);
+    return [key, null];
+  }
   const rule = (kind === 'substitute' ? { kind, substitutes } : { kind, ...(from !== undefined ? { from } : {}), until }) as unknown as MakeUpRule;
   const error = validateMakeUpRule(rule);
   if (error) fail(where, error);
@@ -148,5 +154,6 @@ export function readMakeUp(source: string, habits: readonly KnownHabit[]): MakeU
   const habit = custom.get(CUSTOM_HABIT_KEY);
   const periodic = custom.get(CUSTOM_PERIODIC_KEY);
   if (!habit || !periodic || custom.size !== 2) fail('custom', `must hold ${CUSTOM_HABIT_KEY} and ${CUSTOM_PERIODIC_KEY}`);
-  return { habits: byKey, custom: { habit, periodic }, returns: readReturns(file, offered) };
+  const served = new Map([...byKey].flatMap(([key, makeUp]) => (makeUp ? [[key, makeUp] as const] : [])));
+  return { habits: served, custom: { habit, periodic }, returns: readReturns(file, offered) };
 }

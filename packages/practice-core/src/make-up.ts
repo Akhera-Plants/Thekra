@@ -8,6 +8,9 @@
  * - `substitute`: the day is over. It stays a slip, and the member may do another good deed so that he does not stop at
  *   the slip ({@link markReturned}); the record shows it as a return («عودة»), and nothing is repaired by it.
  *
+ * A wrong done to someone (`isPeopleRight`) has neither of the two, and no rule in the catalog: the day stays as it was,
+ * and what follows it is giving its owner what the member can of his right ({@link rightToGive}, {@link markRightGiven}).
+ *
  * This is apart from entering late what was done on its own day: any day is entered within the one window of
  * `MethodConfig.graceDays` (`isDayEditable`, `streak.ts`), and that needs no rule here.
  *
@@ -20,10 +23,10 @@ import { toHijri } from './hijri.js';
 import { isForbiddenFastingDay } from './rules.js';
 import { methodConfig, type MethodConfig } from './method-config.js';
 import { CUSTOM_PERIODIC_KEY } from './periodic.js';
-import { correctLog, isFastingPlan, isMadeUp, madeUpOn, type MadeUp, type Plan } from './plan.js';
+import { correctLog, isFastingPlan, isMadeUp, isPaused, isPeopleRight, madeUpOn, peopleRightDay, type MadeUp, type Plan } from './plan.js';
 import { DEFAULT_PRAYER_TIMES, shiftTime, windowBounds, type PrayerTimesLookup } from './prayer.js';
 import { requiredOnDay } from './day-state.js';
-import { isOwnSin } from './sin-program.js';
+import { isOwnSin, type SinCategory } from './sin-program.js';
 import type { Store } from './storage.js';
 import { nextAskedOn } from './wird.js';
 
@@ -141,7 +144,8 @@ export type MakeUpOffered =
 
 /**
  * What to offer for the plan now, or null: nothing missed, already made up, or its time is over. Only the last day the
- * habit was asked for: missed days never pile up. An excused, archived or unasked day is no missed day.
+ * habit was asked for: missed days never pile up. An excused, archived or unasked day is no missed day. Null for people's
+ * rights ({@link rightToGive} answers for them).
  */
 export function dayToMakeUp(
   store: Pick<Store, 'settings' | 'plans'>,
@@ -150,6 +154,7 @@ export function dayToMakeUp(
   now: LocalMoment,
   opts: MakeUpOptions = {},
 ): MakeUpOffered | null {
+  if (isPeopleRight(plan)) return null;
   const today = now.date;
   const grace = (opts.config ?? methodConfig()).graceDays;
   const several = holdsSeveralDays(rule);
@@ -206,10 +211,35 @@ export function markMadeUp(
 /** Another good deed (`by`, a catalog habit's key) was done on `on` after the slip of `date`. The day stays a slip. */
 export function markReturned(plan: Plan, date: LocalDate, input: { on: LocalDate; by: string; today: LocalDate }, now: IsoTime = nowIso()): Plan {
   const madeUp: MadeUp = { on: input.on, by: input.by };
+  if (isPeopleRight(plan) !== (input.by === RIGHT_GIVEN)) throw new RangeError('A wrong done to someone is answered by giving him his right, and only that');
   if (input.on > input.today || !isMadeUp(madeUp, date)) throw new RangeError('Invalid return');
-  if ((plan.log[date] ?? 0) > 0) throw new RangeError('The day is kept: it needs no return');
+  if (isPeopleRight(plan) ? peopleRightDay(plan, date) !== 'happened' : (plan.log[date] ?? 0) > 0) throw new RangeError('The day is kept: it needs no return');
   if (plan.unit === 'slips' && plan.slips?.[date] === undefined) throw new RangeError('The day has no slip');
   return correctLog(plan, date, 0, now, madeUp);
+}
+
+/**
+ * {@link MadeUp.by} for «أدّيت ما استطعت من حقه»: no deed of the catalog, but the owner's right given as far as the
+ * member could. In a private program it goes in `annotateCheckIn(…, { returned: { on, by: RIGHT_GIVEN } })`.
+ */
+export const RIGHT_GIVEN = 'right-given';
+
+/**
+ * The last day a wrong happened, among the days that can still be entered, that is not marked {@link RIGHT_GIVEN} yet;
+ * null when none, and for any other habit.
+ */
+export function rightToGive(plan: Plan, today: LocalDate, config: MethodConfig = methodConfig()): LocalDate | null {
+  if (!isPeopleRight(plan) || isPaused(plan)) return null;
+  for (let i = 0; i <= config.graceDays; i++) {
+    const date = addDays(today, -i);
+    if (peopleRightDay(plan, date) === 'happened' && !madeUpOn(plan, date)) return date;
+  }
+  return null;
+}
+
+/** «أدّيت ما استطعت من حقه», for any day it happened on. The day stays as it was; {@link unmarkMadeUp} takes it back. */
+export function markRightGiven(plan: Plan, date: LocalDate, input: { on: LocalDate; today: LocalDate }, now: IsoTime = nowIso()): Plan {
+  return markReturned(plan, date, { ...input, by: RIGHT_GIVEN }, now);
 }
 
 /** Takes back {@link markMadeUp} or {@link markReturned}: the day is «لم أفعل» again. A day without either comes back unchanged. */
@@ -253,8 +283,13 @@ export interface ReturnOffer {
   choices: string[];
 }
 
-/** The return to offer after a fall in `sinSlug`, or null: nothing is shown for a sin whose ruling waits for the sheikh. */
-export function returnOffer(returns: SinReturns | undefined, sinSlug: string): ReturnOffer | null {
+/**
+ * The good deeds to offer after a fall in a program, or null: for a sin whose ruling waits for the sheikh, and for one
+ * that wronged someone, whose return is giving him his right ({@link RIGHT_GIVEN}).
+ */
+export function returnOffer(returns: SinReturns | undefined, program: { sinSlug: string; category: SinCategory }): ReturnOffer | null {
+  if (isPeopleRight(program)) return null;
+  const { sinSlug } = program;
   const sin = returns && Object.hasOwn(returns.sins, sinSlug) ? returns.sins[sinSlug] : undefined;
   if (!returns || (!sin && !isOwnSin(sinSlug))) return null;
   const choices = [...new Set([...(sin?.suggested ? [sin.suggested] : []), ...returns.choices])];

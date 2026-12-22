@@ -41,6 +41,7 @@ import {
 import { isDue, isForbiddenFastingDay, isHijriRule, validateRule, type Rule, type RuleOptions } from './rules.js';
 import { isPrayerAnchor, resolveAnchor, windowBounds, DEFAULT_ANCHOR_TIMES, type DeedWindow, type PrayerAnchor, type PrayerTimes } from './prayer.js';
 import { firstMilestone, lastMilestone, methodConfig } from './method-config.js';
+import type { SinProgram } from './sin-program.js';
 
 /**
  * `slips` (owner 2026-12-21, «منهجية الزلّات»): a daily habit of leaving a sin (الصدق counts lies): the member enters
@@ -789,6 +790,36 @@ export function correctLog(plan: Plan, date: LocalDate, amount: number, now: Iso
   };
 }
 
+// ── «حقوق العباد» ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The habits of leaving a sin that wrongs people, by deed slug: the ones deed-schedules.yaml marks `haqq_ibad`
+ * (practice-catalog.ts refuses a file that differs). Kept here so a plan says it by itself, offline and with old data.
+ */
+export const PEOPLE_RIGHT_DEEDS: readonly string[] = ['hifz-al-lisan', 'kaff-al-ghadab', 'adl', 'satr-muslim', 'husn-ishra'];
+
+/**
+ * True for a habit or a private program that concerns people's rights. Owner, 2026-12-22: these are never measured by a
+ * number; the member gives back what he can, as the scholars say. So there is no target, no count, no rate, no streak
+ * and no milestone for them, and no average holds them: every function that would give a number gives null. A day has
+ * two states ({@link peopleRightDay}), and what follows a wrong is giving its owner his right (`make-up.ts`
+ * `markRightGiven`), not another good deed. A number stored before this decision stays in the plan and is not read.
+ */
+export function isPeopleRight(item: Pick<Plan, 'unit' | 'deedSlug'> | Pick<SinProgram, 'category'>): boolean {
+  if ('category' in item) return item.category === 'haqq_ibad';
+  return item.unit === 'slips' && PEOPLE_RIGHT_DEEDS.includes(item.deedSlug);
+}
+
+/**
+ * A day of a people's-rights habit: nothing happened (`clear`), it happened, or null when not entered. How many times is
+ * never asked or read.
+ */
+export function peopleRightDay(plan: Pick<Plan, 'slips'>, date: LocalDate): 'clear' | 'happened' | null {
+  const slips = plan.slips?.[date];
+  if (slips === undefined) return null;
+  return slips > 0 ? 'happened' : 'clear';
+}
+
 /**
  * True when the habit was performed on `date` (the milestone count of «منهجية الزلّات»): a `slips` plan on a day entered
  * with no slip at all (a day within a near target above 0 keeps the habit but is a step on the way); an act of worship on
@@ -1174,7 +1205,7 @@ export function isEstablished(plan: Plan): boolean {
  */
 export function graduationReady(plan: Plan, today: LocalDate): boolean {
   if (!isValidDate(today)) throw new RangeError('Invalid today');
-  if (isEstablished(plan) || isPaused(plan)) return false;
+  if (isEstablished(plan) || isPaused(plan) || isPeopleRight(plan)) return false;
   // «منهجية الزلّات» (round 9, م7): a method habit is offered «رسخت» from its milestones only, past the last one.
   if (plan.method) return performedDays(plan, plan.method.runFrom, today) >= lastMilestone();
   const { graduationDays, graduationShare, graduationWindowDays } = methodConfig();

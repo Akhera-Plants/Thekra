@@ -19,7 +19,7 @@
  */
 import { addDays } from './dates.js';
 import { heavyDaysIn } from './day-state.js';
-import { adherence, isPaused, type Plan, type PlanDueOptions } from './plan.js';
+import { adherence, isPaused, isPeopleRight, type Plan, type PlanDueOptions } from './plan.js';
 import { planScheduleIn, type PlanDayOptions } from './agenda.js';
 import { methodConfig } from './method-config.js';
 import type { Store } from './storage.js';
@@ -41,7 +41,8 @@ export interface CommitmentOptions extends PlanDayOptions {
 }
 
 /**
- * The rate of one plan over the `days` full days before `today` (null when the plan started today or later).
+ * The rate of one plan over the `days` full days before `today` (null when the plan started today or later, and for
+ * people's rights, which have no rate and so enter no mean).
  * `heavyDays` count as done ({@link commitmentRates} passes `heavyDaysIn`); `schedule` names the days the plan asks
  * ({@link commitmentRates} passes `planScheduleIn`: the catalog rule and the Hijri offset).
  */
@@ -53,7 +54,7 @@ export function planCommitment(
   schedule: PlanDueOptions = {},
 ): number | null {
   const to = addDays(today, -1);
-  if (plan.createdOn > to) return null;
+  if (plan.createdOn > to || isPeopleRight(plan)) return null;
   return adherence(plan, addDays(today, -days), to, heavyDays, schedule);
 }
 

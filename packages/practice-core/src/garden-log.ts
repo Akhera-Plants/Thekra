@@ -15,7 +15,7 @@ import { dayLogState, type DayLogState } from './day-log.js';
 import { eachDay, maxDate, minDate, type LocalDate } from './dates.js';
 import type { PlanDayOptions } from './agenda.js';
 import { withCustomPeriodic } from './periodic.js';
-import type { Plan } from './plan.js';
+import { isPeopleRight, type Plan } from './plan.js';
 import { methodDay, planAsRun, programDay, programRunPerformed, runPerformed, type MethodDay } from './habit-method.js';
 import { activePrograms, type CheckInValue, type SinProgram } from './sin-program.js';
 import type { Store } from './storage.js';
@@ -84,7 +84,7 @@ export function gardenBeds(
   const habits: GardenBed[] = [];
   for (const plan of store.plans) {
     if (periodic(plan) || plan.createdOn > to) continue;
-    if (plan.method) {
+    if (plan.method && !isPeopleRight(plan)) {
       habits.push(...methodBeds(store, plan, days, today, opts));
       continue;
     }
@@ -125,7 +125,10 @@ function methodBeds(store: Pick<Store, 'settings'>, plan: Plan, days: readonly L
   return beds;
 }
 
-/** A program's rows: one per count once it has the method (archived first), else one row of its flowers. */
+/**
+ * A program's rows: one per count once it has the method (archived first), else (and for people's rights) one row of its
+ * flowers.
+ */
 function programBeds(program: SinProgram, index: number, from: LocalDate, last: LocalDate, today: LocalDate): ProgramBed[] {
   const flowersIn = (a: LocalDate, b: LocalDate) =>
     program.checkIns
@@ -133,7 +136,7 @@ function programBeds(program: SinProgram, index: number, from: LocalDate, last: 
       .map((c) => c.date)
       .sort();
   const m = program.method;
-  if (!m) return [{ kind: 'program', index, sinSlug: program.sinSlug, flowers: flowersIn(from, last) }];
+  if (!m || isPeopleRight(program)) return [{ kind: 'program', index, sinSlug: program.sinSlug, flowers: flowersIn(from, last) }];
   const segments = [
     ...(m.runs ?? []).map((run) => ({ from: run.from, to: run.to as LocalDate | null, judgedFrom: run.judgedFrom ?? run.from, performed: run.performed, archived: true })),
     { from: m.runFrom, to: null as LocalDate | null, judgedFrom: m.from, performed: programRunPerformed(program, today), archived: false },
