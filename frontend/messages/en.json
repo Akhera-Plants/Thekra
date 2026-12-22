@@ -223,9 +223,8 @@
       "title": "Confirm your email",
       "lead": "Press the button to confirm that this email is yours.",
       "submit": "Confirm my email",
-      "done": "Your email is confirmed.",
-      "changed": "Your account's email is now <email></email>.",
-      "doneHint": "If you use the app, close this page and go back to it.",
+      "done": "Your email is confirmed. If you use the app, close this page and go back to it.",
+      "changed": "Your account's email is now <email></email>. If you use the app, close this page and go back to it.",
       "openThekra": "Open Thekra"
     },
     "notMe": {

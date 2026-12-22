@@ -84,7 +84,6 @@ export function VerifyEmailPanel() {
     return (
       <div className="flex flex-col gap-6">
         <DoneNote>{result.changed ? t.rich('changed', { email: () => <InlineEmail email={result.email} /> }) : t('done')}</DoneNote>
-        <p className="text-sm leading-6 text-muted-foreground">{t('doneHint')}</p>
         <Link href="/" className={cn(buttonVariants(), 'w-full')}>
           {t('openThekra')}
         </Link>
