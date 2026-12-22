@@ -27,7 +27,7 @@ import {
   copyWords,
   kindEnabled,
   isTimeless,
-  requiredOn,
+  requiredOnDay,
   type NotificationCopy,
   type LocalDate,
   type LocalTime,
@@ -41,7 +41,7 @@ import {
 import { pick, type CatalogHabit, type UiLocale } from './catalog-types';
 import type { PracticePrefs } from './prefs';
 
-/** The only title a sin-program reminder may carry, in every language (roadmap §0.2). */
+/** The only title a sin-program reminder or a slips habit's reminder may carry, in every language (roadmap §0.2). */
 export const SIN_REMINDER_TITLE = 'تذكرة من ذكرى';
 /** `data.source` of every notification this feature schedules (used to cancel only ours). */
 export const REMINDER_SOURCE = 'thekra-practice';
@@ -221,12 +221,14 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
       const plan = plans.get(e.planId ?? '');
       if (!plan) continue;
       const habit = habitFor(plan, habits);
-      const amount = formatAmount(requiredOn(plan, e.date), plan.unit, habit, locale, texts.unitFallback);
+      // Round 6 «حال يومي»: a hard day asks the minimum, as the today list does.
+      const amount = formatAmount(requiredOnDay(store, plan, e.date), plan.unit, habit, locale, texts.unitFallback);
       out.push({
         ...base,
         id: `${REMINDER_SOURCE}:${e.key}`,
         kind: 'habit',
-        title: habit ? pick(habit, 'title', locale) : plan.title,
+        // A slips habit's title is the generic one: the lock screen never names the virtue or its sin.
+        title: plan.unit === 'slips' ? SIN_REMINDER_TITLE : habit ? pick(habit, 'title', locale) : plan.title,
         // A slips habit and one with no time (reminded in the evening) ask for the day, not «المطلوب اليوم».
         body: plan.unit === 'slips' || (habit?.track !== undefined && isTimeless(habit)) ? texts.slipsBody : (approved(e, { amount }).body ?? texts.habitBody(amount)),
         route: `/practice/plan/${plan.id}`,

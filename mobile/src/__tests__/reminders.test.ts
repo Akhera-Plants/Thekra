@@ -143,6 +143,35 @@ describe('planReminders — habits', () => {
     expect([...keys].sort()).toEqual(keys);
   });
 
+  it('a slips habit carries the generic title, never the virtue it counts', () => {
+    const slips = createPlan({
+      id: 'p-slips',
+      deedSlug: 'ghadd-basar',
+      title: 'غضّ البصر',
+      unit: 'slips',
+      amount: 1,
+      activeDaysPerWeek: 7,
+      slots: ['20:00'],
+      createdOn: '2026-10-01',
+      method: { from: '2026-10-01', runFrom: '2026-10-01', current: 3, target: 1 },
+    });
+    for (const locale of ['ar', 'en'] as const) {
+      const list = planReminders(input({ ...emptyStore(), plans: [slips] }, {}, { locale }));
+      expect(list.length).toBeGreaterThan(0);
+      expect(new Set(list.map((r) => r.title))).toEqual(new Set([SIN_REMINDER_TITLE]));
+      expect(JSON.stringify(list)).not.toContain('غضّ البصر');
+      expect(list[0]?.body).toBe(texts.slipsBody);
+    }
+  });
+
+  it('asks the minimum on a «انشغالات طارئة» day, like the today list', () => {
+    const p = { ...plan(quran, 10, ['21:00']), minimum: 2 };
+    const store: Store = { ...emptyStore(), plans: [p], settings: { ...emptyStore().settings, dayStates: [{ date: '2026-10-29', state: 'busy' }] } };
+    const list = simple(planReminders(input(store)));
+    expect(list.find((r) => r.date === '2026-10-29')?.body).toBe('المطلوب اليوم: دقيقتان');
+    expect(list.find((r) => r.date === '2026-10-30')?.body).toBe('المطلوب اليوم: 10 دقائق');
+  });
+
   it('follows the plan rule (practice-core occurrences): Mondays and Thursdays only', () => {
     const store = { ...emptyStore(), plans: [plan(duha, 1, ['09:30'])] };
     const list = planReminders(input(store));
