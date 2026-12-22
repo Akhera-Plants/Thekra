@@ -238,6 +238,15 @@ export class PushService {
     await this.cancelQuietly(rows.map((row) => row.messageId));
   }
 
+  /**
+   * Every session was ended: no browser keeps receiving this account's reminders. One that is still signed in sends
+   * its subscription again on its next visit (frontend web-push.ts).
+   */
+  async forgetBrowsers(userId: string): Promise<void> {
+    await this.forgetUser(userId);
+    await this.prisma.pushSubscription.deleteMany({ where: { userId } });
+  }
+
   /** Called by the scheduler at a reminder's time. Verified, then sent; the database is read only if the browser is gone. */
   async deliver(signature: string | undefined, body: unknown, now = new Date()): Promise<{ outcome: string }> {
     if (!this.config.enabled || !this.key) throw disabled();

@@ -19,6 +19,8 @@ const mockUser: User = {
   lastLoginAt: null,
   circlesEnabledAt: null,
   tokenVersion: 0,
+  emailVerifiedAt: null,
+  sessionsEndedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -26,6 +28,7 @@ const mockUser: User = {
 function makeUsers(overrides?: Partial<UsersService>): UsersService {
   return {
     findByEmail: vi.fn(),
+    isEmailHeld: vi.fn().mockResolvedValue(false),
     findById: vi.fn(),
     create: vi.fn(),
     touchLastLogin: vi.fn().mockResolvedValue(undefined),
@@ -82,7 +85,6 @@ describe('AuthService', () => {
 
   describe('register', () => {
     it('creates user and returns tokens', async () => {
-      vi.mocked(users.findByEmail).mockResolvedValue(null);
       vi.mocked(users.create).mockResolvedValue({ ...mockUser, id: 'new-id', email: 'new@example.com' });
 
       const result = await svc.register({
@@ -100,16 +102,15 @@ describe('AuthService', () => {
     });
 
     it('normalises email to lowercase', async () => {
-      vi.mocked(users.findByEmail).mockResolvedValue(null);
       vi.mocked(users.create).mockResolvedValue({ ...mockUser, email: 'lower@example.com' });
 
       await svc.register({ email: 'UPPER@EXAMPLE.COM', password: 'password123456', displayName: 'Test User' });
 
-      expect(users.findByEmail).toHaveBeenCalledWith('upper@example.com');
+      expect(users.isEmailHeld).toHaveBeenCalledWith('upper@example.com');
     });
 
     it('throws 409 EMAIL_ALREADY_REGISTERED when email taken', async () => {
-      vi.mocked(users.findByEmail).mockResolvedValue(mockUser);
+      vi.mocked(users.isEmailHeld).mockResolvedValue(true);
 
       await expect(
         svc.register({ email: 'test@example.com', password: 'password123456', displayName: 'Test User' }),
@@ -193,6 +194,27 @@ describe('AuthService', () => {
       vi.mocked(store.consume).mockResolvedValue('fam-7');
       await svc.refresh('valid');
       expect(store.issue).toHaveBeenCalledWith('user-uuid-1', 'fam-7', expect.any(Date));
+    });
+
+    it('refuses a token without a family signed before the sessions were ended, and accepts a later one', async () => {
+      const endedAt = new Date('2026-12-22T10:00:00Z');
+      const claims = { sub: 'user-uuid-1', email: 'e', role: 'USER', jti: 'legacy' };
+      vi.mocked(users.findById).mockResolvedValue({ ...mockUser, sessionsEndedAt: endedAt });
+
+      vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ ...claims, iat: endedAt.getTime() / 1000 - 60 });
+      await expect(svc.refresh('stolen')).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(store.consume).not.toHaveBeenCalled();
+
+      vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ ...claims, iat: endedAt.getTime() / 1000 + 60 });
+      await expect(svc.refresh('later')).resolves.toMatchObject({ accessToken: 'signed-token' });
+    });
+
+    it('revokes what it just issued when the sessions were ended meanwhile', async () => {
+      vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ sub: 'user-uuid-1', email: 'e', role: 'USER', jti: 'old', fam: 'fam-1' });
+      vi.mocked(users.findById).mockResolvedValueOnce(mockUser).mockResolvedValueOnce({ ...mockUser, tokenVersion: 1 });
+
+      await expect(svc.refresh('racing')).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(store.revokeFamily).toHaveBeenCalledWith('fam-1');
     });
 
     it('throws 401 when user no longer exists', async () => {

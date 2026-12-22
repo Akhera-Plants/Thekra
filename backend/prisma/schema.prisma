@@ -901,8 +901,16 @@ model User {
   betaNotes             BetaNote[]
   /// Round 9 (W1-4): refresh tokens in use; rotating, logging out or reusing a revoked one revokes them.
   refreshTokens         RefreshToken[]
-  /// Round 9 (W1-4): carried by access tokens and checked on admin routes; raised when a refresh token is reused.
+  /// Round 9 (W1-4): carried by access tokens and checked on every signed-in route; raised when a refresh token is
+  /// reused and when the sessions are ended (round 10: password change or reset, «لم أكن أنا», sign out other devices).
   tokenVersion          Int                @default(0)
+  /// Round 10: when the member proved that `email` is theirs (a link sent to it was used). Null: not proved yet;
+  /// nothing is blocked for it.
+  emailVerifiedAt       DateTime?
+  /// Round 10: when every session was last ended. Refresh tokens from before the RefreshToken table have no row to
+  /// revoke, so those signed before this moment are refused.
+  sessionsEndedAt       DateTime?
+  accountTokens         AccountToken[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 }
@@ -924,6 +932,36 @@ model RefreshToken {
 
   @@index([familyId])
   @@index([userId])
+}
+
+enum AccountTokenPurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  CHANGE_EMAIL
+  /// «لم أكن أنا»: sent to the old address when an e-mail change is asked for and when it takes effect.
+  RESTORE_EMAIL
+}
+
+/// One secret link sent by e-mail (round 10). Only the SHA-256 of the token is stored. Used once; a new link of the
+/// same purpose replaces the one before it, except RESTORE_EMAIL (a thief who changes the address twice must not
+/// cancel the owner's link). Rows cascade with the user.
+model AccountToken {
+  tokenHash  String              @id
+  userId     String
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    AccountTokenPurpose
+  /// The address the token speaks for: the one to verify or reset, the new one (CHANGE_EMAIL), or the one to put
+  /// back (RESTORE_EMAIL).
+  email      String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  /// Set when a newer link or a change to the account ended it before use.
+  replacedAt DateTime?
+  createdAt  DateTime            @default(now())
+
+  @@index([userId, purpose])
+  @@index([email])
+  @@index([createdAt])
 }
 
 /// Practice sync (docs/plan/2026-10-practice-sync-contract.md). Plans and relatives use the client's UUID as id;

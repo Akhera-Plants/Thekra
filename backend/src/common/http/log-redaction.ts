@@ -18,6 +18,9 @@ export const LOG_REDACT_PATHS = [
   'res.headers["set-cookie"]',
   'req.body.password',
   'req.body.refreshToken',
+  'req.body.currentPassword',
+  'req.body.newPassword',
+  'req.body.token',
 ];
 const SECRET_IN_URL = new RegExp(`([?&](?:${SECRET_QUERY_KEYS.join('|')})=)[^&#]*`, 'g');
 

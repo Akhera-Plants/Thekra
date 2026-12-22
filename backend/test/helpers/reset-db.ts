@@ -43,6 +43,7 @@ const TABLES = [
   'SinVault',
   'Favorite',
   'RefreshToken',
+  'AccountToken',
   'SyncLog',
   'QuoteTag',
   'SinQuote',

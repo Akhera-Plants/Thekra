@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { RefreshToken } from '@prisma/client';
+import type { Prisma, RefreshToken } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 /**
@@ -32,6 +32,14 @@ export interface RefreshClaims {
   fam?: string;
   /** Seconds since the epoch (the JWT `exp`). */
   exp?: number;
+  /** Seconds since the epoch (the JWT `iat`). */
+  iat?: number;
+}
+
+/** A signed-in device as far as we know it: no name or address is stored, only when it last refreshed its session. */
+export interface ActiveSession {
+  familyId: string;
+  lastUsedAt: Date;
 }
 
 /** Refresh-token rows (round 9, W1-4): rotation, reuse detection and logout. */
@@ -74,6 +82,33 @@ export class RefreshTokenStore {
   /** Logout: every token of the family stops working. */
   async revokeFamily(familyId: string, now = new Date()): Promise<void> {
     await this.prisma.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: now } });
+  }
+
+  /** Every session of the user stops working, except `keepFamilyId` when given. */
+  async revokeAll(
+    userId: string,
+    keepFamilyId: string | undefined,
+    now = new Date(),
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    await db.refreshToken.updateMany({
+      where: { userId, revokedAt: null, ...(keepFamilyId ? { familyId: { not: keepFamilyId } } : {}) },
+      data: { revokedAt: now },
+    });
+  }
+
+  /** The families that can still refresh, the most recently used first. */
+  async activeSessions(userId: string, now = new Date()): Promise<ActiveSession[]> {
+    const rows = await this.prisma.refreshToken.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: now } },
+      orderBy: { createdAt: 'desc' },
+      select: { familyId: true, createdAt: true },
+    });
+    const sessions = new Map<string, ActiveSession>();
+    for (const row of rows) {
+      if (!sessions.has(row.familyId)) sessions.set(row.familyId, { familyId: row.familyId, lastUsedAt: row.createdAt });
+    }
+    return [...sessions.values()];
   }
 
   /**

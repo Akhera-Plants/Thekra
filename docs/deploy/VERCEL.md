@@ -107,6 +107,44 @@ done
 The first three print `access-control-allow-origin: <origin>` and
 `access-control-allow-credentials: true`; `https://evil.example` prints no `allow-origin` line.
 
+### Account e-mail (optional — API project)
+
+Links by e-mail: confirming the address, a forgotten password, a change of address and «لم أكن أنا». They are **off**
+until the three variables below are set on the API project (then redeploy). While they are off nothing else is
+affected: sign-up, sign-in and changing the password with the current one work, the API logs a warning at boot, and the
+site and the app hide what needs e-mail (`GET /v1/auth/config` → `emailEnabled`).
+
+| Name | Value |
+| --- | --- |
+| `BREVO_API_KEY` | Brevo → Settings → SMTP & API → API keys (not an SMTP key) |
+| `EMAIL_FROM` | The sender address verified in Brevo |
+| `EMAIL_SITE_URL` | `https://thekra-web.vercel.app` (https origin of the site the links open; never read from a request) |
+
+**خطوات المالك (مرة واحدة):**
+
+1. أنشئ حسابًا مجانيًّا في [brevo.com](https://www.brevo.com) بالبريد الذي سترسل منه، والأفضل بريد مخصّص لذكرى.
+2. من Settings ← Senders, domains, IPs ← Senders أضف المرسل باسم «ذكرى» وبريدك، ثم أكّده بالرمز الذي يصلك.
+3. من Settings ← SMTP & API ← API keys أنشئ مفتاحًا، وانسخه إلى `BREVO_API_KEY` في مشروع الـ API على Vercel (Production)،
+   وأضف معه `EMAIL_FROM` و`EMAIL_SITE_URL`.
+4. من Settings ← Security ← Authorized IPs اجعل حظر العناوين المجهولة **معطّلًا** لمفاتيح الـ API. فعناوين Vercel تتغيّر، وBrevo
+   يفعّل الحظر وحده بعد 30 يومًا بلا عنوان جديد، فيتوقف البريد فجأة. وإن وصلك منه تنبيه بذلك فأعد تعطيله.
+5. أعد نشر الـ API، ثم افتح `https://thekra.vercel.app/v1/auth/config` وتأكّد أن فيه `"emailEnabled":true`.
+6. جرّب بحسابك: «نسيت كلمة المرور»، وانظر في البريد المهمل (Spam) أيضًا.
+
+**Why Brevo** (docs read 2026-12-22). There is no domain of our own yet, so the provider must accept one verified address:
+
+| Provider | Without a domain | Free plan |
+| --- | --- | --- |
+| **Brevo** | Yes. A free address (gmail…) is replaced by `name@<id>.t-sender-sib.com`, which passes DMARC ([help](https://help.brevo.com/hc/en-us/articles/14925263522578)) | 300 a day, no end date ([limits](https://help.brevo.com/hc/en-us/articles/208580669)) |
+| Resend | No: without a verified domain it sends only to the account's own address ([docs](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)) | 100 a day |
+| Mailjet | One address can be validated ([docs](https://dev.mailjet.com/docs/email-api/senders-domains/sender-validation)); no replacement of a gmail sender was found in its docs, so Gmail may refuse it | 200 a day |
+
+Limits that come with this choice: messages carry a small «Sent with Brevo» mark; Brevo rewrites links to count clicks and
+offers no switch for it on this plan, so it could read a link (each works once, and a reset link for one hour); and
+messages sent without our own domain may land in Spam. The API keeps 100 of the 300 daily messages for recovery
+(`VERIFY_MESSAGES_PER_DAY`). **When there is a domain:** authenticate it in Brevo (DKIM + DMARC), change `EMAIL_FROM` and
+`EMAIL_SITE_URL`, and redeploy. Another provider is one new class in `backend/src/modules/mail/mail-transport.ts`.
+
 ### Web push (optional, temporary — API project)
 
 Browser reminders (docs/plan/2026-10-web-push.md). Push is **off** until all of these are set on the API project

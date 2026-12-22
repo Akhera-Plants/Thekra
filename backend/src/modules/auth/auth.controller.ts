@@ -16,6 +16,7 @@ import { CurrentUser, type JwtPayload } from '../../common/decorators/current-us
 import { ClientIpResolver } from '../../common/guards/client-ip-throttler.guard.js';
 import { PRIVATE_CACHE_HEADER } from '../../common/http/public-cache.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AccountSecurityService } from './account-security.service.js';
 import { AccountService } from './account.service.js';
 import { AuthService } from './auth.service.js';
 import { DeleteAccountDto } from './dto/delete-account.dto.js';
@@ -52,6 +53,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly accountService: AccountService,
+    private readonly security: AccountSecurityService,
     private readonly prisma: PrismaService,
     private readonly loginAttempts: LoginAttempts,
     private readonly clientIp: ClientIpResolver,
@@ -62,6 +64,7 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() dto: RegisterDto) {
     const result = await this.authService.register(dto);
+    await this.security.sendFirstVerification(result.user);
     return { data: result };
   }
 

@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { hash as argon2hash, verify as argon2verify } from 'argon2';
+import type { User } from '@prisma/client';
 import type { EnvironmentVariables } from '../../config/env.validation.js';
 import type { JwtPayload } from '../../common/decorators/current-user.decorator.js';
 import { UsersService } from '../users/users.service.js';
@@ -31,6 +32,17 @@ export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
+}
+
+type SessionUser = Pick<User, 'id' | 'email' | 'role' | 'tokenVersion'>;
+
+/**
+ * A refresh token from before the RefreshToken table (no family) has no row to revoke, so one signed before the
+ * sessions were last ended is refused by its date.
+ */
+function isEndedLegacyToken(claims: RefreshClaims, sessionsEndedAt: Date | null): boolean {
+  if (claims.fam || !sessionsEndedAt) return false;
+  return (claims.iat ?? 0) * 1000 <= sessionsEndedAt.getTime();
 }
 
 function invalidRefreshToken(): UnauthorizedException {
@@ -83,8 +95,7 @@ export class AuthService {
     // Hash even if email already exists — constant-time path to avoid timing oracle.
     const passwordHash = await argon2hash(dto.password, ARGON2_OPTIONS);
 
-    const existing = await this.users.findByEmail(email);
-    if (existing) {
+    if (await this.users.isEmailHeld(email)) {
       throw new ConflictException({
         code: 'EMAIL_ALREADY_REGISTERED',
         message: 'An account with this email already exists.',
@@ -130,9 +141,22 @@ export class AuthService {
     const payload = this.verifyRefreshToken(rawRefreshToken);
     // Confirm the user still exists (e.g. account deleted between refreshes).
     const user = payload ? await this.users.findById(payload.sub) : null;
-    const familyId = user && payload ? await this.refreshTokens.consume(payload) : null;
-    if (!user || !familyId) throw invalidRefreshToken();
-    return this.issueTokens(user, familyId);
+    if (!payload || !user || isEndedLegacyToken(payload, user.sessionsEndedAt)) throw invalidRefreshToken();
+    const familyId = await this.refreshTokens.consume(payload);
+    if (!familyId) throw invalidRefreshToken();
+    const tokens = await this.issueTokens(user, familyId);
+    // The sessions were ended between the two reads: the token just issued must not outlive them.
+    const current = await this.users.findById(user.id);
+    if (current?.tokenVersion !== user.tokenVersion) {
+      await this.refreshTokens.revokeFamily(familyId);
+      throw invalidRefreshToken();
+    }
+    return tokens;
+  }
+
+  /** A new session after the user proved who they are (the device that changed the password stays signed in). */
+  startSession(user: SessionUser): Promise<TokenPair> {
+    return this.issueTokens(user);
   }
 
   /** Logout: revokes the session's refresh-token family, named by the access token or by the refresh token itself. */
@@ -157,7 +181,7 @@ export class AuthService {
   }
 
   private async issueTokens(
-    user: { id: string; email: string; role: string; tokenVersion: number },
+    user: SessionUser,
     familyId: string | null = null,
   ): Promise<TokenPair> {
     const expiresAt = new Date(Date.now() + this.refreshTtlSeconds * 1000);

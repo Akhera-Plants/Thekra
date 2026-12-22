@@ -231,6 +231,25 @@ export class EnvironmentVariables {
   @IsString()
   AUTH_PROXY_SECRET?: string;
 
+  // ── Account e-mail (docs/deploy/VERCEL.md § Account e-mail) ───────────────
+  // All optional: with any one missing the links by e-mail (confirm, forgotten password, change of address) are off,
+  // the site and the app hide them, and the API logs a warning at boot. In development messages go to `.dev-mail/`.
+
+  /** Brevo API key (Settings → SMTP & API → API keys). */
+  @IsOptional()
+  @IsString()
+  BREVO_API_KEY?: string;
+
+  /** The sender address verified in Brevo. */
+  @IsOptional()
+  @IsString()
+  EMAIL_FROM?: string;
+
+  /** Origin of the site the links open, e.g. https://thekra-web.vercel.app (https in production). */
+  @IsOptional()
+  @IsString()
+  EMAIL_SITE_URL?: string;
+
   // ── Web push (docs/plan/2026-10-web-push.md) ──────────────────────────────
   // All optional: web push is on only when every one below is set (push-config.ts). The QStash and cron
   // variables are temporary, for Vercel Hobby: docs/deploy/MIGRATION_OFF_VERCEL.md.

@@ -747,12 +747,12 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(await prisma.relativeContact.count({ where: { relativeId: '66666666-6666-4666-8666-666666666666' } })).toBe(0);
     expect(await prisma.sinVault.count({ where })).toBe(0);
 
-    // The access token is stateless and still verifies, but the account is gone.
-    expect((await request(server()).get('/v1/me/practice').set(auth).expect(404)).body.error.code).toBe('RESOURCE_NOT_FOUND');
-    await sync(auth, { since: null, changes: { plans: [PLAN] } }).expect(404);
-    await request(server()).get('/v1/me/sin-vault').set(auth).expect(404);
-    await request(server()).put('/v1/me/sin-vault').set(auth).send({ ...VAULT, version: 0 }).expect(404);
-    await request(server()).get('/v1/auth/me/export').set(auth).expect(404);
+    // The account is gone, so its access token stops at the guard (round 10: JwtStrategy reads the account).
+    expect((await request(server()).get('/v1/me/practice').set(auth).expect(401)).body.error.code).toBe('UNAUTHENTICATED');
+    await sync(auth, { since: null, changes: { plans: [PLAN] } }).expect(401);
+    await request(server()).get('/v1/me/sin-vault').set(auth).expect(401);
+    await request(server()).put('/v1/me/sin-vault').set(auth).send({ ...VAULT, version: 0 }).expect(401);
+    await request(server()).get('/v1/auth/me/export').set(auth).expect(401);
     await request(server()).delete('/v1/auth/me').set(auth).send({ password }).expect(401);
     await request(server()).post('/v1/auth/login').send({ email, password }).expect(401);
     await request(server()).post('/v1/auth/refresh').send({ refreshToken }).expect(401);
