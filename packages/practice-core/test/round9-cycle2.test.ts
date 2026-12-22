@@ -13,9 +13,13 @@ import {
   isPlanDueOn,
   localChanges,
   logDone,
+  logSlips,
+  notificationPlan,
+  DEFAULT_NOTIFICATION_PREFS,
   MAX_SYNCED_EXCUSED_DAYS,
   planScheduleIn,
   planStatusIn,
+  newMethod,
   setDayState,
   slipsCountKey,
   status,
@@ -130,5 +134,24 @@ describe('ر11: a bad Hijri offset does not throw for a fast', () => {
     const fast = habit('f', '2026-12-01', { deedSlug: 'siyam', unit: 'times', amount: 1 });
     expect(isPlanDueOn(fast, '2026-12-21', undefined, { hijriOffset: 9 })).toBe(true);
     expect(isPlanDueOn(fast, '2026-12-21', { kind: 'weekdays', days: [1] }, { hijriOffset: 9 })).toBe(true);
+  });
+});
+
+describe('ر9: the evening reminder stays quiet once the day is entered', () => {
+  const today = '2026-12-21';
+  const sin = createPlan(
+    { id: 's', deedSlug: 'hifz-al-lisan', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current: 4, target: 1 }) },
+    NOW,
+  );
+  const run = (s: Store) =>
+    notificationPlan({ store: s, prefs: { ...DEFAULT_NOTIFICATION_PREFS, eveningNudge: true }, today, now: '08:00', days: 1 }).filter((e) => e.kind === 'evening');
+
+  it('does not ring after the slips are entered above the target', () => {
+    expect(run(store(sin))).toHaveLength(1);
+    expect(run(store(logSlips(sin, today, 3, today, NOW)))).toEqual([]);
+  });
+
+  it('still rings while another habit of the day is open', () => {
+    expect(run(store(logSlips(sin, today, 3, today, NOW), habit('q', '2026-12-01')))).toHaveLength(1);
   });
 });

@@ -39,7 +39,8 @@
  * Pure; the store is never changed. Dates and times are the user's local `YYYY-MM-DD` / `HH:MM`.
  */
 import { addDays, isValidTime, timeToMinutes, weekday, type LocalDate, type LocalTime } from './dates.js';
-import { planAsksOn, type PlanDayOptions } from './agenda.js';
+import { isHiddenOn, planAsksOn, type PlanDayOptions } from './agenda.js';
+import { requiredOnDay } from './day-state.js';
 import { circleOf, isRelativeOpen, nextDue, SICK_VISIT_EVERY_DAYS } from './kinship.js';
 import { isDayAnswered, isPaused, isTimeless, reminderSlots, type CatalogTrackInfo, type Plan, type PlanUnit } from './plan.js';
 import { activePrograms } from './sin-program.js';
@@ -342,8 +343,10 @@ function periodicEntries(input: NotificationPlanInput, end: LocalDate): PlannedN
 
 /**
  * «بقي من يومك قليل»: on a day the streak judges incomplete (`streakDay`, on the habits it counts: periodic acts left out,
- * a heavy day complete with one act), never on an excused day or a day that asks nothing. Today the log is known; a
- * later day is planned and re-planned away once it is done.
+ * a heavy day complete with one act) and that still has a habit to answer, never on an excused day or a day that asks
+ * nothing. A day whose habits are all answered is not reminded even when the streak does not count it (a sin habit's
+ * slips above its target: «فسجّل ما عملت» would ask for what is already entered). Today the log is known; a later day
+ * is planned and re-planned away once it is done.
  */
 function eveningEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
   const { store, prefs, today, now, dayOptions = {} } = input;
@@ -353,6 +356,8 @@ function eveningEntries(input: NotificationPlanInput, dates: readonly LocalDate[
   for (const date of dates) {
     if (date === today && time <= now) continue;
     if (streakDay(store, date, { ...dayOptions, isPeriodicAct }) !== 'incomplete') continue;
+    const asked = store.plans.filter((p) => !isPeriodicAct(p) && planAsksOn(p, date, dayOptions) && !isHiddenOn(store, p, date, dayOptions));
+    if (asked.length > 0 && asked.every((p) => isDayAnswered(p, date, requiredOnDay(store, p, date)))) continue;
     out.push({ kind: 'evening', key: `evening:${date}`, date, time });
   }
   return out;
