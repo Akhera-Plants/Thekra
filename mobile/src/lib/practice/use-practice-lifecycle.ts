@@ -21,7 +21,8 @@ import { nowTime } from './format';
 import { applyReminders, configureNotificationHandler, onReminderTapped } from './notifications';
 import { usePracticeStore, today } from './practice-store';
 import { planReminders, type ReminderTexts } from './reminders';
-import { pendingCount, syncPractice } from './sync-runner';
+import { pendingCount, syncPractice, useSyncStatus } from './sync-runner';
+import { toast } from '../../ui/Toast';
 import { pushVault, refreshVault } from './vault-runner';
 import { refreshPrayerTimes } from './prayer';
 import { useHabitMethod } from './use-habit-method';
@@ -94,7 +95,9 @@ export function useRescheduleReminders(): () => Promise<void> {
 }
 
 export function usePracticeLifecycle(): void {
+  const { t } = useTranslation();
   const locale = useUiLocale();
+  const refusedNotice = useSyncStatus((s) => s.refusedNotice);
   const user = useAuthStore((s) => s.user);
   const hydrate = usePracticeStore((s) => s.hydrate);
   const hydrated = usePracticeStore((s) => s.hydrated);
@@ -168,6 +171,13 @@ export function usePracticeLifecycle(): void {
       });
     }
   }, [hydrated, user?.id]);
+
+  // The server kept refusing some of what this device sends: say so once (round 9 ش-12), not on every run.
+  useEffect(() => {
+    if (!refusedNotice) return;
+    toast(t('settings.syncRefused'));
+    useSyncStatus.setState({ refusedNotice: false });
+  }, [refusedNotice, t]);
 
   // Foreground → refresh the 14-day window, sync, refresh the vault; every 15 minutes while active → sync.
   useEffect(() => {

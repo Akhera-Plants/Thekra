@@ -33,7 +33,7 @@ jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('../lib/api/practice', () => ({ getPracticeChanges: jest.fn(), postPracticeSync: jest.fn() }));
 
 import { migrateLegacy } from '../lib/practice/practice-store';
-import { assertNoPrograms } from '../lib/practice/sync-runner';
+import { assertNoPrograms, refusalAfter, REFUSED_RUNS_BEFORE_NOTICE, syncPractice, useSyncStatus } from '../lib/practice/sync-runner';
 import { parsePrefs } from '../lib/practice/prefs';
 
 const NOW = '2026-10-28T10:00:00.000Z';
@@ -176,5 +176,31 @@ describe('fasting qada kept on this device by an older version (owner round 8, R
     expect(parsePrefs(rewritten).deviceFastingQada).toEqual(record);
     expect(parsePrefs({ v: 1, fastingQada: { owed: 'ten' } }).deviceFastingQada).toBeNull();
     expect(parsePrefs({ ...rewritten, deviceFastingQada: null }).deviceFastingQada).toBeNull();
+  });
+});
+
+describe('a body the server keeps refusing (round 9 ش-12)', () => {
+  it('counts refused runs, resets on success, and is due once at the threshold', () => {
+    expect(REFUSED_RUNS_BEFORE_NOTICE).toBe(2);
+    expect(refusalAfter(0, 'error', true)).toEqual({ refusedRuns: 1, notice: false });
+    expect(refusalAfter(1, 'error', true)).toEqual({ refusedRuns: 2, notice: true });
+    expect(refusalAfter(2, 'error', true)).toEqual({ refusedRuns: 3, notice: false });
+    expect(refusalAfter(1, 'offline', false)).toEqual({ refusedRuns: 1, notice: false });
+    expect(refusalAfter(3, 'ok', false)).toEqual({ refusedRuns: 0, notice: false });
+  });
+
+  it('raises the notice after two refused runs of the same pending items', async () => {
+    const { ApiError } = jest.requireActual('../lib/types/api') as typeof import('../lib/types/api');
+    const api = jest.requireMock('../lib/api/practice') as { postPracticeSync: jest.Mock; getPracticeChanges: jest.Mock };
+    const { usePracticeStore } = jest.requireActual('../lib/practice/practice-store') as typeof import('../lib/practice/practice-store');
+    await usePracticeStore.getState().hydrate();
+    usePracticeStore.getState().setStore((s) => upsertPlan(s, createPlan({ id: '0b4a8d4e-5b6e-4d2b-9a51-2f7f2a6c9e11', deedSlug: 'quran', title: 'ورد', unit: 'minutes', amount: 5, activeDaysPerWeek: 7, slots: ['06:00'], createdOn: '2026-10-01' }, '2026-10-01T08:00:00.000Z')));
+    api.postPracticeSync.mockRejectedValue(new ApiError({ code: 'VALIDATION_ERROR', message: 'bad', status: 400 }));
+    useSyncStatus.setState({ refusedRuns: 0, refusedNotice: false });
+    await syncPractice('user-r');
+    expect(useSyncStatus.getState().refusedNotice).toBe(false);
+    await syncPractice('user-r');
+    expect(useSyncStatus.getState().refusedNotice).toBe(true);
+    api.postPracticeSync.mockReset();
   });
 });
