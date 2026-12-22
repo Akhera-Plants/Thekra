@@ -100,6 +100,12 @@ describe('sync body', () => {
     expectNoSinData(body);
   });
 
+  it.each(['sick', 'travel'] as const)('the reason of an excused day (%s) stays on the device', (state) => {
+    const json = JSON.stringify(buildSyncRequest(setDayState(store(), '2026-10-27', state, '2026-10-28', NOW)));
+    expect(json).toContain('2026-10-27');
+    expect(json).not.toContain(state);
+  });
+
   it('the reason of a legal bar and a return after a sin stay on the device', () => {
     let s = setDayState(updateSettings(store(), { gender: 'female' }, NOW), '2026-10-27', 'shari', '2026-10-28', NOW);
     s = { ...s, programs: s.programs.map((p) => annotateCheckIn(p, '2026-10-27', { returned: { on: '2026-10-28', by: 'sadaqah-weekly' } })) };

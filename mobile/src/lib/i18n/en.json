@@ -351,7 +351,7 @@
     },
     "gender": {
       "title": "Gender",
-      "question": "We ask so the prayers page shows what applies to you. You can change it in Settings.",
+      "question": "We ask so the prayers page shows what applies to you. You can change it in the “My habits” tab.",
       "male": "Male",
       "female": "Female",
       "later": "Later"
@@ -860,10 +860,6 @@
         "programs_fullNoDate": "You have reached the limit of sins you are leaving, so end one first.",
         "periodic_fullNoDate": "Delete an act to add another."
       }
-    },
-    "excuse": {
-      "day": "Excused (sick or travelling)",
-      "hint": "An excused day neither breaks nor adds to the streak."
     },
     "circles": {
       "kin": {
@@ -1422,7 +1418,7 @@
       "walk_with_dhikr": "Walk a little with a short dhikr when you feel tight"
     },
     "fixit": {
-      "lead": "Short steps, now.",
+      "lead": "Short steps to begin with now.",
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",

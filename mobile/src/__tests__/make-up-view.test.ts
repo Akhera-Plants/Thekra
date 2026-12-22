@@ -58,6 +58,11 @@ describe('the day an act is entered on', () => {
 });
 
 describe('the name of an excused day outside «فرائضي»', () => {
+  it('is «يوم عذر» where the reason is not known, as on a second device', () => {
+    const other = { ...emptyStore(), settings: { ...emptyStore().settings, excusedDays: [TODAY] } };
+    expect(dayStateNameKey(dayStateOn(other, TODAY))).toBe('habitsHub.dayState.states.excused');
+  });
+
   it('never says the reason of a legal bar', () => {
     const hers = setDayState(updateSettings(emptyStore(), { gender: 'female' }, NOW), TODAY, 'shari', TODAY, NOW);
     expect(dayStateNameKey(dayStateOn(hers, TODAY))).toBe('habitsHub.dayState.states.excused');

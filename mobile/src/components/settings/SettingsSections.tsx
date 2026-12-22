@@ -1,7 +1,7 @@
 /**
  * The contents of the Settings group screens (app/settings/*): a titled group of hairline rows (`SettingsGroup`),
  * «الخصوصية والتشفير» (where «تخفَّف» is kept: always encrypted in the account; «إخفاء برامج التخفّف» in «العادات»; export,
- * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, «الجنس», the Quran reciter with a one-ayah preview; the home
+ * the offline copy), «اللغة والمظهر» (theme, language, the Hijri date, the Quran reciter with a one-ayah preview; the home
  * has a fixed order since owner 2026-12-11, so «خصّص الرئيسية» is gone). «عن ذكرى» is its own page (app/settings/about.tsx). «التنبيهات» has its own component (NotificationsSettings.tsx). No «delete all data» here (owner, 2026-11-01): «تخفَّف» keeps its own one-tap wipe, and the account
  * deletion stays under «الحساب».
  */
@@ -167,48 +167,8 @@ export function AppearanceSection() {
           onValueChange={(on) => setPrefs((p) => ({ ...p, showHijri: on }))}
         />
       </View>
-      <GenderRow />
       <ReciterRow />
     </SettingsGroup>
-  );
-}
-
-/** «الجنس» (owner round 10): optional, asked once on «فرائضي» and changed here. Synced with the settings record. */
-function GenderRow() {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const gender = usePracticeStore((s) => s.store.settings.gender);
-  const setStore = usePracticeStore((s) => s.setStore);
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <>
-      <ListRow
-        icon={CircleUserRound}
-        title={t('settings.gender.title')}
-        value={t(gender ? `settings.gender.${gender}` : 'settings.freeTime.unset')}
-        chevron
-        onPress={() => setIsOpen(true)}
-      />
-      <BottomSheet visible={isOpen} title={t('settings.gender.title')} onClose={() => setIsOpen(false)}>
-        <Text variant="small" tone="muted">
-          {t('settings.gender.question')}
-        </Text>
-        <View style={styles.group} accessibilityRole="radiogroup">
-          {GENDERS.map((option) => (
-            <CheckRow
-              key={option}
-              radio
-              title={t(`settings.gender.${option}`)}
-              checked={gender === option}
-              onPress={() => {
-                setStore((s) => updateSettings(s, { gender: option }));
-                setIsOpen(false);
-              }}
-            />
-          ))}
-        </View>
-      </BottomSheet>
-    </>
   );
 }
 
@@ -269,6 +229,48 @@ export function FreeTimeRow() {
         </Text>
         <FreeMinutesField label={t('settings.freeTime.question')} value={draft} onChange={setDraft} />
         <Button label={t('settings.freeTime.save')} disabled={draft === null || draft === free} onPress={save} />
+      </BottomSheet>
+    </>
+  );
+}
+
+/**
+ * «الجنس» (owner round 10): optional, asked once on «فرائضي» and changed here, with the settings of the habits and the
+ * prayers («عاداتي › عاداتي», beside {@link FreeTimeRow}). Synced with the settings record.
+ */
+export function GenderRow() {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const gender = usePracticeStore((s) => s.store.settings.gender);
+  const setStore = usePracticeStore((s) => s.setStore);
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <ListRow
+        icon={CircleUserRound}
+        title={t('settings.gender.title')}
+        value={t(gender ? `settings.gender.${gender}` : 'settings.freeTime.unset')}
+        chevron
+        onPress={() => setIsOpen(true)}
+      />
+      <BottomSheet visible={isOpen} title={t('settings.gender.title')} onClose={() => setIsOpen(false)}>
+        <Text variant="small" tone="muted">
+          {t('settings.gender.question')}
+        </Text>
+        <View style={styles.group} accessibilityRole="radiogroup">
+          {GENDERS.map((option) => (
+            <CheckRow
+              key={option}
+              radio
+              title={t(`settings.gender.${option}`)}
+              checked={gender === option}
+              onPress={() => {
+                setStore((s) => updateSettings(s, { gender: option }));
+                setIsOpen(false);
+              }}
+            />
+          ))}
+        </View>
       </BottomSheet>
     </>
   );

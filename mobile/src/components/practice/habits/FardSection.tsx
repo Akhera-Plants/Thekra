@@ -52,7 +52,7 @@ const makeStyles = (t: Theme) => ({
   },
   last: { borderBottomWidth: 0 },
   name: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, flexGrow: 1 },
-  chips: { flexDirection: 'row' as const, gap: space.xs },
+  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, flexShrink: 1, gap: space.xs },
   glow: { position: 'absolute' as const, top: 0, bottom: 0, left: 0, right: 0, borderRadius: radius.control, backgroundColor: t.colors.primarySoft },
 });
 
