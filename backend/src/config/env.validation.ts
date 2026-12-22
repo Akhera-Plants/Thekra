@@ -295,9 +295,10 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
   // so local development and tests boot without extra setup.)
   if (validated.NODE_ENV === 'production') {
     assertProductionJwtSecrets(validated.JWT_ACCESS_SECRET, validated.JWT_REFRESH_SECRET);
-    // Without it every sign-in through the site shares the site function's rate limits, silently (round 9, cycle 2).
+    // Without it every sign-in through the site shares the site function's rate limits (round 9). A warning, not a
+    // boot failure: a missing secret must not take the whole API down on the next deploy.
     if (!validated.AUTH_PROXY_SECRET?.trim()) {
-      throw new Error('Invalid environment (production): AUTH_PROXY_SECRET must be set (the same value on the site).');
+      console.warn('AUTH_PROXY_SECRET is not set: sign-ins through the site share one rate limit. Set it on both projects.');
     }
   }
 
