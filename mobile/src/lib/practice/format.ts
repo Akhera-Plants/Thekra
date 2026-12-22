@@ -43,6 +43,12 @@ export function nowTime(now: Date = new Date()): LocalTime {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
+/** «22/12 22:37»: the day and the wall time of an instant on the device clock, Western digits. */
+export function shortDateTime(iso: string): string {
+  const at = new Date(iso);
+  return `${at.getDate()}/${at.getMonth() + 1} ${nowTime(at)}`;
+}
+
 /** Today at `time` on the device clock (the value a native time picker starts from). */
 export function timeToDate(time: LocalTime, today: Date = new Date()): Date {
   const date = new Date(today);

@@ -355,6 +355,63 @@
       "saved": "Setting saved"
     }
   },
+  "account": {
+    "forgot": {
+      "link": "Forgot your password?",
+      "title": "Forgot your password",
+      "lead": "Enter your account's email and we will send it a link to choose a new password.",
+      "submit": "Send the link",
+      "sent": "If this email has an account, the link will arrive within minutes. It works for one hour. If you don't see it, look in your spam folder.",
+      "backToLogin": "Back to sign in",
+      "off": "Recovering an account by email is not available right now."
+    },
+    "newPassword": "New password",
+    "savePassword": "Save the password",
+    "error": {
+      "wrongPassword": "The current password is not correct.",
+      "sameEmail": "This is already your account's email.",
+      "emailOff": "Sending email is not available right now.",
+      "notSent": "An email could not be sent right now. Try again later.",
+      "rateLimited": "Too many requests in a short time. Wait a moment and try again."
+    },
+    "security": {
+      "title": "Security and password",
+      "hint": "Email, password and signed-in devices",
+      "hintUnverified": "Your email is not confirmed yet",
+      "lead": "Your account's email and password, and the devices signed in to it.",
+      "cancel": "Cancel",
+      "currentPassword": "Current password"
+    },
+    "email": {
+      "title": "Email",
+      "verified": "Confirmed",
+      "unverified": "Not confirmed",
+      "unverifiedHint": "Confirm it to be sure a recovery link reaches you, and to be told if your password changes.",
+      "send": "Send a confirmation link",
+      "sent": "We sent the link to your email. It works for 3 days.",
+      "pending": "You asked to change your email to ⁨{{email}}⁩. It does not change until you press the link sent there.",
+      "change": "Change email",
+      "newEmail": "New email",
+      "changeSubmit": "Send a confirmation link",
+      "changeSent": "If this email has no other account, a link that works for 24 hours will reach it. Your email changes once you press it."
+    },
+    "password": {
+      "title": "Password",
+      "hint": "Changing it signs the other devices out of your account.",
+      "change": "Change password",
+      "changed": "Password changed, and the other devices are signed out."
+    },
+    "devices": {
+      "title": "Signed-in devices",
+      "this": "This device",
+      "other": "Another device",
+      "lastUsed": "Last used {{time}}",
+      "onlyThis": "No other device is signed in to your account.",
+      "endOthers": "Sign the other devices out",
+      "ended": "The other devices are signed out of your account.",
+      "hint": "If you don't recognise one, sign them out, then change your password."
+    }
+  },
   "auth": {
     "loginTitle": "Sign in",
     "registerTitle": "Create account",

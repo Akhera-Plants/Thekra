@@ -1,5 +1,5 @@
 /**
- * Settings ← «الحساب»: who is signed in and the practice sync (or the guest note with the way in), then signing out
+ * Settings ← «الحساب»: who is signed in and the practice sync (or the guest note with the way in), «الأمان وكلمة المرور», then signing out
  * (a plain row), and at the bottom, apart under its own «منطقة الحذف» header, «حذف الحساب» as a bordered destructive
  * button (password → DELETE /v1/auth/me → local sign-out, which removes the practice data from this device; store
  * policy requires it in the app). Signing out pushes what is unsynced first and warns once about what would be lost.
@@ -10,7 +10,7 @@ import { KeyboardAvoidingView, Modal, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleCheck, LogOut, RefreshCw, Trash2 } from 'lucide-react-native';
+import { CircleCheck, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react-native';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { deleteAccount } from '@/lib/api/practice';
 import { signOutWouldLose } from '@/lib/practice/sign-out';
@@ -93,6 +93,10 @@ export function AccountSettings() {
   return (
     <>
       <AccountSection accountDeleted={accountDeleted} />
+
+      {user ? (
+        <ListRow icon={KeyRound} title={t('account.security.title')} hint={t('account.security.hint')} onPress={() => router.push('/settings/security')} />
+      ) : null}
 
       {user ? (
         <SettingsGroup title={t('settings.signOutGroup')}>

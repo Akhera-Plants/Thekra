@@ -14,7 +14,7 @@ import {
   clearRefreshToken,
   loadRefreshToken,
 } from '../api-client';
-import { loginUser, registerUser, logoutUser, fetchMe } from '../api/auth';
+import { changePassword, loginUser, registerUser, logoutUser, fetchMe } from '../api/auth';
 import type { UserDto, LoginDto, RegisterDto } from '../types/api';
 
 interface AuthState {
@@ -26,6 +26,10 @@ interface AuthState {
   rehydrate: () => Promise<void>;
   login: (dto: LoginDto) => Promise<void>;
   register: (dto: RegisterDto) => Promise<void>;
+  /** Signs the other devices out and keeps this one in, with its new tokens. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** The address as the API has it now (it is changed from a link, outside the app). */
+  setEmail: (email: string) => void;
   logout: () => Promise<void>;
   /** Drops the session locally without calling /auth/logout (e.g. after the account was deleted). */
   clearSession: () => Promise<void>;
@@ -90,6 +94,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ error: msg, isLoading: false });
       throw e;
     }
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const tokens = await changePassword(currentPassword, newPassword);
+    setAccessToken(tokens.accessToken);
+    await saveRefreshToken(tokens.refreshToken);
+  },
+
+  setEmail: (email) => {
+    const { user } = get();
+    if (user && user.email !== email) set({ user: { ...user, email } });
   },
 
   logout: async () => {
