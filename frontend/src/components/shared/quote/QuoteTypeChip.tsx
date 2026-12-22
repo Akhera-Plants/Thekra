@@ -46,6 +46,8 @@ export function QuoteTypeChip({ label, Icon, muted = false, toggleLabel, childre
       <PopoverTrigger asChild>
         <button
           type="button"
+          // One name, «حديث نبوي، اعرض مصادره», with no space before the comma (round 9, ر10).
+          aria-label={`${label}${toggleLabel ?? t('sourcesToggle')}`}
           className={cn(
             chip,
             'group relative cursor-pointer select-none gap-1 border outline-none',
@@ -60,7 +62,6 @@ export function QuoteTypeChip({ label, Icon, muted = false, toggleLabel, childre
         >
           <Icon className="me-0.5 size-3.5 shrink-0" aria-hidden />
           {label}
-          <span className="sr-only">{toggleLabel ?? t('sourcesToggle')}</span>
           <ChevronDown
             aria-hidden
             className="size-3.5 shrink-0 opacity-70 motion-safe:transition-transform motion-safe:duration-300 group-data-[state=open]:rotate-180"
