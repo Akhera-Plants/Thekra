@@ -51,7 +51,7 @@ Node: set **Node.js 24.x** (matches root `engines`) in each project’s Settings
 | `JWT_ACCESS_SECRET` | Long random secret (required in production) |
 | `JWT_REFRESH_SECRET` | Different long random secret |
 | `CORS_ORIGINS` | Browser origins allowed to call the API, comma-separated — paste the value below |
-| `AUTH_PROXY_SECRET` | Long random secret, the same on both projects (`openssl rand -hex 32`). The site's `/api/auth/*` handlers send it with the visitor's IP, and the API's sign-in limits count per visitor only when it matches. Without it every sign-in through the site shares one limit (5 a minute), so one person can block sign-in for everyone. |
+| `AUTH_PROXY_SECRET` | Long random secret, the same on both projects (`openssl rand -hex 32`). The site's `/api/auth/*` handlers send it with the visitor's IP, and the API's sign-in limits count per visitor only when it matches. Without it every sign-in through the site shares one limit (5 a minute), so one person can block sign-in for everyone. **Required:** with `NODE_ENV=production` the API refuses to boot without it, so set it on the API project before deploying; the site warns once in its logs when it is missing, and the API warns once when a visitor address arrives with no matching secret. |
 | `NODE_ENV` | `production` |
 | `PORT` | Optional; Vercel sets this |
 

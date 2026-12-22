@@ -224,7 +224,8 @@ export class EnvironmentVariables {
   /**
    * Shared with the site (same value in its Vercel project). Its `/api/auth/*` route handlers send it with
    * the visitor's IP, and the rate limiter uses that IP only when the secret matches (ClientIpThrottlerGuard).
-   * Unset: the header is ignored and every sign-in through the site shares the function's IP.
+   * Required in production (validateEnv): unset, the header is ignored and every sign-in through the site shares the
+   * function's IP.
    */
   @IsOptional()
   @IsString()
@@ -294,6 +295,10 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
   // so local development and tests boot without extra setup.)
   if (validated.NODE_ENV === 'production') {
     assertProductionJwtSecrets(validated.JWT_ACCESS_SECRET, validated.JWT_REFRESH_SECRET);
+    // Without it every sign-in through the site shares the site function's rate limits, silently (round 9, cycle 2).
+    if (!validated.AUTH_PROXY_SECRET?.trim()) {
+      throw new Error('Invalid environment (production): AUTH_PROXY_SECRET must be set (the same value on the site).');
+    }
   }
 
   return validated;

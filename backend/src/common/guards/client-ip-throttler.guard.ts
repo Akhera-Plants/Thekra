@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import {
@@ -41,13 +41,28 @@ export class ClientIpResolver {
     this.proxySecret = secret ? digest(secret) : null;
   }
 
+  private readonly logger = new Logger(ClientIpResolver.name);
+  private warned = false;
+
   /** The vouched-for visitor IP, or null when the request did not come through the site's handlers. */
   forwarded(req: Record<string, unknown>): string | null {
-    if (!this.proxySecret) return null;
     const sent = header(req, PROXY_SECRET_HEADER);
-    if (!sent || !timingSafeEqual(digest(sent), this.proxySecret)) return null;
+    if (!this.proxySecret || !sent || !timingSafeEqual(digest(sent), this.proxySecret)) {
+      if (header(req, CLIENT_IP_HEADER) !== undefined) this.warnOnce(!this.proxySecret ? 'unset here' : sent ? 'different here' : 'not sent');
+      return null;
+    }
     const ip = header(req, CLIENT_IP_HEADER)?.trim();
     return ip && isIP(ip) ? ip : null;
+  }
+
+  /**
+   * A visitor address came without a matching secret: AUTH_PROXY_SECRET is set on one project only (or differs), and
+   * every sign-in through the site shares one limit. Said once per instance, so the logs show it without flooding.
+   */
+  private warnOnce(why: string): void {
+    if (this.warned) return;
+    this.warned = true;
+    this.logger.warn(`${CLIENT_IP_HEADER} ignored: AUTH_PROXY_SECRET is ${why}. Set the same value on the site and the API.`);
   }
 
   resolve(req: Record<string, unknown>, ipv6SubnetPrefix = DEFAULT_IPV6_SUBNET_PREFIX): string {

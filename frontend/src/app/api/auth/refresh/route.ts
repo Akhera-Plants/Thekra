@@ -15,7 +15,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { fetchAuthMeFromBackend } from '@/lib/api/fetch-auth-me';
 import { mapAuthUser } from '@/lib/api/map-auth-user';
-import { clientIpHeaders } from '../client-ip-headers';
+import { clientIpHeaders } from '@/lib/api/client-ip-headers';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const COOKIE_NAME = 'refresh_token';

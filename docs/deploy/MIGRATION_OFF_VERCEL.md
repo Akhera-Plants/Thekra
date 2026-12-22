@@ -49,3 +49,7 @@ that refused to run if the table held any row. The backup (structure, 0 rows, th
 - Public responses rely on a CDN honouring `s-maxage` (backend/src/common/http/public-cache.ts). Put a cache or CDN
   in front, or accept uncached reads.
 - Set `TRUST_PROXY` to the number of proxy hops so rate limiting sees real client IPs.
+- The site's `/api/auth/*` handlers send the visitor's address from the first entry of `x-forwarded-for`
+  (`frontend/src/lib/api/client-ip-headers.ts`), which is safe only because Vercel writes that header itself. If the
+  site moves too, read the address from what the new proxy sets and overwrites (or its last trusted hop), never the
+  first entry a client can send.

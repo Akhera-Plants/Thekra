@@ -29,8 +29,16 @@ describe('production JWT secret checks', () => {
         NODE_ENV: 'production',
         JWT_ACCESS_SECRET: STRONG_A,
         JWT_REFRESH_SECRET: STRONG_B,
+        AUTH_PROXY_SECRET: 'proxy-secret',
       }),
     ).not.toThrow();
+  });
+
+  it('fails at boot in production without AUTH_PROXY_SECRET', () => {
+    const prod = { ...BASE, NODE_ENV: 'production', JWT_ACCESS_SECRET: STRONG_A, JWT_REFRESH_SECRET: STRONG_B };
+    expect(() => validateEnv(prod)).toThrow(/AUTH_PROXY_SECRET must be set/);
+    expect(() => validateEnv({ ...prod, AUTH_PROXY_SECRET: '  ' })).toThrow(/AUTH_PROXY_SECRET must be set/);
+    expect(() => validateEnv({ ...BASE, NODE_ENV: 'test' })).not.toThrow();
   });
 
   it('keeps the development defaults outside production', () => {
