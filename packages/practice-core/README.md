@@ -156,7 +156,7 @@ Source: [docs/research/anas-sheikh-akrim/4EkrbmmIlno-analysis.md](../../docs/res
 | Rule | In code |
 | --- | --- |
 | Start very small: 2 min if far, 5 if near (س 858–867) | `startSuggestion('far' \| 'near')` |
-| Hold the start about a month (س 863–866) | `HOLD_DAYS = 28` before `canIncrease` |
+| Hold the start about a month (س 863–866) | `methodConfig().holdDays` (28) before `canIncrease` |
 | Climb one small step: 5 → 7 → 10 → 15 (س 889–891) | `LADDER`, `nextStep`, `increase` (one step, capped at `ceiling`) |
 | Increase only when consistent; 10/12 or 9/12 is excellent (س 1246–1251) | adherence over the last `holdDays` (28) full days ≥ `increaseShare` (0.75) |
 | 4–5 active days a week, 2–3 at the start (س 990–992) | `activeDaysPerWeek` 2…7, `targetDaysIn` prorated |
