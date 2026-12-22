@@ -482,6 +482,16 @@ export interface UserDto {
   createdAt: string;
 }
 
+/** `GET /auth/security`: the address, and the devices signed in to the account. */
+export interface AccountSecurityDto {
+  emailEnabled: boolean;
+  email: string;
+  emailVerified: boolean;
+  /** An address asked for and not confirmed yet. */
+  pendingEmail: string | null;
+  sessions: { lastUsedAt: string; current: boolean }[];
+}
+
 export interface LoginDto {
   email: string;
   password: string;

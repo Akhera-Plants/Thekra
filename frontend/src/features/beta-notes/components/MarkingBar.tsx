@@ -30,7 +30,7 @@ export function MarkingBar({ markedCount, onWrite, onCancel }: IMarkingBarProps)
         <p className="text-sm leading-6 text-muted-foreground">{t('markHintMore')}</p>
       </div>
       <div className="flex gap-2">
-        <Button variant="ghost" tone="neutral" onClick={onCancel}>
+        <Button variant="outline" tone="neutral" onClick={onCancel}>
           {t('cancel')}
         </Button>
         <Button disabled={!hasMarks} onClick={onWrite}>

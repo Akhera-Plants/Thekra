@@ -132,6 +132,14 @@ export function fardEnabled(store: Pick<Store, 'settings'>): boolean {
   return store.settings.fardTracking === true;
 }
 
+/**
+ * True when the day asks for the five prayers: «الفرائض» is on and the day is not one of a legal bar (`shari`). Such a
+ * day shows no prayer rows and holds no missed prayer.
+ */
+export function fardAskedOn(store: Pick<Store, 'settings'>, date: LocalDate): boolean {
+  return fardEnabled(store) && !(store.settings.dayStates?.some((e) => e.date === date && e.state === 'shari') ?? false);
+}
+
 /** The marks of one day: every prayer, `null` when empty or cleared. */
 export function fardOn(store: Pick<Store, 'fard'>, date: LocalDate): Record<FardPrayer, FardStatus | null> {
   const out = { fajr: null, dhuhr: null, asr: null, maghrib: null, isha: null } as Record<FardPrayer, FardStatus | null>;

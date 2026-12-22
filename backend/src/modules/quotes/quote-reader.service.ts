@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ExplanationKind, LinkReviewStatus, QuoteType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { TAFSIR_SOURCE_IDS } from './hidden-explanations.js';
 import { QuotesService } from './quotes.service.js';
 
 /**
@@ -8,9 +9,9 @@ import { QuotesService } from './quotes.service.js';
  * prisma/imports/approved-works.ts (the unit test checks they still match).
  */
 export const READER_TAFSIRS = [
-  { key: 'mukhtasar', sourceId: '10000000-0000-4000-8000-000000000025' }, // المختصر في تفسير القرآن الكريم
-  { key: 'sadi', sourceId: '10000000-0000-4000-8000-000000000013' }, // تفسير السعدي
-  { key: 'ibn-ashur', sourceId: '10000000-0000-4000-8000-000000000014' }, // التحرير والتنوير
+  { key: 'mukhtasar', sourceId: TAFSIR_SOURCE_IDS.mukhtasar },
+  { key: 'sadi', sourceId: TAFSIR_SOURCE_IDS.sadi },
+  { key: 'ibn-ashur', sourceId: TAFSIR_SOURCE_IDS['ibn-ashur'] },
 ] as const;
 
 export type ReaderTafsirKey = (typeof READER_TAFSIRS)[number]['key'];

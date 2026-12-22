@@ -6,7 +6,7 @@
  * logged, put in a URL, a notification or analytics. The vault carries the program; nothing here adds to it.
  */
 import { addDays, diffDays, toDayNumber, type IsoTime, type LocalDate } from './dates.js';
-import { isPaused, minimumOf, type Plan } from './plan.js';
+import { isPaused, isPeopleRight, minimumOf, type Plan } from './plan.js';
 import {
   activePrograms,
   checkIn,
@@ -113,7 +113,9 @@ export interface ProgramCounters {
   fromStart: boolean;
 }
 
-export function programCounters(program: SinProgram, today: LocalDate): ProgramCounters {
+/** Null for people's rights: they are not measured by days. */
+export function programCounters(program: SinProgram, today: LocalDate): ProgramCounters | null {
+  if (isPeopleRight(program)) return null;
   const from = addDays(today, -(HELD_WINDOW_DAYS - 1));
   let held = 0;
   let lastFall: LocalDate | null = null;
@@ -124,6 +126,11 @@ export function programCounters(program: SinProgram, today: LocalDate): ProgramC
   }
   const since = lastFall ?? program.startedOn;
   return { held, window: HELD_WINDOW_DAYS, daysSinceRepentance: Math.max(0, diffDays(since, today)), fromStart: lastFall === null };
+}
+
+/** «ثبتّ 0 من 30» says nothing on the first days: the held line shows once a day is held (owner: no empty zero; round 9 د24). */
+export function showsHeldLine(counters: Pick<ProgramCounters, 'held'>): boolean {
+  return counters.held > 0;
 }
 
 /**

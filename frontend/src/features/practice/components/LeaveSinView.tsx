@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, limits, ownSinName, programEntryFor, type SinProgram } from '@thekra/practice-core';
+import { activePrograms, isOfferedSin, limits, ownSinName, programEntryFor, sinTrackOf, type SinProgram } from '@thekra/practice-core';
 import { BrandLoader } from '@/components/shared/feedback/BrandLoader';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { Button } from '@/components/shared/kit/button';
@@ -94,6 +94,9 @@ export function LeaveSinView() {
     );
   }
 
+  // A matter of belief or an addiction is not offered as a program (catalog review, owner 2026-12-22).
+  const offeredSins = sins.data.filter((sin) => isOfferedSin(sinTrackOf(catalog.data.sinPrograms.tracks, sin.slug)));
+
   // Round 6 (C-15): no «محفوظ مشفّرًا في حسابك» line. While open, a quiet save status and «أقفل»; locked, «مقفل ✓»
   // (VaultLockState), whose tap opens the unlock popup.
   const lockRow = vault.data ? (
@@ -176,7 +179,7 @@ export function LeaveSinView() {
             key={ownName === null ? 'list' : 'own'}
             entries={entries}
             common={common}
-            sins={sins.data}
+            sins={offeredSins}
             names={names}
             preselected={preselectNew}
             ownName={ownName}

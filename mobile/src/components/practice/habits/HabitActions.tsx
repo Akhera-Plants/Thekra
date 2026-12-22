@@ -15,8 +15,8 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Archive, Trash2 } from 'lucide-react-native';
 import {
+  methodConfig,
   ARCHIVE_MAX,
-  ARCHIVE_RESET_DAYS,
   archivePlan,
   archivedPlans,
   canArchive,
@@ -58,7 +58,7 @@ export function ArchiveSheet({ plan, title, today, visible, onClose, onDone }: {
           <ArchiveFullDelete onDeleted={() => setFreeing(false)} onBack={() => setFreeing(false)} />
         ) : (
           <>
-            <Text variant="body">{t('habitsHub.archive.confirmBody', { days: ARCHIVE_RESET_DAYS })}</Text>
+            <Text variant="body">{t('habitsHub.archive.confirmBody', { days: methodConfig().archiveResetDays })}</Text>
             {full ? <Notice tone="destructive">{t('habitsHub.archive.full', { max: ARCHIVE_MAX })}</Notice> : null}
             <ButtonPair
               primary={
@@ -156,7 +156,7 @@ export function HabitAddChoiceSheet({ visible, today, onClose, onFreed }: { visi
           <>
             <Text variant="body">{t('habitsHub.limit.body')}</Text>
             <Text variant="small" tone="muted">
-              {t('habitsHub.limit.note', { days: choice?.resetDays ?? ARCHIVE_RESET_DAYS })}
+              {t('habitsHub.limit.note', { days: choice?.resetDays ?? methodConfig().archiveResetDays })}
             </Text>
             <ButtonPair
               primary={{

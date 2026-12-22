@@ -7,12 +7,16 @@
  * in the practice sync body, analytics, logs or a notification/calendar title (roadmap §0.1–0.2). `exportForSync` in
  * `storage.ts` drops programs for this reason.
  *
- * Owner decision (2026-10-28, roadmap §4.1): a gradual path is allowed only for a sin against the right of Allah
- * when leaving at once is very hard for the user. A sin against people's rights is always 'cut' (leave it, or
- * lighten it with strong effort). Owner, round 8: the program helps with not going back to the sin only, never with
- * returning rights, so both categories walk the same stages; the ruling on returning rights shows once, when it is added.
+ * Owner decision (2026-12-22, replacing 2026-10-28, roadmap §4.1): the target is leaving the sin, for both categories,
+ * and a member who says leaving at once is very hard may take the gradual path. A sin against people's rights has no
+ * path by steps, no count and no number (owner, same day; `plan.ts` `isPeopleRight`): after a fall the member gives what
+ * he can of the right, beside an-Nawawi's fourth condition. Owner, round 8: both categories walk the same stages, and the
+ * ruling on returning rights shows once, when the program is added.
  *
  * Wording rule: no streaks, no counters of falls, no failure words. A fall leads to the «خربانة؟ صلّحها» content.
+ * «منهجية الزلّات» (owner 2026-12-21): a program is a daily sin habit too. The two states of «زللتُ» are its slip days,
+ * every other state is a kept day, and its milestones and relapse follow the same rules as a habit's
+ * (`habit-method.ts`, {@link SinProgram.method}).
  *
  * Phase 3 (2026-10-31): a check-in after «ضعفت» / «وقعت ثم تبت» may carry optional triggers (when / where / feeling,
  * chips only), a «حسنة الآن» mark and one small limit for the next day. They live on the check-in, so they travel
@@ -20,8 +24,37 @@
  * simply have none ({@link sanitizeCheckIn} drops anything unknown instead of losing the check-in).
  */
 import { diffDays, isIsoTime, isValidDate, isoMillis, nowIso, toDayNumber, fromDayNumber, type IsoTime, type LocalDate } from './dates.js';
+import { isMadeUp, validateHabitMethod, type HabitMethod, type MadeUp } from './plan.js';
 
 export type SinCategory = 'haqq_allah' | 'haqq_ibad';
+
+/**
+ * How a sin is managed in «تخفّف» (owner 2026-12-22, catalog review; the per-sin rulings await the sheikh):
+ * - `daily`: a repeated act whose slips are counted each evening («منهجية الزلّات»).
+ * - `heart`: a sin of the heart: the act it shows (a word, a deed) is counted, never the passing thought.
+ * - `repentance`: rare, once, or a great sin: a repentance program with no daily count.
+ * - `duty`: the leaving of a duty: the duty is built (فرائضي، القضاء، الأرحام) rather than its leaving counted.
+ * - `knowledge`: a matter of belief: learnt, not tracked; not offered as a program.
+ * - `addiction`: waits for the deep program; not offered as a program.
+ * A sin without a track keeps the common program with its count.
+ */
+export type SinTrack = 'daily' | 'heart' | 'repentance' | 'duty' | 'knowledge' | 'addiction';
+export const SIN_TRACKS: readonly SinTrack[] = ['daily', 'heart', 'repentance', 'duty', 'knowledge', 'addiction'];
+
+/** A sin's track in the catalog's `sinPrograms.tracks` (sin slugs by track); undefined when the sin has none. */
+export function sinTrackOf(tracks: Partial<Record<SinTrack, readonly string[]>> | undefined, sin: string): SinTrack | undefined {
+  return SIN_TRACKS.find((track) => tracks?.[track]?.includes(sin));
+}
+
+/** A sin «تخفّف» offers as a program: not a matter of belief, nor an addiction. */
+export function isOfferedSin(track: SinTrack | undefined): boolean {
+  return track !== 'knowledge' && track !== 'addiction';
+}
+
+/** A sin whose program counts slips each day; a repentance program and a duty to build keep no count. */
+export function sinCountsSlips(track: SinTrack | undefined): boolean {
+  return track === undefined || track === 'daily' || track === 'heart';
+}
 export type Path = 'cut' | 'gradual';
 export type Stage = 'harms' | 'alternatives' | 'environment' | 'limits' | 'leave';
 export type CheckInValue = 'held' | 'weak' | 'fell_repented';
@@ -88,6 +121,8 @@ export interface CheckIn {
   triggers?: Triggers;
   /** «أتبع السيئة الحسنة»: a good deed marked right after the fall (when no matching habit was logged instead). */
   goodDeed?: true;
+  /** «عودة» after a fall (2026-12-22): the good deed the member chose (`by`, a catalog habit's key) and its day. Comes with {@link goodDeed}. */
+  returned?: MadeUp;
   /** «حدّ صغير لغد»: shown on the next day's page. */
   nextLimit?: LimitRef;
   /**
@@ -126,6 +161,12 @@ export interface SinProgram {
    * marker, so the copy in the vault or on another device does not bring it back ({@link mergePrograms}).
    */
   endedAt?: IsoTime;
+  /**
+   * «منهجية الزلّات»: the program's current count and its archived ones (only `from`, `runFrom` and `runs` are used).
+   * Set once on the update day (`adoptMethodAll`); an older client drops it, and {@link mergePrograms} keeps it from the
+   * other copy. Only inside the vault.
+   */
+  method?: HabitMethod;
 }
 
 /**
@@ -319,9 +360,9 @@ export function stagesFor(_category: SinCategory): readonly Stage[] {
   return STAGES;
 }
 
-/** 'gradual' only for haqq_allah when leaving at once is very hard; otherwise 'cut'. */
-export function pathFor(category: SinCategory, hardToLeaveAtOnce: boolean): Path {
-  return category === 'haqq_allah' && hardToLeaveAtOnce ? 'gradual' : 'cut';
+/** 'gradual' when the member says leaving at once is very hard; otherwise 'cut'. */
+export function pathFor(hardToLeaveAtOnce: boolean): Path {
+  return hardToLeaveAtOnce ? 'gradual' : 'cut';
 }
 
 // ── «ذنب غير موجود في القائمة» ────────────────────────────────────────────────────────────────────────────────
@@ -396,7 +437,8 @@ export function startProgram(input: StartProgramInput, now: IsoTime = nowIso()):
     sinSlug: input.sinSlug,
     ...(ownName !== null ? { ownName } : {}),
     category: input.category,
-    path: pathFor(input.category, input.hardToLeaveAtOnce),
+    // People's rights are not left by steps (owner, 2026-12-22): the member gives what he can of the right.
+    path: input.category === 'haqq_ibad' ? 'cut' : pathFor(input.hardToLeaveAtOnce),
     startedOn: input.startedOn,
     checkIns: [],
     updatedAt: now,
@@ -455,6 +497,8 @@ function mergeProgram(mine: SinProgram, theirs: SinProgram): SinProgram {
   for (const c of theirs.checkIns) {
     const kept = dates.get(c.date);
     if (!kept || isoMillis(c.updatedAt) > isoMillis(kept.updatedAt)) dates.set(c.date, c);
+    // An older client keeps the check-in and drops a field it does not know.
+    else if (isoMillis(c.updatedAt) === isoMillis(kept.updatedAt) && c.returned && !kept.returned && kept.goodDeed) dates.set(c.date, { ...kept, returned: c.returned });
   }
   const fields = started(theirs) > started(mine) ? theirs : mine;
   const out: SinProgram = { ...fields, checkIns: [...dates.values()].sort(byDate) };
@@ -464,17 +508,27 @@ function mergeProgram(mine: SinProgram, theirs: SinProgram): SinProgram {
   const loops = mergeSinLoops(mine.loops ?? [], theirs.loops ?? []);
   if (loops.length > 0) out.loops = loops;
   else delete out.loops;
+  const method = newerMethod(mine.method, theirs.method);
+  if (method) out.method = method;
+  else delete out.method;
   return out;
 }
 
-/** Returns an English error message, or `null` when well-formed (including the haqq_ibad ⇒ cut rule). */
+/** The method of the later count (a relapse on one device wins); on the same count, the one judged from earlier. */
+function newerMethod(a: HabitMethod | undefined, b: HabitMethod | undefined): HabitMethod | undefined {
+  if (!a || !b) return a ?? b;
+  if (a.runFrom !== b.runFrom) return a.runFrom > b.runFrom ? a : b;
+  if (a.from !== b.from) return a.from < b.from ? a : b;
+  return (a.runs?.length ?? 0) >= (b.runs?.length ?? 0) ? a : b;
+}
+
+/** Returns an English error message, or `null` when well-formed. */
 export function validateProgram(program: unknown): string | null {
   if (typeof program !== 'object' || program === null) return 'program must be an object';
   const p = program as Record<string, unknown>;
   if (typeof p.sinSlug !== 'string' || p.sinSlug.length === 0) return 'sinSlug must be a non-empty string';
   if (p.category !== 'haqq_allah' && p.category !== 'haqq_ibad') return 'category must be haqq_allah|haqq_ibad';
   if (p.path !== 'cut' && p.path !== 'gradual') return 'path must be cut|gradual';
-  if (p.category === 'haqq_ibad' && p.path === 'gradual') return 'haqq_ibad programs cannot be gradual';
   if (!isValidDate(p.startedOn)) return 'startedOn must be YYYY-MM-DD';
   if (!Array.isArray(p.checkIns)) return 'checkIns must be an array';
   if (p.updatedAt !== undefined && !isIsoTime(p.updatedAt)) return 'updatedAt must be an ISO time';
@@ -486,6 +540,10 @@ export function validateProgram(program: unknown): string | null {
   }
   if (p.loops !== undefined) {
     const e = validateSinLoops(p.loops);
+    if (e) return e;
+  }
+  if (p.method !== undefined) {
+    const e = validateHabitMethod(p.method);
     if (e) return e;
   }
   for (const c of p.checkIns as unknown[]) {
@@ -510,6 +568,7 @@ export function validateCheckIn(c: unknown): string | null {
     if (r.value === 'held') return 'triggers only follow weak|fell_repented';
   }
   if (r.goodDeed !== undefined && r.goodDeed !== true) return 'check-in goodDeed must be true when present';
+  if (r.returned !== undefined && !isReturn(r)) return 'check-in returned must be {on, by} on a day of a fall';
   if (r.nextLimit !== undefined && !isLimitRef(r.nextLimit)) return 'check-in nextLimit must be a limit key or action:<n>';
   for (const k of ['helped', 'hard'] as const) {
     if (r[k] !== undefined && (typeof r[k] !== 'string' || (r[k] as string).length > CHECK_IN_ANSWER_MAX)) {
@@ -517,6 +576,11 @@ export function validateCheckIn(c: unknown): string | null {
     }
   }
   return null;
+}
+
+/** A return belongs to a fall and names its deed. */
+function isReturn(r: Record<string, unknown>): boolean {
+  return r.value === 'fell_repented' && isMadeUp(r.returned, r.date as LocalDate) && r.returned.by !== undefined;
 }
 
 /** Characters of a check-in's «ما الذي أعانك / صعّب» answer (round 6). */
@@ -560,6 +624,7 @@ export function sanitizeCheckIn(c: unknown): unknown {
   }
   if (r.detail !== undefined && DETAIL_VALUE[r.detail as CheckInDetail] !== r.value) delete r.detail;
   if (r.goodDeed !== undefined && r.goodDeed !== true) delete r.goodDeed;
+  if (r.returned !== undefined && !isReturn(r)) delete r.returned;
   if (r.nextLimit !== undefined && !isLimitRef(r.nextLimit)) delete r.nextLimit;
   for (const k of ['helped', 'hard'] as const) {
     if (r[k] === undefined) continue;
@@ -594,6 +659,7 @@ export function checkIn(
   if (value !== 'held' && previous?.triggers) entry.triggers = { ...previous.triggers };
   if (value !== 'held' && previous?.nextLimit) entry.nextLimit = previous.nextLimit;
   if (previous?.goodDeed) entry.goodDeed = true;
+  if (value === 'fell_repented' && previous?.returned) entry.returned = previous.returned;
   if (previous?.helped !== undefined) entry.helped = previous.helped;
   if (previous?.hard !== undefined) entry.hard = previous.hard;
   entry.updatedAt = now;
@@ -606,6 +672,8 @@ export function checkIn(
 export interface CheckInDetails {
   triggers?: Triggers | null;
   goodDeed?: boolean;
+  /** The deed done after the fall and its day (marks {@link goodDeed} too); `null` takes it back. */
+  returned?: { on: LocalDate; by: string } | null;
   nextLimit?: LimitRef | null;
   /** Round 6: «ما الذي أعانك على تجنّبها؟»; `null` or empty clears it. */
   helped?: string | null;
@@ -637,7 +705,21 @@ export function annotateCheckIn(program: SinProgram, date: LocalDate, details: C
   }
   if (details.goodDeed !== undefined) {
     if (details.goodDeed) entry.goodDeed = true;
-    else delete entry.goodDeed;
+    else {
+      delete entry.goodDeed;
+      delete entry.returned;
+    }
+  }
+  if (details.returned !== undefined) {
+    if (details.returned === null) {
+      delete entry.returned;
+      delete entry.goodDeed;
+    } else {
+      entry.returned = { on: details.returned.on, by: details.returned.by };
+      entry.goodDeed = true;
+      const e = validateCheckIn(entry);
+      if (e) throw new RangeError(e);
+    }
   }
   if (details.nextLimit !== undefined) {
     if (details.nextLimit === null) delete entry.nextLimit;
@@ -733,8 +815,7 @@ export interface SinProgramEntryShape {
 
 /**
  * «تخفَّف من ذنب» for a sin without a written program (owner, 2026-11-01): the common five stages only. The category
- * comes from the visitor («هل فيها حقٌّ لأحد من الناس؟»); the path is always «cut» (no gradual steps were written, and a
- * right of others is never gradual). The stage texts are the common ones; «ما ورد فيها» is the sin's own page.
+ * comes from the visitor («هل فيها حقٌّ لأحد من الناس؟»); the path is always «cut» (no gradual steps were written). The stage texts are the common ones; «ما ورد فيها» is the sin's own page.
  * Pending the sheikh's review, like the written programs.
  */
 export function genericProgramEntry(sin: string, category: SinCategory): SinProgramEntryShape {

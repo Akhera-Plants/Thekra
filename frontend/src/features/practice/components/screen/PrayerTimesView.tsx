@@ -138,7 +138,7 @@ function PrayerForm({ saved }: { saved: PrayerSettings | null }) {
               {t('search')}
             </Button>
           </div>
-          <div id={statusId} role="status" className="min-h-7 text-sm leading-7">
+          <div id={statusId} role="status" className="min-h-7 text-base leading-7 sm:text-sm">
             {status.kind === 'notFound' ? (
               <span className="text-destructive">{t('notFound')}</span>
             ) : status.kind === 'offline' ? (

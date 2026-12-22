@@ -50,13 +50,17 @@ import {
   hasTriggers,
   hopeTextFor,
   isOwnSin,
+  isPeopleRight,
   limitForToday,
   ownSinSlug,
   programCounters,
+  showsHeldLine,
   removeSinLoop,
   shortestTextId,
   STAGE_TASKS,
   stageTrack,
+  isOfferedSin,
+  sinTrackOf,
   startProgram,
   stagesFor,
   suggestedLimit,
@@ -102,7 +106,10 @@ import { useAuthStore } from '@/lib/stores/auth-store';
 import type { QuoteDto } from '@/lib/types/api';
 import { EvidenceList } from '@/components/practice/EvidenceList';
 import { SinProgramGuard, useLockProgram } from '@/components/practice/SinProgramGuard';
+import { MadeUpLine } from '@/components/practice/MakeUp';
 import { FixItSheet, useLimitLabel } from '@/components/practice/sin/FixItSheet';
+import { ProgramMethodNotice } from '@/components/practice/sin/ProgramMethodNotice';
+import { SinCaptureNote, SinCaptureSwitch } from '@/components/practice/sin/SinCapture';
 import { TriggerChips } from '@/components/practice/sin/TriggerChips';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { PeopleRightsRuling } from '@/components/practice/sin/PeopleRightsRuling';
@@ -247,7 +254,8 @@ function SinProgramContent() {
   const sinName = sins.name;
   const entries = catalog.data.sinPrograms.programs;
   const following = new Set(programs.map((p) => p.sinSlug));
-  const allSins = sins.list;
+  // A matter of belief or an addiction is not offered as a program (catalog review, owner 2026-12-22).
+  const allSins = sins.list.filter((x) => isOfferedSin(sinTrackOf(catalog.data.sinPrograms.tracks, x.slug)));
   const preselected = pendingSin && !following.has(pendingSin) ? pendingSin : null;
   const canStart = programs.length === 0 || planLimits.canAdd('program');
   const showChooser = programs.length === 0 || (canStart && (ownDraft !== null || (choosing ?? preselected !== null)));
@@ -387,6 +395,7 @@ function SinProgramContent() {
           onClose={closeChooser}
           onFreed={() => setChoosing(false)}
         />
+        <SinCaptureNote />
       </Screen>
     </KeyboardAvoidingView>
   );
@@ -409,7 +418,8 @@ function DeviceOnlyLine({ onOpen }: { onOpen: () => void }) {
 /**
  * «الخصوصية والإخفاء» of «تخفَّف» (owner round 7, C6: «تعديل لاحقًا إني أخفيها من مكان صحيح جوا العادة نفسها»): without
  * a code, the code form (it seals the programs into the account; they are then covered in «العادات» and «سجلّي», the
- * default); with a code, the covering switch (the same setting as in «الإعدادات»), here where the program is.
+ * default); with a code, the covering switch; then «السماح بتصوير شاشات تخفَّف» (both the same settings as in «الإعدادات»),
+ * here where the program is.
  */
 function ProgramPrivacySheet({
   visible,
@@ -443,6 +453,7 @@ function ProgramPrivacySheet({
           }}
         />
       )}
+      <SinCaptureSwitch />
     </BottomSheet>
   );
 }
@@ -777,7 +788,9 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
   const todayLimit = limitForToday(program, d);
   const todayLimitText = todayLimit ? limitLabel(todayLimit) : null;
   const counters = programCounters(program, d);
-  const gradual = entry && program.path === 'gradual' ? pickList(entry.gradualStepsAr, entry.gradualStepsEn, locale) : [];
+  // A sin that wrongs people has no steps down to it and no numbered stage (owner 2026-12-22).
+  const isRight = isPeopleRight(program);
+  const gradual = entry && program.path === 'gradual' && !isRight ? pickList(entry.gradualStepsAr, entry.gradualStepsEn, locale) : [];
   const evidenceProps = { byId: evidenceById, loading: evidenceLoading, error: evidenceError };
   const afterFallIds = common?.afterFall.evidence ?? [];
   const texts = evidenceById ? [...evidenceById.values()] : [];
@@ -818,9 +831,9 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
           <Icon icon={ChevronDown} size={20} tone="link" />
         </Pressable>
         <Text variant="small" tone="muted">
-          {`${program.path === 'gradual' ? t('sinProgram.pathGradual') : t('sinProgram.pathCut')} · ${
-            program.category === 'haqq_ibad' ? t('sinProgram.categoryIbad') : t('sinProgram.categoryAllah')
-          }`}
+          {isRight
+            ? t('sinProgram.categoryIbad')
+            : `${program.path === 'gradual' ? t('sinProgram.pathGradual') : t('sinProgram.pathCut')} · ${t('sinProgram.categoryAllah')}`}
         </Text>
       </View>
 
@@ -850,12 +863,16 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
           ) : null}
 
           {/* ONE counter line (A-21 a): held days of the window and the days since the start or the last repentance. */}
-          <Text variant="body" weight="medium">
-            {`${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ${t(
-              counters.fromStart ? 'sinProgram.counters.sinceStart' : 'sinProgram.counters.sinceRepentance',
-              { count: counters.daysSinceRepentance },
-            )}`}
-          </Text>
+          {counters ? (
+            <Text variant="body" weight="medium">
+              {`${showsHeldLine(counters) ? `${t('sinProgram.counters.held', { n: String(counters.held), total: String(counters.window) })} · ` : ''}${t(
+                counters.fromStart ? 'sinProgram.counters.sinceStart' : 'sinProgram.counters.sinceRepentance',
+                { count: counters.daysSinceRepentance },
+              )}`}
+            </Text>
+          ) : null}
+
+          <ProgramMethodNotice program={program} title={sinName} today={d} />
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {showAfterFall ? <StoryLine moment="afterFall" /> : null}
@@ -909,9 +926,12 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
                 </View>
               </ScrollView>
               <Text variant="eyebrow">
-                {`${t('sinProgram.stage', { n: String(stage.index + 1), total: String(stageKeys.length) })} · ${t('sinProgram.since', {
-                  date: shortDate(stage.since),
-                })}`}
+                {[
+                  isRight ? null : t('sinProgram.stage', { n: String(stage.index + 1), total: String(stageKeys.length) }),
+                  t('sinProgram.since', { date: shortDate(stage.since) }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
               <Text variant="heading" accessibilityRole="header">
                 {pick(stageContent, 'title', locale)}
@@ -940,9 +960,11 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
                   <Text variant="body">{t(`sinProgram.stages.tasks.${STAGE_TASKS[stage.stage]}`)}</Text>
                 )}
               </NextStep>
-              <Text variant="small" tone="muted">
-                {t('sinProgram.stageHint')}
-              </Text>
+              {isRight ? null : (
+                <Text variant="small" tone="muted">
+                  {t('sinProgram.stageHint')}
+                </Text>
+              )}
             </View>
           ) : null}
 
@@ -1000,6 +1022,7 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
           entry={entry}
           common={common}
           habits={catalog.data?.habits ?? []}
+          returns={catalog.data?.sinReturns}
           evidenceById={evidenceById}
           today={d}
         />
@@ -1183,6 +1206,7 @@ function Notebook({ program }: { program: SinProgram }) {
           <Text variant="small" tone="muted">
             {[shortDate(c.date), t(CHECK_IN_KEYS[checkInState(c)]), triggerLine(c, t)].filter(Boolean).join(' · ')}
           </Text>
+          {c.returned ? <MadeUpLine madeUp={c.returned} date={c.date} /> : null}
           {c.note ? <Text variant="body">{c.note}</Text> : null}
         </View>
       ))}

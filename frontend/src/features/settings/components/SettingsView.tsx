@@ -8,6 +8,7 @@ import {
   Clock,
   EyeOff,
   Info,
+  KeyRound,
   Languages,
   Mic,
   Palette,
@@ -30,6 +31,7 @@ import { buttonVariants } from '@/components/shared/kit/button/variants';
 import { Switch } from '@/components/shared/kit/switch';
 import { ReciterChoices } from '@/components/shared/quote/RecitationButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useAccountSecurity } from '@/features/auth/hooks/useAccountSecurity';
 import { useSession } from '@/features/auth/hooks/useSession';
 import { useSignInHrefs } from '@/features/practice/hooks/useSignInHref';
 import { VaultPanel } from '@/features/practice/components/VaultPanel';
@@ -41,6 +43,7 @@ import { cn } from '@/lib/utils';
 import { AccountDataPanel, DeleteAccount } from './AccountDataPanel';
 import { AccountSection } from './AccountSection';
 import { FreeTimeRow } from './FreeTimeRow';
+import { GenderRow } from './GenderRow';
 
 const noSubscribe = () => () => {};
 
@@ -52,8 +55,9 @@ function webRoute(key: string): string {
 }
 
 /**
- * «الإعدادات» (owner round 6, C-03a: the reference's two columns, our visuals and content). On a wide screen two groups
- * side by side — «التجربة» (التنبيهات، أوقات الصلاة، القارئ، اللغة، المظهر) and «الحساب والبيانات» (الحساب، تصدير
+ * «الإعدادات» (owner round 6, C-03a: the reference's two columns, our visuals and content). On a wide screen the groups
+ * side by side — «التجربة» (التنبيهات، القارئ، اللغة، المظهر), «العادات والفرائض» (أوقات الصلاة، وقتك الحرّ، الجنس; owner,
+ * round 10) and «الحساب والبيانات» (الحساب، تصدير
  * البيانات، «تخفّف» المشفّر، إخفاء برامج التخفّف، عن ذكرى) — and one column on a phone. Rows are parted by hairlines only
  * (no ornamental divider between rows). «منطقة الحذف» is the last group, folded (W-27). «خصّص الرئيسية» is gone: the
  * home is fixed (owner 2026-12-11, as in the app). «أوقات الصلاة» is kept in this browser, so a guest has it too; the
@@ -87,9 +91,7 @@ export function SettingsView() {
           {member ? (
             <LinkRow icon={Bell} label={t('rows.notifications')} hint={t('rows.notificationsHint')} href={webRoute('notifications')} />
           ) : null}
-          {mounted ? <PrayerRow /> : null}
           {snapshot ? <ReciterRow /> : null}
-          {snapshot ? <FreeTimeRow /> : null}
           <li>
             <Row icon={Languages} label={t('language')}>
               <LocaleSwitcher label={tLocale('label')} />
@@ -109,12 +111,21 @@ export function SettingsView() {
           </li>
         </Group>
 
+        {mounted ? (
+          <Group id="habits" title={t('groups.habits')}>
+            <PrayerRow />
+            {snapshot ? <FreeTimeRow /> : null}
+            {snapshot ? <GenderRow /> : null}
+          </Group>
+        ) : null}
+
         <Group id="account" title={t('groups.account')}>
           {member ? (
             <>
               <li>
                 <AccountSection user={user} />
               </li>
+              <SecurityRow />
               <li>
                 <AccountDataPanel />
               </li>
@@ -185,6 +196,14 @@ function LinkRow({ icon: Icon, label, value, hint, href }: { icon: LucideIcon; l
       </Link>
     </li>
   );
+}
+
+/** «الأمان وكلمة المرور»: says quietly when the address is not confirmed yet (and can be). */
+function SecurityRow() {
+  const t = useTranslations('account.security');
+  const { data } = useAccountSecurity();
+  const isUnverified = data?.emailEnabled === true && !data.emailVerified;
+  return <LinkRow icon={KeyRound} label={t('title')} hint={isUnverified ? t('hintUnverified') : t('hint')} href="/settings/security" />;
 }
 
 /** «أوقات الصلاة» with the city it uses (this browser's choice, in Arabic when its name is known), or that none is set. */

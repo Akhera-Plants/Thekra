@@ -1,7 +1,7 @@
 /**
  * Hooks of «عاداتي › اليوم» and «سجلّي»: today (following the clock) and the month the grid shows, the day's agenda and
  * the presence marks (practice-core `dayAgenda` / `presence`, memoized for the visible range only), the quick log with
- * its undo, «يومي ثقيل» (kept for the garden; «حال يومي» is practice-core `setDayState`), the streak (practice-core
+ * its undo, the streak (practice-core
  * `currentStreak` / `longestStreak`), the month summary and the limits. Every edit goes through practice-core store
  * helpers. The periodic acts' rows are built in «الأعمال الدورية» itself (practice-core `activePeriodicActs`).
  *
@@ -49,8 +49,7 @@ import { usePracticeCatalog } from '@/lib/api/practice';
 import { useCirclePresence } from '@/lib/circles/use-circle-presence';
 import { pick } from './catalog-types';
 import { addMonths, dayMonth, firstWeekday, followToday, monthStart, type DateNames } from './calendar-grid';
-import { finishedDay, presenceMarks, type PresenceMark } from './hub';
-import { heavyDayOn, setHeavyDay } from './plan-view';
+import { finishedDay, firstHabitDay, presenceMarks, presenceWindowDays, type PresenceMark } from './hub';
 import { today, usePracticeStore } from './practice-store';
 import { formatAmount, habitFor } from './reminders';
 import { useUiLocale } from './use-practice-lifecycle';
@@ -237,7 +236,12 @@ export function usePresenceMarks(from: LocalDate, to: LocalDate, todayDate: Loca
   const store = usePracticeStore((s) => s.store);
   const planDays = usePlanDays();
   return useMemo(
-    () => (from > todayDate ? new Map() : presenceMarks(presence(store, from, minDate(to, todayDate), planDays))),
+    () => {
+      // No mark before the first habit began (round 9 ت-14): those days were not a habit's to keep.
+      const first = firstHabitDay(store);
+      const start = first !== null && first > from ? first : from;
+      return start > todayDate || start > to ? new Map() : presenceMarks(presence(store, start, minDate(to, todayDate), planDays));
+    },
     [store, from, to, todayDate, planDays],
   );
 }
@@ -311,7 +315,6 @@ export function useAgendaActions(date: LocalDate) {
       }
       before.current.set(key, item.done);
       noteReturn(item);
-      // «قضاء»: today, and yesterday until noon, log plainly; an older day is saved but does not count for the streak.
       const amount = item.missedYesterday && item.done === 0 && item.minimum ? item.minimum : item.remaining;
       apply((s) => updatePlan(s, item.planId, (p) => logForDay(p, date, amount, today())), true);
       setLastLog({ kind: 'habit', planId: item.planId, date, before: item.done, cleared: false });
@@ -359,28 +362,11 @@ export function useAgendaActions(date: LocalDate) {
   return { lastLog, returned, toggleHabit, toggleRelative, undo, logMinimum: logMinimumFor };
 }
 
-/**
- * «يومي ثقيل» is one day (practice-core `isEbbOn`): on = every plan at its minimum for today only (`startEbb`), off =
- * back to the plan the same day. The switch is on only when every plan is lightened today; tomorrow it is off by
- * itself, with nothing to undo.
- */
-export function useHeavyDay(todayDate: LocalDate = today()) {
-  const plans = usePracticeStore((s) => s.store.plans);
-  const setStore = usePracticeStore((s) => s.setStore);
-  const hasPlans = plans.length > 0;
-  const heavy = heavyDayOn(plans, todayDate);
-  const setHeavy = useCallback(
-    (on: boolean) => {
-      setStore((s) => setHeavyDay(s, on, today()));
-    },
-    [setStore],
-  );
-  return { hasPlans, heavy, setHeavy };
-}
-
 /** What «سجلّي» says of the last 30 days: days with anything done and the kind band of the plans. */
 export interface MonthPresence {
   presentDays: number;
+  /** The days counted: 30, or the days since the first habit began when that is fewer. */
+  days: number;
   /** The kind band of the last 30 days, null without plans. */
   band: AdherenceBand | null;
 }
@@ -391,7 +377,7 @@ export function useMonthPresence(todayDate: LocalDate): MonthPresence {
   const planDays = usePlanDays();
   return useMemo(() => {
     const month = monthSummary(store, todayDate, undefined, planDays);
-    return { presentDays: month.presentDays, band: month.band };
+    return { presentDays: month.presentDays, days: presenceWindowDays(firstHabitDay(store), todayDate), band: month.band };
   }, [store, todayDate, planDays]);
 }
 

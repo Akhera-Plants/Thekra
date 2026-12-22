@@ -42,7 +42,7 @@ export default function HomeScreen() {
   }, [qc]);
 
   return (
-    <Screen refreshing={refreshing} onRefresh={handleRefresh}>
+    <Screen tabRoot refreshing={refreshing} onRefresh={handleRefresh}>
       <AppHeader search />
       <LayoutHome today={today} />
     </Screen>

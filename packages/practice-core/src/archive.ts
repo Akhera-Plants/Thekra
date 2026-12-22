@@ -5,7 +5,7 @@
  *
  * - At most {@link ARCHIVE_MAX} (10) habits in the archive; beyond that the member must delete one ({@link canArchive};
  *   the server refuses an 11th, sync contract «Round 6»).
- * - Restoring after more than {@link ARCHIVE_RESET_DAYS} (3) days starts the habit's progress again
+ * - Restoring after more than `archiveResetDays` (3) days starts the habit's progress again
  *   ({@link restorePlan}: the amount back to its start, the hold, kept days, the per-habit streak and the milestones
  *   count from the restore day). The logged history is never deleted: «سجلّي» still shows it.
  * - The clients say this clearly when archiving ({@link archiveNote}) and in the limit sheet of «أضف»
@@ -14,11 +14,11 @@
  * Pure; inputs are never mutated.
  */
 import { addDays, diffDays, nowIso, type IsoTime, type LocalDate } from './dates.js';
-import { ARCHIVE_RESET_DAYS, isPaused, pausePlan, restartProgress, resumePlan, type Plan } from './plan.js';
+import { isPaused, isPeopleRight, pausePlan, restartProgress, resumePlan, type Plan } from './plan.js';
 import { limits, LIMITS, type LimitOptions } from './limits.js';
 import { updatePlan, type Store } from './storage.js';
-
-export { ARCHIVE_RESET_DAYS } from './plan.js';
+import { restartRun } from './habit-method.js';
+import { methodConfig } from './method-config.js';
 
 /** Habits kept in the archive at most. */
 export const ARCHIVE_MAX = 10;
@@ -53,11 +53,12 @@ export interface ArchiveNote {
 export function archiveNote(plan: Plan, today: LocalDate): ArchiveNote {
   const since = isArchived(plan) ? (plan.pausedOn as LocalDate) : today;
   const daysArchived = Math.max(0, diffDays(since, today));
+  const { archiveResetDays } = methodConfig();
   return {
     daysArchived,
-    resetsIfRestoredToday: daysArchived > ARCHIVE_RESET_DAYS,
-    keepsProgressUntil: addDays(since, ARCHIVE_RESET_DAYS),
-    resetDays: ARCHIVE_RESET_DAYS,
+    resetsIfRestoredToday: daysArchived > archiveResetDays,
+    keepsProgressUntil: addDays(since, archiveResetDays),
+    resetDays: archiveResetDays,
   };
 }
 
@@ -71,14 +72,17 @@ export function archivePlan(store: Store, planId: string, today: LocalDate, now:
 }
 
 /**
- * Takes a plan out of the archive on `today`. After more than {@link ARCHIVE_RESET_DAYS} days its progress starts
+ * Takes a plan out of the archive on `today`. After more than `archiveResetDays` days its progress starts
  * again (`restartProgress`); `reset` says which happened. A plan that is not archived comes back unchanged.
  */
 export function restorePlan(plan: Plan, today: LocalDate, now: IsoTime = nowIso()): { plan: Plan; reset: boolean } {
   if (!isArchived(plan)) return { plan, reset: false };
   const reset = archiveNote(plan, today).resetsIfRestoredToday;
   const resumed = resumePlan(plan, today, now);
-  return { plan: reset ? restartProgress(resumed, today, now) : resumed, reset };
+  if (!reset) return { plan: resumed, reset };
+  const restarted = restartProgress(resumed, today, now);
+  // A method habit opens a new count too (round 9, م19): its milestones never count the days of the old amount.
+  return { plan: restarted.method && !isPeopleRight(restarted) ? restartRun(restarted, today, { cause: 'change' }, now) : restarted, reset };
 }
 
 /** {@link restorePlan} inside a store. Throws when the plan is unknown. */
@@ -120,6 +124,6 @@ export function habitAddChoice(store: Store, today: LocalDate, opts: LimitOption
     candidates: l.saplings,
     archived,
     archiveMax: ARCHIVE_MAX,
-    resetDays: ARCHIVE_RESET_DAYS,
+    resetDays: methodConfig().archiveResetDays,
   };
 }

@@ -4,10 +4,11 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
-  canMakeUp,
+  isDayEditable,
   logForDay,
   logMinimum,
   makeUpOffer,
+  methodConfig,
   minimumMet,
   minimumToLog,
   returnAfterGap,
@@ -17,18 +18,23 @@ import {
   type Plan,
   type PlanDayOptions,
   type Store,
+  clearSlips,
+  isPeopleRight,
+  isSlipsPlan,
+  logSlips,
 } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { formatDigits } from '@/lib/format/digits';
-import { canLogOn } from '@/lib/practice/hub';
 import { updateStore } from '@/lib/practice/local-store';
+import type { MissedDay } from '@/lib/practice/make-up';
 import { dayPartOf, groupByDayPart } from '@/lib/practice/day-parts';
 import { habitOf } from '@/lib/practice/plans';
 import type { TaskItem, WirdDay } from '@/lib/practice/wird';
 import type { PracticeHabit, ScheduleBasis } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useAgendaActions } from '../../hooks/useAgendaActions';
-import { HabitRow, OccasionLine, ProgramRow, RelativeRow } from './AgendaRows';
+import { RightRow } from '../wird/PeopleRight';
+import { HabitRow, OccasionLine, ProgramRow, RelativeRow, SlipsRow } from './AgendaRows';
 import { AfterLog, type HubReturn } from './AfterLog';
 import { StoryLine } from './KnowledgeCards';
 
@@ -48,6 +54,8 @@ interface TodayListProps {
   /** With the heart data and the plans' days, today's rows offer «صلّحها» after two missed days (F-08 a). */
   heart?: HeartData | null;
   planDays?: PlanDayOptions;
+  /** What a habit's last missed day still has (`useMissedDay`): today's rows offer it. */
+  missedDayOf?: (plan: Plan) => MissedDay | null;
   /** A second list of the same day (the periodic acts due): no «تمّ» line or story of its own. */
   secondary?: boolean;
   /** Round 6 (reference «اليوم»): the habits under «بداية اليوم · خلال اليوم · ختام اليوم» by their first reminder. */
@@ -60,7 +68,8 @@ interface TodayListProps {
  * A day's list: «اليوم» on «ورد اليوم», or a day picked in «سجلّي». The day's sunnah occasion as one compact line, then
  * one row per task (habits asked that day, relatives due, the generic private check-in) with a round tick and an
  * inline undo; done rows sink to the bottom, dimmed. Habits the day does not ask for sit behind ONE collapsed row
- * «ليست مطلوبة اليوم (n)», still loggable and never counted as missed. Logging works for today and the 6 days before.
+ * «ليست مطلوبة اليوم (n)», still loggable and never counted as missed. Logging works while the day can be
+ * edited (practice-core `isDayEditable`).
  */
 export function TodayList({
   title,
@@ -74,6 +83,7 @@ export function TodayList({
   footer,
   heart = null,
   planDays,
+  missedDayOf,
   secondary = false,
   dayParts,
   hideTitle = false,
@@ -87,9 +97,16 @@ export function TodayList({
   const [offDayOpen, setOffDayOpen] = useState(false);
   const [returned, setReturned] = useState<HubReturn | null>(null);
   const { lastKey, lastCleared, toggleHabit, toggleRelative, undoLast } = useAgendaActions();
-  const isLoggable = canLogOn(date, today);
+  const isLoggable = isDayEditable(date, today);
   const isToday = date === today;
   const tasks = [...day.open, ...day.done];
+  // A habit not asked today that can still be made up stands with today's, not in the collapsed row.
+  const canMakeUp = (item: HabitItem) => {
+    const plan = isToday ? store.plans.find((p) => p.id === item.planId) : undefined;
+    return plan ? (missedDayOf?.(plan) ?? null) !== null : false;
+  };
+  const makeUpRows = day.offDay.filter(canMakeUp);
+  const offDay = day.offDay.filter((item) => !canMakeUp(item));
   const isComplete = tasks.length > 0 && day.open.length === 0;
 
   const undoOf = (key: string) => (lastKey === key ? (lastCleared ? 'cleared' : 'logged') : null);
@@ -103,6 +120,28 @@ export function TodayList({
   function habitRow(item: HabitItem) {
     const plan = store.plans.find((p) => p.id === item.planId);
     if (!plan) return null;
+    const missed = isToday ? (missedDayOf?.(plan) ?? null) : null;
+    if (isPeopleRight(plan)) {
+      return <RightRow key={`habit-${item.planId}`} plan={plan} habit={habitOf(plan, habits)} date={date} today={today} isEnabled={isLoggable} habits={habits} />;
+    }
+    if (isSlipsPlan(plan)) {
+      return (
+        <SlipsRow
+          key={`habit-${item.planId}`}
+          item={item}
+          plan={plan}
+          habit={habitOf(plan, habits)}
+          date={date}
+          isEnabled={isLoggable}
+          disabledNoteId={noteId}
+          onToggle={() => updateStore((s) => updatePlan(s, plan.id, (p) => (p.slips?.[date] !== undefined ? clearSlips(p, date) : logSlips(p, date, 0, today))))}
+          onCount={(slips) => updateStore((s) => updatePlan(s, plan.id, (p) => logSlips(p, date, slips, today)))}
+          today={isToday ? today : undefined}
+          habits={habits}
+          missed={missed}
+        />
+      );
+    }
     return (
       <HabitRow
         key={`habit-${item.planId}`}
@@ -119,6 +158,8 @@ export function TodayList({
         onUndo={undoLast}
         minimumMet={minimumMet(plan, date)}
         today={isToday ? today : undefined}
+        habits={habits}
+        missed={missed}
         makeUp={isToday && heart ? makeUpOffer(store, plan, today, { ...planDays, heart }) : null}
         onAddOne={() => updateStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, date, 1, today)))}
         afterLog={isToday ? <AfterLog plan={plan} habit={habitOf(plan, habits)} today={today} returned={returned} /> : null}
@@ -167,10 +208,8 @@ export function TodayList({
 
       {!isLoggable && (tasks.length > 0 || day.offDay.length > 0) ? (
         <p id={noteId} className="text-sm leading-7 text-muted-foreground">
-          {date > today ? tDay('future') : tDay('tooOld')}
+          {date > today ? tDay('future') : tDay('tooOld', { count: methodConfig().graceDays, n: formatDigits(methodConfig().graceDays) })}
         </p>
-      ) : isLoggable && !canMakeUp(date, today) && (tasks.length > 0 || day.offDay.length > 0) ? (
-        <p className="text-sm leading-7 text-muted-foreground">{tDay('afterMakeUp')}</p>
       ) : null}
 
       {day.occasions.length > 0 ? (
@@ -192,14 +231,18 @@ export function TodayList({
         <div className="flex flex-col items-start gap-1">
           <p className="text-muted-foreground">{isToday ? t('empty') : tDay('empty')}</p>
           {canAdd ? (
-            <Link href={{ pathname: '/practice', query: { add: '1' } }} className="text-link">
+            <Link href={{ pathname: '/practice', query: { add: '1' } }} className="outline-button button-wrap px-3 text-sm">
               {t('addHabit')}
             </Link>
           ) : null}
         </div>
       )}
 
-      {day.offDay.length > 0 ? (
+      {makeUpRows.length > 0 ? (
+        <ul className="flex flex-col divide-y divide-border border-b border-border">{makeUpRows.map(habitRow)}</ul>
+      ) : null}
+
+      {offDay.length > 0 ? (
         <div className="flex flex-col">
           <button
             type="button"
@@ -209,12 +252,12 @@ export function TodayList({
             className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-start text-sm font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="flex-1">
-              {t(isToday ? 'notDueToday' : 'notDueDay', { n: formatDigits(day.offDay.length) })}
+              {t(isToday ? 'notDueToday' : 'notDueDay', { n: formatDigits(offDay.length) })}
             </span>
             <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150', offDayOpen && 'rotate-180')} />
           </button>
           <ul id={offDayId} hidden={!offDayOpen} className="flex flex-col divide-y divide-border border-b border-border">
-            {day.offDay.map(habitRow)}
+            {offDay.map(habitRow)}
           </ul>
         </div>
       ) : null}

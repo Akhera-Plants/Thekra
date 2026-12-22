@@ -13,7 +13,7 @@ import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
 import { LockKeyhole, X } from 'lucide-react-native';
-import { flowerCount, flowerKind, flowerPaths, gardenBeds, isCustomPeriodic, type HabitBed, type LocalDate, type ProgramBed } from '@thekra/practice-core';
+import { flowerCount, flowerKind, flowerPaths, gardenBeds, isCustomPeriodic, isPeopleRight, type HabitBed, type LocalDate, type ProgramBed } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -21,6 +21,8 @@ import { flowerAt, plotFlowers, type FlowerPlot } from '@/lib/practice/record-ga
 import { habitFor } from '@/lib/practice/reminders';
 import { useDateNames, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
+import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
+import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
@@ -35,6 +37,7 @@ interface Picked {
 }
 
 const STROKE = 1.2;
+const NO_DAYS: readonly LocalDate[] = [];
 const BLOOM_MS = 280;
 /** Keeps a name in the other script whole inside the sentence (React Native has no `<bdi>`). */
 const isolate = (text: string) => `⁨${text}⁩`;
@@ -69,10 +72,16 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
   );
   const habitBeds = beds.filter((b): b is HabitBed => b.kind === 'habit');
   const programBeds = beds.filter((b): b is ProgramBed => b.kind === 'program');
+  const showsPrograms = revealed && programBeds.length > 0;
+  useSinScreenShield(showsPrograms);
+  const programCount = new Set(programBeds.map((b) => b.index)).size;
   const [picked, setPicked] = useState<Picked | null>(null);
   const [named, setNamed] = useState<string | null>(null);
   // The program flowers count only while their beds are open: a total with hidden flowers in it would give them away.
-  const planted = flowerCount(habitBeds) + (revealed ? flowerCount(programBeds) : 0);
+  // People's rights are not counted: their flowers stand in their bed, with no number beside it nor in the month's total.
+  const rights = new Set([...store.plans.filter(isPeopleRight).map((p) => p.id), ...store.programs.filter(isPeopleRight).map((p) => p.sinSlug)]);
+  const planted =
+    flowerCount(habitBeds.filter((b) => !rights.has(b.planId))) + (revealed ? flowerCount(programBeds.filter((b) => !rights.has(b.sinSlug))) : 0);
   const plantedLine = t(current ? 'habitsHub.record.garden.planted.month' : 'habitsHub.record.garden.planted.monthPast', { count: planted });
   const pick = (key: string, date: LocalDate | null) => {
     setNamed(null);
@@ -93,10 +102,29 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
         const plan = store.plans.find((p) => p.id === bed.planId);
         if (!plan) return null;
         const title = planTitleOf(plan, habits ?? [], locale);
-        const note = picked?.key === bed.planId ? t('habitsHub.record.garden.note.habit', { title: isolate(title), date: noteDate(picked.date, names) }) : null;
+        const key = habitBedKey(bed);
+        // An old run (before a relapse) keeps its row, with its performed days; the new one says it is a new count.
+        const runLine = bed.run?.archived
+          ? t('habitsHub.record.garden.run.past', { count: bed.run.performed })
+          : bed.run && (plan.method?.runs?.length ?? 0) > 0
+            ? t('habitsHub.record.garden.run.current')
+            : undefined;
+        const mine = picked?.key === key ? picked : null;
+        const noteKey = mine && bed.slipDays?.includes(mine.date) ? 'slip' : 'habit';
+        const note = mine ? t(`habitsHub.record.garden.note.${noteKey}`, { title: isolate(title), date: noteDate(mine.date, names) }) : null;
         return (
-          <Bed key={bed.planId} bedKey={bed.planId} title={title} flowers={bed.flowers} kind={flowerKind(bed.planId)} {...shared}>
-            {note ? <GardenNote line={note} planted={plantedLine} onClose={() => pick(bed.planId, null)} /> : null}
+          <Bed
+            key={key}
+            bedKey={key}
+            title={title}
+            subtitle={runLine}
+            flowers={bed.flowers}
+            slipDays={bed.slipDays}
+            kind={flowerKind(bed.planId)}
+            isUncounted={rights.has(bed.planId)}
+            {...shared}
+          >
+            {note ? <GardenNote line={note} planted={rights.has(bed.planId) ? undefined : plantedLine} onClose={() => pick(key, null)} /> : null}
           </Bed>
         );
       })}
@@ -111,21 +139,29 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
       ) : null}
       {revealed
         ? programBeds.map((bed) => {
-            const key = `program-${bed.index}`;
-            const title = programBeds.length > 1 ? t('habitsHub.record.garden.programTitleNumbered', { n: bed.index + 1 }) : t('habitsHub.lighten.title');
+            const key = bed.run ? `program-${bed.index}:${bed.run.from}` : `program-${bed.index}`;
+            const title = programCount > 1 ? t('habitsHub.record.garden.programTitleNumbered', { n: bed.index + 1 }) : t('habitsHub.lighten.title');
+            const runLine = bed.run?.archived
+              ? t('habitsHub.record.garden.run.past', { count: bed.run.performed })
+              : programBeds.some((b) => b.index === bed.index && b.run?.archived)
+                ? t('habitsHub.record.garden.run.current')
+                : undefined;
             const mine = picked?.key === key ? picked : null;
+            const slip = mine !== null && (bed.slipDays?.includes(mine.date) ?? false);
             const showsName = mine !== null && named === `${key}:${mine.date}`;
             const date = mine ? noteDate(mine.date, names) : '';
-            const line = showsName
-              ? t('habitsHub.record.garden.note.programNamed', { name: isolate(sinName(bed.sinSlug)), date })
-              : t('habitsHub.record.garden.note.program', { date });
+            const line = slip
+              ? t('habitsHub.record.garden.note.programSlip', { date })
+              : showsName
+                ? t('habitsHub.record.garden.note.programNamed', { name: isolate(sinName(bed.sinSlug)), date })
+                : t('habitsHub.record.garden.note.program', { date });
             return (
-              <Bed key={key} bedKey={key} title={title} flowers={bed.flowers} kind={flowerKind(key)} {...shared}>
+              <Bed key={key} bedKey={key} title={title} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(`program-${bed.index}`)} isUncounted={rights.has(bed.sinSlug)} {...shared}>
                 {mine ? (
                   <GardenNote
                     line={line}
-                    planted={plantedLine}
-                    showName={showsName ? undefined : () => setNamed(`${key}:${mine.date}`)}
+                    planted={rights.has(bed.sinSlug) ? undefined : plantedLine}
+                    showName={showsName || slip ? undefined : () => setNamed(`${key}:${mine.date}`)}
                     onClose={() => pick(key, null)}
                   />
                 ) : null}
@@ -133,34 +169,61 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
             );
           })
         : null}
+      {showsPrograms ? <SinCaptureNote /> : null}
     </View>
   );
+}
+
+/** A habit's bed key: its plan, and its run when a relapse split it into rows («منهجية الزلّات»). */
+function habitBedKey(bed: HabitBed): string {
+  return bed.run ? `${bed.planId}:${bed.run.from}` : bed.planId;
+}
+
+/** A slip day's mark: a short low dash where its flower would stand. */
+function slipMark(x: number, y: number, plot: FlowerPlot): string {
+  const foot = y + plot.height - 3;
+  return `M${x + plot.width * 0.3} ${foot}H${x + plot.width * 0.7}`;
 }
 
 interface BedProps {
   bedKey: string;
   title: string;
+  /** «عدّ سابق…» / «عدّ جديد» when a relapse split the habit into rows. */
+  subtitle?: string;
   flowers: readonly LocalDate[];
+  /** «يوم زلّة»: a small mark in its place among the days, no flower. */
+  slipDays?: readonly LocalDate[];
   kind: number;
+  /** People's rights: the flowers alone, without their number. */
+  isUncounted: boolean;
   picked: Picked | null;
   onPick: (key: string, date: LocalDate | null) => void;
   children: React.ReactNode;
 }
 
 /** One bed: its name and count, then its flowers on a ground line, drawn as one SVG and pressed as one button. */
-function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, subtitle, flowers, slipDays = NO_DAYS, kind, isUncounted, picked, onPick, children }: BedProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { colors, rtl } = useTheme();
   const [width, setWidth] = useState(0);
-  const plot = useMemo(() => plotFlowers(flowers, width, rtl), [flowers, width, rtl]);
+  // Flowers and slip marks follow each other in date order.
+  const days = useMemo(() => [...flowers, ...slipDays].sort(), [flowers, slipDays]);
+  const plot = useMemo(() => plotFlowers(days, width, rtl), [days, width, rtl]);
   const chosen = picked?.key === bedKey ? picked : null;
-  const count = flowers.length;
-  const countWords = count > 0 ? t('habitsHub.record.garden.flowers', { count }) : '';
+  const count = days.length;
+  const flowerWords = flowers.length > 0 ? t('habitsHub.record.garden.flowers', { count: flowers.length }) : '';
+  const slipWords = slipDays.length > 0 ? t('habitsHub.record.garden.slipDays', { count: slipDays.length }) : '';
+  const countWords = isUncounted ? '' : [flowerWords, slipWords].filter(Boolean).join(' · ');
   const paths = useMemo(() => {
-    const drawn = plot.spots.filter((s) => s.date !== chosen?.date).map((s) => flowerPaths(kind, s.x, s.y, plot.scale));
-    return { outline: drawn.map((p) => p.outline).join(''), heart: drawn.map((p) => p.heart).join('') };
-  }, [plot, kind, chosen?.date]);
+    const slips = new Set(slipDays);
+    const spots = plot.spots.filter((s) => s.date !== chosen?.date);
+    const drawn = spots
+      .filter((s) => !slips.has(s.date))
+      .map((s) => flowerPaths(kind, s.x, s.y, plot.scale));
+    const marks = spots.filter((s) => slips.has(s.date)).map((s) => slipMark(s.x, s.y, plot));
+    return { outline: drawn.map((p) => p.outline).join(''), heart: drawn.map((p) => p.heart).join(''), slips: marks.join('') };
+  }, [plot, kind, chosen?.date, slipDays]);
   const chosenSpot = chosen ? plot.spots.find((s) => s.date === chosen.date) : undefined;
   const handlePress = (event: GestureResponderEvent) => {
     const date = flowerAt(plot, event.nativeEvent.locationX, event.nativeEvent.locationY);
@@ -168,16 +231,17 @@ function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProp
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     onPick(bedKey, date);
   };
-  const latest = () => onPick(bedKey, flowers[flowers.length - 1] ?? null);
+  const latest = () => onPick(bedKey, days[days.length - 1] ?? null);
   const ground = (
     <View style={{ height: plot.bedHeight }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} pointerEvents="none">
       {width > 0 ? (
-        <Svg width={width} height={plot.bedHeight}>
+        <Svg width={width} height={plot.bedHeight} style={{ overflow: 'visible' }}>
+          {paths.slips ? <Path d={paths.slips} stroke={colors.mutedForeground} strokeWidth={2} strokeLinecap="round" /> : null}
           <Path d={paths.outline} fill={colors.link} fillOpacity={0.16} stroke={colors.link} strokeWidth={STROKE * plot.scale} strokeLinecap="round" strokeLinejoin="round" />
           {paths.heart ? <Path d={paths.heart} fill={colors.link} /> : null}
         </Svg>
       ) : null}
-      {chosen && chosenSpot ? (
+      {chosen && chosenSpot && !slipDays.includes(chosen.date) ? (
         // `start`, not `left`: React Native swaps left and right in Arabic, while the SVG's x counts from the left.
         <Bloom key={`${chosen.date}-${chosen.tap}`} kind={kind} plot={plot} start={rtl ? width - chosenSpot.x - plot.width : chosenSpot.x} y={chosenSpot.y} />
       ) : null}
@@ -186,9 +250,16 @@ function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProp
   return (
     <View style={styles.bed}>
       <View style={styles.bedHead}>
-        <Text variant="body" weight="medium" numberOfLines={1} style={styles.grow}>
-          {title}
-        </Text>
+        <View style={styles.grow}>
+          <Text variant="body" weight="medium" numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="small" tone="muted">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
         <Text variant="small" tone="muted">
           {countWords}
         </Text>
@@ -197,7 +268,7 @@ function Bed({ bedKey, title, flowers, kind, picked, onPick, children }: BedProp
         <Pressable
           onPress={handlePress}
           accessibilityRole="button"
-          accessibilityLabel={t('habitsHub.record.garden.bedLabel', { title, flowers: countWords })}
+          accessibilityLabel={isUncounted ? title : t('habitsHub.record.garden.bedLabel', { title, flowers: countWords })}
           accessibilityState={{ expanded: chosen !== null }}
           accessibilityActions={[{ name: 'activate' }]}
           onAccessibilityAction={latest}
@@ -245,11 +316,11 @@ function Bloom({ kind, plot, start, y }: { kind: number; plot: FlowerPlot; start
 }
 
 /** The tapped flower's note: its day, then what was planted in the month; read out when it opens. */
-function GardenNote({ line, planted, showName, onClose }: { line: string; planted: string; showName?: () => void; onClose: () => void }) {
+function GardenNote({ line, planted, showName, onClose }: { line: string; planted?: string; showName?: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${line}. ${planted}`);
+    AccessibilityInfo.announceForAccessibility(planted ? `${line}. ${planted}` : line);
   }, [line, planted]);
   return (
     <View style={styles.note} accessibilityLiveRegion="polite">
@@ -257,9 +328,11 @@ function GardenNote({ line, planted, showName, onClose }: { line: string; plante
         <Text variant="small" weight="medium">
           {line}
         </Text>
-        <Text variant="small" tone="muted">
-          {planted}
-        </Text>
+        {planted ? (
+          <Text variant="small" tone="muted">
+            {planted}
+          </Text>
+        ) : null}
         {showName ? <TextLink label={t('habitsHub.record.garden.showName')} onPress={showName} /> : null}
       </View>
       <IconButton icon={X} label={t('common.close')} onPress={onClose} />

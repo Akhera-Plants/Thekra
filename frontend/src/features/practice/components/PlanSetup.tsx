@@ -34,12 +34,14 @@ import {
   type Plan,
   timeQuestionFor,
   weekPeakLoad,
+  LADDER,
+  MAX_DAY_SLIPS,
 } from '@thekra/practice-core';
 import { formatDigits } from '@/lib/format/digits';
 import { updateHeart } from '@/lib/practice/heart-store';
 import { updateStore } from '@/lib/practice/local-store';
 import { usePrayerTimesToday } from '@/lib/practice/screen-stores';
-import { isEbbDay, planFromHabit, type Distance } from '@/lib/practice/plans';
+import { isEbbDay, isMethodHabit, planFromHabit, withMethod, type Distance, type PlanChoice } from '@/lib/practice/plans';
 import { isPeriodicTemplate } from '@/lib/practice/limits';
 import { planWeekdays, withWeekdays } from '@/lib/practice/days';
 import { newUuid } from '@/lib/practice/ids';
@@ -50,11 +52,14 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useFocusOnChange } from '../hooks/useFocusOnChange';
 import { useHeart } from '../hooks/useHeart';
 import { useMinutesText } from '../hooks/useMinutesText';
+import { usePracticeCatalog } from '../hooks/usePracticeCatalog';
 import { useStepHistory } from '../hooks/useStepHistory';
 import { FirstHabitFinish } from './add/FirstHabitFinish';
 import { OwnHabitDialog } from './add/OwnHabitDialog';
 import {
   AmountFields,
+  SlipTargetFields,
+  WorshipTargetFields,
   AmountTips,
   EstimateField,
   HabitChoices,
@@ -68,6 +73,7 @@ import {
 import { amountLabel } from './amount-label';
 import { DayChips } from './DayChips';
 import { StoryLine } from './hub/KnowledgeCards';
+import { PeopleRightsRuling } from './PeopleRightsRuling';
 import { SlotChips, useWindowRange, WindowLine } from './SlotPicker';
 import { StepFrame, type StepAction } from './steps/StepFrame';
 
@@ -78,6 +84,9 @@ import { StepFrame, type StepAction } from './steps/StepFrame';
  * A catalog habit with no time at all (الصدق، الابتسامة) asks neither «الوقت» nor «يوم صعب»: from «العادة» it goes to
  * «القدر» when that asks something, else straight to «المراجعة» to be created (owner notes on #56, item 5).
  */
+/** «هدفك» for an act of worship with no ceiling goes up to the ladder's last step. */
+const MAX_LADDER = LADDER[LADDER.length - 1] ?? 1;
+
 const STEPS = ['what', 'time', 'amount', 'hardDay', 'review'] as const;
 type AddStep = (typeof STEPS)[number];
 const DEFAULT_SLOT = '10:00';
@@ -99,11 +108,15 @@ interface PlanSetupProps {
 /** The steps for `habit` at `distance` (see {@link STEPS}); every step while no habit is chosen yet. */
 function stepsFor(habit: PracticeHabit | undefined, distance: Distance): readonly AddStep[] {
   if (!habit) return STEPS;
+  // A habit of leaving a sin asks its count and near target (people's rights: what is owed, and no number), and has no «يوم صعب» (nothing to lighten in it).
+  if (habit.slips) return STEPS.filter((s) => s !== 'time' && s !== 'hardDay');
   const periodic = isPeriodicTemplate(habit);
   const ownTime = hasOwnTime(habit);
   const timeless = !periodic && habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit);
   const start = habit.ceiling !== undefined ? Math.min(habit.start[distance], habit.ceiling) : habit.start[distance];
-  const amountAsks = habit.start.far !== habit.start.near || start > 1 || ownTime;
+  // «منهجية الزلّات»: a daily act of worship that can be more than once asks «عددك الآن» and «هدفك».
+  const asksTarget = isMethodHabit(habit) && !habit.generic && (habit.ceiling ?? MAX_LADDER) > 1;
+  const amountAsks = habit.start.far !== habit.start.near || start > 1 || ownTime || asksTarget;
   return STEPS.filter(
     (s) => (s !== 'time' || !timeless) && (s !== 'hardDay' || (!periodic && !timeless)) && (s !== 'amount' || amountAsks),
   );
@@ -132,6 +145,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const tSetup = useTranslations('practice.setup');
   const tAdd = useTranslations('practice.addFlow');
   const tStrategy = useTranslations('practice.strategies');
+  const tRights = useTranslations('practice.rights');
+  const rightsRuling = usePracticeCatalog().data?.sinPrograms.common.peopleRightsRuling;
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const english = locale === 'en';
   const heart = useHeart();
@@ -147,7 +162,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     STEPS,
   );
   const step = stepHistory.step;
-  const [finished, setFinished] = useState(false);
+  /** The first habit is saved; whether its last screen has cards is kept, as the saved habit leaves the choices. */
+  const [finished, setFinished] = useState<{ hasCards: boolean } | null>(null);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   // «العادة»'s search, kept here so «إضافة أخرى» beside the title opens on it.
   const [query, setQuery] = useState('');
@@ -176,6 +192,9 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           ifThen: z.string().max(MAX_LOOP_TEXT),
           message: z.string().max(SELF_MESSAGE_MAX_LENGTH),
           free: z.number().nullable(),
+          // «منهجية الزلّات»: «عددك الآن» and «هدفك», as typed (digits); null while left as offered.
+          current: z.string().nullable(),
+          target: z.string().nullable(),
         })
         .superRefine((v, ctx) => {
           if (v.habitKey === CUSTOM_HABIT_KEY && cleanCustomHabitTitle(v.ownTitle) === null) {
@@ -188,6 +207,14 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
             const typed = /^\d+$/.test(v.minutes) ? Number(v.minutes) : 0;
             if (typed === 0) ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.required') });
             else if (typed > MAX_HABIT_MINUTES) ctx.addIssue({ code: 'custom', path: ['minutes'], message: tAdd('estimate.tooMuch') });
+          }
+          // People's rights are not measured by a number: nothing is asked (owner, 2026-12-22).
+          if (habit.slips && habit.slips.category !== 'haqq_ibad') {
+            const current = v.current === null || v.current === '' ? null : Number(v.current);
+            if (current === null || current > MAX_DAY_SLIPS) ctx.addIssue({ code: 'custom', path: ['current'], message: tAdd('method.currentRequired') });
+            else if (current > 0 && (v.target === '' || Number(v.target ?? 0) >= current)) {
+              ctx.addIssue({ code: 'custom', path: ['target'], message: tAdd('method.targetBelow') });
+            }
           }
           if (v.slots.length === 0) ctx.addIssue({ code: 'custom', path: ['slots'], message: tAdd('errors.noSlots') });
           else if (habit.window && v.slots.some((s) => slotProblem(s, habit.window, prayer))) {
@@ -210,6 +237,8 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
       ifThen: '',
       message: '',
       free: null,
+      current: null,
+      target: null,
     },
   });
   const values = useWatch({ control: form.control }) as Values;
@@ -219,9 +248,18 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   // العمل الدوري وعادات أبواب الخير العامة يُذكَّر بها ولا تُعمل في ساعة (الصيام ليس «بعد صلاة»، ولا الإخلاص).
   const timeQuestion = habit ? timeQuestionFor(habit) : 'afterPrayer';
   const reminder = timeQuestion === 'reminder';
+  // «بلا وقت» (owner 2026-12-22): no step, no row and no prayer for its time; it is counted in the evening.
+  const timeless = habit !== undefined && !periodic && habit.key !== CUSTOM_HABIT_KEY && isTimeless(habit);
   // أكثر العادات قدرها في البداية واحد بعُد صاحبها عنها أو قرُب، فلا معنى لسؤال القرب فيها.
   const sameStart = habit ? habit.start.far === habit.start.near : false;
-  const startAmount = habit ? (habit.ceiling !== undefined ? Math.min(habit.start[values.distance], habit.ceiling) : habit.start[values.distance]) : 1;
+  const offeredStart = habit ? (habit.ceiling !== undefined ? Math.min(habit.start[values.distance], habit.ceiling) : habit.start[values.distance]) : 1;
+  // «منهجية الزلّات»: a daily act of worship asks «هدفك» (his own choice) instead of far / near; a sin is always one a day.
+  const method = isMethodHabit(habit);
+  const worshipMethod = method && !habit?.slips && !habit?.generic;
+  const current = values.current === null || values.current === '' ? undefined : Number(values.current);
+  const startAmount = habit?.slips ? 1 : worshipMethod && values.target !== null ? Number(values.target) : offeredStart;
+  const isRight = habit?.slips?.category === 'haqq_ibad';
+  const slipTarget = values.target !== null && values.target !== '' ? Number(values.target) : 0;
   const chosenMinimum = Math.min(values.minimum ?? Math.min(startAmount, EBB_AMOUNT), startAmount);
   // «وقتها المتوقع» (owner 2026-12-21): our estimate for the start amount, kept or changed. Only a habit with a time of its
   // own asks it: a minutes habit is its own time, and one without an estimate shows no field at all (owner round 8, W4, W8).
@@ -253,7 +291,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const stepBefore = (s: AddStep): AddStep | null => steps[steps.indexOf(s) - 1] ?? null;
 
   async function goFrom(s: AddStep, to: AddStep = stepAfter(s)) {
-    const fields: (keyof Values)[] = s === 'what' ? ['habitKey', 'ownTitle'] : s === 'time' ? ['slots', 'days'] : s === 'amount' ? ['minutes'] : [];
+    const fields: (keyof Values)[] = s === 'what' ? ['habitKey', 'ownTitle'] : s === 'time' ? ['slots', 'days'] : s === 'amount' ? ['minutes', 'current', 'target'] : [];
     if (fields.length === 0 || (await form.trigger(fields))) stepHistory.go(to);
   }
 
@@ -271,12 +309,20 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     chooseAndGo(key);
   }
 
+  /** The plan's choices: far / near, or «عددك الآن» and «هدفك» for a method habit. */
+  function choiceOf(slots: string[]): PlanChoice {
+    const days = values.days?.length ?? 7;
+    const chosen = method ? { amount: worshipMethod ? startAmount : undefined, current, target: habit?.slips ? slipTarget : undefined } : {};
+    return { distance: values.distance, slots, activeDaysPerWeek: days, unitMinutes, ...chosen };
+  }
+
   function create() {
     if (!habit) return;
     const slots = values.slots;
-    let plan = planFromHabit(habit, { distance: values.distance, slots, activeDaysPerWeek: values.days?.length ?? 7, unitMinutes }, today);
+    let plan = planFromHabit(habit, choiceOf(slots), today);
     if (values.days) plan = withWeekdays(plan, values.days);
-    plan = setMinimum(plan, Math.min(chosenMinimum, plan.amount));
+    if (!habit.slips) plan = setMinimum(plan, Math.min(chosenMinimum, plan.amount));
+    plan = withMethod(plan, habit, today, current);
     // The first prayer chosen in «الوقت» is the loop's «بعد ماذا»; «يوم صعب» gives its «إذا منعك شيء».
     const anchor = slots.find(isPrayerAnchor);
     const cue = anchor ? ANCHOR_LABELS[locale][anchor] : '';
@@ -287,19 +333,19 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     if (firstHabit) onFirstPlan?.();
     // On a «يومي ثقيل» day the new habit is lightened too, so the day stays light and the toggle stays on.
     updateStore((store) => {
-      const withPlan = upsertPlan(store, isEbbDay(store.plans, today) ? startEbb(plan, today) : plan);
+      const withPlan = upsertPlan(store, !habit.slips && isEbbDay(store.plans, today) ? startEbb(plan, today) : plan);
       return values.free !== null && freeMinutes === undefined ? updateSettings(withPlan, { freeMinutesPerDay: values.free }) : withPlan;
     });
     // The optional line to oneself joins «رسائلي إلى نفسي», tied to this habit.
     if (!periodic && cleanSelfMessage(values.message) && !messagesFull) updateHeart((h) => addSelfMessage(h, { id: newUuid(), text: values.message, planId: plan.id }));
-    if (firstHabit) setFinished(true);
+    if (firstHabit) setFinished({ hasCards: !isRight });
     else {
       toast.success(tSetup('added', { title }));
       onDone();
     }
   }
 
-  if (finished) return <FirstHabitFinish onDone={onDone} />;
+  if (finished) return <FirstHabitFinish hasCards={finished.hasCards} onDone={onDone} />;
 
   // «السابق» يرجع في سجل المتصفح كزرّ الرجوع فيه؛ و«إلغاء» على الخطوة الأولى يسأل قبل الخروج إن أُدخل شيء.
   const back = (s: AddStep): StepAction | null => {
@@ -322,7 +368,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     />
   ) : null;
   const suggested: StepAction = { label: tAdd('saveSuggested'), onClick: () => void goFrom(step, 'review') };
-  const frame = { steps, step, labelOf: (s: AddStep) => tAdd(`steps.${s}`), label: tAdd('steps.label'), headingRef, nextLabel: tSetup('next'), back: back(step) };
+  const frame = { steps, step, labelOf: (s: AddStep) => (isRight && s === 'amount' ? tRights('step') : tAdd(`steps.${s}`)), label: tAdd('steps.label'), headingRef, nextLabel: tSetup('next'), back: back(step) };
 
   if (step === 'what' || !habit) {
     return (
@@ -345,6 +391,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
         example={t('what.example')}
         onNext={() => void goFrom('what')}
         secondary={available.length > 0 ? { label: tAdd('pickForMe'), onClick: pickForMe } : null}
+        stickyActions
       >
         {firstHabit ? <StoryLine moment="lateStart" /> : null}
         {available.length === 0 ? <p>{tSetup('allChosen')}</p> : null}
@@ -363,22 +410,26 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   }
 
   if (step === 'time') {
-    const timeTitle = reminder
-      ? tAdd('reminderTitle', { habit: title })
-      : timeQuestion === 'afterPrayer'
-        ? tStrategy('items.anchor-prayer.ask', { habit: title })
-        : tAdd('timeTitle', { habit: title });
+    // صلاة الجماعة (catalog `beforePrayer`): the prayers themselves are chosen, and it is reminded before them.
+    const beforePrayer = habit.beforePrayer === true;
+    const timeTitle = beforePrayer
+      ? tAdd('beforePrayerTitle')
+      : reminder
+        ? tAdd('reminderTitle', { habit: title })
+        : timeQuestion === 'afterPrayer'
+          ? tStrategy('items.anchor-prayer.ask', { habit: title })
+          : tAdd('timeTitle', { habit: title });
     return (
       <StepFrame
         {...frame}
         eyebrow={title}
         title={timeTitle}
-        lead={reminder ? tAdd('reminderLead') : undefined}
+        lead={beforePrayer ? tAdd('beforePrayerLead') : reminder ? tAdd('reminderLead') : undefined}
         example={reminder ? undefined : habit.window ? ((english ? habit.timeHintEn : habit.timeHintAr) ?? range(habit.window)) : t('when.example')}
         onNext={() => void goFrom('time')}
         secondary={suggested}
       >
-        {timeQuestion === 'afterPrayer' ? <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} /> : null}
+        {timeQuestion === 'afterPrayer' && !beforePrayer ? <StrategyLine idea={tStrategy('items.anchor-prayer.idea')} /> : null}
         <WindowLine window={habit.window} prayer={prayer} reminder={reminder} />
         <SlotChips
           legend={t('slots')}
@@ -388,8 +439,55 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           prayer={prayer}
           defaultTime={habit.defaultSlots.find((s) => !isPrayerAnchor(s)) ?? DEFAULT_SLOT}
           error={form.formState.errors.slots?.message ?? null}
+          beforePrayer={habit.beforePrayer}
         />
         {values.days ? <DayChips value={values.days} onChange={(days) => set('days', days)} legend={tSetup('days')} /> : null}
+      </StepFrame>
+    );
+  }
+
+  if (step === 'amount' && isRight) {
+    return (
+      <StepFrame {...frame} eyebrow={title} title={tRights('owed')} lead={tRights('lead')} onNext={() => void goFrom('amount')}>
+        {rightsRuling ? <PeopleRightsRuling ruling={rightsRuling} /> : null}
+      </StepFrame>
+    );
+  }
+
+  if (step === 'amount' && habit.slips) {
+    const slip = english ? habit.slips.en : habit.slips.ar;
+    return (
+      <StepFrame {...frame} eyebrow={title} title={tAdd('method.slipsTitle')} onNext={() => void goFrom('amount')}>
+        <SlipTargetFields
+          slip={slip}
+          current={values.current ?? ''}
+          onCurrent={(v) => form.setValue('current', v, { shouldValidate: form.formState.isSubmitted || form.formState.errors.current !== undefined })}
+          target={values.target ?? '0'}
+          onTarget={(v) => set('target', v)}
+          currentError={form.formState.errors.current?.message}
+          targetError={form.formState.errors.target?.message}
+        />
+      </StepFrame>
+    );
+  }
+
+  if (step === 'amount' && worshipMethod) {
+    return (
+      <StepFrame {...frame} eyebrow={title} title={tAdd('method.worshipTitle')} onNext={() => void goFrom('amount')} secondary={suggested}>
+        <AmountTips near={(current ?? 0) > 0} />
+        <WorshipTargetFields
+          current={current ?? 0}
+          onCurrent={(n) => set('current', String(n))}
+          target={startAmount}
+          onTarget={(n) => form.reset({ ...form.getValues(), target: String(n), minimum: null, minutes: null })}
+          cap={habit.ceiling ?? MAX_LADDER}
+          amountLabel={words}
+          minimum={chosenMinimum}
+          onMinimum={(n) => set('minimum', n)}
+        />
+        {ownTime ? (
+          <EstimateField value={values.minutes} estimate={estimate} onChange={(v) => set('minutes', v)} error={form.formState.errors.minutes?.message} />
+        ) : null}
       </StepFrame>
     );
   }
@@ -441,8 +539,15 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
     );
   }
 
+  /** «عددك الآن» and, for a sin, «هدفك القريب» with its final goal. */
+  function methodRows(amountStep: AddStep | undefined): ReviewRow<AddStep>[] {
+    if (!habit?.slips) return worshipMethod && amountStep ? [{ label: tAdd('method.currentWorship'), value: current ? words(current) : tAdd('method.none'), step: amountStep }] : [];
+    if (isRight) return [];
+    return [{ label: tAdd('method.currentSlips'), value: formatDigits(current ?? 0), step: 'amount' }, { label: tAdd('method.targetSlips'), value: formatDigits(slipTarget ?? 0), step: 'amount' }];
+  }
+
   const free = freeMinutes ?? values.free;
-  const draft = planFromHabit(habit, { distance: values.distance, slots: values.slots, activeDaysPerWeek: values.days?.length ?? 7, unitMinutes }, today, 'preview');
+  const draft = planFromHabit(habit, choiceOf(values.slots), today, 'preview');
   const preview = values.days ? withWeekdays(draft, values.days) : draft;
   const withPreview = [...existing, isEbbDay(existing, today) ? startEbb(preview, today) : preview];
   // A plan without a rule of its own follows its catalog habit's default rhythm (as on «اليوم»).
@@ -454,9 +559,10 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const amountStep = amountAsks ? ('amount' as const) : undefined;
   const rows: (ReviewRow<AddStep> | null)[] = [
     { label: tAdd('review.habit'), value: title, step: 'what' },
-    { label: reminder ? t('slots') : tAdd('review.times'), value: slotsText(values.slots), step: 'time' },
-    { label: tAdd('review.days'), value: days, step: 'time' },
-    { label: tAdd('review.amount'), value: words(startAmount), step: amountStep },
+    timeless ? null : { label: reminder ? t('slots') : tAdd('review.times'), value: slotsText(values.slots, habit.beforePrayer), step: 'time' },
+    { label: tAdd('review.days'), value: days, step: timeless ? undefined : 'time' },
+    ...methodRows(amountStep),
+    habit.slips ? null : { label: tAdd(worshipMethod ? 'method.targetWorship' : 'review.amount'), value: words(startAmount), step: amountStep },
     startAmount > 1 ? { label: tAdd('minimum'), value: words(chosenMinimum), step: amountStep } : null,
     ownTime ? { label: tAdd('review.time'), value: minutesText(ownMinutes), step: amountStep } : null,
     !periodic && values.ifThen.trim() ? { label: t('loop.ifThen'), value: values.ifThen.trim(), step: 'hardDay' } : null,
@@ -465,13 +571,16 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   return (
     <StepFrame {...frame} eyebrow={title} title={tAdd('review.title')} lead={tAdd('review.hint')} nextLabel={tAdd('save')} last onNext={create}>
       <ReviewRows rows={rows.filter((r): r is ReviewRow<AddStep> => r !== null)} onJump={stepHistory.go} />
-      <LoadCheck
-        free={free ?? null}
-        asked={freeMinutes !== undefined}
-        onFree={(m) => set('free', m)}
-        load={load}
-        onLower={amountAsks && ownMinutes > 0 ? () => stepHistory.go('amount') : undefined}
-      />
+      {/* A habit of leaving a sin takes no time: the free minutes mean nothing for it. */}
+      {habit.slips ? null : (
+        <LoadCheck
+          free={free ?? null}
+          asked={freeMinutes !== undefined}
+          onFree={(m) => set('free', m)}
+          load={load}
+          onLower={amountAsks && ownMinutes > 0 ? () => stepHistory.go('amount') : undefined}
+        />
+      )}
     </StepFrame>
   );
 }

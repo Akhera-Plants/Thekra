@@ -14,9 +14,8 @@
     "logDay": "Log your day",
     "openHabits": "Open my habits",
     "summary": {
-      "prayers": "Prayers {{done}} of {{total}}",
       "habits": "Habits {{done}} of {{total}}",
-      "empty": "Log your prayers and habits from here"
+      "restDay": "No habit is asked of you today."
     },
     "logEmpty": "You have not added a habit yet. Add one, and log it here each day.",
     "logError": "Habit details could not load right now. What you log is still saved on this device.",
@@ -26,7 +25,7 @@
       "prayers": "My obligations",
       "tawba": "My repentances",
       "periodic": "Periodic acts",
-      "record": "Record"
+      "record": "My record"
     },
     "tawba": {
       "lead": "A private place to help yourself leave one sin, step by step.",
@@ -84,7 +83,7 @@
       "pickLead": "Which prayer did you make up?",
       "leftTitle": "How many are left of each prayer?",
       "splitNote": "We split the total ({{n}}) evenly among the five prayers. Correct the numbers if you know them, then save.",
-      "paceCapped": "Less than this is left, so it is saved as {{pace}} a day.",
+      "paceCapped": "Less than this is left for you, so your pace is {{pace}} a day.",
       "estimate": {
         "open": "I don't know the exact number",
         "title": "Rough estimate",
@@ -158,9 +157,9 @@
   "home": {
     "title": "Thekra",
     "subtitle": "Where would you like to start today?",
-    "sinAction": "Help me lighten a sin",
+    "sinAction": "Lighten a sin",
     "sinSubtitle": "Read what helps you resist it",
-    "goodDeedAction": "Guide me to an act of obedience",
+    "goodDeedAction": "Help me do a good deed",
     "goodDeedSubtitle": "Read what motivates and rewards",
     "continueReading": "Continue reading",
     "eyebrow": "A reminder for every step",
@@ -190,7 +189,7 @@
   },
   "sinPicker": {
     "searchPlaceholder": "What is weighing on you?",
-    "recentLabel": "Recently used",
+    "recentLabel": "What you chose before",
     "allLabel": "All sins",
     "empty": "No results",
     "eyebrow": "A door of return",
@@ -233,7 +232,7 @@
     "lead": "Know its virtue, and take the first step."
   },
   "motivations": {
-    "title": "Motivations",
+    "title": "Its virtue and reward",
     "reward": "Reward",
     "oppositeSin": "Opposite sin",
     "empty": "No motivations yet",
@@ -255,7 +254,6 @@
     "favorite": "Save",
     "unfavorite": "Unsave",
     "tags": "Tags",
-    "weakNotice": "This narration is weak (da'if)",
     "languages": {
       "en": "English",
       "fr": "French",
@@ -295,26 +293,27 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "clearCache": "Clear offline cache",
-    "clearCacheConfirm": "This will delete saved content for offline use. Are you sure?",
+    "clearCacheConfirm": "Saved content for offline reading will be deleted. Continue?",
     "version": "Version",
     "syncNow": "Sync now",
     "syncOk": "Synced",
     "syncOffline": "No connection; we will try later",
     "syncError": "Sync failed",
+    "syncRefused": "Some of your data could not be synced.",
     "syncNote": "Your habits sync with your account; “Lighten” syncs only encrypted, if you choose.",
     "exportData": "Export my data",
     "exportFailed": "Could not export the data.",
     "deleteAccount": "Delete account",
-    "deleteAccountBody": "Your account and what is stored for it on the server are deleted for good. The data on this device stays as it is.",
+    "deleteAccountBody": "Your account and what is stored for it on the server are deleted for good, and what is on this device goes with it.",
     "passwordPlaceholder": "Password",
     "deleteConfirm": "Delete my account",
-    "deleted": "Your account was deleted. The data on this device stays as it is.",
+    "deleted": "Your account and everything in it are deleted.",
     "deleteFailed": "Could not delete the account.",
     "wrongPassword": "Wrong password.",
     "syncLast": "last sync {{time}}",
     "signedIn": "Signed in on this device",
     "vaultHint": "An encrypted copy of your “Lighten” programs in your account.",
-    "exportHint": "A file, thekra-export.json, with your account data. It contains private data: keep it somewhere safe and do not send it to anyone.",
+    "exportHint": "Your data file. It contains private data: keep it somewhere safe and do not send it to anyone.",
     "clearCacheHint": "Texts saved for reading offline.",
     "clearCacheAction": "Clear it",
     "signOutTitle": "Sign out of your account?",
@@ -345,15 +344,79 @@
     "freeTime": {
       "title": "Your free time a day",
       "lead": "What remains of your day after the obligatory prayers and daily work. We weigh your habits’ time against it when you add a habit.",
-      "question": "How many free minutes are in your day?",
+      "question": "How many minutes can you free up in your day after your obligations and roles?",
       "unset": "Not set yet",
       "saved": "Free time saved: {{time}}.",
       "save": "Save"
+    },
+    "gender": {
+      "title": "Gender",
+      "question": "We ask so the prayers page shows what applies to you. You can change it in the “My habits” tab.",
+      "male": "Male",
+      "female": "Female",
+      "later": "Later"
     },
     "lightenCovered": {
       "label": "Cover my “Lighten” programs",
       "hint": "They show in “Habits” as a covered row, opened with your fingerprint or code.",
       "saved": "Setting saved"
+    }
+  },
+  "account": {
+    "forgot": {
+      "link": "Forgot your password?",
+      "title": "Forgot your password",
+      "lead": "Enter your account's email and we will send it a link to choose a new password.",
+      "submit": "Send the link",
+      "sent": "If this email has an account, the link will arrive within minutes. It works for one hour. If you don't see it, look in your spam folder.",
+      "backToLogin": "Back to sign in",
+      "off": "Recovering an account by email is not available right now."
+    },
+    "newPassword": "New password",
+    "savePassword": "Save the password",
+    "error": {
+      "wrongPassword": "The current password is not correct.",
+      "sameEmail": "This is already your account's email.",
+      "emailOff": "Sending email is not available right now.",
+      "notSent": "An email could not be sent right now. Try again later.",
+      "rateLimited": "Too many requests in a short time. Wait a moment and try again."
+    },
+    "security": {
+      "title": "Security and password",
+      "hint": "Email, password and signed-in devices",
+      "hintUnverified": "Your email is not confirmed yet",
+      "lead": "Your account's email and password, and the devices signed in to it.",
+      "cancel": "Cancel",
+      "currentPassword": "Current password"
+    },
+    "email": {
+      "title": "Email",
+      "verified": "Confirmed",
+      "unverified": "Not confirmed",
+      "unverifiedHint": "Confirm it to be sure a recovery link reaches you, and to be told if your password changes.",
+      "send": "Send a confirmation link",
+      "sent": "We sent the link to your email. It works for 3 days.",
+      "pending": "You asked to change your email to ⁨{{email}}⁩. It does not change until you press the link sent there.",
+      "change": "Change email",
+      "newEmail": "New email",
+      "changeSubmit": "Send a confirmation link",
+      "changeSent": "If this email has no other account, a link that works for 24 hours will reach it. Your email changes once you press it."
+    },
+    "password": {
+      "title": "Password",
+      "hint": "Changing it signs the other devices out of your account.",
+      "change": "Change password",
+      "changed": "Password changed, and the other devices are signed out."
+    },
+    "devices": {
+      "title": "Signed-in devices",
+      "this": "This device",
+      "other": "Another device",
+      "lastUsed": "Last used {{time}}",
+      "onlyThis": "No other device is signed in to your account.",
+      "endOthers": "Sign the other devices out",
+      "ended": "The other devices are signed out of your account.",
+      "hint": "If you don't recognise one, sign them out, then change your password."
     }
   },
   "auth": {
@@ -377,8 +440,8 @@
     "passwordHint": "At least 10 characters.",
     "passwordMin": "The password needs at least 10 characters.",
     "emailInvalid": "Enter a valid email address.",
-    "loginFill": "Enter your email and password to enable the button.",
-    "registerFill": "Fill in your name, email and password to enable the button.",
+    "loginFill": "Enter your email and password.",
+    "registerFill": "Enter your name, email and password.",
     "why": {
       "bookmark": "Saved texts are kept in your account, so you find them on all your devices.",
       "habits": "Your habits are kept in your account and synced across your devices, so we need an account to start with you.",
@@ -401,7 +464,7 @@
     "HASAN": "Hasan",
     "DAIF": "Daif",
     "MAWDU": "Mawdu",
-    "UNGRADED": "Ungraded"
+    "UNGRADED": "Not graded yet"
   },
   "quoteType": {
     "QURAN_VERSE": "Quranic verse",
@@ -440,7 +503,7 @@
     "notFound": "Content not found",
     "unknown": "An unexpected error occurred",
     "title": "This couldn't load right now",
-    "screen": "Something went wrong on this screen. Try again, or go back to home."
+    "screen": "This screen could not be shown. Try again, or go back to home."
   },
   "practice": {
     "title": "My habits",
@@ -451,20 +514,19 @@
     "doneToday": "Done today",
     "logPlusOne": "+1",
     "logRest": "Done",
-    "logAmountPlaceholder": "e.g. 3",
+    "logAmountPlaceholder": "Enter the amount",
     "logAmountInvalid": "Enter a whole number above zero.",
-    "heavyDay": "My day is heavy",
     "dayState": {
       "button": "My day",
       "heavyHint": "Today, the smallest amount of each habit is enough."
     },
-    "ramadan": "Ramadan mode",
+    "ramadan": "Ramadan increase",
     "ramadanHint": "Each habit goes up one step until {{date}}, then returns to what it was on its own. Returning is not falling short.",
-    "ramadanStart": "Start the season",
+    "ramadanStart": "Increase in Ramadan",
     "ramadanEnd": "End the season now",
     "ramadanActive": "Season on until {{date}}",
     "ebbActive": "Heavy day: the minimum is asked",
-    "seasonActive": "Season until {{date}}",
+    "seasonActive": "Increase until {{date}}",
     "reminders": "Reminders",
     "remindersSwitch": "Remind me of my habits",
     "remindersHint": "Notifications for the next 14 days.",
@@ -475,12 +537,9 @@
     "monthDays_one": "You logged {{done}} of 1 day",
     "monthDays_other": "You logged {{done}} of {{count}} days",
     "band": {
-      "excellent": "Excellent",
-      "good": "Good, keep going",
-      "gentle": "Step by step",
-      "excellentHint": "You kept most of your days.",
-      "goodHint": "At the beginning this is normal and good.",
-      "gentleHint": "Come back today, even with a little."
+      "excellent": "You did most of your days",
+      "good": "You did some of your days",
+      "gentle": "Come back today, even with a little"
     },
     "increase": {
       "title": "You can go up one step",
@@ -506,6 +565,7 @@
     "evidenceError": "Could not load the texts.",
     "catalogError": "Could not load the habit list.",
     "notify": {
+      "slipsBody": "Note your day in it before you sleep",
       "habitBody": "Today: {{amount}}",
       "kinshipTitle": "Ties of kinship and loved ones",
       "kinshipBodyGeneric_one": "Time to get in touch with one of the people you keep ties with",
@@ -515,7 +575,7 @@
       "sinHeartBody": "A sound heart needs two things: close the doors to the sin, and fill your time with good deeds so it holds firm against temptation.",
       "channelName": "Reminders",
       "wirdTitle": "Today's practice",
-      "eveningBody": "Little is left of your day; one minute keeps your streak",
+      "eveningBody": "Little is left of your day; note what you did",
       "fridayTitle": "Self-review",
       "fridayBody": "Two minutes with yourself: what you kept this week, and one step for the next",
       "digestBody_one": "You have 1 act today",
@@ -615,14 +675,14 @@
       "fixItBody": "Finish today with whatever you can: any amount counts, and nothing is added to tomorrow.",
       "partialLabel": "Amount done ({{unit}})",
       "logPartial": "Log",
-      "helpers": "What helps",
+      "helpers": "Texts that help you",
       "today": "Today",
       "fixSaved": "The log was corrected",
       "settingsSaved": "Settings saved",
       "deleted": "Habit deleted"
     },
     "duties": {
-      "title": "My duties and roles",
+      "title": "Obligatory prayers and your roles",
       "intro": "Before voluntary deeds: obligations first. Choose your roles, then estimate your free time per day.",
       "roles": "My roles",
       "role": {
@@ -633,7 +693,7 @@
         "study": "Study",
         "home": "Home"
       },
-      "freeMinutes": "How many free minutes do you have per day after your duties and roles?",
+      "freeMinutes": "How many minutes can you free up in your day after your obligations and roles?",
       "freeHint": "Usually between two and five hours.",
       "minutes_one": "1 minute",
       "minutes_other": "{{count}} minutes",
@@ -673,7 +733,7 @@
       "programOpen": "Open your private program",
       "dayEmpty": "Nothing is asked of you on this day.",
       "futureNote": "A coming day: you can see it now and log it on the day.",
-      "pastNote": "View only: logging here covers the last 7 days.",
+      "pastNote": "View only: each day can be logged for {{days}} after it.",
       "habitsTrack": "My habits",
       "habitsCount_zero": "No habit yet",
       "habitsCount_one": "1 habit",
@@ -682,6 +742,9 @@
       "presentDays_zero": "Nothing logged in the last 30 days yet, and today is a good start.",
       "presentDays_one": "Present on 1 of the last 30 days",
       "presentDays_other": "Present on {{count}} of the last 30 days",
+      "presentDaysSince_zero": "Nothing logged yet, and today is a good start.",
+      "presentDaysSince_one": "Present on 1 day since your first habit",
+      "presentDaysSince_other": "Present on {{count}} days since your first habit",
       "legendFull": "All done",
       "legendPartial": "Some",
       "months": {
@@ -727,7 +790,7 @@
       "streakLabel_one": "1-day streak",
       "streakLabel_other": "{{count}}-day streak",
       "empty": "Nothing is required of you today",
-      "streakFresh": "Start a new streak today · Longest streak: {{n}}",
+      "streakFresh": "Start a new streak today · {{longest}}",
       "notDueToday_one": "Not asked today",
       "notDueToday_other": "Not asked today ({{count}})",
       "notDueDay_one": "Not asked on this day",
@@ -743,16 +806,16 @@
     },
     "periodic": {
       "title": "Periodic acts",
-      "lead": "Ties of kinship and the habits that do not repeat every day.",
+      "lead": "Ties of kinship and loved ones, and the habits that do not repeat every day.",
       "all": "All",
       "add": "Add a periodic act",
       "addHabit": "A habit on set days",
       "addHabitHint": "A weekly sadaqah or the Friday night prayer, for example; you choose its days when adding it.",
       "habitsTitle": "Periodic habits",
-      "manageKinship": "Manage ties of kinship",
+      "manageKinship": "Edit the lists",
       "empty": "No periodic acts yet",
       "noNext": "No date soon",
-      "people": "People lists",
+      "people": "Ties of kinship and loved ones",
       "count": "Your periodic acts: {{n}} of {{max}}",
       "added": "Added"
     },
@@ -777,6 +840,12 @@
         "pause": "Archive an act",
         "delete": "Delete an act"
       },
+      "sin": {
+        "title": "{{max}} sins to leave at a time",
+        "hint": "Keep going with what you have, or archive a habit to start another.",
+        "pause": "Archive a habit",
+        "delete": "Delete a habit"
+      },
       "program": {
         "title": "Step by step",
         "hint": "Complete your program, then start another.",
@@ -784,16 +853,13 @@
         "delete": "Delete"
       },
       "why": {
+        "sins_young": "You can start leaving another sin from {{date}}.",
+        "sins_youngNoDate": "Keep going until leaving it holds.",
         "habits_young": "You can add a new habit from {{date}}.",
         "habits_youngNoDate": "Keep up what you have until it holds.",
-        "programs_fullNoDate": "{{count}} programs is the limit, so end one first.",
+        "programs_fullNoDate": "You have reached the limit of sins you are leaving, so end one first.",
         "periodic_fullNoDate": "Delete an act to add another."
       }
-    },
-    "excuse": {
-      "today": "Excused today (sick or travelling)",
-      "day": "Excused (sick or travelling)",
-      "hint": "An excused day neither breaks nor adds to the streak."
     },
     "circles": {
       "kin": {
@@ -874,13 +940,13 @@
         "lead": "Two minutes with yourself, without blame. Everything here is optional.",
         "steady": "What you kept",
         "steadyNone": "Nothing was complete this week; next week is a new chance.",
-        "weak": "Where you weakened",
+        "weak": "What was hard for you?",
         "weakNone": "You missed nothing, praise be to Allah.",
         "step": "One step for next week",
         "stepHabit": "Habit",
         "increase": "One step up",
         "lighten": "Lighten",
-        "keep": "Keep",
+        "keep": "Keep it as it is",
         "heart": "How is your heart this week?",
         "present": "Present",
         "middle": "In between",
@@ -897,7 +963,7 @@
         "heartNoteLabel": "A line about your heart",
         "heartNotePlaceholder": "A line about how you are, if you like",
         "messageLabel": "Write a message to yourself",
-        "messageFull": "Your messages are full ({{max}}). Delete one under «Habits» to write a new one.",
+        "messageFull": "Your messages are full ({{max}}). Delete one under «My habits» to write a new one.",
         "missed_one": "Not done on 1 day",
         "missed_other": "Not done on {{count}} days"
       },
@@ -955,7 +1021,7 @@
       "pledgeIfShort": "If I miss it two days: {{deed}}",
       "pledgeChoose": "Choose a deed",
       "pledgeAmount": "Amount",
-      "pledgeEvidence": "What helps",
+      "pledgeEvidence": "Texts that help you",
       "pledgeSave": "Save",
       "pledgeDelete": "Delete the pledge",
       "pledgeDeleteConfirm": "The pledge for “{{habit}}” will be deleted.",
@@ -971,8 +1037,8 @@
       "fardEarlyHint": "Arrives at the time of a prayer you have not prayed at its start the last three times. Needs your city in Prayer times.",
       "reviewDay": "Day",
       "privateHint": "Arrives with a generic title that reveals nothing",
-      "strategyWeekly": "Remind me of a strategy every week",
-      "pledgesList": "My pledges"
+      "unlogged": "Remind me if I haven't logged my day",
+      "strategyWeekly": "Remind me of a strategy every week"
     },
     "tally": {
       "title": "My tally",
@@ -995,6 +1061,7 @@
       "heavyDay": "Your usual deed is written for you",
       "lateStart": "It is not too late",
       "smallDeed": "A small deed, a great reward",
+      "garden": "The planting of Paradise in the hadith",
       "openHint": "Shows the text and its source"
     },
     "weekBranch": {
@@ -1075,10 +1142,10 @@
           "example": "After a missed day, start your day with its smallest amount."
         },
         "make-up": {
-          "idea": "What you did not finish yesterday, finish before noon today, and it counts for its day.",
+          "idea": "What you did not finish yesterday, finish today.",
           "example": "You missed your night wird, so read it in the forenoon.",
           "ask": "If you miss {{habit}} one day, when will you finish it?",
-          "suggest": "If I miss a day, I finish it the next morning, before noon."
+          "suggest": "If I miss a day, I finish it the next day."
         },
         "bundle": {
           "idea": "Pair the habit with something you enjoy and look forward to.",
@@ -1165,7 +1232,9 @@
       "fix": "Fix the times",
       "unsuitableSlot": "Outside its time"
     },
-    "evidenceDeedTitle": "Verses and hadith to help you with this deed"
+    "evidenceDeedTitle": "Verses and hadith to help you with this deed",
+    "deedTexts": "This deed's texts are on its page, with their sources.",
+    "readAboutDeed": "Read about this deed"
   },
   "kinship": {
     "title": "Ties of kinship and loved ones",
@@ -1201,7 +1270,7 @@
     "overdueBy_other": "{{count}} days late",
     "lastContact": "Last contact: {{date}}",
     "never": "No contact logged yet",
-    "contacted": "I got in touch",
+    "contacted": "Contacted",
     "undo": "Undo",
     "delete": "Delete",
     "edit": "Edit {{name}}",
@@ -1233,7 +1302,7 @@
     "start": "Start the program",
     "stage": "Stage {{n}} of {{total}}",
     "since": "Since {{date}}",
-    "stageHint": "Each stage lasts at least 7 days; you move on after logging 4 of them. Staying longer carries no penalty.",
+    "stageHint": "You stay in each stage at least 7 days, and move on to the next when you log your state on 4 of them; there is nothing against you if you stay.",
     "actions": "Practical steps",
     "gradualSteps": "Gradual steps",
     "alternatives": "Good habits in its place",
@@ -1256,7 +1325,6 @@
     "lead": "Stages, one step a week.",
     "unnamed": "Your program",
     "notebook": "My private notebook",
-    "peopleRights": "This wrongs other people: there is no gradual path. It is left, or lightened with real effort, and the program helps you not go back to it.",
     "cutOnly": "Here the program is for leaving it, helped by means and alternatives.",
     "another": "Start another program",
     "end": {
@@ -1291,12 +1359,12 @@
       "verseCitation": "{{surah}} {{chapter}}:{{ayah}}",
       "which": "Which program is this moment for?",
       "toolsTitle": "Tools that help",
-      "evidence": "What helps",
-      "evidenceFor": "What helps: {{act}}",
+      "evidence": "Texts that help you",
+      "evidenceFor": "Texts that help you: {{act}}",
       "evidenceMissing": "The text could not be shown now. Try again shortly.",
       "kicker": "Do this now",
       "orOther": "Or one of these:",
-      "timerLead": "Minutes you choose to start",
+      "timerLead": "Ten minutes you start when you choose",
       "startTimer": "Start ten minutes",
       "texts": "Texts to remember",
       "programN": "Program {{n}}"
@@ -1349,7 +1417,7 @@
       "walk_with_dhikr": "Walk a little with a short dhikr when you feel tight"
     },
     "fixit": {
-      "lead": "Four short steps, now.",
+      "lead": "Short steps to begin with now.",
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
@@ -1357,8 +1425,6 @@
       "step2": "Follow the wrong with a good deed",
       "logHabit": "Log the minimum of «{{habit}}»",
       "habitLogged": "Logged in «{{habit}}».",
-      "goodDeed": "I did a good deed now",
-      "goodDeedHint": "Charity, dhikr, two rak'ahs or kindness.",
       "goodDeedDone": "The good deed is marked.",
       "step3": "What came before it?",
       "step4": "A small limit for tomorrow",
@@ -1402,7 +1468,7 @@
       "stages": "Stages",
       "loops": "Its loop",
       "notebook": "Notebook",
-      "journey": "My journey"
+      "journey": "Stages"
     },
     "notebookEmpty": "What you log each day shows here, with your notes.",
     "textsAll": "All the verses and hadith on its page",
@@ -1424,7 +1490,7 @@
     "privacySheet": {
       "menu": "Privacy and hiding",
       "title": "Privacy and hiding",
-      "noCode": "Your program is on this device only and shows in “Habits”. Set a privacy code to keep it in your account, locked and hidden.",
+      "noCode": "Your program is on this device only and shows in “My habits”. Set a privacy code to keep it in your account, locked and hidden.",
       "withCode": "Your programs are kept in your account, locked with your code.",
       "saveCode": "Save the code",
       "saved": "Your program is kept in your account, locked, and hidden in “Habits”.",
@@ -1437,7 +1503,7 @@
     }
   },
   "calendar": {
-    "title": "Seasons of good",
+    "title": "Occasions",
     "todayHijri": "Today: {{date}}",
     "offset": "Hijri date adjustment",
     "offsetHint": "If the month starts earlier or later in your country than in the Umm al-Qura calendar.",
@@ -1471,12 +1537,14 @@
   "share": {
     "action": "Share",
     "atharNarrated": "Narrated by {{speaker}}",
-    "sharedVia": "via the Thekra app",
+    "sharedVia": "from the Thekra app",
     "asText": "Text",
     "asImage": "Image",
     "shareText": "Share the text",
     "shareImage": "Share the image",
-    "imageSaved": "Image saved",
+    "downloadImage": "Download the image",
+    "imageSaved": "Image downloaded",
+    "imageRefused": "This folder did not allow saving the image. Choose another folder.",
     "imageFailed": "Could not prepare the image. Share the text instead."
   },
   "vault": {
@@ -1541,6 +1609,10 @@
       "title": "What is an athar?",
       "said": "Said by {{speaker}}",
       "narrated": "Narrated by {{speaker}}"
+    },
+    "weakNote": {
+      "toggle": ", show what the scholars say about it",
+      "lead": "This hadith is weak, and we mention it only for the virtues of good deeds."
     }
   },
   "theme": {
@@ -1586,30 +1658,6 @@
       "sadi": "Al-Sa‘di",
       "ibn-ashur": "Ibn ‘Ashur"
     }
-  },
-  "garden": {
-    "title": "Habit garden",
-    "lead": "Every day you show up, even a little, waters your garden.",
-    "resting": "A heavy day: your garden rests with you, just as it is.",
-    "restingPlant": "Resting with you",
-    "tended_zero": "A seed, ready for its first day",
-    "tended_one": "Tended on {{count}} day",
-    "tended_other": "Tended on {{count}} days",
-    "stages": {
-      "0": "A seed",
-      "1": "A small sprout",
-      "2": "A seedling",
-      "3": "In leaf",
-      "4": "Buds about to open",
-      "5": "In bloom"
-    },
-    "openPlan": "Opens its plan",
-    "openKinship": "Opens ties of kinship",
-    "privacy": "Your garden is yours alone; no one else sees it.",
-    "emptyTitle": "Your garden is waiting for its first seed",
-    "emptyHint": "Pick a small habit; any amount of it on a day waters it.",
-    "plantFirst": "Plant a first habit",
-    "plantAnother": "Plant another habit"
   },
   "topicMeta": {
     "domains": {
@@ -1915,10 +1963,18 @@
     "unlock": "Open",
     "lock": "Lock"
   },
+  "sinCapture": {
+    "label": "Allow capturing the “Lighten” screens",
+    "hint": "While this is off, these screens cannot be captured, and they are hidden from the recent apps.",
+    "allowed": "Capturing the “Lighten” screens is allowed.",
+    "blocked": "Capturing the “Lighten” screens is blocked.",
+    "note": "This screen cannot be captured, to protect your privacy. You can allow it in Settings.",
+    "open": "Settings"
+  },
   "record": {
     "title": "My habits",
     "current": "Current streak",
-    "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and yesterday stays open to make up until noon.",
+    "currentHelp": "Days in a row on which you did everything your habits asked of that day. A day with an excuse does not break it, on a heavy day any amount you log is enough, and a day you have not logged does not break it while it can still be logged.",
     "currentHelpLabel": "What is the streak?",
     "longest_one": "Longest streak: 1 day",
     "longest_other": "Longest streak: {{count}} days",
@@ -1928,22 +1984,22 @@
     "reviews": "Self-review",
     "strategies": "Habit strategies",
     "commitment": {
-      "title": "Commitment rate",
-      "lead": "For each habit: the days you logged something, of its days in the last {{days}} days. Days marked “Sudden demands” count in full.",
+      "title": "Your commitment to each habit",
+      "lead": "The share of asked days you did it, over the last {{days}} days. Days marked “Sudden demands” count in full.",
       "empty": "The rate shows after your habits' first full day.",
-      "mean": "Average: {{percent}}%"
+      "rooted": "{{percent}}% of the way until the habit takes root"
     },
     "longestShort": "Longest: {{count}}"
   },
   "topic": {
     "branchesTitle": "From the branches of faith",
     "branchRelatedTitle": "Linked to this branch",
-    "makeHabit": "Make it my habit",
+    "makeHabit": "Make it a habit",
     "habitAdded": "In your habits",
     "pairTitle": "Opposite virtue",
     "oppositeTitle": "Opposite sin",
     "startLighten": "Start Lighten",
-    "continueLighten": "Continue Lighten",
+    "continueLighten": "Continue the Lighten program",
     "startHabit": "Start a habit",
     "lightenThisSin": "Lighten this sin",
     "locked": "Locked",
@@ -1952,6 +2008,9 @@
     "unlock": "Unlock",
     "addToPlan": "Add to your plan",
     "inPlan": "In your plan",
+    "chapterSee": "Its habits:",
+    "chapterEvening": "You will find it in:",
+    "eveningReview": "Evening review",
     "themeAll": "All",
     "themesLabel": "Themes on this page"
   },
@@ -2047,11 +2106,7 @@
     "noProgram": "You have not started a program yet.",
     "program": "Your program",
     "programN": "Program {{n}}",
-    "log": "Log",
-    "done": "Done",
-    "doneHint": "Takes today’s log back",
     "fix": "Mend it",
-    "programFixNote": "A heavy day passed; let us mend it with a small step",
     "fixTitle": "Mend it",
     "fixLead": "You missed it yesterday, and that is all right. A small step today is enough to come back.",
     "fixSteps": {
@@ -2061,9 +2116,7 @@
         "action": "Log {{amount}} today"
       },
       "makeUp": {
-        "title": "Make up what you missed",
-        "body": "What you missed yesterday can be made up until noon today.",
-        "action": "Log {{amount}} for yesterday"
+        "title": "What you missed"
       },
       "lighter": {
         "title": "Lighten the amount",
@@ -2258,7 +2311,8 @@
       "tap": "{{phrase}}, count {{n}}. Tap to count",
       "tapHint": "Tap to count",
       "rewardStart": "Each dhikr is a good deed: × {{min}} … up to × {{max}}, if Allah accepts it",
-      "reward": "{{count}} × 10 = {{min}} good deeds … up to {{count}} × 700 = {{max}}, if Allah accepts them",
+      "reward_one": "{{n}} × 10 = {{min}} good deeds … up to {{n}} × 700 = {{max}}, if Allah accepts them",
+      "reward_other": "{{n}} × 10 = {{min}} good deeds … up to {{n}} × 700 = {{max}}, if Allah accepts them",
       "reset": "Start the count again"
     },
     "wird": {
@@ -2274,9 +2328,7 @@
   },
   "audio": {
     "play": "Listen to the verse, recited by {{reciter}}",
-    "reciting": "Recited by {{reciter}}",
-    "change": "Change",
-    "changeLabel": "Change the reciter",
+    "change": "Change the reciter",
     "pause": "Pause the recitation",
     "error": "The recitation could not play now. Try again"
   },
@@ -2297,7 +2349,7 @@
       "title": "Reminders on your computer",
       "hint": "Thekra's browser extension"
     },
-    "quiet": "Nothing rings between 23:00 and 05:00, except the night prayer and times you set yourself.",
+    "quietRange": "Nothing rings from {{from}} to {{to}}, except the night prayer and times you set yourself.",
     "status": {
       "allOff": "All reminders are off now.",
       "denied": "Thekra may not send notifications on this device, so none will reach you.",
@@ -2345,8 +2397,7 @@
       "notifications": "Notifications",
       "prayer-times": "Prayer times",
       "appearance": "Language and appearance",
-      "about": "About Thekra",
-      "garden": "Habit garden"
+      "about": "About Thekra"
     }
   },
   "habitsTab": {
@@ -2359,7 +2410,7 @@
     },
     "wird": {
       "habitsTitle": "Your habits today",
-      "periodicTitle": "Periodic, due now",
+      "periodicTitle": "A periodic act is due",
       "moreToday": "More for today"
     },
     "heart": {
@@ -2371,20 +2422,19 @@
       "eveningLine": "Evening review",
       "weeklyLine": "Weekly review",
       "usualExcused": "Yesterday was an excused day: your usual deed is written for you",
-      "usualHeavy": "Yesterday was a heavy day: your usual deed is written for you",
       "intentionOnToast": "Intention of the day is on"
     },
     "fard": {
       "early": "Start of its time",
       "onTime": "Within its time",
-      "evidence": "What helps",
-      "off": "Stop tracking the obligatory prayers",
+      "evidence": "Texts that help you",
+      "off": "Stop following the obligatory prayers",
       "offHint": "Your marks are kept; turn it on again from «Add».",
-      "offToast": "Obligatory prayers tracking is off",
+      "offToast": "Following the obligatory prayers is off",
       "qada": "Made up"
     },
     "mend": {
-      "evidence": "What helps",
+      "evidence": "Texts that help you",
       "choose": "Choose it for today",
       "chosenToast": "Your deed for today is chosen",
       "doneLine": "Done.",
@@ -2396,7 +2446,7 @@
       "fard": "Obligatory prayers",
       "fardHint": "Mark each prayer: at the start of its time, within it, or made up. Not one of your three habits.",
       "fardToast": "Obligatory prayers added to today's wird",
-      "freeQuestion": "How many free minutes are in your day? (optional)",
+      "freeQuestion": "How many minutes can you free up in your day after your obligations and roles? (optional)",
       "freeDrag": "Drag to choose"
     },
     "loop": {
@@ -2491,10 +2541,6 @@
     }
   },
   "homeSections": {
-    "wird": {
-      "progress": "{{done}} of {{total}} today",
-      "restDay": "Nothing asked today"
-    },
     "dailyText": {
       "menu": "Text of the day options",
       "source": "Choose the text's source",
@@ -2546,20 +2592,64 @@
       "count": "Count: {{count}}",
       "empty": "You have not marked a text as read yet",
       "emptyHint": "You find “Mark as read” under every text on the topic pages.",
+      "doorsLabel": "Doors of what you read",
+      "topicsLabel": "Topics of “{{door}}”",
+      "doorsError": "The texts could not be sorted by door right now, so all of them are shown.",
       "buttonLabel": "Read: {{count}}"
     }
   },
   "habitsHub": {
+    "method": {
+      "relapse": {
+        "consecutive_one": "A slip day; let's start a new count that suits you.",
+        "consecutive_other": "{{count}} slip days in a row; let's start a new count that suits you.",
+        "window": "Slip days were many in the last thirty days; let's start a new count that suits you.",
+        "open": "Start a new count",
+        "title": "A new count in {{title}}",
+        "lead": "No penalty in this. Your past days stay in “My record”, and a new count starts today.",
+        "reason": "What made it heavy for you?",
+        "reasons": {
+          "busy": "I was busy",
+          "forgot": "I forgot",
+          "weak": "My self was weak",
+          "heavy": "The amount was heavy",
+          "other": "Something else"
+        },
+        "lighterAmount": "At what amount will you go on?",
+        "lighterTarget": "What is your near target now?",
+        "keepAmount": "Keep {{amount}}",
+        "keepTarget": "Keep {{n}} a day",
+        "targetOption": "{{n}} a day or fewer",
+        "later": "Later",
+        "start": "Start",
+        "started": "A new count has started. May Allah help you."
+      },
+      "milestone": {
+        "first": "Thirty days in which the behaviour takes shape.",
+        "middle": "{{n}} days; this deed is becoming a habit for you, by Allah's will.",
+        "last": "You have passed ninety; may your heart have settled on it.",
+        "programMiddle": "{{n}} days: leaving it is becoming a habit for you, God willing.",
+        "programLast": "You are past ninety: may your heart now be firm in leaving it."
+      },
+      "manyMinimum": "You kept only the minimum on {{n}} of the last thirty days; perhaps you can do your full amount."
+    },
     "today": {
+      "slips": {
+        "target": "Your target: {{n}} or fewer a day",
+        "targetZero": "Your target: no slip in it",
+        "none": "No slip today",
+        "count": "Today: {{n}} of {{target}} or fewer",
+        "countOver": "Today: {{n}}, and your target is {{target}} or fewer",
+        "countZero": "Today: {{n}}, and your target is no slip in it",
+        "entered": "Your day is entered in {{habit}}",
+        "noSlip": "No slip today in {{habit}}",
+        "add": "A slip in {{habit}}",
+        "remove": "One less"
+      },
       "groups": {
         "fard": "Prayers",
         "habits": "Habits",
         "periodic": "Periodic"
-      },
-      "bands": {
-        "start": "Start of the day",
-        "during": "During the day",
-        "end": "End of the day"
       },
       "counterLabel": "{{done}} of {{required}} logged",
       "addOne": "Add one to “{{habit}}”",
@@ -2581,6 +2671,7 @@
       "button": "My day",
       "lead": "Choose what describes your day. On a hard day every habit asks only its minimum.",
       "states": {
+        "excused": "An excused day",
         "normal": "A normal day",
         "sick": "Seriously ill",
         "busy": "Sudden demands",
@@ -2588,26 +2679,57 @@
       },
       "hints": {
         "normal": "Every habit at its usual amount.",
-        "sick": "Your run is not broken and no reminders ring today. Do the minimum if you can.",
+        "sick": "Your streak is not broken and no reminders ring today, so do the minimum if you can.",
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
-        "travel": "Your run is not broken and no reminders ring today. Do the minimum if you can."
+        "travel": "Your streak is not broken and no reminders ring today, so do the minimum if you can."
       },
+      "shari": {
+        "action": "I am excused from prayer",
+        "message": "Allah has excused you, so no prayers are asked of you today. Remember Him and call on Him as you wish until you return to your prayer.",
+        "privacy": "Your reason stays on this device only."
+      },
+      "excuseMessage": "You were sincere in your effort, then an excuse held you back. We hope what you intended is written for you.",
+      "forgiveShari": "Your day is kept; rest in it without blame.",
       "forgive": "Go easy on yourself today, and keep to the minimum.",
       "lighten": "As for what you are lightening, hold firm in leaving it today, even on a hard day.",
       "messages": {
-        "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
+        "normal": "Your day is back to normal: each habit asks its usual amount.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
-        "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
-        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your run stays unbroken until you return."
+        "busy": "A crowded day: the minimum of each habit is enough, and it keeps your streak.",
+        "travel": "Safe travels, God willing. Do what you can of your habits; your streak stays unbroken until you return."
       }
     },
+    "peopleRights": {
+      "step": "What is owed",
+      "setup": "What you owe another person is not a matter of numbers: you hold back from it, and if you fall into it you give back what you can.",
+      "clear": "I kept clear of it",
+      "happened": "I fell into it",
+      "owed": "What you owe the person",
+      "give": "I gave back what I could",
+      "given": "You gave back what you could, and we hope Allah accepts your repentance."
+    },
+    "makeUp": {
+      "later": "Make it up",
+      "late": "If you made it up in its time, log it.",
+      "laterDone": "You made it up, and its day counts.",
+      "substitute": "Choose a good deed instead",
+      "substituteDone": "The day stays a slip in your record, and you returned after it with a good deed.",
+      "afterSlip": "Return with a good deed"
+    },
     "ask": {
+      "entered": "Day entered",
+      "noSlip": "No slip",
       "title": "Fill in missed days",
       "open": "Fill in missed days",
       "openCount": "Fill in missed days ({{n}})",
       "did": "I did it",
       "yesterday": "Yesterday",
-      "note": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {{days}} days.",
+      "note": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {{days}}.",
+      "days_one": "1 day",
+      "days_other": "{{count}} days",
+      "left_zero": "A day you haven't logged. You can log it until the end of today.",
+      "left_one": "A day you haven't logged. 1 day left to log it.",
+      "left_other": "A day you haven't logged. {{count}} days left to log it.",
       "allFilled": "All missed days are filled in.",
       "close": "Done"
     },
@@ -2638,7 +2760,7 @@
     },
     "learn": {
       "title": "Learn from the slip",
-      "lead": "See the path that led you away, so you can close it next time.",
+      "lead": "See what led you to stop, so you can close it next time.",
       "dayLead": "What you wrote made it hard these last days.",
       "weekLead": "The habits that slipped this week, and what you wrote made them hard.",
       "habitLead": "What you wrote made this habit hard.",
@@ -2667,7 +2789,7 @@
     },
     "lighten": {
       "title": "Lighten",
-      "type": "Lighten habit",
+      "type": "Lighten program",
       "covered": "Lighten · covered",
       "tapHint": "Tap to open it with your fingerprint or device code",
       "coveredDay": "Lighten details are covered.",
@@ -2685,14 +2807,16 @@
       "learnLine": "Look at what came before the slip (the time, the place, the feeling) and close that door before it opens."
     },
     "habits": {
-      "title": "Your habits",
+      "title": "Habits",
       "maxLine": "{{max}} habits at most · you have {{count}}",
       "add": "Add a habit",
       "empty": "No habit yet. Start with a small one you can keep.",
       "completion": "{{percent}}% complete",
-      "completionLine": "{{percent}}% complete · done on {{done}} of {{target}} days",
-      "milestoneHardest": "You are past the hardest stretch",
-      "milestoneMade": "You made the habit",
+      "completionLine_zero": "{{percent}}% complete",
+      "completionLine_one": "{{percent}}% complete · done on one of {{target}} days",
+      "completionLine_other": "{{percent}}% complete · done on {{count}} of {{target}} days",
+      "milestoneHardest": "Past the hardest days",
+      "milestoneMade": "The habit has taken root",
       "actions": "Options for “{{habit}}”",
       "deleteTitle": "Delete “{{habit}}”?"
     },
@@ -2702,7 +2826,7 @@
       "action": "Archive",
       "menuHint": "Leaves Today and the three habits",
       "confirmTitle": "Archive “{{habit}}”?",
-      "confirmBody": "It leaves “Today” and does not count toward your three habits; its history stays in My record. After more than {{days}} days in the archive, its progress starts again when you bring it back.",
+      "confirmBody": "It leaves “All” and does not count toward your three habits; its history stays in “My record”. After more than {{days}} days in the archive, its progress starts again when you bring it back.",
       "full": "The archive is full ({{max}}). Delete one from it first.",
       "doneToast": "“{{habit}}” archived",
       "since": "since {{date}}",
@@ -2835,7 +2959,7 @@
       "daysLeft_other": "{{count}} days left at this pace",
       "finishOn": "done around {{date}}",
       "finished": "You have made up all you owed.",
-      "onPace": "You are keeping your pace.",
+      "onPace": "You are at the pace you chose.",
       "todayTitle": "What is left of each prayer",
       "todayLead": "Tap “Log a prayer I made up” for each prayer you make up.",
       "anyPrayer": "Prayer not specified",
@@ -2858,8 +2982,7 @@
     "record": {
       "week": "Week",
       "month": "Month",
-      "total": "Totals",
-      "gardenTab": "My garden",
+      "gardenTab": "Habit garden",
       "weekTitle": "This week's log",
       "habit": "Habit",
       "legendDone": "Done",
@@ -2867,9 +2990,15 @@
       "legendEmpty": "Not due",
       "excusedShort": "Exc.",
       "monthHint": "Tap a day to see its details and your answers.",
-      "completionTitle": "How complete your habits are",
-      "keptLine": "Done on {{done}} of {{target}} days",
       "garden": {
+        "empty": "You have not added a habit yet. Add one, and each day you do it has a flower here.",
+        "slipDays_one": "one slip day",
+        "slipDays_other": "{{count}} slip days",
+        "run": {
+          "past_one": "Earlier count: one day kept",
+          "past_other": "Earlier count: {{count}} days kept",
+          "current": "New count"
+        },
         "hope": "This is what you have planted, day after day. May God grant you many times its harvest in Paradise.",
         "monthLead": "Each habit you did on a day is a flower, in the order of its days. Tap a flower to see it.",
         "monthEmpty": "No habit this month.",
@@ -2879,9 +3008,11 @@
         "programTitleNumbered": "Lighten {{n}}",
         "showName": "Show the name",
         "note": {
+          "slip": "A slip day in “{{title}}”, {{date}}",
           "habit": "A flower of «{{title}}», {{date}}",
           "program": "A flower of steadfastness in «Lighten», {{date}}",
-          "programNamed": "A flower of steadfastness in leaving {{name}}, {{date}}"
+          "programNamed": "A flower of steadfastness in leaving {{name}}, {{date}}",
+          "programSlip": "A slip day in Lighten, {{date}}"
         },
         "planted": {
           "month_one": "You planted your first flower in your garden this month.",
@@ -2902,7 +3033,7 @@
       "startWeekly": "Weekly review",
       "eveningLead": "A short pause before sleep, from the time you choose.",
       "startEvening": "Start",
-      "weekLead": "Heavy now, light later.",
+      "weekLead": "A few minutes to look back on your week and decide what to do next week.",
       "weeklyOpen": "This week is not reviewed yet · its day: {{day}}",
       "start": "Start",
       "pastTitle": "Earlier reviews",
@@ -2933,7 +3064,8 @@
       "reminder": {
         "label": "Reminder for this habit",
         "onHint": "It reaches you at its times on this device.",
-        "offHint": "No reminder for it; it stays in “Today” as it is.",
+        "onHintEvening": "It reaches you once in the evening on this device.",
+        "offHint": "No reminder for it; it stays in “All” as it is.",
         "allOff": "All habit reminders are off now. Turn them on in Notifications below."
       },
       "editHabit": "Edit habit"
@@ -2950,13 +3082,29 @@
     },
     "return": {
       "title": "Mend it",
-      "lead": "If you stopped, do not double up or start from zero: come back with a little today.",
+      "lead": "If you stopped, do not start from zero.",
       "noGap": "No break right now. May Allah keep you firm.",
-      "rule": "If you stop, come back the next day with your minimum: {{amount}}.",
+      "rule": "Come back with your minimum: {{amount}}, and do not double up.",
       "gapYesterday": "Not done yesterday. Today, even a little.",
       "gapTwice": "Two days missed. Mend it with one good deed today."
     },
     "add": {
+      "method": {
+        "worshipTitle": "How much of it each day?",
+        "currentWorship": "How much do you do now in a day?",
+        "none": "I don't do it now",
+        "targetWorship": "Your daily target",
+        "targetWorshipHint": "Choose an amount you can keep every day, even if it is small.",
+        "slipsTitle": "How often do you slip in it now?",
+        "goal": "The goal is to leave it entirely; we start with a near target you can reach.",
+        "slipIs": "A slip here: {{slip}}.",
+        "currentSlips": "How many in a day now",
+        "actsNotThoughts": "Count what you said or did, not what crossed your mind and you pushed away.",
+        "targetSlips": "Your near target for a day",
+        "targetSlipsHint": "We suggested half your count; you can change it.",
+        "currentRequired": "Enter how many in a day now.",
+        "targetBelow": "Make your target lower than your count now."
+      },
       "stepOf": "Step {{n}} of {{total}}",
       "minimumTitle": "Minimum (optional)",
       "minimumHint": "The least you do on a hard day. You can change it later on the habit page.",
@@ -2972,8 +3120,8 @@
       "save": "Save the habit",
       "steps": { "what": "Habit", "time": "Time", "amount": "Amount", "hardDay": "Hard day", "review": "Review" },
       "pickForMe": "Pick for me",
-      "saveSuggested": "Save as suggested",
-      "leave": { "title": "Leave adding the habit?", "body": "What you chose in the steps won’t be saved.", "confirm": "Leave", "stay": "Keep adding" },
+      "saveSuggested": "Save our suggestion",
+      "leave": { "title": "Leave adding the habit?", "body": "What you chose in the steps won’t be saved.", "confirm": "Leave without saving", "stay": "Keep adding" },
       "reviewTimes": "Its times",
       "reviewTime": "Expected time",
       "estimateLabel": "Expected time, in minutes",
@@ -2982,6 +3130,8 @@
       "timeTitle": "When do you do {{habit}}?",
       "reminderTitle": "Reminder time for “{{habit}}”",
       "reminderLead": "This is when we remind you, not the time of the deed itself.",
+      "beforePrayerTitle": "Which prayers do you pray in congregation?",
+      "beforePrayerLead": "We remind you a quarter of an hour before each prayer you choose.",
       "reviewEditHint": "Opens its step to change it",
       "hardDay": {
         "title": "A hard day (optional)",
@@ -2998,7 +3148,7 @@
     "reasons": {
       "TEXT": "The text is corrupt",
       "ISNAD": "The chain is wrong",
-      "GRADE": "The citation is wrong",
+      "GRADE": "The grading of the hadith is wrong",
       "CLASSIFICATION": "The classification is wrong",
       "OTHER": "Something else"
     },
@@ -3097,7 +3247,7 @@
     "steps": {
       "tabs": {
         "title": "Sections of My habits",
-        "body": "“All” gathers your day in one place, each kind has its own tab, and “Record” keeps what has passed."
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “My record” keeps what has passed, with the “Habit garden” in it."
       },
       "week": {
         "title": "This week",

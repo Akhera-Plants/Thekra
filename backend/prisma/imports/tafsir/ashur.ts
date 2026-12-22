@@ -2,6 +2,7 @@
  * Ibn Ashur's headings name a surah and an ayah or a range. OpenITI wraps some
  * headings onto the next line and glues a milestone (`ms123`) into the numbers.
  */
+import { TAFSIR_SOURCE_IDS, readableAshur } from '../../../src/modules/quotes/hidden-explanations.js';
 import { cleanInline } from '../lib/openiti.js';
 
 export interface AshurPassage {
@@ -46,13 +47,18 @@ export function parseAshur(source: string): AshurParse {
 
   const flush = (): void => {
     if (!current) return;
-    const text = cleanInline(current.parts.join(' '));
+    const ayahKey = ayahKeyOf(current.surah, current.ayahStart, current.ayahEnd);
+    const text = readableAshur({
+      sourceId: TAFSIR_SOURCE_IDS['ibn-ashur'],
+      ayahKey,
+      text: cleanInline(current.parts.join(' ')),
+    });
     if (text) {
       passages.push({
         surah: current.surah,
         ayahStart: current.ayahStart,
         ayahEnd: current.ayahEnd,
-        ayahKey: ayahKeyOf(current.surah, current.ayahStart, current.ayahEnd),
+        ayahKey,
         text,
       });
     }

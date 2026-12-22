@@ -15,7 +15,7 @@ import { readSet } from '@thekra/practice-core';
 import { useToggleFavorite } from '@/lib/api/favorites';
 import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
-import { filterSectionsByRead, type ReadFilter, type TopicSection } from '@/lib/topics';
+import { filterSectionsByRead, showsTypeTabs, type ReadFilter, type TopicSection } from '@/lib/topics';
 import type { QuoteDto } from '@/lib/types/api';
 import type { QuoteType } from '@/lib/types/enums';
 import { QuoteCard } from '@/components/QuoteCard';
@@ -194,8 +194,14 @@ export function TopicQuoteList({
       count: known ? (f.key === 'ALL' ? total : counts?.[f.key]) : undefined,
     }));
   }, [counts, filter, t]);
-  // The type tabs are on every topic page (owner round 3, item 2), contemporary topics included.
-  const showTabs = tabs.length > 1;
+  // The type tabs are on every topic page with texts (owner round 3, item 2), contemporary topics included; a page with
+  // no texts at all shows none (round 9 ت-5).
+  const showTabs = showsTypeTabs({
+    tabCount: tabs.length,
+    countsKnown: tabs.some((tab) => tab.count !== undefined),
+    hasTexts: sections.some((section) => section.data.length > 0),
+    filtered: filter !== 'ALL',
+  });
 
   // «مقروء» / «غير مقروء» (round 6): a filter over the loaded texts; the marks are the member's (practice-core reads.ts).
   // «غير المقروء» first and chosen (owner round 8, Q4).

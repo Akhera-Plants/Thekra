@@ -7,7 +7,7 @@
 import i18next from 'i18next';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
-import { buildTopicSections, topicMeta } from '../lib/topics';
+import { buildTopicSections, kabiraReferenceLine, showsTypeTabs, topicMeta } from '../lib/topics';
 import type { QuoteDto, TopicText } from '../lib/types/api';
 
 const text = (id: string): TopicText => ({ link: { id: `l-${id}`, relevanceScore: null, note: null }, quote: { id } as QuoteDto });
@@ -58,10 +58,16 @@ describe('topicMeta', () => {
     });
   });
 
-  it('shows the domain, «كبيرة» and «معاصر» as the website does', () => {
+  it('shows the domain, the texts, «كبيرة» and «معاصر»', () => {
     const t = i18n.getFixedT('ar');
-    expect(topicMeta({ domainKey: 'lisan', rank: 'KABIRA', isContemporary: true, quoteCount: 12 }, t)).toBe('اللسان والكلام · كبيرة · معاصر');
+    expect(topicMeta({ domainKey: 'lisan', rank: 'KABIRA', isContemporary: true, quoteCount: 12 }, t)).toBe('اللسان والكلام · 12 نصًا · كبيرة · معاصر');
     expect(topicMeta({ domainKey: 'unknown', rank: 'SAGHIRA', quoteCount: 0 }, t)).toBeUndefined();
+  });
+
+  it('gives every row of a grouped list the same kind of line: its texts first (round 9 ت-21)', () => {
+    const t = i18n.getFixedT('ar');
+    expect(topicMeta({ domainKey: 'lisan', rank: 'KABIRA', quoteCount: 5 }, t, true)).toBe('5 نصوص · كبيرة');
+    expect(topicMeta({ domainKey: 'lisan', quoteCount: 5 }, t, true)).toBe('5 نصوص');
   });
 
   it('counts texts with the Arabic plural forms, in Western digits', () => {
@@ -73,12 +79,35 @@ describe('topicMeta', () => {
     expect(meta(12)).toBe('12 نصًا');
     expect(meta(100)).toBe('100 نص');
     expect(topicMeta({ quoteCount: 1 }, i18n.getFixedT('en'))).toBe('1 text');
-    expect(topicMeta({ domainKey: 'mal', quoteCount: 3 }, i18n.getFixedT('en'))).toBe('Wealth and dealings');
+    expect(topicMeta({ domainKey: 'mal', quoteCount: 3 }, i18n.getFixedT('en'))).toBe('Wealth and dealings · 3 texts');
   });
 
   it('counts days for «كم يومًا في الأسبوع»', () => {
     const t = i18n.getFixedT('ar');
     expect([2, 3, 7].map((count) => t('practice.add.daysCount', { count }))).toEqual(['يومان', '3 أيام', '7 أيام']);
     expect(i18n.getFixedT('en')('practice.add.daysCount', { count: 3 })).toBe('3 days');
+  });
+});
+
+describe('showsTypeTabs (round 9 ت-5)', () => {
+  it('hides the empty tabs of a branch with no texts', () => {
+    expect(showsTypeTabs({ tabCount: 5, countsKnown: false, hasTexts: false, filtered: false })).toBe(false);
+  });
+
+  it('keeps them on a contemporary topic whose counts cover nothing but whose texts load', () => {
+    expect(showsTypeTabs({ tabCount: 5, countsKnown: false, hasTexts: true, filtered: false })).toBe(true);
+  });
+
+  it('keeps them under a chosen type, and with known counts', () => {
+    expect(showsTypeTabs({ tabCount: 5, countsKnown: false, hasTexts: false, filtered: true })).toBe(true);
+    expect(showsTypeTabs({ tabCount: 3, countsKnown: true, hasTexts: false, filtered: false })).toBe(true);
+    expect(showsTypeTabs({ tabCount: 1, countsKnown: true, hasTexts: true, filtered: false })).toBe(false);
+  });
+});
+
+describe('kabiraReferenceLine (round 9 د23)', () => {
+  it('says the kabira once when the heading names it, and keeps the number without a heading', () => {
+    expect(kabiraReferenceLine('الكبائر للذهبي، الكبيرة رقم 4 — الكبيرة الرابعة في ترك الصلاة')).toBe('الكبائر للذهبي، الكبيرة الرابعة في ترك الصلاة');
+    expect(kabiraReferenceLine('الكبائر للذهبي، الكبيرة رقم 4')).toBe('الكبائر للذهبي، الكبيرة رقم 4');
   });
 });

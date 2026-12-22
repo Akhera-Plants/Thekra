@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { apiGet } from '@/lib/api-client';
 import { rethrowUnlessNotFound } from '@/lib/api/server-guard';
+import { isVerseAddress } from '@/lib/nav/text-address';
 import type { QuoteDto } from '@/lib/types/api';
 import type { LocaleCode } from '@/lib/types/enums';
 import { StudyFullPage } from '@/features/study-panel/components/StudyFullPage';
@@ -30,6 +31,7 @@ export async function generateMetadata({
 }: PageProps<'/[locale]/quran/[surah]/[ayah]'>): Promise<Metadata> {
   const { surah, ayah, locale } = await params;
   const t = await getTranslations({ locale, namespace: 'studyPanel' });
+  if (!isVerseAddress(Number(surah), Number(ayah))) notFound();
   const verse = await findVerse(Number(surah), Number(ayah), locale as LocaleCode).catch(() => null);
   return { title: verseTitle(t, verse, surah, ayah, locale), alternates: localeAlternates(locale, `/quran/${surah}/${ayah}`) };
 }
@@ -55,7 +57,7 @@ export default async function QuranStudyPage({
   setRequestLocale(locale);
   const surahNumber = Number(surah);
   const ayahNumber = Number(ayah);
-  if (!Number.isInteger(surahNumber) || !Number.isInteger(ayahNumber)) notFound();
+  if (!isVerseAddress(surahNumber, ayahNumber)) notFound();
 
   const tCrumbs = await getTranslations('breadcrumbs');
   const tNav = await getTranslations('nav');

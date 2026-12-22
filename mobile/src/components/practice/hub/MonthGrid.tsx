@@ -131,8 +131,9 @@ export function MonthGrid({ month, first, today, selected, showHijri = true, mar
       monthWeeks(month, first).map((week) =>
         week.map((date) => {
           if (!date) return null;
-          // An empty ring on a past day with nothing logged, nothing on a day to come.
-          const mark = marks && date <= today ? (marks.get(date) ?? 'none') : undefined;
+          // An empty ring on a past day with nothing logged, nothing on a day to come nor before the first habit (the
+          // marks start on its day, round 9 ت-14).
+          const mark = marks && date <= today ? marks.get(date) : undefined;
           const occasion = occasions?.has(date) ?? false;
           const isHeavy = heavy?.has(date) ?? false;
           const parts = [showHijri ? dayTitle(date, hijriOffset, names) : shortDayTitle(date, names)];
@@ -173,7 +174,7 @@ export function MonthGrid({ month, first, today, selected, showHijri = true, mar
       <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {weekdayOrder(first).map((day) => (
           <View key={day} style={styles.weekday}>
-            <Text variant="caption" tone="muted">
+            <Text variant="caption" tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {t(`practice.hub.weekdayShort.${day}`)}
             </Text>
           </View>

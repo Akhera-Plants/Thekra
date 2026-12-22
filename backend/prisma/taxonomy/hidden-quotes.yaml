@@ -11,6 +11,11 @@
 #         refers-to-previous       «بمثله / بنحوه»: refers to the narration before it
 #         cut-inside-word-no-lead  the old split cut inside a word, and no narrator link to start from
 #         no-narrator-link         no narrator link: a mu'allaq, or a number that starts mid-narration
+#         lecture-wording          the lecturer's own wording; the full original text is shown instead (owner, 2026-12-22)
+#         lecture-no-original      the lecturer's own wording, and we hold no published original of it
+#                                  (matching: docs/research/anas-sheikh-akrim/link-to-originals.py)
+#         grade-of-another         its grade was taken from the entry of another hadith (explanations audit, 2026-12-22)
+#         text-of-another          the text shown is another hadith's: the context batch matched the wrong narration (2026-12-22)
 # decision: (empty)  hidden, not reviewed yet
 #           SHOW     reviewed: the stored text stands, show it again
 #           HIDE     reviewed: keep it hidden
@@ -481,3 +486,57 @@ texts:
   - { id: 23aaccad-9e22-418d-a69b-0b91faa58be6, ref: "al-Adhkar — al-Nawawi 636", reason: no-narrator-link, decision:  }
   # لا حلقة راوٍ: معلّق أو رقم يبدأ وسط رواية: "(صلى الله عليه وسلم) كان يعوذ الحسن والحسين: ' أعيذكما بكلمات الله التامة من كل شيطان وهام"
   - { id: 48cb0fa5-415f-4aef-8e44-8e9b951424bc, ref: "al-Adhkar — al-Nawawi 966", reason: no-narrator-link, decision:  }
+  # نصوص الأستاذ أنس بلفظ المحاضرة: يظهر مكانها النص الأصلي كاملًا
+  - { id: 80529c54-4c07-4fe2-aef9-2c314ac9211c, ref: "abdullah-ibn-amr -> 45b1e31c-d127-4d73-9470-e98d11ab5ad9", reason: lecture-wording, decision: HIDE }
+  - { id: a86dc1c0-29bd-4289-b878-b0a75407614f, ref: "ad-din-yusr -> e3795bf0-20bf-4219-b66f-e7dda8052161", reason: lecture-wording, decision: HIDE }
+  - { id: ad9532c0-fbbb-413b-999d-7d1b6d14c0c7, ref: "adwamuha-wa-in-qall -> 5996265e-4ec4-4a82-8785-2cec52227933", reason: lecture-wording, decision: HIDE }
+  - { id: 5f475050-6092-4ac9-9e24-9d30d1f59234, ref: "ahabb-al-bilad -> 48f4b522-7885-4035-9449-822d9ae503f6", reason: lecture-wording, decision: HIDE }
+  - { id: 233c185a-c4b0-4fb0-bac0-61786d37c809, ref: "ahl-ad-duthur -> c13f91c6-41bd-45e7-8cdc-d9e1e06ee073", reason: lecture-wording, decision: HIDE }
+  - { id: e4cdf2db-4a8f-4fc6-958c-cf9daacf0119, ref: "ajz-kasal -> 93284592-5190-405a-9c38-02a5cb4a5b73", reason: lecture-wording, decision: HIDE }
+  - { id: f380db3b-68be-41a6-8f7a-d1e86301f768, ref: "al-jalis -> d5191849-7fbc-43c4-927f-2ae0e3814c22", reason: lecture-wording, decision: HIDE }
+  - { id: 1c12b1a6-8578-4945-aa0a-f5dcb03a68de, ref: "amarahum-bima-yutiqun -> 20c2c7a3-bc04-4d2b-8faf-e39e450e5941", reason: lecture-wording, decision: HIDE }
+  - { id: 9b96171e-8218-49a3-bfdd-c94f65b126a1, ref: "awsani-khalili -> 93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2", reason: lecture-wording, decision: HIDE }
+  - { id: 5005ad3b-8e06-48a8-a79f-77eb3247bd21, ref: "baghi-kalb -> e5fa25f5-57b7-4cd4-91fd-fa174893101d", reason: lecture-wording, decision: HIDE }
+  - { id: dbb229ac-9ba4-4c0c-be6d-bae177363b5c, ref: "dhat-ad-din -> 298d4307-e8fa-41b7-9acb-3cbd7a3444b5", reason: lecture-wording, decision: HIDE }
+  - { id: 6d1e158e-210a-4e45-9b62-b11e3cd21df2, ref: "fard-as-salat-khamsin -> 089243bb-90e6-4ecf-8f09-9138dd29c9ef", reason: lecture-wording, decision: HIDE }
+  - { id: 794bf278-ca75-4639-bf64-7bbc9d4cad50, ref: "hirra -> de403bdc-3847-4ef3-8379-c36e05f1450c", reason: lecture-wording, decision: HIDE }
+  - { id: cc7d443d-026c-4199-9df3-05fb8334375a, ref: "husn-al-khuluq -> 289231ee-b7c3-41e0-9d9c-edd05402e265", reason: lecture-wording, decision: HIDE }
+  - { id: 96f83151-460f-49cd-a47e-bf772155efd8, ref: "ibn-abbas-rabbani -> a04264ca-1fd3-43c6-8f7f-c08b5167788e", reason: lecture-wording, decision: HIDE }
+  - { id: c2bdf702-6809-4474-a5fc-8b62439233ce, ref: "ikhlas-thuluth -> 98c611a0-cafb-40c0-9372-68184af94098", reason: lecture-wording, decision: HIDE }
+  - { id: 0f4f7856-8869-4bd4-8609-7d98f3093adc, ref: "ilm-la-yanfa -> 90ba4574-9fb4-45c3-acb1-f928be6fec66", reason: lecture-wording, decision: HIDE }
+  - { id: 245cec6d-f97a-48fc-8be8-5e4b2e0dd3c1, ref: "iman-yakhlaq -> fb7df701-6f29-4808-8b92-a26b174cd030", reason: lecture-wording, decision: HIDE }
+  - { id: b684a804-9c21-4cf3-a6be-3b69455c24d7, ref: "imatat-al-adha -> 6c0f4d3d-f525-4863-929b-ee2fec71b45c", reason: lecture-wording, decision: HIDE }
+  - { id: e40ebf23-4f71-479c-b05b-109adaa2ebf0, ref: "la-tahqiranna -> d41a254a-e3ef-4e72-9b14-c3e59e75519b", reason: lecture-wording, decision: HIDE }
+  - { id: 93c584b0-dec5-4a8b-b8a6-d31bc66ff883, ref: "ma-amartukum -> 1e3a5443-bd14-4601-8d32-5457c67e6b10", reason: lecture-wording, decision: HIDE }
+  - { id: f97e2666-202f-4e04-83cb-8d6f85afe872, ref: "ma-tutiqun -> a9420ace-5dd9-46f8-a1c7-f0f2c59310a8", reason: lecture-wording, decision: HIDE }
+  - { id: 23b7a404-4325-4072-ac07-399db4a1360d, ref: "man-nama-an-salat -> c26d3591-d64b-4c90-88be-f35fe1597904", reason: lecture-wording, decision: HIDE }
+  - { id: baf052b3-4847-4055-9ac5-dbc8748fcc5e, ref: "mithqal-khardal -> f52178a3-4b4f-49aa-ab86-1aa479c1deb9", reason: lecture-wording, decision: HIDE }
+  - { id: 4247cb86-0860-46fe-a8af-4c7cc20ec054, ref: "mumin-qawi -> 0a9e289f-b43c-4a09-bf1b-3d83ded510c1", reason: lecture-wording, decision: HIDE }
+  - { id: c751c1a4-6f4e-4af1-a320-8c6528a871d7, ref: "qatil-al-mia -> 54a25248-fe71-4117-8127-cf518d3c8c04", reason: lecture-wording, decision: HIDE }
+  - { id: 2fbdc635-df0b-4d07-a425-acaa395909d3, ref: "salman-abu-darda -> 7fc062e0-eeba-45c9-bbfb-65a6d29b1988", reason: lecture-wording, decision: HIDE }
+  - { id: 393df1bd-4342-4d44-81eb-ef3b0dc5752d, ref: "shiqq-tamra -> 8110f27f-fb97-4cfd-a11b-c25d133bd53d", reason: lecture-wording, decision: HIDE }
+  - { id: d7ae8dfa-260e-4222-be18-822376c4f0eb, ref: "umar-wasiyya -> 4e40ffbe-3968-48c4-877e-1db9b7a68830", reason: lecture-wording, decision: HIDE }
+  - { id: 89363d59-aa7c-44b6-aea9-71cf9d97d278, ref: "ushr-salatihi -> b09c4857-eb96-43e9-bc9b-421060d267c3", reason: lecture-wording, decision: HIDE }
+  - { id: f285c188-c4f1-472b-bd64-e249d479ed3d, ref: "warathat-al-anbiya -> dc2b3af0-1d8c-4f80-a5e0-397a9efd0d03", reason: lecture-wording, decision: HIDE }
+  - { id: fabce05f-bb84-4df5-8ab2-bf9183890b0e, ref: "yatakhawwaluna -> 22225325-73e1-46b2-8e5d-7c08d5320b2f", reason: lecture-wording, decision: HIDE }
+  # نصوص الأستاذ أنس التي لا أصل منشورًا لها عندنا
+  - { id: 752f6512-c1bb-4e1c-9f1c-6e0efe541d3e, ref: "awwidu-abna-akum", reason: lecture-no-original, decision: HIDE }
+  - { id: 2a87e12d-5d55-4963-8908-73ebe40ec78e, ref: "hanifiyya-samha", reason: lecture-no-original, decision: HIDE }
+  - { id: 512ad063-c712-4f72-af3f-82ee767a4d78, ref: "harith-hammam", reason: lecture-no-original, decision: HIDE }
+  - { id: 214b1f99-d7bc-416f-9dfb-ab69a723dd83, ref: "jiran-imra-atan", reason: lecture-no-original, decision: HIDE }
+  - { id: 6e2da80a-430c-4ed6-9dfa-b4ced893421d, ref: "matin-awghil", reason: lecture-no-original, decision: HIDE }
+  - { id: 09208c21-3e22-4c97-8564-8f297e404f66, ref: "tabassum-sadaqa", reason: lecture-no-original, decision: HIDE }
+  # أُخذ حكمها من مادة حديث آخر في الموسوعة، ونصّ الأولين منها مبتور أيضًا، فتُخفى حتى تُراجَع
+  - { id: b6c4bc3f-cb82-4fdc-9d1c-5d5388fd3bf7, ref: "رياض الصالحين 1498", reason: grade-of-another, decision:  }
+  - { id: 62672868-9e5a-4520-851c-811d3cbc9c6b, ref: "المرض والكفارات 31", reason: grade-of-another, decision:  }
+  - { id: 6d665ba5-e04f-47c0-a5a6-dd5468da0557, ref: "اصطناع المعروف 130", reason: grade-of-another, decision:  }
+  - { id: 8469e6c0-d440-4091-ae44-1e8870b413fe, ref: "اصطناع المعروف 135", reason: grade-of-another, decision:  }
+  # يظهر مكان نصّها حديث آخر، ونصّها في الكتاب صحيح، فتُخفى حتى يُصحَّح متنها
+  - { id: 4f6e6042-64da-40a0-8e16-d9f4a2323e84, ref: "رياض الصالحين 1848", reason: text-of-another, decision:  }
+  - { id: 19e8ed22-8455-4db3-b088-1e1f044cf3a0, ref: "رياض الصالحين 1332", reason: text-of-another, decision:  }
+  - { id: 9faa4f79-db6f-4b7c-881e-0df899946abe, ref: "رياض الصالحين 116", reason: text-of-another, decision:  }
+  - { id: 06e1a283-ea7c-4c84-b3f4-744d86c9e61b, ref: "رياض الصالحين 571", reason: text-of-another, decision:  }
+  - { id: 457ca858-7958-46e2-825f-c5021f6f9ac2, ref: "رياض الصالحين 1316", reason: text-of-another, decision:  }
+  - { id: 125c2f2b-72bb-4ac6-bbd5-7edc4d35dde3, ref: "رياض الصالحين 1230", reason: text-of-another, decision:  }
+  - { id: c87640fa-8264-4d50-ba92-aec300d41f57, ref: "رياض الصالحين 1218", reason: text-of-another, decision:  }
+  - { id: b41e5c3d-5ca1-49a3-a12f-6a6b3d346142, ref: "الكبائر 118", reason: text-of-another, decision:  }

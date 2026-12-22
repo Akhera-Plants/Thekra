@@ -2,7 +2,8 @@
  * «سجلّي» as a garden (owner request, 2026-12-19): every habit kept on a day is a flower, and every day held in a
  * «تخفَّف» program is a flower too. Pure: it reads the store and returns, per bed, the days that flowered.
  *
- * - A habit flowers on a day logged with any amount (`dayLogState` done or partial: «أي قدر يُحسب»).
+ * - A habit flowers on a day logged with any amount (`dayLogState` done or partial: «أي قدر يُحسب»). Every flower has
+ *   one size: doing more than is asked never draws a bigger one («أدومها وإن قلّ», owner round 10).
  * - A program flowers on a day marked «ثبتّ» or «ضعفت ولم أقع»: both are days the sin was left. A day of «زلّت قدمي
  *   ثم تبت» and a day without a check-in add nothing, and nothing marks them (no failure mark, roadmap wording rule).
  * - Periodic acts stay out, as in the week table (they are reminders, not habits).
@@ -11,11 +12,12 @@
  * on purpose). Like the rest of a program, the result never leaves the device (sin-program.ts).
  */
 import { dayLogState, type DayLogState } from './day-log.js';
-import { eachDay, minDate, type LocalDate } from './dates.js';
+import { eachDay, maxDate, minDate, type LocalDate } from './dates.js';
 import type { PlanDayOptions } from './agenda.js';
 import { withCustomPeriodic } from './periodic.js';
-import type { Plan } from './plan.js';
-import { activePrograms, type CheckInValue } from './sin-program.js';
+import { isPeopleRight, type Plan } from './plan.js';
+import { methodDay, planAsRun, programDay, programRunPerformed, runPerformed, type MethodDay } from './habit-method.js';
+import { activePrograms, type CheckInValue, type SinProgram } from './sin-program.js';
 import type { Store } from './storage.js';
 
 export interface HabitBed {
@@ -23,6 +25,13 @@ export interface HabitBed {
   planId: string;
   /** The flowered days, ascending. */
   flowers: LocalDate[];
+  /** «منهجية الزلّات»: «يوم زلّة» days: no flower and no break, a small mark. */
+  slipDays?: LocalDate[];
+  /**
+   * «منهجية الزلّات»: the run this row shows. A relapse starts a new row and the old one stays (`archived`), with its
+   * performed days.
+   */
+  run?: { from: LocalDate; to: LocalDate | null; performed: number; archived: boolean };
 }
 
 export interface ProgramBed {
@@ -32,6 +41,10 @@ export interface ProgramBed {
   /** Shown only inside the flower's sheet once the member opens it on purpose; never on the garden itself. */
   sinSlug: string;
   flowers: LocalDate[];
+  /** «منهجية الزلّات»: the program's slip days in this row (a mark, never a word). */
+  slipDays?: LocalDate[];
+  /** «منهجية الزلّات»: the count this row shows; a relapse starts a new row and the old one stays. */
+  run?: HabitBed['run'];
 }
 
 export type GardenBed = HabitBed | ProgramBed;
@@ -71,23 +84,80 @@ export function gardenBeds(
   const habits: GardenBed[] = [];
   for (const plan of store.plans) {
     if (periodic(plan) || plan.createdOn > to) continue;
+    if (plan.method && !isPeopleRight(plan)) {
+      habits.push(...methodBeds(store, plan, days, today, opts));
+      continue;
+    }
     const states = days.map((date) => dayLogState(store, plan, date, today, opts));
     if (states.every((s) => HIDDEN_STATES.includes(s))) continue;
     habits.push({ kind: 'habit', planId: plan.id, flowers: days.filter((_, i) => isHabitFlower(states[i] as DayLogState)) });
   }
-  const last = minDate(to, today);
   const programs: GardenBed[] = activePrograms(store.programs)
     .filter((p) => p.startedOn <= to)
-    .map((p, index) => ({
+    .flatMap((p, index) => programBeds(p, index, from, minDate(to, today), today));
+  return [...habits, ...programs];
+}
+
+const FLOWER_DAYS: readonly MethodDay[] = ['kept', 'minimum', 'extra', 'excuse'];
+
+/** One row per run of a method habit that has days in `days` (archived runs first, oldest first). */
+function methodBeds(store: Pick<Store, 'settings'>, plan: Plan, days: readonly LocalDate[], today: LocalDate, opts: PlanDayOptions): HabitBed[] {
+  const m = plan.method;
+  if (!m) return [];
+  const segments = [
+    ...(m.runs ?? []).map((run) => ({ view: planAsRun(plan, run), from: run.from, to: run.to as LocalDate | null, performed: run.performed, archived: true })),
+    { view: plan, from: m.runFrom, to: null as LocalDate | null, performed: runPerformed(plan, today), archived: false },
+  ];
+  const beds: HabitBed[] = [];
+  for (const seg of segments) {
+    const inRun = days.filter((d) => d >= seg.from && (seg.to === null || d <= seg.to) && d <= today);
+    if (inRun.length === 0 && (seg.archived || days.every((d) => d < seg.from))) continue;
+    const end = seg.to ?? today;
+    const verdicts = inRun.map((d) => [d, methodDay(store, seg.view, d, end, opts)] as const);
+    beds.push({
+      kind: 'habit',
+      planId: plan.id,
+      flowers: verdicts.filter(([, v]) => FLOWER_DAYS.includes(v)).map(([d]) => d),
+      slipDays: verdicts.filter(([, v]) => v === 'slip').map(([d]) => d),
+      run: { from: seg.from, to: seg.to, performed: seg.performed, archived: seg.archived },
+    });
+  }
+  return beds;
+}
+
+/**
+ * A program's rows: one per count once it has the method (archived first), else (and for people's rights) one row of its
+ * flowers.
+ */
+function programBeds(program: SinProgram, index: number, from: LocalDate, last: LocalDate, today: LocalDate): ProgramBed[] {
+  const flowersIn = (a: LocalDate, b: LocalDate) =>
+    program.checkIns
+      .filter((c) => c.date >= a && c.date <= b && c.date >= program.startedOn && isProgramFlower(c.value))
+      .map((c) => c.date)
+      .sort();
+  const m = program.method;
+  if (!m || isPeopleRight(program)) return [{ kind: 'program', index, sinSlug: program.sinSlug, flowers: flowersIn(from, last) }];
+  const segments = [
+    ...(m.runs ?? []).map((run) => ({ from: run.from, to: run.to as LocalDate | null, judgedFrom: run.judgedFrom ?? run.from, performed: run.performed, archived: true })),
+    { from: m.runFrom, to: null as LocalDate | null, judgedFrom: m.from, performed: programRunPerformed(program, today), archived: false },
+  ];
+  const beds: ProgramBed[] = [];
+  for (const seg of segments) {
+    const a = maxDate(from, seg.from);
+    const b = seg.to === null ? last : minDate(last, seg.to);
+    if (a > b && (seg.archived || last < seg.from)) continue;
+    const view: SinProgram = { ...program, method: { ...m, runFrom: seg.from, from: seg.judgedFrom } };
+    const end = seg.to ?? today;
+    beds.push({
       kind: 'program',
       index,
-      sinSlug: p.sinSlug,
-      flowers: p.checkIns
-        .filter((c) => c.date >= from && c.date <= last && c.date >= p.startedOn && isProgramFlower(c.value))
-        .map((c) => c.date)
-        .sort(),
-    }));
-  return [...habits, ...programs];
+      sinSlug: program.sinSlug,
+      flowers: a <= b ? flowersIn(a, b) : [],
+      slipDays: a <= b ? eachDay(a, b).filter((d) => programDay(view, d, end) === 'slip') : [],
+      run: { from: seg.from, to: seg.to, performed: seg.performed, archived: seg.archived },
+    });
+  }
+  return beds;
 }
 
 /** All the flowers of the beds. */

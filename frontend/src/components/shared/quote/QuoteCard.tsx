@@ -14,12 +14,13 @@ import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import { englishProvenance } from '@/lib/format/provenance';
 import { hadithSourceLines } from '@/lib/format/grade-citation';
 import { AtharNote, hasAtharNote } from './AtharNote';
+import { WeakHadithNote } from './WeakHadithNote';
 import { GradeBadge } from './GradeBadge';
 import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
 import { FavoriteButton } from './FavoriteButton';
 import { QuoteMoreMenu } from './QuoteMoreMenu';
-import { RecitationButton, RecitationReciter } from './RecitationButton';
+import { VerseRecitation } from './RecitationButton';
 import { Button } from '@/components/shared/kit/button';
 import { ShareButton } from '../share/ShareButton';
 import { useQuoteSharePayload } from '../share/useQuoteSharePayload';
@@ -232,9 +233,7 @@ export function QuoteCard({
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
   const isHadith = quote.type === QuoteType.HADITH;
   const grade = quote.hadith?.grade;
-  const isWeak =
-    isHadith &&
-    (grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU);
+  const isWeak = isHadith && !isAthar && grade === HadithGrade.DAIF;
 
   // Round 6 (C-12): no «لماذا هذه الآية؟» panel on the card; the link's note and «وجه التذكير» live in the reader.
   void link;
@@ -259,7 +258,7 @@ export function QuoteCard({
   // A hadith's books open from its type chip, over the card (owner round 8; Q2).
   const sources = isHadith ? hadithSourceLines(quote, arabic ? 'ar' : 'en') : [];
   // An athar's chip also says what an athar is and whose saying it is (beta notes, 2026-12).
-  const hasSourcesPanel = sources.length > 0 || hasAtharNote(quote, arabic);
+  const hasSourcesPanel = sources.length > 0 || isWeak || hasAtharNote(quote, arabic);
   // Verses, hadith and athar (stored as hadith) are the shareable public texts.
   const shareable = isQuran || isHadith;
   const sharePayload = useQuoteSharePayload(quote);
@@ -270,7 +269,8 @@ export function QuoteCard({
         aria-labelledby={`quote-${quote.id}-text`}
       >
         <header className="flex flex-wrap items-start justify-between gap-x-3">
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          {/* min-w-min: with large text the tools wrap under the chip instead of covering it (round 9, ر9). */}
+          <div className="flex min-w-min flex-1 flex-col items-start gap-2">
             {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only; the type opens the sources (round 8). */}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <QuoteTypeChip
@@ -280,7 +280,7 @@ export function QuoteCard({
                 toggleLabel={isAthar ? t('atharToggle') : undefined}
               >
                 {hasSourcesPanel ? (
-                  <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : null}</QuoteSources>
+                  <QuoteSources lines={sources}>{isAthar ? <AtharNote quote={quote} /> : isWeak ? <WeakHadithNote /> : null}</QuoteSources>
                 ) : null}
               </QuoteTypeChip>
               {isHadith && grade && grade !== HadithGrade.UNGRADED && !quote.isAthar ? (
@@ -288,12 +288,90 @@ export function QuoteCard({
               ) : null}
             </div>
 
-            {/* A verse: «الأنعام | 6:121» only — «القرآن الكريم» adds nothing beside «آية قرآنية» (B8). */}
-            {isQuran && quote.quran && (surahName || (quote.quran.surahNumber && quote.quran.ayahNumber)) ? (
+            {isHadith && (narrator || (isAthar && quote.atharSpeakerAr)) ? (
+              <div className="flex min-w-0 flex-col items-start gap-1.5">
+                {narrator ? (
+                  <p
+                    dir={arabic ? 'rtl' : undefined}
+                    lang={arabic ? 'ar' : undefined}
+                    className={cn(
+                      'text-[0.8125rem] text-muted-foreground md:text-[0.875rem]',
+                      arabic && 'font-arabic-ui',
+                    )}
+                  >
+                    <span className="me-1">{t('narrator')}:</span>
+                    {arabic ? narrator : (englishProvenance(narrator) ?? narrator)}
+                  </p>
+                ) : null}
+                {quote.isAthar && quote.atharSpeakerAr && arabic ? (
+                  <p
+                    dir="rtl"
+                    lang="ar"
+                    className={cn(
+                      'text-[0.8125rem] text-muted-foreground md:text-[0.875rem]',
+                      'font-arabic-ui',
+                    )}
+                  >
+                    {quote.atharAttributionKind === 'NARRATED'
+                      ? `رواه ${quote.atharSpeakerAr}`
+                      : `— ${quote.atharSpeakerAr}`}
+                  </p>
+                ) : null}
+                {quote.isAthar && quote.atharSpeakerAr && !arabic ? (
+                  // English frame; the speaker has no English name yet, so the Arabic proper name
+                  // stays isolated and marked inside the English line.
+                  <p lang="en" className="text-[0.8125rem] text-muted-foreground md:text-[0.875rem]">
+                    {quote.atharAttributionKind === 'NARRATED' ? 'Narrated by ' : '— '}
+                    <bdi lang="ar" dir="rtl" className="font-arabic-ui">
+                      {quote.atharSpeakerAr}
+                    </bdi>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!isQuran && !isHadith ? (
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {quietSource
+                  ?? visibleArabic(quote.book?.bookTitle, arabic)
+                  ?? typeLabel}
+              </p>
+            ) : null}
+          </div>
+
+          {showFavorite || shareable ? (
+            // Card actions, one 44px icon each: share, save, «⋯» (report, W-04).
+            <div className="-me-2 -mt-1 flex shrink-0 items-center">
+              {shareable ? (
+                <ShareButton
+                  payload={sharePayload}
+                  path={`/quotes/${quote.id}`}
+                  fileName={`thekra-${quote.id}`}
+                />
+              ) : null}
+              {showFavorite ? (
+                <FavoriteButton
+                  quoteId={quote.id}
+                  isFavorite={isFavorite ?? quote.isFavorite ?? false}
+                  isPending={isFavoritePending}
+                  label={tFav('add')}
+                  labelRemove={tFav('remove')}
+                  onToggle={onToggleFavorite!}
+                  className="size-11"
+                />
+              ) : null}
+              {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
+            </div>
+          ) : null}
+          {/* A verse: «الأنعام | 6:121» only — «القرآن الكريم» adds nothing beside «آية قرآنية» (B8) — then its listen button
+              and «تغيير القارئ» beside it. On the narrowest phones the two take their own line, so the listen button
+              keeps its place when the second appears. */}
+          {isQuran && quote.quran && (surahName || (quote.quran.surahNumber && quote.quran.ayahNumber)) ? (
+            <div className="mt-2 flex basis-full flex-wrap items-center gap-x-2 gap-y-1.5">
               <span
                 className={cn(
                   'inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full',
-                  'border border-border/70 bg-background/80 px-2.5 py-1 text-[13px] text-foreground md:text-[14px]',
+                  'border border-border/70 bg-background/80 px-2.5 py-1 text-[0.8125rem] text-foreground md:text-[0.875rem]',
                   arabic && 'font-arabic-ui',
                 )}
               >
@@ -324,98 +402,21 @@ export function QuoteCard({
                   </>
                 ) : null}
               </span>
-            ) : null}
-
-            {isHadith && (narrator || (isAthar && quote.atharSpeakerAr) || isWeak) ? (
-              <div className="flex min-w-0 flex-col items-start gap-1.5">
-                {narrator ? (
-                  <p
-                    dir={arabic ? 'rtl' : undefined}
-                    lang={arabic ? 'ar' : undefined}
-                    className={cn(
-                      'text-[13px] text-muted-foreground md:text-[14px]',
-                      arabic && 'font-arabic-ui',
-                    )}
-                  >
-                    <span className="me-1">{t('narrator')}:</span>
-                    {arabic ? narrator : (englishProvenance(narrator) ?? narrator)}
-                  </p>
-                ) : null}
-                {quote.isAthar && quote.atharSpeakerAr && arabic ? (
-                  <p
-                    dir="rtl"
-                    lang="ar"
-                    className={cn(
-                      'text-[13px] text-muted-foreground md:text-[14px]',
-                      'font-arabic-ui',
-                    )}
-                  >
-                    {quote.atharAttributionKind === 'NARRATED'
-                      ? `رواه ${quote.atharSpeakerAr}`
-                      : `— ${quote.atharSpeakerAr}`}
-                  </p>
-                ) : null}
-                {quote.isAthar && quote.atharSpeakerAr && !arabic ? (
-                  // English frame; the speaker has no English name yet, so the Arabic proper name
-                  // stays isolated and marked inside the English line.
-                  <p lang="en" className="text-[13px] text-muted-foreground md:text-[14px]">
-                    {quote.atharAttributionKind === 'NARRATED' ? 'Narrated by ' : '— '}
-                    <bdi lang="ar" dir="rtl" className="font-arabic-ui">
-                      {quote.atharSpeakerAr}
-                    </bdi>
-                  </p>
-                ) : null}
-                {isWeak ? (
-                  <p role="note" className="text-[13px] text-muted-foreground">
-                    {t('weakNotice')}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-
-            {!isQuran && !isHadith ? (
-              <p className="text-[13px] text-muted-foreground">
-                {quietSource
-                  ?? visibleArabic(quote.book?.bookTitle, arabic)
-                  ?? typeLabel}
-              </p>
-            ) : null}
-          </div>
-
-          {showFavorite || shareable ? (
-            // Card actions, one 44px icon each: listen (verses), share, save, «⋯» (report, W-04).
-            <div className="-me-2 -mt-1 flex shrink-0 items-center">
-              {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-                <RecitationButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} />
-              ) : null}
-              {shareable ? (
-                <ShareButton
-                  payload={sharePayload}
-                  path={`/quotes/${quote.id}`}
-                  fileName={`thekra-${quote.id}`}
-                />
-              ) : null}
-              {showFavorite ? (
-                <FavoriteButton
-                  quoteId={quote.id}
-                  isFavorite={isFavorite ?? quote.isFavorite ?? false}
-                  isPending={isFavoritePending}
-                  label={tFav('add')}
-                  labelRemove={tFav('remove')}
-                  onToggle={onToggleFavorite!}
-                  className="size-11"
-                />
-              ) : null}
-              {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
+              <VerseRecitation quote={quote} className="max-[359px]:basis-full" />
             </div>
-          ) : null}
-          {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-            <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
           ) : null}
         </header>
 
         <div ref={bodyRef} id={`quote-${quote.id}-text`} className="min-w-0 overflow-visible">
-          <QuoteBody quote={quote} className={isClamped ? 'line-clamp-4' : undefined} />
+          {/* Four whole lines, the last fading when more follows: never «…» in the middle of a word (round 9, ت-4). */}
+          <QuoteBody
+            quote={quote}
+            className={
+              isClamped
+                ? cn('max-h-[calc(4lh+0.25rem)] overflow-hidden', cut && '[mask-image:linear-gradient(to_bottom,#000_calc(100%-1lh),transparent)]')
+                : undefined
+            }
+          />
         </div>
 
         {clamp && cut ? (

@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'ذكرى',
     short_name: 'ذكرى',
     description:
-      'تذكيرات من القرآن الكريم والسنّة وأقوال أهل العلم، مرتبة بالمعاصي والطاعات وشُعب الإيمان، مع بيان مصدر كل نص.',
+      'تذكيرات من القرآن الكريم والسنّة وأقوال أهل العلم، مرتبة بالمعاصي والطاعات وشُعَب الإيمان، مع بيان مصدر كل نص.',
     lang: 'ar',
     dir: 'rtl',
     start_url: '/',
@@ -30,7 +30,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: 'تخفَّف من ذنب', short_name: 'تخفَّف', url: '/sins' },
       { name: 'أعنّي على فعل طاعة', short_name: 'الطاعات', url: '/good-deeds' },
-      { name: 'شُعب الإيمان', short_name: 'الشعب', url: '/branches' },
+      { name: 'شُعَب الإيمان', short_name: 'الشُّعَب', url: '/branches' },
     ],
   };
 }

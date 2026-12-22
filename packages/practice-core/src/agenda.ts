@@ -14,14 +14,21 @@ import {
   adherenceBand,
   isPaused,
   isPausedOn,
+  isPeopleRight,
+  isDayAnswered,
+  isFastingPlan,
   isPlanDueOn,
+  FASTING_DEED,
   minimumOf,
+  status,
   type AdherenceBand,
   type Plan,
+  type PlanStatus,
+  type PlanStatusOptions,
 } from './plan.js';
 import { isExcused } from './storage.js';
-import { requiredOnDay } from './day-state.js';
-import { occurrences, type Rule } from './rules.js';
+import { isBarredOnDay, requiredOnDay } from './day-state.js';
+import { isForbiddenFastingDay, occurrences, type Rule } from './rules.js';
 import { activePrograms, type SinProgram } from './sin-program.js';
 import type { Store } from './storage.js';
 
@@ -98,11 +105,42 @@ export function planAsksOn(plan: Plan, date: LocalDate, opts: PlanDayOptions = {
 }
 
 /**
+ * Everything beyond the plan itself that decides its asked days for `status`, `adherence` and `targetDaysIn`: the
+ * catalog habit's default rule (a catalog habit keeps no rule of its own), the Hijri offset (the store's when `opts`
+ * gives none) and the member's excused days. The web and the app pass this, never the plan alone, so a Friday habit or
+ * a week of travel is never read as a relapse (round 9, cycle 2).
+ */
+export function planScheduleIn(store: Pick<Store, 'settings'>, plan: Plan, opts: PlanDayOptions = {}): PlanStatusOptions {
+  const out: PlanStatusOptions = {
+    hijriOffset: opts.hijriOffset ?? store.settings.hijriOffset ?? 0,
+    isExcused: (date) => isExcused(store, date),
+  };
+  const fallback = opts.defaultRuleOf?.(plan);
+  if (fallback) out.fallback = fallback;
+  return out;
+}
+
+/** practice-core `status` with {@link planScheduleIn}: the old seven-asked-days relapse of a habit with no method. */
+export function planStatusIn(store: Pick<Store, 'settings'>, plan: Plan, today: LocalDate, opts: PlanDayOptions = {}): PlanStatus {
+  return status(plan, today, planScheduleIn(store, plan, opts));
+}
+
+/**
+ * True when the day leaves the plan out of view altogether: an act a day of a legal bar does not ask
+ * (`isBarredOnDay`), or a fast on a day whose fast is forbidden (`isForbiddenFastingDay`). Such a plan is neither asked
+ * nor offered as «ليست مطلوبة اليوم».
+ */
+export function isHiddenOn(store: Pick<Store, 'settings'>, plan: Plan, date: LocalDate, opts: PlanDayOptions = {}): boolean {
+  return isBarredOnDay(store, plan, date) || (isFastingPlan(plan) && isForbiddenFastingDay(date, opts.hijriOffset ?? 0));
+}
+
+/**
  * Plans that exist on `date` but do not ask for it («ليست مطلوبة اليوم»): still loggable, never counted as missed.
- * A plan paused on that day is not among them (it lives under «موقوفة مؤقتًا» in «عاداتي»).
+ * A plan paused on that day is not among them (it lives under «موقوفة مؤقتًا» in «عاداتي»), nor one the day hides
+ * ({@link isHiddenOn}).
  */
 export function plansNotAskedOn(store: Store, date: LocalDate, opts: PlanDayOptions = {}): Plan[] {
-  return store.plans.filter((p) => p.createdOn <= date && !isPausedOn(p, date) && !planAsksOn(p, date, opts));
+  return store.plans.filter((p) => p.createdOn <= date && !isPausedOn(p, date) && !planAsksOn(p, date, opts) && !isHiddenOn(store, p, date, opts));
 }
 
 /**
@@ -112,6 +150,7 @@ export function plansNotAskedOn(store: Store, date: LocalDate, opts: PlanDayOpti
 export function missedDayBefore(store: Store, plan: Plan, date: LocalDate, opts: PlanDayOptions = {}): boolean {
   const before = addDays(date, -1);
   if (!planAsksOn(plan, before, opts) || isExcused(store, before)) return false;
+  if (plan.unit === 'slips') return plan.slips?.[before] === undefined;
   return (plan.log[before] ?? 0) <= 0;
 }
 
@@ -119,8 +158,10 @@ function habitItem(store: Pick<Store, 'settings' | 'plans'>, plan: Plan, date: L
   // Round 6 «حال يومي»: a hard day asks the plan's «القدر الأدنى».
   const required = requiredOnDay(store, plan, date);
   const done = plan.log[date] ?? 0;
-  const remaining = Math.max(0, required - done);
-  return { kind: 'habit', planId: plan.id, required, done, remaining, complete: remaining === 0 };
+  // A sin habit («منهجية الزلّات») is complete once the day's slips are entered, whatever their number.
+  const complete = isDayAnswered(plan, date, required);
+  const remaining = complete ? 0 : Math.max(1, required - done);
+  return { kind: 'habit', planId: plan.id, required, done, remaining, complete };
 }
 
 /**
@@ -129,6 +170,9 @@ function habitItem(store: Pick<Store, 'settings' | 'plans'>, plan: Plan, date: L
  */
 function relativeItem(rel: Relative, date: LocalDate): RelativeItem | null {
   if (rel.history.includes(date)) return { kind: 'relative', relativeId: rel.id, done: true, overdueDays: 0 };
+  // A person is not due before he was in the list: before his rhythm's first day, or before his first contact.
+  if ((rel.rule.kind === 'everyNDays' || rel.rule.kind === 'everyNWeeks') && date < rel.rule.anchor) return null;
+  if (rel.history.length > 0 && rel.history.every((d) => d > date)) return null;
   const before = rel.history.filter((d) => d < date);
   const asOfDay: Relative = { ...rel, history: before, lastContactedOn: latestDate(before) };
   const due = nextDue(asOfDay, date);
@@ -146,6 +190,8 @@ function programItem(programs: readonly SinProgram[], date: LocalDate): ProgramI
 function occasionItems(occasions: readonly AgendaOccasion[], date: LocalDate, hijriOffset: number): OccasionItem[] {
   const out: OccasionItem[] = [];
   for (const o of occasions) {
+    // No fast is offered on a day whose fast is forbidden (الأيام البيض on 13 Dhu al-Hijja).
+    if (o.deed === FASTING_DEED && isForbiddenFastingDay(date, hijriOffset)) continue;
     try {
       if (occurrences(o.rule, date, date, { hijriOffset }).length === 0) continue;
     } catch {
@@ -163,7 +209,7 @@ function occasionItems(occasions: readonly AgendaOccasion[], date: LocalDate, hi
  * first habit; paused plans and visited sick people are not in the day. Pure; the store is not changed.
  */
 export function dayAgenda(store: Store, date: LocalDate, opts: AgendaOptions = {}): AgendaItem[] {
-  const asked = store.plans.filter((p) => planAsksOn(p, date, opts)).map((p) => {
+  const asked = store.plans.filter((p) => planAsksOn(p, date, opts) && !isBarredOnDay(store, p, date)).map((p) => {
     const item = habitItem(store, p, date);
     if (missedDayBefore(store, p, date, opts)) {
       item.missedYesterday = true;
@@ -207,13 +253,14 @@ export interface DayPresence {
   share: number;
 }
 
-/** Presence per day from `from` to `to` (inclusive): the marks of the month grid in «سجلّي». */
+/** Presence per day from `from` to `to` (inclusive): the marks of the month grid in «سجلّي»; people's rights are left out of it. */
 export function presence(store: Store, from: LocalDate, to: LocalDate, opts: PlanDayOptions = {}): DayPresence[] {
+  const measured = { ...store, plans: store.plans.filter((p) => !isPeopleRight(p)) };
   return eachDay(from, to).map((date) => {
-    const items = actionable(dayAgenda(store, date, opts));
+    const items = actionable(dayAgenda(measured, date, opts));
     const doneCount = items.filter(isItemDone).length;
     const present =
-      store.plans.some((p) => (p.log[date] ?? 0) > 0) ||
+      measured.plans.some((p) => (p.log[date] ?? 0) > 0) ||
       store.relatives.some((r) => r.history.includes(date)) ||
       activePrograms(store.programs).some((p) => p.checkIns.some((c) => c.date === date));
     return { date, asked: items.length > 0, present, share: items.length === 0 ? 1 : doneCount / items.length };
@@ -223,9 +270,9 @@ export function presence(store: Store, from: LocalDate, to: LocalDate, opts: Pla
 export interface MonthSummary {
   /** Days with anything done in the window. */
   presentDays: number;
-  /** Mean adherence of the plans over the window (0…1), or null without plans. */
+  /** Mean adherence of the plans over the window (0…1), people's rights left out, or null without plans. */
   adherence: number | null;
-  /** The kind band of that adherence («ممتاز / جيد / برفق»), or null without plans. */
+  /** The band of that adherence, shown as a description without a verdict («أتممت أكثر أيامك»…), or null without plans. */
   band: AdherenceBand | null;
 }
 
@@ -233,9 +280,9 @@ export interface MonthSummary {
 export function monthSummary(store: Store, today: LocalDate, days = 30, opts: PlanDayOptions = {}): MonthSummary {
   const from = addDays(today, -(days - 1));
   const presentDays = presence(store, from, today, opts).filter((d) => d.present).length;
-  const plans = store.plans.filter((p) => p.createdOn <= today && !isPaused(p));
+  const plans = store.plans.filter((p) => p.createdOn <= today && !isPaused(p) && !isPeopleRight(p));
   if (plans.length === 0) return { presentDays, adherence: null, band: null };
-  const mean = plans.reduce((sum, p) => sum + adherence(p, from, today), 0) / plans.length;
+  const mean = plans.reduce((sum, p) => sum + adherence(p, from, today, [], planScheduleIn(store, p, opts)), 0) / plans.length;
   const youngest = Math.min(...plans.map((p) => diffDays(p.createdOn, today)));
   return { presentDays, adherence: mean, band: adherenceBand(mean, youngest) };
 }

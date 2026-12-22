@@ -28,7 +28,7 @@ export function QuoteTypeChip({ label, Icon, muted = false, toggleLabel, childre
   const t = useTranslations('quote');
   const arabic = useLocale() === 'ar';
   const chip = cn(
-    'inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium md:text-[14px]',
+    'inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.8125rem] font-medium md:text-[0.875rem]',
     muted ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary-text',
     arabic && 'font-arabic-ui',
   );
@@ -46,9 +46,13 @@ export function QuoteTypeChip({ label, Icon, muted = false, toggleLabel, childre
       <PopoverTrigger asChild>
         <button
           type="button"
+          // One name, «حديث نبوي، اعرض مصادره», with no space before the comma (round 9, ر10).
+          aria-label={`${label}${toggleLabel ?? t('sourcesToggle')}`}
           className={cn(
             chip,
-            'group relative cursor-pointer select-none gap-1 outline-none',
+            'group relative cursor-pointer select-none gap-1 border outline-none',
+            // Pressable, so bordered (owner: no borderless button); the plain label above has none.
+            muted ? 'border-border' : 'border-primary/30',
             // A 44px tap target around the 32px chip, without growing the row.
             'after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-[""]',
             'motion-safe:transition-colors motion-safe:duration-200',
@@ -58,7 +62,6 @@ export function QuoteTypeChip({ label, Icon, muted = false, toggleLabel, childre
         >
           <Icon className="me-0.5 size-3.5 shrink-0" aria-hidden />
           {label}
-          <span className="sr-only">{toggleLabel ?? t('sourcesToggle')}</span>
           <ChevronDown
             aria-hidden
             className="size-3.5 shrink-0 opacity-70 motion-safe:transition-transform motion-safe:duration-300 group-data-[state=open]:rotate-180"
@@ -98,7 +101,7 @@ export function QuoteSources({ lines, children }: QuoteSourcesProps) {
             // The panel is the box: the books are rows in it, parted from an athar's note above them by a hairline.
             'divide-y divide-border/60',
             children && 'border-t border-border/60',
-            'text-[13px] leading-relaxed text-foreground md:text-[14px]',
+            'text-[0.8125rem] leading-relaxed text-foreground md:text-[0.875rem]',
             arabic && 'font-arabic-ui',
           )}
         >

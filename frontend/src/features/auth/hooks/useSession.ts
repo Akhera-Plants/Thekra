@@ -20,7 +20,6 @@
 'use client';
 
 import { fetchRouteJson } from '@/lib/api/route-fetch';
-import { reportFailure } from '@/lib/errors';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { setAccessToken } from '@/lib/api-client';
@@ -37,7 +36,8 @@ import {
   setVaultSession,
 } from '@/lib/practice/vault-flow';
 import type { UserDto } from '@/lib/api/auth';
-import { rememberSessionHint } from '@/features/auth/session-hint';
+import { isSessionUnknown, rememberSessionHint } from '@/features/auth/session-hint';
+import { ApiError } from '@/lib/types/api';
 import { queryKeys } from '@/lib/query-keys';
 
 interface SessionData {
@@ -45,18 +45,18 @@ interface SessionData {
   accessToken: string;
 }
 
-/** Attempt to restore a session via the httpOnly refresh cookie. */
+/**
+ * Attempt to restore a session via the httpOnly refresh cookie. Resolves `null` for a guest; throws (an `ApiError`)
+ * when the answer says nothing (no connection, 429, 5xx), so the query fails and `isUnverified` is set.
+ */
 async function fetchSession(): Promise<SessionData | null> {
-  let result: Awaited<ReturnType<typeof fetchRouteJson<{ data?: { accessToken?: string; user?: UserDto } }>>>;
-  try {
-    result = await fetchRouteJson('/api/auth/refresh', { method: 'POST' });
-  } catch (error) {
-    // Offline or the app is unreachable: stay signed out rather than fail the whole page.
-    reportFailure('session restore', error);
-    return null;
+  // No connection throws here; the query cache logs it.
+  const result = await fetchRouteJson<{ data?: { accessToken?: string; user?: UserDto } }>('/api/auth/refresh', { method: 'POST' });
+  if (!result.ok && isSessionUnknown(result.status)) {
+    throw new ApiError({ code: 'SESSION_UNKNOWN', message: 'Session could not be checked', status: result.status, endpoint: 'POST /api/auth/refresh' });
   }
-  // A refused or missing refresh cookie means a guest; a server failure (5xx) says nothing, so the hint stays.
-  if (!result.ok && result.status < 500) rememberSessionHint(false);
+  // A refused or missing refresh cookie means a guest.
+  if (!result.ok) rememberSessionHint(false);
   if (!result.ok) return null;
   const { accessToken, user } = result.json?.data ?? {};
   rememberSessionHint(Boolean(accessToken && user));
@@ -70,6 +70,12 @@ export interface UseSessionReturn {
   user: UserDto | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  /** The session could not be checked (no connection, 429, 5xx): not a guest, not known as a member either. */
+  isUnverified: boolean;
+  /** The failure behind `isUnverified`, for `QueryErrorState`. */
+  sessionError: unknown;
+  /** Asks again after `isUnverified`. */
+  retrySession: () => void;
   setSession: (data: SessionData) => void;
   /**
    * 'unsynced': nothing was done, because this device holds data that did not reach the account (the caller shows the
@@ -88,12 +94,12 @@ const WARN_WINDOW_MS = 60_000;
 export function useSession(): UseSessionReturn {
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery<SessionData | null>({
+  const { data, isLoading, isError, error, refetch } = useQuery<SessionData | null>({
     queryKey: queryKeys.session,
     queryFn: fetchSession,
     staleTime: Infinity,   // session data does not go stale on its own
     gcTime: Infinity,
-    retry: false,          // a failed refresh = guest; don't loop
+    retry: false,          // a refused refresh is a guest; an unanswered one waits for «حاول مجددًا»
     refetchOnWindowFocus: false,
     refetchOnMount: false, // already attempted once on first render
   });
@@ -148,16 +154,22 @@ export function useSession(): UseSessionReturn {
       queryClient.setQueryData(queryKeys.session, null);
       queryClient.removeQueries({ queryKey: queryKeys.favorites.all });
       queryClient.removeQueries({ queryKey: queryKeys.favorites.quoteIds });
+      queryClient.removeQueries({ queryKey: queryKeys.quotes.allTopics });
       queryClient.removeQueries({ queryKey: queryKeys.push.browser });
       return 'done';
     },
     [queryClient],
   );
 
+  const retrySession = useCallback(() => void refetch(), [refetch]);
+
   return {
     user: data?.user ?? null,
     isLoading,
     isAuthenticated: data != null && data.user != null,
+    isUnverified: isError && data == null,
+    sessionError: error,
+    retrySession,
     setSession,
     clearSession,
   };

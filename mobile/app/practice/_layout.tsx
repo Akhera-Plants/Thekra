@@ -28,7 +28,7 @@ export default function PracticeLayout() {
   return (
     <Stack screenOptions={options}>
       <Stack.Screen name="add" options={{ title: t('practice.add.title') }} />
-      <Stack.Screen name="onboarding" options={{ title: t('onboarding.title'), headerBackVisible: false, gestureEnabled: false }} />
+      <Stack.Screen name="onboarding" options={{ title: t('onboarding.title'), headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
       <Stack.Screen name="plan/[id]" options={{ title: t('practice.title') }} />
       <Stack.Screen name="kinship" options={{ title: t('habitsHub.periodic.silat') }} />
       <Stack.Screen name="periodic-custom" options={{ title: t('habitsHub.periodic.custom') }} />

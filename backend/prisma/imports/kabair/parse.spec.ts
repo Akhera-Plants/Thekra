@@ -62,6 +62,6 @@ describe('matchSinToKabira', () => {
   it('builds the slug and the citation', () => {
     const [first] = headings;
     expect(kabiraSlug(7)).toBe('kabira-7');
-    expect(first && kabiraReference(first)).toBe('الكبائر للذهبي، الكبيرة رقم 1 — الكبيرة الأولى ذنب أ');
+    expect(first && kabiraReference(first)).toBe('الكبائر للذهبي، الكبيرة الأولى ذنب أ');
   });
 });

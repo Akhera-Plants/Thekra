@@ -4,27 +4,22 @@ import { useId, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useLocale, useTranslations } from 'next-intl';
-import { addDays, correctLog, updatePlan, type Plan } from '@thekra/practice-core';
+import { addDays, correctLog, isDayEditable, updatePlan, type Plan } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { formatGregorian } from '@/lib/practice/format';
-import { EDITABLE_DAYS } from '@/lib/practice/hub';
 import { updateStore } from '@/lib/practice/local-store';
 import { z } from '@/lib/zod';
 
 const MAX_LOG = 1000;
 
-/** Today first, then back {@link EDITABLE_DAYS} days, never before the plan started. */
+/** Today first, then every earlier day that can still be logged (`isDayEditable`), never before the plan started. */
 export function editableDays(plan: Plan, today: string): string[] {
   const days: string[] = [];
-  for (let i = 0; i < EDITABLE_DAYS; i++) {
-    const day = addDays(today, -i);
-    if (day < plan.createdOn) break;
-    days.push(day);
-  }
+  for (let day = today; day >= plan.createdOn && isDayEditable(day, today); day = addDays(day, -1)) days.push(day);
   return days;
 }
 

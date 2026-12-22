@@ -4,15 +4,15 @@ import en from '../../../../../messages/en.json';
 import { HABITS_TABS, habitsTabOf, habitsTabRoute } from './habits-tabs';
 
 describe('«عاداتي» tabs', () => {
-  it('are «الكل · عاداتي · فرائضي · توباتي · الأعمال الدورية · السجل», «الكل» first on /practice', () => {
+  it('are «الكل · عاداتي · فرائضي · توباتي · الأعمال الدورية · سجلّي», «الكل» first on /practice', () => {
     expect(HABITS_TABS.map((t) => t.key)).toEqual(['all', 'habits', 'prayers', 'tawba', 'periodic', 'record']);
     expect(HABITS_TABS[0]).toMatchObject({ key: 'all', href: '/practice' });
     expect(new Set(HABITS_TABS.map((t) => t.icon)).size).toBe(HABITS_TABS.length);
-    expect(HABITS_TABS.map((t) => ar.practice.tabs[t.key])).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'السجل']);
+    expect(HABITS_TABS.map((t) => ar.practice.tabs[t.key])).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'سجلّي']);
     for (const tab of HABITS_TABS) expect(en.practice.tabs[tab.key]).toBeTruthy();
   });
 
-  it('marks the tab of a path; a habit page sits under «عاداتي» and «محاسبة النفس» under «السجل»', () => {
+  it('marks the tab of a path; a habit page sits under «عاداتي» and «محاسبة النفس» under «سجلّي»', () => {
     expect(habitsTabOf('/practice')).toBe('all');
     expect(habitsTabOf('/practice/habits')).toBe('habits');
     expect(habitsTabOf('/practice/habits/abc')).toBe('habits');

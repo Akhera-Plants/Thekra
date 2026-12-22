@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   activePeriodicActs,
   fardEnabled,
+  QUIET_END,
+  QUIET_START,
   isPaused,
   listedStrategies,
   reviewDayOf,
@@ -39,7 +41,7 @@ import { useWirdContext } from '../../hooks/useWirdContext';
 import { usePlanWords } from '../plan-words';
 import { PracticeLoading } from '../PracticeLoading';
 import { PushRemindersCard } from '../PushRemindersCard';
-import { TimePicker } from '../TimeField';
+import { TimePicker, useClockText } from '../TimeField';
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
@@ -179,6 +181,7 @@ export function NotificationsSettings() {
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const context = useWirdContext();
   const heart = useHeart();
+  const clock = useClockText();
   const [tab, setTab] = useState<NotifyTab>('habits');
   if (!context || !heart) return <PracticeLoading />;
   const notify = notificationPrefsOf(context.snapshot.prefs);
@@ -192,7 +195,7 @@ export function NotificationsSettings() {
   const eveningOn = heart.prefs.eveningReview || notify.eveningNudge;
   const weeklyOn = heart.prefs.fridayReview || notify.fridayReview;
   const fardEarlyOn = fardEnabled(store) && notify.fardEarly;
-  const anyOn = notify.habits || notify.periodic || eveningOn || weeklyOn || notify.occasions || notify.intentionReminder || fardEarlyOn || notify.strategies.length > 0;
+  const anyOn = notify.habits || notify.periodic || eveningOn || weeklyOn || notify.occasions || notify.intentionReminder || notify.unloggedReminder || fardEarlyOn || notify.strategies.length > 0;
 
   const periodicTest = withCustomPeriodic((plan: Plan) => isPeriodicTemplate(habitOf(plan, context.habits)));
   const habitPlans = store.plans.filter((plan) => !isPaused(plan) && !periodicTest(plan));
@@ -208,7 +211,8 @@ export function NotificationsSettings() {
           onValueChange={(value) => setTab(value as NotifyTab)}
           variant="underline"
           size="filled"
-          className="[&_[data-slot=tabs-list]]:justify-start [&_[data-slot=tabs-list]]:overflow-x-auto [&_[data-slot=tabs-list]]:overscroll-x-contain [&_[data-slot=tabs-list]]:[scrollbar-width:none] [&_[data-slot=tabs-trigger]]:min-h-12 [&_[data-slot=tabs-trigger]]:min-w-fit [&_[data-slot=tabs-trigger]]:flex-none [&_[data-slot=tabs-trigger]]:text-[15px]"
+          fadeEdges
+          className="[&_[data-slot=tabs-list]]:justify-start [&_[data-slot=tabs-list]]:overflow-x-auto [&_[data-slot=tabs-list]]:overscroll-x-contain [&_[data-slot=tabs-list]]:[scrollbar-width:none] [&_[data-slot=tabs-trigger]]:min-h-12 [&_[data-slot=tabs-trigger]]:min-w-fit [&_[data-slot=tabs-trigger]]:flex-none [&_[data-slot=tabs-trigger]]:text-[0.9375rem]"
         >
           <SegmentTabsContent value="habits" className="pt-6">
             <Group id="notify-habits" title={t('tabs.habits')}>
@@ -225,6 +229,14 @@ export function NotificationsSettings() {
                   ))
                 : null}
               {habitPlans.length === 0 ? <EmptyRow text={t('noHabits')} href="/practice" action={t('addHabit')} /> : null}
+              {habitPlans.length > 0 ? (
+                <SwitchRow
+                  label={t('unlogged')}
+                  hint={t('unloggedHint', { time: formatDigits(notify.eveningTime) })}
+                  checked={notify.unloggedReminder}
+                  onChange={(on) => setNotify({ unloggedReminder: on })}
+                />
+              ) : null}
               {fardEnabled(store) ? (
                 <SwitchRow label={t('fardEarly')} hint={t('fardEarlyHint')} checked={notify.fardEarly} onChange={(on) => setNotify({ fardEarly: on })} />
               ) : null}
@@ -353,7 +365,7 @@ export function NotificationsSettings() {
         </h2>
         <StatusLine anyOn={anyOn} />
         <PushRemindersCard />
-        <p className="text-sm leading-7 text-muted-foreground">{t('quiet')}</p>
+        <p className="text-sm leading-7 text-muted-foreground">{t('quiet', { from: clock(QUIET_START), to: clock(QUIET_END) })}</p>
         {/* «تذكير على حاسوبك» once the owner publishes the extension (F-25 b); hidden until then. */}
         {EXTENSION_STORE_URL ? (
           <a

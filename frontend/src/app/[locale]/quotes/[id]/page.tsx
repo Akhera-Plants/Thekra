@@ -8,8 +8,13 @@ import { QuoteDetail } from '@/features/quran-hadith-browser/components/QuoteDet
 import { localeAlternates, metaDescription } from '@/lib/seo';
 import { englishProvenance } from '@/lib/format/provenance';
 
-// Cached and revalidated like the topic pages; ids render on first visit.
+// Cached and revalidated like the topic pages; ids render on first visit. Rendered whole before it is sent, so a
+// missing id answers a real 404 (round 9, و26).
 export const revalidate = 300;
+
+export function generateStaticParams() {
+  return [];
+}
 
 /** A short, whole-word lead of a text for crumbs and titles. */
 function excerpt(text: string, max: number): string {

@@ -18,8 +18,8 @@ interface RowMenuProps {
   edit?: { label: string; onSelect: () => void };
   remove: { label: string; confirmTitle: string; note?: string; confirm: string; keep: string; onConfirm: () => void };
   /**
-   * The rows of «الأعمال الدورية» (owner round 6, C-24 a): no «⋯» — «تعديل» as a link and a visible trash icon
-   * (named by `label`), the deletion still behind its confirmation.
+   * The rows of «الأعمال الدورية» (owner round 6, C-24 a): no «⋯» — «تعديل» and a visible trash icon (named by
+   * `label`), both framed like every button (round 9 د22), the deletion still behind its confirmation.
    */
   inline?: boolean;
 }
@@ -35,9 +35,9 @@ export function RowMenu({ label, edit, remove, inline = false }: RowMenuProps) {
       {inline ? (
         <span className="flex items-center gap-1">
           {edit ? (
-            <button type="button" className="text-link inline-flex min-h-11 items-center px-2 text-sm" onClick={edit.onSelect}>
+            <Button variant="outline" size="sm" onClick={edit.onSelect}>
               {edit.label}
-            </button>
+            </Button>
           ) : null}
           <Button variant="ghost" tone="destructive" size="sm" iconOnly icon={<Trash2 aria-hidden />} aria-label={label} onClick={() => setConfirming(true)} />
         </span>

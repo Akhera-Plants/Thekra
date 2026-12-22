@@ -93,7 +93,7 @@ that carries only marks does not re-plan pushes).
 | Start amount | `HabitPlan.startAmount Float?` | set by `createPlan` (= the first amount); older plans: null |
 | Restart after the archive | `HabitPlan.restartedOn @db.Date?` | set when a plan is restored after more than 3 days archived (`restorePlan` → `restartProgress`): amount back to the start, hold restarted, kept days / per-habit streak / milestones count from it. History logs are kept |
 | «الأرشيف» = pause | `HabitPlan.pausedOn` / `resumedOn` (unchanged) | an archived plan is a paused one (old data reads as archived). At most **10** archived live plans: a request that takes the count above 10 → 422 `PRACTICE_LIMIT_REACHED` (`details.archived = 10`); an account already above 10 may keep them but not add more |
-| «حال يومي» | `PracticeSettings.dayStates Json?` | practice-core `DayStateEntry[]` `[{ date, state }]`, `state` ∈ `sick busy travel`, ascending, unique, ≤ 60 (`validateDayStates`); null = none. `sick` / `travel` days are also in `excusedDays` (older clients skip them); `busy` on today also starts the plans' one-day `ebb` (older clients ask the minimum). Old data: an excused day without a state reads as `sick` (`legacy`), a plan ebb as `busy` (`legacy`) |
+| «حال يومي» | `PracticeSettings.dayStates Json?` | practice-core `DayStateEntry[]` `[{ date, state }]`, `state` = `busy` (round 10: an excused day's reason is not sent, see below), ascending, unique, ≤ 60 (`validateDayStates`); null = none. Excused days are in `excusedDays`; `busy` on today also starts the plans' one-day `ebb` (older clients ask the minimum). Old data: an excused day without a state reads as `sick` (`legacy`), a plan ebb as `busy` (`legacy`) |
 | «قضاء الفوائت» plan | `PracticeSettings.qada Json?` | practice-core `QadaPlan` `{ owed: { fajr, dhuhr, asr, maghrib, isha, any }, perDay, startedOn }` (each owed 0…10000, at least one > 0; `perDay` 1…50; `validateQadaPlan`); null = none. jsonb reorders keys: the server returns it through `parseQadaPlan` (canonical order) |
 | «قضاء الفوائت» make-ups | `QadaLog { userId→User (cascade), date @db.Date, prayer, count Int, clientUpdatedAt, updatedAt }`, `@@id([userId, date, prayer])` | `prayer` ∈ `fajr dhuhr asr maghrib isha any`; `count` 0…100 (0 = a cleared day, kept so it syncs); the date is never later than tomorrow (UTC) |
 | «تخفّف» covering | `PracticeSettings.lightenCovered Boolean @default(true)` | the «تخفّف» rows in «العادات» are covered by default; `false` = the member turned it off. The programs themselves stay in the vault |
@@ -118,6 +118,26 @@ owed 1…2000, done 0…owed; null = none), part of the settings record (last wr
 leaves the stored record as it is: only `null` from a client that knows the field removes it. Each client adopts once the
 record an older version kept on the device only (web `thekra.practice.fasting-qada.v1`, app prefs `fastingQada`), never
 over a synced one.
+
+**Round 10 (owner, 2026-12-22, additive migrations `20261222160000_practice_gender`, `20261222180000_habit_log_made_up`):**
+
+| Change | Column | Rule |
+| --- | --- | --- |
+| «الجنس» | `PracticeSettings.gender String?` | `male` / `female`; null = not answered. Part of the settings record, last in `settingsContent`, only when set. A client that omits the key leaves the stored value; `null` removes it |
+| The reason of an excused day stays on the device | none | `sick`, `travel` and `shari` never travel: the day goes in `excusedDays` as a date, the same whatever its reason, so a day without a reason says nothing. The server accepts such an entry from an older app and drops it; a reason stored before is not migrated away, and is never served. After a pull, the device keeps its own reason on every day that is still excused and has no other state; another device shows such a day as excused with no reason (`legacy`) |
+| A day made up or returned from | `HabitLog.madeUpOn String?`, `HabitLog.madeUpBy String?` | on the wire `log.madeUp: { "on": "2026-12-22", "by"?: "deed-tawba" } \| null`. `on` = the day it was done; `by` = the deed done in place of it. Without `by` the habit itself was made up and `amount` > 0; with `by` the day stays not done (`amount` 0, or a sin's slips) and only says what followed it; on a habit of people's rights `by` is always `right-given` («أدّيت ما استطعت من حقه»), not a deed. It comes with `correctedAt` and `on` is never in the future (else 400) |
+
+`log.madeUp`: absent = this client does not know it, and the stored one stays while it still goes with the new amount
+(`madeUpFits`); `null` = there is none. The log's own rule is unchanged (later `correctedAt`, then the larger amount); at the
+same correction and amount, a make-up only one side knows is kept. The return after a fall in a private program is
+`CheckIn.returned`, inside the vault only.
+
+The time a day can be made up is no longer one noon for all: the catalog carries `habit.makeup`, `customMakeUp` and
+`sinReturns` (`backend/prisma/taxonomy/makeup.yaml`). A day can be logged within `graceDays` whatever its rule, so days an
+older build logged after noon count again, and nothing stored is rewritten.
+
+The numbers of the method are not user data: `GET /v1/practice/method` (public) and `/v1/admin/practice-method` (admin
+only). A client keeps practice-core's defaults for a number it does not receive, and ignores one it does not know.
 
 Device-local in round 6 (never synced): «رسائلي إلى نفسي» (`HeartData.messages`, at most 10: private words, like the rest
 of HeartData), the notification switches (the web sends its own with its push subscription, now with `strategies`,
@@ -152,7 +172,7 @@ Round 5: `settings` also carries `"homeSections": [ { "key": "sources", "visible
 
 Beta notes (2026-12): `settings` also carries `"reviewDay": 4 | null` (null = Friday).
 
-Round 6: `settings` also carries `"dayStates": [ { "date": "2026-11-09", "state": "travel" } ] | null`,
+Round 6: `settings` also carries `"dayStates": [ { "date": "2026-11-09", "state": "busy" } ] | null`,
 `"qada": { "owed": { "fajr": 3, "dhuhr": 0, "asr": 0, "maghrib": 0, "isha": 0, "any": 10 }, "perDay": 2, "startedOn": "2026-11-01" } | null`,
 `"lightenCovered": true` and `"reciter": "husary" | null`; plans carry `"minimum"`, `"startAmount"`, `"restartedOn"` (null
 when not set); and three lists:

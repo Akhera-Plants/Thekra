@@ -1,5 +1,5 @@
-import { GradeSource, Prisma, type HadithGrade, type QuoteOrigin, type QuoteType, type SourceType, type TagCategory, type TextSource } from '@prisma/client';
-import { isArnautGradeSource } from '../../modules/hadith/grade-policy.js';
+import { GradeSource, HadithGrade, Prisma, type QuoteOrigin, type QuoteType, type SourceType, type TagCategory, type TextSource } from '@prisma/client';
+import { GradePolicy, isArnautGradeSource } from '../../modules/hadith/grade-policy.js';
 import { STRONG_MATCH_SCORE } from '../text/match-score.js';
 import { startsWithNarratorLead } from '../text/matn.js';
 import { normalizeMatn } from '../text/normalize-matn.js';
@@ -148,10 +148,17 @@ export function carriesReferenceMatn(text: string, referenceMatn: string): boole
     && startsWithNarratorLead(text);
 }
 
+/** The printed footnote numbers of the edition («(1)») point at notes the reader does not have. */
+function withoutFootnoteNumbers(text: string): string {
+  return text.replace(/\s*\(\d{1,2}\)/g, '').replace(/\s+([،.؛])/g, '$1').replace(/\s+/g, ' ').trim();
+}
+
 function publicTextAr(row: QuoteRowForDto): string {
   if (row.isAthar && row.atharTextAr && row.atharTextAr.trim().length > 0) {
     return row.atharTextAr.trim();
   }
+  // A weak hadith of the virtues is shown with its book's own words: who narrated it, and that it is weak.
+  if (GradePolicy.weakFadail(row)) return withoutFootnoteNumbers(row.textAr);
   if (row.gradeSource === GradeSource.AUTO_SAHIHAYN) {
     // The grade is Bukhari's or Muslim's, so is the wording. A stored matnAr that is the matched narration with
     // its narrator lead wins over the bare (cut) reference matn; the book's own wording (a Shu'ab or Adhkar
@@ -210,6 +217,7 @@ export function mapQuoteToDto(
   locale: 'ar' | 'en',
 ): QuoteDto {
   const lecture = isLectureCitation(row);
+  const weakFadail = GradePolicy.weakFadail(row);
   const translation =
     locale === 'ar'
       ? null
@@ -238,7 +246,7 @@ export function mapQuoteToDto(
             narrator: row.narrator,
             narratorAr: row.narratorAr,
             // Athar never carry a hadith grade on the public card.
-            grade: row.isAthar ? null : row.grade,
+            grade: row.isAthar ? null : weakFadail ? HadithGrade.DAIF : row.grade,
             reference: lecture ? null : formatPrintedReference({
               locale,
               workAr: row.source.nameAr,
@@ -260,8 +268,8 @@ export function mapQuoteToDto(
     citation: {
       volume: row.volume,
       page: row.page,
-      gradeAuthority: row.isAthar || lecture ? null : row.gradeAuthority,
-      gradeReference: row.isAthar ? null : lecture ? lectureWordingNote(row, locale) : row.gradeReference,
+      gradeAuthority: row.isAthar || lecture ? null : (weakFadail?.grader ?? row.gradeAuthority),
+      gradeReference: row.isAthar ? null : lecture ? lectureWordingNote(row, locale) : (weakFadail?.ref ?? row.gradeReference),
       alsoIn: shuabAlsoIn(row, locale),
     },
     source: {

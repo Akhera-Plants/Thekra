@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_METHOD_CONFIG,
   activeSinLoops,
   addHabitLoop,
   addSinLoop,
@@ -10,7 +11,6 @@ import {
   currentStreak,
   emptyStore,
   endProgram,
-  HABIT_SETTLE_DAYS,
   habitSettlesOn,
   keptDays,
   limitBlock,
@@ -102,7 +102,7 @@ describe('habit limit: 3 young habits; a habit kept 90 days frees its place', ()
   it('several habits over the cap (from another device): unlocks when enough of them settle', () => {
     const s = storeOf(plan('a', '2026-10-01'), plan('b', '2026-10-02'), plan('c', '2026-10-03'), plan('d', '2026-10-04'));
     expect(limitBlock(s, '2026-10-10', 'sapling')?.unlocksOn).toBe('2026-12-31'); // b settles: 2 young left
-    expect(HABIT_SETTLE_DAYS).toBe(90);
+    expect(DEFAULT_METHOD_CONFIG.habitSettleDays).toBe(90);
   });
 
   it('periodic acts never count toward habits and never enter the streak', () => {
@@ -114,10 +114,9 @@ describe('habit limit: 3 young habits; a habit kept 90 days frees its place', ()
     expect(limitBlock(s, '2026-10-28', 'periodic', { isPeriodicAct })).toBeNull();
     // Every habit done on 10-27, the periodic act not: the day is complete only without the periodic act.
     const done: Store = { ...s, plans: s.plans.map((p) => (p.id === 'w' ? p : logDone(p, '2026-10-27', 2))) };
-    const opts = { now: Date.parse('2027-01-01T00:00:00Z') };
-    expect(streakDay(done, '2026-10-27', opts)).toBe('incomplete');
-    expect(streakDay(done, '2026-10-27', { ...opts, isPeriodicAct })).toBe('complete');
-    expect(currentStreak(done, '2026-10-27', { ...opts, isPeriodicAct })).toBe(1);
+    expect(streakDay(done, '2026-10-27')).toBe('incomplete');
+    expect(streakDay(done, '2026-10-27', { isPeriodicAct })).toBe('complete');
+    expect(currentStreak(done, '2026-10-27', { isPeriodicAct })).toBe(1);
   });
 
   it('periodic acts: 8, freed only by deleting one', () => {

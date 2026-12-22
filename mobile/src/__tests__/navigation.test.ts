@@ -43,6 +43,10 @@ describe('names and places follow the navigation map', () => {
       expect(lookup(en, item.labelKey)).toBe(f!.en);
       expect(item.path).toBe(f!.app);
     }
+    // «بستان العادات» is a tab of «سجلّي» and nowhere else (owner round 10): the tab carries the map's name.
+    expect(lookup(ar, 'habitsHub.record.gardenTab')).toBe(navName('garden', 'ar'));
+    expect(lookup(en, 'habitsHub.record.gardenTab')).toBe(navName('garden', 'en'));
+    expect(navFeature('garden')).toMatchObject({ parent: 'record', app: '/habits?tab=record', web: '/practice/record' });
     // The settings group heading is the map's «الإعدادات».
     const settings = MORE_MENU.find((g) => g.key === 'settings')!;
     expect(lookup(ar, settings.titleKey)).toBe(navName('settings', 'ar'));
@@ -50,12 +54,11 @@ describe('names and places follow the navigation map', () => {
   });
 
   it('lists the plan’s groups in order, each screen once, the settings rows last', () => {
-    // Round 6 (practice-core APP_MORE): the web «المزيد» + «بستان العادات», then the settings rows; no «تصفّح النصوص», no people page.
+    // Round 6 (practice-core APP_MORE): the web «المزيد», then the settings rows; no «تصفّح النصوص», no people page, no garden (round 10).
     expect(items.map((i) => i.key)).toEqual([
       'strategies',
       'saved',
       'circles',
-      'garden',
       'account',
       'privacy',
       'notifications',
@@ -162,7 +165,7 @@ describe('«عاداتي» and «حسابي»', () => {
 
   it('shows six tabs of «عاداتي» in reading order, «الكل» first', () => {
     expect(LAYOUT_HABITS_TABS).toEqual(['all', 'habits', 'prayers', 'tawba', 'periodic', 'record']);
-    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'السجل']);
+    expect(LAYOUT_HABITS_TABS.map((tab) => lookup(ar, `homeLayout.habitsTabs.${tab}`))).toEqual(['الكل', 'عاداتي', 'فرائضي', 'توباتي', 'الأعمال الدورية', 'سجلّي']);
   });
 
   it('keeps «المحفوظات», the strategies, «أوقات الصلاة» and «صحبة» out of «حسابي»', () => {
@@ -230,6 +233,13 @@ describe('«عاداتي › عاداتي» groups habits by part of the day', (
     expect(dayPartOf(anchored, { fajr: '05:30', dhuhr: '11:40', asr: '14:30', maghrib: '18:10', isha: '19:30' })).toBe('end');
     const dhuhr = plan('z', ['12:35'], ['after-dhuhr']);
     expect(dayPartOf(dhuhr, { fajr: '05:30', dhuhr: '11:20', asr: '14:30', maghrib: '16:50', isha: '18:10' })).toBe('start');
+  });
+
+  it('puts a time between midnight and fajr in the evening: الوتر at 03:00, 22:00 and 23:00 is not «الصباح» (round 9 ت-1)', () => {
+    expect(dayPartOf(plan('w', ['03:00', '22:00', '23:00']))).toBe('end');
+    expect(dayPartOf(plan('q', ['02:30']), { fajr: '04:50', dhuhr: '11:40', asr: '14:30', maghrib: '17:10', isha: '18:30' })).toBe('end');
+    expect(dayPartOf(plan('f', ['05:10']), { fajr: '04:50', dhuhr: '11:40', asr: '14:30', maghrib: '17:10', isha: '18:30' })).toBe('start');
+    expect(dayPartOf(plan('a', ['04:00'], ['after-fajr']), { fajr: '03:40', dhuhr: '11:40', asr: '14:30', maghrib: '19:10', isha: '20:30' })).toBe('start');
   });
 
   it('leaves out empty parts and keeps the order inside each', () => {

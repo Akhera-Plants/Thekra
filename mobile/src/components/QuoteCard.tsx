@@ -29,12 +29,12 @@ import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, ButtonPair, IconButton } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
-import { Notice } from '@/ui/feedback';
 import { Popover } from '@/ui/Popover';
 import { AtharNote, hasAtharNote } from './AtharNote';
+import { WeakHadithNote } from './WeakHadithNote';
 import { GradeBadge } from './GradeBadge';
-import { VerseAudioButton, VerseReciterLine } from './VerseAudioButton';
-import { stripOuterQuotes } from '@/lib/quote-text';
+import { VerseRecitation } from './VerseAudioButton';
+import { collapsedText, stripOuterQuotes } from '@/lib/quote-text';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { atharSpeakerLine, collectorReferences, gradeCitationLine, type QuoteShareLabels } from '@/lib/share/quote-share';
@@ -74,6 +74,7 @@ const makeStyles = (t: Theme) => ({
     padding: space.xl,
     gap: space.xl,
   },
+  top: { gap: space.md },
   header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: space.md },
   meta: { flex: 1, alignItems: 'flex-start' as const, gap: space.sm },
   typePill: {
@@ -133,20 +134,21 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const narrator = arabicUI ? quote.hadith?.narratorAr : quote.hadith?.narrator || quote.hadith?.narratorAr;
   const showSourceInCapsule = Boolean(sourceName && !(hadithRef && sourceName && hadithRef.includes(sourceName)));
   const translation = arabicUI ? null : quote.translation?.text;
-  const isWeak = grade === HadithGrade.DAIF || grade === HadithGrade.MAWDU;
+  const isWeak = grade === HadithGrade.DAIF;
   const handleOpenQuote = useCallback(() => router.push(`/quotes/${quote.id}`), [quote.id]);
   const handleOpenStudy = useCallback(
     () => router.push(linkId ? { pathname: '/quotes/study/[id]', params: { id: quote.id, linkId } } : `/quotes/study/${quote.id}`),
     [quote.id, linkId],
   );
   const [sharing, setSharing] = useState(false);
-  // The «أثر» pill opens what an athar is and whose saying this one is (beta notes, 2026-12; as on the website), in a
-  // panel over the card, so the text below it stays where it is (owner round 8, Q2).
-  const atharNote = hasAtharNote(quote, arabicUI);
-  const atharPill = useRef<View>(null);
-  const [atharOpen, setAtharOpen] = useState(false);
-  const handleToggleAthar = useCallback(() => setAtharOpen((open) => !open), []);
-  const handleCloseAthar = useCallback(() => setAtharOpen(false), []);
+  // The «أثر» pill opens what an athar is and whose saying this one is (beta notes, 2026-12), and a weak hadith's pill
+  // the scholars' method on it (owner, 2026-12-22), as on the website: in a panel over the card, so the text below it
+  // stays where it is (owner round 8, Q2).
+  const hasTypeNote = isWeak || hasAtharNote(quote, arabicUI);
+  const typePill = useRef<View>(null);
+  const [typeNoteOpen, setTypeNoteOpen] = useState(false);
+  const handleToggleTypeNote = useCallback(() => setTypeNoteOpen((open) => !open), []);
+  const handleCloseTypeNote = useCallback(() => setTypeNoteOpen(false), []);
   // Marks linked to an account are not shown or changed without its sign-in (a guest's own are).
   const access = usePracticeAccess();
   const showsRead = showRead && access === 'open';
@@ -154,16 +156,22 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const setStore = usePracticeStore((s) => s.setStore);
   const canMarkRead = showsRead && isQuoteId(quote.id);
   const handleToggleRead = useCallback(() => setStore((s) => setRead(s, quote.id, !read)), [setStore, quote.id, read]);
-  const [isLong, setIsLong] = useState(false);
+  const [measuredLines, setMeasuredLines] = useState<string[]>([]);
   const [expanded, setExpanded] = useState(false);
+  const isLong = measuredLines.length > COLLAPSED_LINES;
   const isCollapsed = !detail && isLong && !expanded;
   const handleMeasure = useCallback(
-    (e: NativeSyntheticEvent<TextLayoutEventData>) => setIsLong(e.nativeEvent.lines.length > COLLAPSED_LINES),
+    (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+      const lines = e.nativeEvent.lines.map((line) => line.text);
+      setMeasuredLines((prev) => (prev.length === lines.length && prev.every((line, i) => line === lines[i]) ? prev : lines));
+    },
     [],
   );
   const handleToggleExpanded = useCallback(() => setExpanded((value) => !value), []);
   const text = stripOuterQuotes(quote.textAr);
   const variant = isQuran ? 'quran' : 'reading';
+  // Cut between words (round 9 ت-4): a verse ends on a whole word with no ellipsis, a hadith on a whole word and «…».
+  const shownText = (isCollapsed && collapsedText(measuredLines, COLLAPSED_LINES, isQuran)) || text;
 
   const body = (
     <>
@@ -182,7 +190,7 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
       ) : null}
       {/* Alignment follows the text itself (Arabic starts on the right in either app direction). */}
       <Text variant={variant} textBreakStrategy="highQuality" numberOfLines={isCollapsed ? COLLAPSED_LINES : undefined}>
-        {text}
+        {shownText}
       </Text>
       {translation && !isCollapsed ? <Text variant="body">{translation}</Text> : null}
     </>
@@ -190,139 +198,133 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
 
   return (
     <View style={styles.card} accessibilityLabel={typeLabel}>
-      <View style={styles.header}>
-        <View style={styles.meta}>
-          {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only. */}
-          <View style={styles.capsuleRow}>
-            {atharNote ? (
-              <Pressable
-                ref={atharPill}
-                onPress={handleToggleAthar}
-                accessibilityRole="button"
-                accessibilityLabel={`${typeLabel}${t('quoteCard.atharNote.toggle')}`}
-                accessibilityState={{ expanded: atharOpen }}
-                hitSlop={8}
-                style={({ pressed }) => [styles.typePill, styles.typePillQuiet, pressed && styles.typePillPressed]}
-              >
-                <Icon icon={type.icon} size={14} tone="muted" />
-                <Text variant="caption" weight="medium" tone="muted">
-                  {typeLabel}
-                </Text>
-                <Icon icon={atharOpen ? ChevronUp : ChevronDown} size={14} tone="muted" />
-              </Pressable>
-            ) : (
-              <View style={[styles.typePill, isAthar && styles.typePillQuiet]}>
-                <Icon icon={type.icon} size={14} tone={isAthar ? 'muted' : 'link'} />
-                <Text variant="caption" weight="medium" tone={isAthar ? 'muted' : 'link'}>
-                  {typeLabel}
-                </Text>
+      <View style={styles.top}>
+        <View style={styles.header}>
+          <View style={styles.meta}>
+            {/* Row 1 (owner round 7, B3): the type and, beside it, the grade — the word only. */}
+            <View style={styles.capsuleRow}>
+              {hasTypeNote ? (
+                <Pressable
+                  ref={typePill}
+                  onPress={handleToggleTypeNote}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${typeLabel}${t(isWeak ? 'quoteCard.weakNote.toggle' : 'quoteCard.atharNote.toggle')}`}
+                  accessibilityState={{ expanded: typeNoteOpen }}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.typePill, styles.typePillQuiet, pressed && styles.typePillPressed]}
+                >
+                  <Icon icon={type.icon} size={14} tone="muted" />
+                  <Text variant="caption" weight="medium" tone="muted">
+                    {typeLabel}
+                  </Text>
+                  <Icon icon={typeNoteOpen ? ChevronUp : ChevronDown} size={14} tone="muted" />
+                </Pressable>
+              ) : (
+                <View style={[styles.typePill, isAthar && styles.typePillQuiet]}>
+                  <Icon icon={type.icon} size={14} tone={isAthar ? 'muted' : 'link'} />
+                  <Text variant="caption" weight="medium" tone={isAthar ? 'muted' : 'link'}>
+                    {typeLabel}
+                  </Text>
+                </View>
+              )}
+              {grade && grade !== HadithGrade.UNGRADED ? <GradeBadge grade={grade} /> : null}
+            </View>
+
+            {isHadith ? (
+              <View style={{ alignItems: 'flex-start', gap: 6 }}>
+                <View style={styles.capsuleRow}>
+                  {showSourceInCapsule || hadithRef ? (
+                    <View style={styles.capsule}>
+                      {showSourceInCapsule ? (
+                        <Text variant="caption" numberOfLines={1}>
+                          {sourceName}
+                        </Text>
+                      ) : null}
+                      {showSourceInCapsule && hadithRef ? <View style={styles.capsuleRule} /> : null}
+                      {hadithRef ? (
+                        <Text variant="caption" tone={showSourceInCapsule ? 'muted' : 'default'} numberOfLines={1} style={{ flexShrink: 1 }}>
+                          {hadithRef}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {collectors.map((line) => (
+                    <View key={line} style={styles.capsule}>
+                      <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
+                        {line}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                {narrator ? (
+                  <Text variant="caption" tone="muted">
+                    {`${t('quoteCard.narrator')}: ${narrator}`}
+                  </Text>
+                ) : null}
+                {gradeLine && !isAthar ? (
+                  <Text variant="caption" tone="muted" style={{ fontSize: 13 }}>
+                    {gradeLine}
+                  </Text>
+                ) : null}
+                {speakerLine ? (
+                  <Text variant="caption" tone="muted">
+                    {speakerLine}
+                  </Text>
+                ) : null}
               </View>
-            )}
-            {grade && grade !== HadithGrade.UNGRADED ? <GradeBadge grade={grade} /> : null}
+            ) : null}
+
+            {!isQuran && !isHadith ? (
+              <Text variant="caption" tone="muted" style={{ fontSize: 13 }}>
+                {sourceName ?? quote.book?.bookTitle ?? typeLabel}
+              </Text>
+            ) : null}
           </View>
 
-          {isQuran && quote.quran ? (
-            <View style={styles.capsuleRow}>
-              {surahName || (quote.quran.surahNumber && quote.quran.ayahNumber) ? (
-                <View style={styles.capsule}>
-                  {surahName ? (
-                    <Text variant="caption" numberOfLines={1}>
-                      {surahName}
-                    </Text>
-                  ) : null}
-                  {quote.quran.surahNumber && quote.quran.ayahNumber ? (
-                    <>
-                      <View style={styles.capsuleRule} />
-                      <Text variant="caption" tone="muted" style={{ writingDirection: 'ltr' }}>
-                        {`${quote.quran.surahNumber}:${quote.quran.ayahNumber}`}
-                      </Text>
-                    </>
-                  ) : null}
-                </View>
-              ) : null}
-              {/* No «القرآن الكريم» beside «آية قرآنية» (owner round 7, B8). */}
-            </View>
-          ) : null}
-          {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-            <VerseReciterLine surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} />
-          ) : null}
-
-          {isHadith ? (
-            <View style={{ alignItems: 'flex-start', gap: 6 }}>
-              <View style={styles.capsuleRow}>
-                {showSourceInCapsule || hadithRef ? (
-                  <View style={styles.capsule}>
-                    {showSourceInCapsule ? (
-                      <Text variant="caption" numberOfLines={1}>
-                        {sourceName}
-                      </Text>
-                    ) : null}
-                    {showSourceInCapsule && hadithRef ? <View style={styles.capsuleRule} /> : null}
-                    {hadithRef ? (
-                      <Text variant="caption" tone={showSourceInCapsule ? 'muted' : 'default'} numberOfLines={1} style={{ flexShrink: 1 }}>
-                        {hadithRef}
-                      </Text>
-                    ) : null}
-                  </View>
+          <View style={styles.actions}>
+            {shareable && (isQuran || isHadith) ? (
+              <IconButton icon={Share2} label={t('share.action')} onPress={() => setSharing(true)} />
+            ) : null}
+            {onToggleFavorite ? (
+              <IconButton
+                icon={isFavorite ? BookmarkCheck : Bookmark}
+                label={isFavorite ? t('quoteCard.favoriteRemove') : t('quoteCard.favoriteAdd')}
+                onPress={onToggleFavorite}
+                active={isFavorite}
+              />
+            ) : null}
+          </View>
+        </View>
+        {/* The surah (no «القرآن الكريم» beside «آية قرآنية», B8), the listen button and «تغيير القارئ» beside it. */}
+        {isQuran && quote.quran ? (
+          <View style={styles.capsuleRow}>
+            {surahName || (quote.quran.surahNumber && quote.quran.ayahNumber) ? (
+              <View style={styles.capsule}>
+                {surahName ? (
+                  <Text variant="caption" numberOfLines={1}>
+                    {surahName}
+                  </Text>
                 ) : null}
-                {collectors.map((line) => (
-                  <View key={line} style={styles.capsule}>
-                    <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
-                      {line}
+                {quote.quran.surahNumber && quote.quran.ayahNumber ? (
+                  <>
+                    <View style={styles.capsuleRule} />
+                    <Text variant="caption" tone="muted" style={{ writingDirection: 'ltr' }}>
+                      {`${quote.quran.surahNumber}:${quote.quran.ayahNumber}`}
                     </Text>
-                  </View>
-                ))}
+                  </>
+                ) : null}
               </View>
-              {narrator ? (
-                <Text variant="caption" tone="muted">
-                  {`${t('quoteCard.narrator')}: ${narrator}`}
-                </Text>
-              ) : null}
-              {gradeLine && !isAthar ? (
-                <Text variant="caption" tone="muted" style={{ fontSize: 13 }}>
-                  {gradeLine}
-                </Text>
-              ) : null}
-              {speakerLine ? (
-                <Text variant="caption" tone="muted">
-                  {speakerLine}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          {!isQuran && !isHadith ? (
-            <Text variant="caption" tone="muted" style={{ fontSize: 13 }}>
-              {sourceName ?? quote.book?.bookTitle ?? typeLabel}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.actions}>
-          {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-            <VerseAudioButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} reciterOnLongPress />
-          ) : null}
-          {shareable && (isQuran || isHadith) ? (
-            <IconButton icon={Share2} label={t('share.action')} onPress={() => setSharing(true)} />
-          ) : null}
-          {onToggleFavorite ? (
-            <IconButton
-              icon={isFavorite ? BookmarkCheck : Bookmark}
-              label={isFavorite ? t('quoteCard.favoriteRemove') : t('quoteCard.favoriteAdd')}
-              onPress={onToggleFavorite}
-              active={isFavorite}
-            />
-          ) : null}
-        </View>
+            ) : null}
+            <VerseRecitation quote={quote} reciterOnLongPress />
+          </View>
+        ) : null}
       </View>
 
-      {atharNote ? (
-        <Popover visible={atharOpen} anchor={atharPill} label={typeLabel} onClose={handleCloseAthar}>
-          <AtharNote quote={quote} />
+      {hasTypeNote ? (
+        <Popover visible={typeNoteOpen} anchor={typePill} label={typeLabel} onClose={handleCloseTypeNote}>
+          {isWeak ? <WeakHadithNote /> : <AtharNote quote={quote} />}
         </Popover>
       ) : null}
-
-      {detail && isWeak ? <Notice>{t('quoteDetail.weakNotice')}</Notice> : null}
 
       {detail ? (
         <View style={styles.body}>{body}</View>

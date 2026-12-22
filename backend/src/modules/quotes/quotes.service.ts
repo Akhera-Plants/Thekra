@@ -29,6 +29,7 @@ import {
 } from '../../common/mappers/quote.mapper.js';
 import { findIdsByNormalizedArabic, findIdsByNormalizedArabicOrdered } from '../../common/text/arabic-search.js';
 import { parsePrintedReference, utcDayNumber } from '../../common/text/printed-reference.js';
+import { isHiddenExplanation, readableAshur } from './hidden-explanations.js';
 import { unfeaturableTextIds } from './text-review.js';
 import { autoLinkExclusion } from '../classification/public-taxonomy.js';
 import { GradePolicy } from '../hadith/grade-policy.js';
@@ -286,6 +287,8 @@ export class QuotesService {
     grades?: HadithGrade[];
     includeWeak?: boolean;
     kind?: 'verse' | 'hadith' | 'athar';
+    /** The good deed whose page asks: its weak hadith of the virtues join the list (GradePolicy.weakFadailClause). */
+    fadailOf?: string;
   }): {
     quoteFilter: Prisma.QuoteWhereInput;
     allowedGrades: HadithGrade[];
@@ -297,8 +300,9 @@ export class QuotesService {
     const quoteFilter: Prisma.QuoteWhereInput = {
       AND: [
         ...(query.type?.length ? [{ type: { in: query.type } }] : []),
-        GradePolicy.whereClause(allowedGrades),
-        GradePolicy.readerClause(),
+        ...(query.fadailOf && !query.grades?.length
+          ? [{ OR: [{ AND: [GradePolicy.whereClause(allowedGrades), GradePolicy.readerClause()] }, GradePolicy.weakFadailClause(query.fadailOf)] }]
+          : [GradePolicy.whereClause(allowedGrades), GradePolicy.readerClause()]),
         ...(query.kind ? [this.buildKindFilter(query.kind)] : []),
       ],
     };
@@ -1219,7 +1223,8 @@ export class QuotesService {
 
   /**
    * The explanation rows of a public text (404 otherwise, as quote detail): sharh / fawaid / gharib / long sharh by
-   * quote id, and for a verse every tafsir passage that covers its ayah. Ordered by sortOrder, then id.
+   * quote id, and for a verse every tafsir passage that covers its ayah, without the rows of
+   * hidden-explanations.yaml. Ordered by sortOrder, then id.
    * Shared by GET /quotes/:id/explanations and the reader (quote-reader.service.ts).
    */
   async publicExplanationRows(quoteId: string, lang: 'ar' | 'en' = 'ar') {
@@ -1238,6 +1243,7 @@ export class QuotesService {
         textSource: true,
         textVerifiedAt: true,
         apiProvider: true,
+        externalId: true,
       },
     });
     if (!quote) {
@@ -1291,6 +1297,7 @@ export class QuotesService {
     const surah = quote.surahNumber;
     const ayah = quote.ayahNumber;
     const covering = rows.filter((row) => {
+      if (isHiddenExplanation(row, quote)) return false;
       if (row.kind !== ExplanationKind.TAFSIR || !row.ayahKey || surah == null || ayah == null) return row.kind !== ExplanationKind.TAFSIR;
       const match = /^(\d+):(\d+)(?:-(\d+))?$/.exec(row.ayahKey);
       if (!match) return false;
@@ -1299,6 +1306,9 @@ export class QuotesService {
       return Number(match[1]) === surah && ayah >= start && ayah <= end;
     });
 
-    return { quote: { id: quote.id, type: quote.type }, rows: covering };
+    return {
+      quote: { id: quote.id, type: quote.type },
+      rows: covering.map((row) => ({ ...row, text: readableAshur(row) })),
+    };
   }
 }

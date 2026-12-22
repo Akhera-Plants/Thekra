@@ -1,7 +1,7 @@
 /**
  * «صلة الرحم والأحباب» (owner round 6, §6; C-05, C-10, C-01i): the detail of ONE periodic act inside «الأعمال
  * الدورية». «أهلي وناسي» does not exist any more: its people lists live HERE, inside the act, never as a page, menu
- * entry or tab of their own (the route `/practice/kinship` is kept so older links, notifications and the garden still
+ * entry or tab of their own (the route `/practice/kinship` is kept so older links and notifications still
  * land; the data is the same `Relative` rows, nothing migrates). A nickname and a rhythm per person, never contact
  * details (practice-core `looksLikeContactDetails` through kinship-form.ts). Top to bottom: «هذا الأسبوع» (everyone due
  * or overdue, from every list), then one section per list — الأقارب، الوالدان، الجيران، الأصدقاء، المرضى — each with

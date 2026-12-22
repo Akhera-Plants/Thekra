@@ -33,6 +33,7 @@ jest.mock('../lib/api/practice', () => ({
 
 import { postPracticeSync } from '../lib/api/practice';
 import { DEVICE_KEY_STORE } from '../lib/practice/device-key';
+import { ONBOARDING_KEY } from '../lib/practice/onboarding-flag';
 import { HEART_KEY, LEGACY_READING_SPOTS_KEY, SIN_KEY, STORE_KEY, SYNC_META_KEY, usePracticeStore } from '../lib/practice/practice-store';
 import { clearSyncMeta, syncPractice } from '../lib/practice/sync-runner';
 
@@ -124,7 +125,11 @@ describe('sign-out wipe and the next account', () => {
     await flush();
     expect(dump()).toContain('quran-wird');
     expect(mockStorage.get(HEART_KEY)).toContain('رسالة سرية');
+    mockStorage.set(ONBOARDING_KEY, 'seen');
+    usePracticeStore.setState((s) => ({ prefs: { ...s.prefs, sinScreenCapture: true } }));
     await usePracticeStore.getState().wipeAll();
+    expect(usePracticeStore.getState().prefs.sinScreenCapture).toBe(false);
+    expect(mockStorage.has(ONBOARDING_KEY)).toBe(false);
     expect(mockStorage.has(SIN_KEY)).toBe(false);
     expect(mockStorage.has(HEART_KEY)).toBe(false);
     expect(mockSecure.has(DEVICE_KEY_STORE)).toBe(false);

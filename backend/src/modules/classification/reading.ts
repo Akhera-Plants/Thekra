@@ -40,7 +40,7 @@ export function basisPriority(basis: string): number {
 /**
  * The public reading order of a topic's texts (`meta.ordering`): verses, then Sahihayn hadith, then the other texts,
  * with CHAPTER_AYAH verses at the very end. Inside each band: basis priority, relevanceScore (nulls last), grade,
- * newest text, link id. Every topic list and «الميزان» (the first text of the list) use this order.
+ * newest text, link id. A weak hadith of the virtues closes the list. Every topic list and «الميزان» (the first text of the list) use this order.
  */
 export const READING_ORDER = 'ayah,sahihayn,hadith,chapter-ayah';
 
@@ -51,7 +51,7 @@ export const READING_SELECT = {
   classifiedBy: true,
   note: true,
   quoteId: true,
-  quote: { select: { type: true, sourceId: true, grade: true, createdAt: true } },
+  quote: { select: { type: true, sourceId: true, grade: true, isAthar: true, createdAt: true } },
 } as const;
 
 export interface ReadingRow {
@@ -65,8 +65,14 @@ export interface ReadingRow {
     type: string;
     sourceId: string | null;
     grade: string | null;
+    isAthar?: boolean;
     createdAt: Date;
   };
+}
+
+/** A hadith with no accepted grade: on a public list, a weak hadith of the virtues (GradePolicy.weakFadailClause). */
+function isWeakHadith({ quote }: ReadingRow): boolean {
+  return quote.type === 'HADITH' && quote.isAthar === false && quote.grade !== 'SAHIH' && quote.grade !== 'HASAN';
 }
 
 /** `countsByType` from ranked link rows: distinct texts per type (what a groupBy over the links gave). */
@@ -122,6 +128,8 @@ export function readingTier(row: {
 export function compareReading(a: ReadingRow, b: ReadingRow): number {
   const tier = readingTier(a) - readingTier(b);
   if (tier !== 0) return tier;
+  const weak = Number(isWeakHadith(a)) - Number(isWeakHadith(b));
+  if (weak !== 0) return weak;
   const basis = basisPriority(a.basis) - basisPriority(b.basis);
   if (basis !== 0) return basis;
   if (a.relevanceScore == null && b.relevanceScore != null) return 1;

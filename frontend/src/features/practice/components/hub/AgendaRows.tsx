@@ -1,10 +1,11 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { Check, NotebookPen, Plus, Sparkles, Undo2 } from 'lucide-react';
+import { Check, Minus, NotebookPen, Plus, Sparkles, Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   showsInlineCounter,
+  slipsCountKey,
   type HabitItem,
   type MakeUpOffer,
   type OccasionItem,
@@ -19,10 +20,12 @@ import { Button } from '@/components/shared/kit/button';
 import { formatDigits } from '@/lib/format/digits';
 import { langOf } from '@/lib/practice/kinship';
 import { setMomentSource } from '@/lib/practice/local-store';
+import type { MissedDay } from '@/lib/practice/make-up';
 import type { PracticeHabit, ScheduleBasis } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { usePlanWords } from '../plan-words';
 import { ChosenMakeUp, FixButton } from '../wird/FixDialog';
+import { SlipReturnButton } from '../wird/MakeUpSection';
 
 type Href = Parameters<typeof Link>[0]['href'];
 
@@ -30,7 +33,7 @@ interface RowShellProps {
   lead: ReactNode;
   href: Href;
   title: ReactNode;
-  detail: ReactNode;
+  detail?: ReactNode;
   detailId?: string;
   isMuted?: boolean;
   undo?: ReactNode;
@@ -41,7 +44,7 @@ interface RowShellProps {
 }
 
 /** One line of the day: the control (or icon) at the start, then a link to the item's own page. */
-function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing, tourStep }: RowShellProps) {
+export function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, trailing, tourStep }: RowShellProps) {
   return (
     <li className="flex flex-col py-2" data-tour={tourStep}>
       <div className="flex items-center gap-2">
@@ -52,9 +55,11 @@ function RowShell({ lead, href, title, detail, detailId, isMuted = false, undo, 
         >
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className={cn('text-base leading-7 font-medium break-words', isMuted && 'text-muted-foreground')}>{title}</span>
-            <span id={detailId} className="text-sm leading-6 text-muted-foreground">
-              {detail}
-            </span>
+            {detail ? (
+              <span id={detailId} className="text-sm leading-6 text-muted-foreground">
+                {detail}
+              </span>
+            ) : null}
           </span>
           <DirectionalArrow className="size-4 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />
         </Link>
@@ -128,7 +133,7 @@ function InlineUndo({ kind, onUndo }: { kind: UndoKind; onUndo: () => void }) {
   );
 }
 
-function IconLead({ children }: { children: ReactNode }) {
+export function IconLead({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden
@@ -155,8 +160,11 @@ interface HabitRowProps {
   onMinimum?: () => void;
   /** The day holds the minimum but not the whole amount. */
   minimumMet?: boolean;
-  /** Today, when the row is today's: «صلّحها» shows on a habit missed yesterday or twice in a row. */
+  /** Today, when the row is today's: «صلّحها» shows on a habit missed yesterday or twice in a row, or one that can still be made up. */
   today?: string;
+  habits: ReadonlyMap<string, PracticeHabit>;
+  /** The last missed day that may still be made up, or answered with another good deed. */
+  missed?: MissedDay | null;
   /** Two asked days missed in a row: «صلّحها» offers one good deed (F-08 a). */
   makeUp?: MakeUpOffer | null;
   /** Round 6 (reference): a counted habit (pages, times…) logs one more from the row: «2 / 4 +». */
@@ -165,7 +173,7 @@ interface HabitRowProps {
   afterLog?: ReactNode;
 }
 
-export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, makeUp = null, onAddOne, afterLog }: HabitRowProps) {
+export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, habits, missed = null, makeUp = null, onAddOne, afterLog }: HabitRowProps) {
   const t = useTranslations('practice.hub.day');
   const tToday = useTranslations('practice.today');
   const tHeart = useTranslations('practice.heart');
@@ -191,14 +199,15 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
     </>
   ) : chosen ? (
     <ChosenMakeUp deed={chosen} />
-  ) : (makeUp || item.missedYesterday) && !item.complete && isEnabled && today ? (
+  ) : (missed || ((makeUp || item.missedYesterday) && !item.complete)) && isEnabled && today ? (
     <p className="ps-[3.25rem]">
       <FixButton
         plan={plan}
         title={words.title}
         today={today}
         offer={makeUp}
-        missedYesterday={item.missedYesterday === true}
+        missed={missed}
+        habits={habits}
         onMinimum={onMinimum}
       />
     </p>
@@ -238,6 +247,94 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
       }
       tourStep="today"
     />
+  );
+}
+
+interface SlipsRowProps {
+  item: HabitItem;
+  plan: Plan;
+  habit: PracticeHabit | undefined;
+  /** The row's day. */
+  date: string;
+  isEnabled: boolean;
+  disabledNoteId: string;
+  /** «لم أزلّ اليوم» (0), or the count taken back when the day is entered. */
+  onToggle: () => void;
+  /** The day's count, one more or one less. */
+  onCount: (slips: number) => void;
+  /** Today, with the last day of a slip not yet answered with a good deed: «عُد بعمل صالح». */
+  today?: string;
+  habits: ReadonlyMap<string, PracticeHabit>;
+  missed?: MissedDay | null;
+}
+
+/**
+ * «منهجية الزلّات»: a habit of leaving a sin, entered by its count. The circle says «لم أزلّ» (0); «+» adds a slip as it
+ * happens, so the evening only confirms. Over the near target the day is a slip day, said nowhere here: no blame on the row.
+ */
+export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, onToggle, onCount, today, habits, missed = null }: SlipsRowProps) {
+  const t = useTranslations('practice.hub.day.slips');
+  const words = usePlanWords(plan, habit);
+  const detailId = useId();
+  const slips = plan.slips?.[date];
+  const detail = useSlipsDetail(plan, slips);
+  return (
+    <RowShell
+      lead={
+        <CheckControl
+          label={t(slips ? 'entered' : 'noSlip', { title: words.title })}
+          state={slips !== undefined}
+          detailId={detailId}
+          isEnabled={isEnabled}
+          disabledNoteId={disabledNoteId}
+          onToggle={onToggle}
+        />
+      }
+      href={`/practice/habits/${plan.id}`}
+      title={
+        <span lang={words.titleLang} dir={words.titleLang ? 'rtl' : undefined}>
+          {words.title}
+        </span>
+      }
+      detail={detail}
+      detailId={detailId}
+      isMuted={item.complete && slips === 0}
+      undo={
+        missed && today && isEnabled ? (
+          <p className="ps-[3.25rem]">
+            <SlipReturnButton plan={plan} title={words.title} missed={missed} habits={habits} today={today} />
+          </p>
+        ) : null
+      }
+      trailing={isEnabled ? <SlipCounter slips={slips} title={words.title} onCount={onCount} /> : null}
+    />
+  );
+}
+
+/** The line under a habit of slips: its target before the day is entered, then what was entered against it. */
+export function useSlipsDetail(plan: Plan, slips: number | undefined): string {
+  const t = useTranslations('practice.hub.day.slips');
+  const target = plan.method?.target ?? 0;
+  if (slips === undefined) return target === 0 ? t('targetZero') : t('target', { n: formatDigits(target) });
+  if (slips === 0) return t('none');
+  return t(slipsCountKey(slips, target), { n: formatDigits(slips), target: formatDigits(target) });
+}
+
+/** A day's count of slips: «+» adds one, «−» takes one back (shown once there is one). */
+export function SlipCounter({ slips, title, onCount }: { slips: number | undefined; title: string; onCount: (slips: number) => void }) {
+  const t = useTranslations('practice.hub.day.slips');
+  return (
+    <span className="flex shrink-0 items-center gap-1.5">
+      {slips ? (
+        <>
+          <Button variant="outline" tone="neutral" size="sm" iconOnly icon={<Minus aria-hidden />} aria-label={t('remove')} onClick={() => onCount(slips - 1)} />
+          <span className="min-w-5 text-center text-base font-medium tabular-nums" aria-hidden>
+            {formatDigits(slips)}
+          </span>
+        </>
+      ) : null}
+      <Button variant="outline" size="sm" iconOnly icon={<Plus aria-hidden />} aria-label={t('add', { title })} onClick={() => onCount((slips ?? 0) + 1)} />
+    </span>
   );
 }
 
@@ -315,12 +412,15 @@ export function OccasionLine({ item, basis }: OccasionRowProps) {
   const tCalendar = useTranslations('calendarPage');
   const locale = useLocale();
   return (
-    <li className="flex items-center gap-2 text-sm leading-7">
-      <Sparkles aria-hidden className="size-4 shrink-0 text-intent-good-deed" />
-      <Link href={`/good-deeds/${item.deed}`} className="text-link font-medium">
-        {locale === 'en' ? item.titleEn : item.titleAr}
-      </Link>
-      <span className="text-muted-foreground">· {basis === 'organizational' ? tCalendar('organizational') : t('occasion')}</span>
+    <li className="flex items-start gap-2 text-sm leading-7">
+      <Sparkles aria-hidden className="mt-1.5 size-4 shrink-0 text-intent-good-deed" />
+      {/* The kind goes under the name, so a long name never pushes it into a column of its own (round 9, و39). */}
+      <span className="flex min-w-0 flex-col">
+        <Link href={`/good-deeds/${item.deed}`} className="text-link font-medium">
+          {locale === 'en' ? item.titleEn : item.titleAr}
+        </Link>
+        <span className="text-muted-foreground">{basis === 'organizational' ? tCalendar('organizational') : t('occasion')}</span>
+      </span>
     </li>
   );
 }

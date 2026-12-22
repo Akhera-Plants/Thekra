@@ -23,7 +23,8 @@ import { useTranslation } from 'react-i18next';
 import { Archive, BellOff, BellRing, PencilLine, RotateCcw, SearchX, Trash2 } from 'lucide-react-native';
 import {
   addHabitLoop,
-  ANCHOR_LABELS,
+  anchorLabel,
+  isTimeless,
   archiveNote,
   correctLog,
   decreaseTo,
@@ -33,6 +34,9 @@ import {
   habitCompletion,
   habitMilestones,
   increase,
+  isPeopleRight,
+  isSlipsPlan,
+  showsMinimum,
   isArchived,
   isCustomPeriodic,
   isPrayerAnchor,
@@ -73,9 +77,11 @@ import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { EvidenceList } from '@/components/practice/EvidenceList';
 import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
+import { MakeUpAction, useMakeUpOffer } from '@/components/practice/MakeUp';
 import { MonthPanel } from '@/components/practice/PlanHistoryAndSettings';
 import { PlanEditSheet } from '@/components/practice/PlanEditSheet';
 import { TodayPanel } from '@/components/practice/PlanTodayCard';
+import { SlipsRow } from '@/components/practice/habits/TodayRows';
 import { ArchiveSheet } from '@/components/practice/habits/HabitActions';
 import { PendingAsks } from '@/components/practice/habits/TodayTab';
 import { ruleWords } from '@/components/practice/habits/PeriodicTab';
@@ -97,6 +103,7 @@ import {
   SectionDivider,
   SwitchRow,
   Text,
+  TextLink,
   UnderlineTabs,
   Wrap,
   toast,
@@ -130,6 +137,7 @@ export default function PlanScreen() {
   const styles = useStyles(makeStyles);
   const hydrated = usePracticeStore((s) => s.hydrated);
   const store = usePracticeStore((s) => s.store);
+  const planDays = usePlanDays();
   const plan = store.plans.find((p) => p.id === id);
   const setStore = usePracticeStore((s) => s.setStore);
   const catalog = usePracticeCatalog(locale);
@@ -154,7 +162,7 @@ export default function PlanScreen() {
   }
 
   const d = today();
-  const view = planView(plan, d);
+  const view = planView(plan, d, { store, planDays });
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amountLabel = (n: number) => formatAmount(n, plan.unit, habit, locale, unitFallback);
   const title = habit ? pick(habit, 'title', locale) : plan.title;
@@ -162,12 +170,16 @@ export default function PlanScreen() {
   const weekdays = ruleToWeekdays(planRule(plan, habits));
   const lang = i18n.language === 'en' ? 'en' : 'ar';
   const rule = planRule(plan, habits);
-  const slotWords = slotChoices(plan).map((s) => (isPrayerAnchor(s) ? ANCHOR_LABELS[lang][s] : show(s)));
+  const periodicAct = isCustomPeriodic(plan) || habit?.kind === 'periodic';
+  // «بلا وقت» (owner 2026-12-22): its stored hour is not shown; it is counted in the evening.
+  const timeless = habit !== undefined && !periodicAct && isTimeless(habit);
+  const slotWords = timeless ? [] : slotChoices(plan).map((s) => (isPrayerAnchor(s) ? anchorLabel(s, lang, habit?.beforePrayer) : show(s)));
   const schedule = [rule ? ruleWords(rule, t, locale, names.weekday) : null, slotWords.join(lang === 'ar' ? '، ' : ', ')].filter(Boolean).join(' · ');
   // A periodic act is a reminder, not a commitment (C-10 / C-17): no minimum. Round 7 (C3): the minimum is shown here,
   // in the head, and edited from «تعديل العادة» only.
-  const periodicAct = isCustomPeriodic(plan) || habit?.kind === 'periodic';
-  const headLine = periodicAct ? schedule : [schedule, t('habitsHub.minimum.headLine', { amount: amountLabel(minimumOf(plan)) })].filter(Boolean).join(' · ');
+  // No «القدر الأدنى» equal to the amount itself (round 9 ت-18), nor its «؟».
+  const showMinimum = !periodicAct && showsMinimum(plan);
+  const headLine = showMinimum ? [schedule, t('habitsHub.minimum.headLine', { amount: amountLabel(minimumOf(plan)) })].filter(Boolean).join(' · ') : schedule;
 
   function update(fn: (p: Plan) => Plan) {
     setStore((s) => updatePlan(s, id as string, fn));
@@ -220,7 +232,8 @@ export default function PlanScreen() {
   );
   const archiveInfo = archived ? archiveLine(archiveNote(plan, d)) : null;
   // A periodic act keeps «المتابعة» and «التذكيرات» only — no habit loop, no «العودة بعد انقطاع», no daily questions.
-  const tabs: readonly Tab[] = periodicAct ? ['follow', 'reminders'] : TABS;
+  // People's rights have no «صلّحها» by an amount: what follows a wrong is on «المتابعة» (PeopleRights.tsx).
+  const tabs: readonly Tab[] = periodicAct ? ['follow', 'reminders'] : isPeopleRight(plan) ? TABS.filter((key) => key !== 'return') : TABS;
   const shownTab: Tab = tabs.includes(tab) ? tab : 'follow';
 
   return (
@@ -232,19 +245,28 @@ export default function PlanScreen() {
       <View style={styles.head}>
         <View style={styles.headTop}>
           <View style={styles.grow}>
-            <Text variant="title">{amountLabel(view.required)}</Text>
+            {/* A habit of slips has a target, not an amount: «مرة واحدة» said nothing (round 9, video #66). People's rights have neither. */}
+            {isPeopleRight(plan) ? null : (
+              <Text variant="title">
+                {isSlipsPlan(plan)
+                  ? (plan.method?.target ?? 0) === 0
+                    ? t('habitsHub.today.slips.targetZero')
+                    : t('habitsHub.today.slips.target', { n: plan.method?.target ?? 0 })
+                  : amountLabel(view.required)}
+              </Text>
+            )}
             <View style={styles.headLine}>
               <Text variant="small" tone="muted" style={styles.shrink}>
                 {headLine}
               </Text>
               {/* «القدر الأدنى» stands here without its meaning: «؟» opens it (owner 2026-12-19). */}
-              {periodicAct ? null : (
+              {showMinimum ? (
                 <View style={styles.inlineTip}>
                   <HelpTip label={t('habitsHub.minimum.helpLabel')} title={t('habitsHub.minimum.title')}>
                     {t('habitsHub.minimum.hint')}
                   </HelpTip>
                 </View>
-              )}
+              ) : null}
             </View>
           </View>
           <Button label={t('habitsHub.plan.editHabit')} icon={PencilLine} variant="outline" size="sm" onPress={() => setEditing(true)} />
@@ -277,7 +299,9 @@ export default function PlanScreen() {
         title={title}
         today={d}
         amountLabel={amountLabel}
-        withAmounts={!periodicAct}
+        withAmounts={!periodicAct && !isSlipsPlan(plan)}
+        timeless={timeless}
+        beforePrayer={habit?.beforePrayer}
         window={habit?.window}
         ruleWeekdays={weekdays}
         onClose={() => setEditing(false)}
@@ -302,6 +326,8 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const locale = useUiLocale();
+  const store = usePracticeStore((s) => s.store);
+  const planDays = usePlanDays();
   const setStore = usePracticeStore((s) => s.setStore);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
@@ -309,20 +335,25 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   const [fixing, setFixing] = useState(false);
   const [relapseDismissed, setRelapseDismissed] = useState(false);
   const d = today();
-  const view = planView(plan, d);
+  const view = planView(plan, d, { store, planDays });
+  const missedDay = useMakeUpOffer(plan, d);
+  const makeUp = missedDay ? <MakeUpAction plan={plan} offer={missedDay} title={title} today={d} /> : null;
   const completion = habitCompletion(plan, d);
   const lines = milestoneLines(habitMilestones(plan, d));
   const update = (fn: (p: Plan) => Plan) => setStore((s) => updatePlan(s, plan.id, fn));
   const unitLabel = habit ? pick(habit, 'unitLabel', locale) || t(`practice.units.${plan.unit}`) : t(`practice.units.${plan.unit}`);
   return (
     <>
-      {!archived ? (
+      {!archived && isSlipsPlan(plan) ? (
+        <SlipsRow plan={plan} title={title} today={d} last linked={false} makeUp={makeUp} />
+      ) : !archived ? (
         <TodayPanel
           plan={plan}
           view={view}
           today={d}
           amountLabel={amountLabel}
           unitLabel={unitLabel}
+          rakah={habit?.rakah}
           fixing={fixing}
           onLog={(amount) => {
             update((p) => logForDay(p, d, amount, today()));
@@ -337,6 +368,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
           onFixCancel={() => setFixing(false)}
         />
       ) : null}
+      {makeUp && !isSlipsPlan(plan) ? <Wrap>{makeUp}</Wrap> : null}
 
       {periodicAct ? null : (
         <>
@@ -346,9 +378,10 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
       )}
 
       <SectionDivider />
-      {periodicAct ? null : (
+      {/* No progress to show (people's rights): the section goes with its title. */}
+      {periodicAct || completion === null ? null : (
       <Section title={t('habitsHub.plan.progress')}>
-        <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, done: completion.doneDays, target: completion.targetDays })}</Text>
+        <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}</Text>
         {lines.map((key) => (
           <Text key={key} variant="small" tone="link">
             {t(key)}
@@ -401,7 +434,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
               },
               variant: 'outline',
             }}
-            secondary={{ label: t('practice.relapse.keep'), onPress: () => setRelapseDismissed(true), variant: 'ghost' }}
+            secondary={{ label: t('practice.relapse.keep'), onPress: () => setRelapseDismissed(true) }}
           />
         </NextStep>
       ) : null}
@@ -417,6 +450,15 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
         limit={1}
         moreHref={habit ? `/good-deeds/${habit.deed}` : undefined}
       />
+      {/* A habit made from a good deed's topic has no texts of its own: they are on the deed's page. */}
+      {habit && !habit.evidence?.length ? (
+        <Section title={t('practice.evidenceDeedTitle')}>
+          <Text variant="small" tone="muted">
+            {t('practice.deedTexts')}
+          </Text>
+          <TextLink label={t('practice.readAboutDeed')} onPress={() => router.push(`/good-deeds/${habit.deed}`)} />
+        </Section>
+      ) : null}
 
     </>
   );
@@ -492,6 +534,8 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
   const setPrefs = usePracticeStore((s) => s.setPrefs);
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const habit = habitFor(plan, habits);
+  // A habit with no time is reminded once in the evening, and its hint says so (round 9, ر6).
+  const timeless = habit !== undefined && !isCustomPeriodic(plan) && habit.kind !== 'periodic' && isTimeless(habit);
   const show = useDisplayTime();
   const d = today();
   const prayerDay = currentPrayerDay(d);
@@ -518,7 +562,7 @@ function RemindersTab({ plan, schedule, onEdit }: TabProps & { schedule: string;
         {habitReminders ? (
           <SwitchRow
             label={t('habitsHub.plan.reminder.label')}
-            hint={reminderOn ? t('habitsHub.plan.reminder.onHint') : t('habitsHub.plan.reminder.offHint')}
+            hint={reminderOn ? t(timeless ? 'habitsHub.plan.reminder.onHintEvening' : 'habitsHub.plan.reminder.onHint') : t('habitsHub.plan.reminder.offHint')}
             value={reminderOn}
             onValueChange={(on) => setPrefs((p) => ({ ...p, mutedPlans: muted(p.mutedPlans, plan.id, !on) }))}
           />
@@ -551,7 +595,7 @@ function ReturnTab({ plan, title, amountLabel }: TabProps & { amountLabel: (n: n
   const planDays = usePlanDays();
   const [mending, setMending] = useState(false);
   const d = today();
-  const view = planView(plan, d);
+  const view = planView(plan, d, { store, planDays });
   const mend = mendState({
     offer: makeUpOffer(store, plan, d, { ...planDays, heart }),
     missedYesterday: missedDayBefore(store, plan, d, planDays),

@@ -62,7 +62,7 @@ const makeStyles = (t: Theme) => ({
   review: { gap: space.xs, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   learn: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   prompts: { gap: space.xs, paddingTop: space.sm },
-  more: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const },
+  more: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const, paddingHorizontal: space.md, borderRadius: radius.control, borderWidth: 1, borderColor: t.colors.controlBorder, backgroundColor: t.colors.card },
 });
 
 /** `weekFirst`: opened on «الأسبوع» (the weekly reminder and the home's invitation, `?part=week`). */
@@ -290,12 +290,13 @@ function PastReview({ review, titleOf }: { review: WeeklyReview; titleOf: (id: s
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const names = useDateNames();
+  const plans = usePracticeStore((s) => s.store.plans);
   return (
     <View style={styles.review}>
       <Text variant="body" weight="medium">
         {t('practice.heart.reviews.weekOf', { date: weekRangeTitle(review.weekOf, names) })}
       </Text>
-      <HabitLines lines={reviewLines(review).map((l) => ({ ...l, title: titleOf(l.planId, l.title) }))} />
+      <HabitLines lines={reviewLines(review, plans).map((l) => ({ ...l, title: titleOf(l.planId, l.title) }))} />
       <WrittenLines lines={weeklyLines(review, t)} />
       {reviewSteps(review).map((step) => (
         <Text key={step.planId} variant="small" tone="muted">

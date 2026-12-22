@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale, useTranslations } from 'next-intl';
 import { MessageSquarePlus } from 'lucide-react';
@@ -11,6 +11,7 @@ import { anchorFor, boxOf } from '@/lib/beta-notes/anchor';
 import { BETA_NOTES_UI_ATTR } from '@/lib/beta-notes/constants';
 import type { IBetaNoteAnchor, IBetaNoteDraft, IPlacedPin } from '@/lib/beta-notes/types';
 import { ApiError } from '@/lib/types/api';
+import { createSingleFlight } from '@/lib/utils';
 import { useAnchorBoxes } from '../hooks/useAnchorBoxes';
 import { useBetaNotesData, useBetaNotesMutations } from '../hooks/useBetaNotes';
 import { useMarkingMode } from '../hooks/useMarkingMode';
@@ -35,6 +36,11 @@ export function BetaNotesLayer() {
   const [pendingAnchors, setPendingAnchors] = useState<IBetaNoteAnchor[]>(NO_ANCHORS);
   const [openNoteId, setOpenNoteId] = useState<string | null>(null);
   const { selected, hoverBox } = useMarkingMode(isMarking);
+  // Room under the page for the floating «ملاحظة», so it never covers the last line or link (round 9, ر14).
+  useEffect(() => {
+    document.documentElement.setAttribute('data-beta-notes', '');
+    return () => document.documentElement.removeAttribute('data-beta-notes');
+  }, []);
 
   const placed = useMemo(
     () => notes.flatMap((note, index) => note.anchors.map((anchor, slot) => ({ note, number: index + 1, slot, anchor }))),
@@ -66,25 +72,28 @@ export function BetaNotesLayer() {
   }, []);
   const handleCancelMarking = useCallback(() => setIsMarking(false), []);
   const handleWrite = useCallback(() => {
-    setPendingAnchors(selected.map(anchorFor));
+    setPendingAnchors(selected.map((element) => anchorFor(element, path)));
     setIsMarking(false);
-  }, [selected]);
+  }, [selected, path]);
   const handleClose = useCallback(() => {
     setPendingAnchors(NO_ANCHORS);
     setOpenNoteId(null);
   }, []);
+  // A second «احفظ» before the button turns busy is dropped: one note, one toast (و6).
+  const [saveOnce] = useState(createSingleFlight);
   const handleSave = useCallback(
-    async (draft: IBetaNoteDraft) => {
-      try {
-        if (openNoteId) await updateNote.mutateAsync({ id: openNoteId, draft });
-        else await addNote.mutateAsync({ draft, anchors: pendingAnchors });
-        toast(t('saved'));
-        handleClose();
-      } catch (error) {
-        toast.error(t(error instanceof ApiError && error.code === 'NOTES_CLOSED' ? 'closed' : 'saveError'));
-      }
-    },
-    [openNoteId, pendingAnchors, addNote, updateNote, handleClose, t],
+    (draft: IBetaNoteDraft) =>
+      saveOnce(async () => {
+        try {
+          if (openNoteId) await updateNote.mutateAsync({ id: openNoteId, draft });
+          else await addNote.mutateAsync({ draft, anchors: pendingAnchors });
+          toast(t('saved'));
+          handleClose();
+        } catch (error) {
+          toast.error(t(error instanceof ApiError && error.code === 'NOTES_CLOSED' ? 'closed' : 'saveError'));
+        }
+      }),
+    [saveOnce, openNoteId, pendingAnchors, addNote, updateNote, handleClose, t],
   );
   const handleDelete = useCallback(async () => {
     if (!openNoteId) return;

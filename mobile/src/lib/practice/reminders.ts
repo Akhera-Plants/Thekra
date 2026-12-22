@@ -15,6 +15,7 @@
  */
 
 import {
+  isCustomPeriodic,
   DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_REVIEW_DAY,
   isPlanDueOn,
@@ -26,7 +27,8 @@ import {
   FARD_LABELS,
   copyWords,
   kindEnabled,
-  requiredOn,
+  isTimeless,
+  requiredOnDay,
   type NotificationCopy,
   type LocalDate,
   type LocalTime,
@@ -40,14 +42,14 @@ import {
 import { pick, type CatalogHabit, type UiLocale } from './catalog-types';
 import type { PracticePrefs } from './prefs';
 
-/** The only title a sin-program reminder may carry, in every language (roadmap §0.2). */
+/** The only title a sin-program reminder or a slips habit's reminder may carry, in every language (roadmap §0.2). */
 export const SIN_REMINDER_TITLE = 'تذكرة من ذكرى';
 /** `data.source` of every notification this feature schedules (used to cancel only ours). */
 export const REMINDER_SOURCE = 'thekra-practice';
 export const REMINDER_DAYS = 14;
 export const MAX_PENDING = 60;
 
-export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest';
+export type ReminderKind = 'habit' | 'kinship' | 'sin' | 'evening' | 'friday' | 'occasion' | 'strategy' | 'intention' | 'fardEarly' | 'digest' | 'unlogged';
 
 /** Where a tapped «مناسبة قريبة» opens: the «سجلّي» calendar with its occasion marks (F-17). */
 export const OCCASION_ROUTE = '/habits?tab=record';
@@ -73,8 +75,10 @@ export interface ReminderTexts {
   sinBody: string;
   /** Owner 2026-12-20, «سلامة القلب»: the private reminder's body on even days of the month. Names no sin either. */
   sinHeartBody: string;
+  /** «منهجية الزلّات»: a habit of leaving a sin asks its count of the day, not an amount. */
+  slipsBody: string;
   /** Unit words used when the catalog is not available. */
-  unitFallback: Record<PlanUnit, string>;
+  unitFallback: Partial<Record<PlanUnit, string>>;
   /** Separator between names («، » / «, »). */
   listSeparator: string;
   /** The policy's own words (practice-core `NOTIFY_TEXTS`, mirrored in the app's i18n). */
@@ -114,13 +118,18 @@ export const STRATEGY_ROUTE = '/practice/strategies';
 export const INTENTION_ROUTE = '/habits?tab=review';
 /** Where the weekly review opens (its reminder, the home's invitation): «محاسبة النفس» on its «الأسبوع» part. */
 export const WEEKLY_REVIEW_ROUTE = '/habits?tab=review&part=week';
-/** Where a tapped «أول وقتها» opens: «ورد اليوم», where «الفرائض» are marked. */
-export const FARD_EARLY_ROUTE = '/habits?tab=today';
+/** Where a tapped «أول وقتها» opens: «عاداتي › فرائضي», where the prayers are marked. */
+export const FARD_EARLY_ROUTE = '/habits?tab=prayers';
 
 /** The catalog habit of a plan (`habitKey`; plans from tests or old data may carry the key as their id). */
 export function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly CatalogHabit[]): CatalogHabit | undefined {
   const key = plan.habitKey ?? plan.id;
   return habits.find((h) => h.key === key);
+}
+
+/** A periodic act (the member's own, or a catalog one), not a daily habit. */
+export function isPeriodicPlan(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly CatalogHabit[]): boolean {
+  return isCustomPeriodic(plan) || habitFor(plan, habits)?.kind === 'periodic';
 }
 
 /** The reminder rule of a plan: its own `rule` (synced), else the catalog default, else daily. */
@@ -147,9 +156,10 @@ export function formatAmount(
   unit: PlanUnit,
   habit: CatalogHabit | undefined,
   locale: UiLocale,
-  unitFallback: Record<PlanUnit, string>,
+  /** A habit of slips («منهجية الزلّات») has no unit word of its own: its count shows alone. */
+  unitFallback: Partial<Record<PlanUnit, string>>,
 ): string {
-  const label = habit ? pick(habit, 'unitLabel', locale) : unitFallback[unit];
+  const label = habit ? pick(habit, 'unitLabel', locale) : (unitFallback[unit] ?? '');
   return formatPlanAmount(amount, unit, label, locale, habit?.rakah);
 }
 
@@ -164,6 +174,7 @@ export function notificationPrefsOf(prefs: PracticePrefs, reviewDay: number = DE
     periodicTime: prefs.kinshipTime,
     eveningNudge: prefs.eveningNudge,
     eveningTime: prefs.eveningTime,
+    unloggedReminder: prefs.unloggedReminder,
     fridayReview: prefs.fridayReminder,
     fridayTime: prefs.fridayTime,
     reviewDay,
@@ -197,6 +208,7 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     days,
     dayOptions: { hijriOffset: store.settings.hijriOffset, defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule },
     defaultSlotsOf: (plan) => habitFor(plan, habits)?.defaultSlots,
+    habitOf: (plan) => habitFor(plan, habits),
     // Prayer anchors («بعد الفجر»…) from the 30-day AlAdhan cache; default times when unset or not cached.
     prayerTimesOn: prayerLookup(prefs.prayerCache, prefs.prayer),
     reviewDoneOn: input.reviewDoneOn,
@@ -216,13 +228,16 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
       const plan = plans.get(e.planId ?? '');
       if (!plan) continue;
       const habit = habitFor(plan, habits);
-      const amount = formatAmount(requiredOn(plan, e.date), plan.unit, habit, locale, texts.unitFallback);
+      // Round 6 «حال يومي»: a hard day asks the minimum, as the today list does.
+      const amount = formatAmount(requiredOnDay(store, plan, e.date), plan.unit, habit, locale, texts.unitFallback);
       out.push({
         ...base,
         id: `${REMINDER_SOURCE}:${e.key}`,
         kind: 'habit',
-        title: habit ? pick(habit, 'title', locale) : plan.title,
-        body: approved(e, { amount }).body ?? texts.habitBody(amount),
+        // A slips habit's title is the generic one: the lock screen never names the virtue or its sin.
+        title: plan.unit === 'slips' ? SIN_REMINDER_TITLE : habit ? pick(habit, 'title', locale) : plan.title,
+        // A slips habit and one with no time (reminded in the evening) ask for the day, not «المطلوب اليوم».
+        body: plan.unit === 'slips' || (habit?.track !== undefined && isTimeless(habit)) ? texts.slipsBody : (approved(e, { amount }).body ?? texts.habitBody(amount)),
         route: `/practice/plan/${plan.id}`,
       });
     } else if (e.kind === 'periodic') {
@@ -243,6 +258,10 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     } else if (e.kind === 'evening') {
       const words = approved(e);
       out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'evening', title: words.title ?? texts.wirdTitle, body: words.body ?? texts.eveningBody, route: '/habits' });
+    } else if (e.kind === 'unlogged') {
+      const words = NOTIFY_TEXTS[locale];
+      const own = approved(e);
+      out.push({ ...base, id: `${REMINDER_SOURCE}:${e.key}`, kind: 'unlogged', title: own.title ?? words.unloggedTitle, body: own.body ?? words.unloggedBody, route: '/habits' });
     } else if (e.kind === 'friday') {
       const words = approved(e);
       out.push({
@@ -295,13 +314,14 @@ export function remindersOn(planned: readonly Pick<PlannedReminder, 'date'>[], d
 
 /** True when at least one reminder switch is on (otherwise the page says they are all off). */
 export function anyReminderOn(
-  prefs: Pick<PracticePrefs, 'habitReminders' | 'kinshipReminders' | 'eveningNudge' | 'fridayReminder' | 'sinReminders' | 'occasionReminders'> &
+  prefs: Pick<PracticePrefs, 'habitReminders' | 'kinshipReminders' | 'eveningNudge' | 'unloggedReminder' | 'fridayReminder' | 'sinReminders' | 'occasionReminders'> &
     Partial<Pick<PracticePrefs, 'intentionReminder' | 'weeklyStrategies'>>,
 ): boolean {
   return (
     prefs.habitReminders ||
     prefs.kinshipReminders ||
     prefs.eveningNudge ||
+    prefs.unloggedReminder ||
     prefs.fridayReminder ||
     prefs.sinReminders ||
     prefs.occasionReminders ||

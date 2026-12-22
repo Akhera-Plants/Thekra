@@ -16,7 +16,7 @@ import {
   type DayPresence,
   type Store,
 } from '@thekra/practice-core';
-import { canLogOn, finishedDay, isDayComplete, occasionDates, presenceMark } from '../lib/practice/hub';
+import { finishedDay, firstHabitDay, isDayComplete, occasionDates, presenceMark, presenceWindowDays } from '../lib/practice/hub';
 
 const T = '2026-10-28T10:00:00.000Z';
 const day = (over: Partial<DayPresence>): DayPresence => ({ date: '2026-10-28', asked: true, present: false, share: 0, ...over });
@@ -40,15 +40,6 @@ describe('presenceMark', () => {
   it('a day that asked nothing is empty unless something was done', () => {
     expect(presenceMark(day({ asked: false, share: 1 }))).toBe('none');
     expect(presenceMark(day({ asked: false, share: 1, present: true }))).toBe('full');
-  });
-});
-
-describe('canLogOn', () => {
-  it('allows today and the 6 days before, never the future', () => {
-    expect(canLogOn('2026-10-29', '2026-10-29')).toBe(true);
-    expect(canLogOn('2026-10-23', '2026-10-29')).toBe(true);
-    expect(canLogOn('2026-10-22', '2026-10-29')).toBe(false);
-    expect(canLogOn('2026-10-30', '2026-10-29')).toBe(false);
   });
 });
 
@@ -83,5 +74,18 @@ describe('occasionDates', () => {
   it('marks every day a rule fires in the range', () => {
     const monday: AgendaOccasion = { key: 'monday', titleAr: 'صيام الاثنين', titleEn: 'Monday fast', deed: 'siyam', rule: { kind: 'weekdays', days: [1] } };
     expect([...occasionDates([monday], '2026-10-01', '2026-10-31', 0)]).toEqual(['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26']);
+  });
+});
+
+describe('the month counts from the first habit (round 9 ت-14)', () => {
+  it('finds the first habit day, or none', () => {
+    expect(firstHabitDay({ plans: [] })).toBeNull();
+    expect(firstHabitDay({ plans: [{ createdOn: '2026-12-06' }, { createdOn: '2026-12-10' }] as never })).toBe('2026-12-06');
+  });
+
+  it('counts out of the days since then while fewer than 30', () => {
+    expect(presenceWindowDays('2026-12-06', '2026-12-22')).toBe(17);
+    expect(presenceWindowDays('2026-10-01', '2026-12-22')).toBe(30);
+    expect(presenceWindowDays(null, '2026-12-22')).toBe(30);
   });
 });

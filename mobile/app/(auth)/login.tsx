@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { leaveAuth } from '@/lib/auth/require-sign-in';
 import { useTranslation } from 'react-i18next';
+import { useEmailEnabled } from '@/lib/auth/account-security';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { ApiError } from '@/lib/types/api';
 import { space, useStyles } from '@/theme';
@@ -27,6 +28,7 @@ export default function LoginScreen() {
   const styles = useStyles(makeStyles);
   const login = useAuthStore((s) => s.login);
   const isLoading = useAuthStore((s) => s.isLoading);
+  const isEmailEnabled = useEmailEnabled();
   const clearError = useAuthStore((s) => s.clearError);
 
   const { next, why, email: carried } = useLocalSearchParams<{ next?: string; why?: SignInWhy; email?: string }>();
@@ -98,6 +100,7 @@ export default function LoginScreen() {
               {t('auth.loginFill')}
             </Text>
           ) : null}
+          {isEmailEnabled ? <TextLink label={t('account.forgot.link')} onPress={() => router.push('/(auth)/forgot-password')} /> : null}
         </View>
         <View style={styles.switch}>
           <Text variant="small" tone="muted">

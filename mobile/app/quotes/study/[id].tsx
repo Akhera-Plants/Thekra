@@ -26,7 +26,7 @@ import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { StudyReading, StudyReadingSkeleton } from '@/components/StudyReading';
 import { GradeBadge } from '@/components/GradeBadge';
-import { VerseAudioButton, VerseReciterLine } from '@/components/VerseAudioButton';
+import { VerseRecitation } from '@/components/VerseAudioButton';
 import { ReportMistakeSheet } from '@/components/ReportMistakeSheet';
 import { ShareSheet } from '@/components/share/ShareSheet';
 import { stripOuterQuotes } from '@/lib/quote-text';
@@ -185,7 +185,6 @@ function ReaderQuote({ quote }: { quote: QuoteDto }) {
                   {`${surah}:${ayah}`}
                 </Text>
               ) : null}
-              {surah && ayah ? <VerseReciterLine surah={surah} ayah={ayah} /> : null}
             </>
           ) : (
             <>
@@ -210,19 +209,14 @@ function ReaderQuote({ quote }: { quote: QuoteDto }) {
           )}
         </View>
         <View style={styles.actions}>
-          {isVerse && surah && ayah ? <VerseAudioButton surah={surah} ayah={ayah} /> : null}
           {isVerse || quote.type === QuoteType.HADITH ? <IconButton icon={Share2} label={t('share.action')} onPress={() => setSharing(true)} /> : null}
         </View>
       </View>
+      <VerseRecitation quote={quote} />
       <Text variant={isVerse ? 'quran' : 'reading'} style={styles.rtl} textBreakStrategy="highQuality" selectable>
         {stripOuterQuotes(quote.textAr)}
       </Text>
       {translation ? <Text variant="body">{translation}</Text> : null}
-      {quote.isAthar ? (
-        <Text variant="caption" tone="muted">
-          {t('share.atharNotice')}
-        </Text>
-      ) : null}
       {sharing ? <ShareSheet quote={quote} visible={sharing} onClose={() => setSharing(false)} showTranslation={Boolean(translation)} /> : null}
     </View>
   );

@@ -108,7 +108,7 @@ describe('prayer anchors', () => {
     const store = upsertPlan(emptyStore(), anchoredPlan(), NOW);
     const entries = notificationPlan({
       store,
-      prefs: DEFAULT_NOTIFICATION_PREFS,
+      prefs: { ...DEFAULT_NOTIFICATION_PREFS, unloggedReminder: false },
       today: '2026-10-28',
       now: '00:00',
       days: 1,

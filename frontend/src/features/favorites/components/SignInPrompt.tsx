@@ -28,10 +28,10 @@ export function SignInPrompt({ variant = 'page', className }: SignInPromptProps)
         <Heart className="size-5 text-muted-foreground" aria-hidden />
         <p className="text-sm text-muted-foreground">{tAuth('signInToFavorite')}</p>
         <div className="flex gap-2">
-          <Button asChild size="sm" variant="default">
+          <Button asChild size="sm" className="min-h-11 px-3">
             <Link href="/login">{tAuth('signIn')}</Link>
           </Button>
-          <Button asChild size="sm" variant="outline">
+          <Button asChild size="sm" variant="outline" className="min-h-11 px-3">
             <Link href="/register">{tAuth('register')}</Link>
           </Button>
         </div>
@@ -54,10 +54,10 @@ export function SignInPrompt({ variant = 'page', className }: SignInPromptProps)
         </p>
       </div>
       <div className="flex gap-3">
-        <Button asChild size="default">
+        <Button asChild className="min-h-11 px-4">
           <Link href="/login">{tAuth('signIn')}</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="min-h-11 px-4">
           <Link href="/register">{tAuth('register')}</Link>
         </Button>
       </div>

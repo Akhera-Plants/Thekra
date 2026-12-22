@@ -33,9 +33,14 @@ export function currentReciter(): Reciter {
   return chosenReciter(usePracticeStore.getState().store);
 }
 
-/** The player key of one ayah in one reciter (a preview in the settings is another key than the same ayah on a card). */
+/** The player key of one ayah in one reciter (a preview in the list is another key than the same ayah on a card). */
 export function recitationKey(surah: number, ayah: number, reciterKey?: string): string {
   return reciterKey ? `${reciterKey}|${surah}:${ayah}` : `${surah}:${ayah}`;
+}
+
+/** Whether a player key is this verse, on its card or as a preview in another reciter. */
+export function isVerseKey(key: string | null, surah: number, ayah: number): boolean {
+  return key !== null && key.split('|').at(-1) === `${surah}:${ayah}`;
 }
 
 const pad3 = (n: number) => String(Math.trunc(n)).padStart(3, '0');
@@ -52,7 +57,7 @@ interface RecitationStore {
   /** The ayah key (`S:A`) the player holds, or null. */
   key: string | null;
   state: RecitationState;
-  /** The key last started: it stays after the ayah ends (the card keeps «بصوت … · تغيير»), until another starts or its screen stops it. */
+  /** The key last started: it stays after the ayah ends (the card keeps «تغيير القارئ»), until another starts or its screen stops it. */
   last: string | null;
 }
 
@@ -82,7 +87,7 @@ function ensurePlayer(): AudioPlayer {
 
 /**
  * Plays the ayah, or pauses it when it is the one playing. Any other recitation stops first. `previewReciter` plays
- * it in that reciter (the settings' preview); otherwise the member's reciter.
+ * it in that reciter (a preview in the list); otherwise the member's reciter.
  */
 export function toggleRecitation(surah: number, ayah: number, previewReciter?: string): void {
   const key = recitationKey(surah, ayah, previewReciter);
@@ -116,7 +121,8 @@ export function toggleRecitation(surah: number, ayah: number, previewReciter?: s
 /** Stops the recitation (all of it, or only `key` when given): leaving the screen, unmounting a card. */
 export function stopRecitation(key?: string): void {
   const current = useRecitation.getState();
-  if (key && current.last === key) useRecitation.setState({ last: null });
+  // A closed list stops its preview; the card it opened from keeps «تغيير القارئ».
+  if (key && !key.includes('|') && current.last === key) useRecitation.setState({ last: null });
   if (key && current.key !== key) return;
   try {
     player?.pause();

@@ -27,6 +27,7 @@ const TITLES: Record<string, string> = {
   'my-reminders': 'favorites.tabs.reminders',
   branches: 'branches.pageTitle',
   strategies: 'practice.strategies.title',
+  garden: 'practice.recordTab.tabs.garden',
   // «الإعدادات» rows, in the app's order.
   account: 'settings.rows.account',
   'prayer-times': 'settings.rows.prayerTimes',

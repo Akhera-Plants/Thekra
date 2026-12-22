@@ -49,10 +49,10 @@ export function AppHeader({ search }: { search?: boolean }) {
     router.push('/practice/moment');
   }, []);
   const handleSearch = useCallback(() => router.push('/search'), []);
-  const moment = signedIn ? <IconButton icon={HandHeart} label={t('sinProgram.moment.title')} tone="default" bordered onPress={handleMoment} /> : null;
+  const moment = signedIn ? <IconButton icon={HandHeart} label={t('sinProgram.moment.title')} tone="default" onPress={handleMoment} /> : null;
   const end = search ? (
     <View style={styles.actions}>
-      <IconButton icon={Search} label={t('search.open')} tone="default" bordered onPress={handleSearch} />
+      <IconButton icon={Search} label={t('search.open')} tone="default" onPress={handleSearch} />
       {moment}
     </View>
   ) : (

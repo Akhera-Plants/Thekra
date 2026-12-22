@@ -17,6 +17,7 @@ import {
   ValidateNested,
   type ValidationOptions,
 } from 'class-validator';
+import { isPushServiceEndpoint } from '../push-endpoint.js';
 
 const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -42,6 +43,20 @@ function IsAnchorTimes(options?: ValidationOptions): PropertyDecorator {
   );
 }
 
+/** The endpoint must be a known browser push service (push-endpoint.ts): the server POSTs to it. */
+function IsPushServiceEndpoint(options?: ValidationOptions): PropertyDecorator {
+  return ValidateBy(
+    {
+      name: 'isPushServiceEndpoint',
+      validator: {
+        validate: (value: unknown) => typeof value === 'string' && isPushServiceEndpoint(value),
+        defaultMessage: () => 'endpoint must be an https URL of a browser push service',
+      },
+    },
+    options,
+  );
+}
+
 /**
  * This browser's switches of «التنبيهات» (practice-core `NotificationPrefs` without the private moment, which never
  * reaches the server). Every field is optional; a missing one keeps the practice-core default.
@@ -52,6 +67,8 @@ export class PushPrefsDto {
   @IsOptional() @IsString() @Matches(HH_MM) periodicTime?: string;
   @IsOptional() @IsBoolean() eveningNudge?: boolean;
   @IsOptional() @IsString() @Matches(HH_MM) eveningTime?: string;
+  /** What is not logged yet, at `eveningTime` (2026-12-22): on by default. */
+  @IsOptional() @IsBoolean() unloggedReminder?: boolean;
   @IsOptional() @IsBoolean() fridayReview?: boolean;
   @IsOptional() @IsString() @Matches(HH_MM) fridayTime?: string;
   /** The weekly review's day, 0 = Sunday … 6 = Saturday (Friday by default). */
@@ -90,6 +107,7 @@ export class PushKeysDto {
 /** The browser's PushSubscription (`subscription.toJSON()`), plus where and in which language it is used. */
 export class PushSubscriptionDto {
   @IsUrl({ protocols: ['https'], require_protocol: true, require_tld: true })
+  @IsPushServiceEndpoint()
   @MaxLength(1000)
   endpoint!: string;
 

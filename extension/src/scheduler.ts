@@ -98,7 +98,7 @@ export function plannedEntries(input: ScheduleInput, days = SEARCH_DAYS): Planne
   const quiet = new Set(input.quietDays);
   return notificationPlan({
     store,
-    prefs: { ...DEFAULT_NOTIFICATION_PREFS, periodic: false, eveningNudge: false, fridayReview: false, privateMoment: false },
+    prefs: { ...DEFAULT_NOTIFICATION_PREFS, periodic: false, eveningNudge: false, unloggedReminder: false, fridayReview: false, privateMoment: false },
     today,
     now: localTime(input.now),
     days,

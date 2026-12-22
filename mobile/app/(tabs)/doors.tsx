@@ -15,7 +15,6 @@ import { readSet } from '@thekra/practice-core';
 import { isSignedIn, openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { moreAction, moreItem } from '@/lib/nav/more-menu';
 import { usePracticeStore } from '@/lib/practice/practice-store';
-import { useHubDays } from '@/lib/practice/use-habits-hub';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { HomeSection } from '@/components/home/HomeSections';
 import { space, useStyles, type Theme } from '@/theme';
@@ -38,30 +37,28 @@ const openReads = () => router.push('/reads');
 export default function DoorsScreen() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const { today } = useHubDays();
   const reads = usePracticeStore((s) => s.store.reads);
   // Marks linked to an account are not counted without its sign-in (a guest's own are).
   const isReadShown = usePracticeAccess() === 'open';
   const readCount = useMemo(() => (isReadShown ? readSet({ reads }).size : 0), [reads, isReadShown]);
   return (
-    <Screen>
+    <Screen tabRoot>
       <AppHeader />
       <PageHeader
         title={t('tabs.doors')}
         action={
           <View style={styles.actions}>
-            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" bordered onPress={openSaved} />
+            <IconButton icon={Bookmark} label={t(SAVED.labelKey)} tone="default" onPress={openSaved} />
             <IconButton
               icon={BookCheck}
               label={t('reads.page.buttonLabel', { count: readCount })}
               tone="default"
-              bordered
               onPress={openReads}
             />
           </View>
         }
       />
-      <HomeSection name="doors" today={today} />
+      <HomeSection name="doors" />
     </Screen>
   );
 }

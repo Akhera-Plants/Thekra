@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  correctLog,
   createPlan,
   currentStreak,
   emptyStore,
@@ -63,7 +64,7 @@ describe('currentStreak', () => {
 
   it('an incomplete day before today ends the run', () => {
     const a = logOn(plan('a'), '2026-10-24', '2026-10-25', '2026-10-27', '2026-10-28');
-    expect(currentStreak(storeOf(a), '2026-10-28')).toBe(2);
+    expect(currentStreak(storeOf(correctLog(a, '2026-10-26', 0, T)), '2026-10-28')).toBe(2);
   });
 
   it('days that ask for nothing are skipped: neither break nor add', () => {
@@ -90,7 +91,7 @@ describe('currentStreak', () => {
 describe('longestStreak', () => {
   it('finds the longest run, and an incomplete today keeps the open run', () => {
     const a = logOn(plan('a'), '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-25', '2026-10-26');
-    const s = storeOf(a);
+    const s = storeOf(correctLog(a, '2026-10-24', 0, T));
     expect(longestStreak(s, '2026-10-28')).toBe(4);
     expect(longestStreak(s, '2026-10-27')).toBe(4);
     expect(currentStreak(s, '2026-10-27')).toBe(2);

@@ -97,6 +97,11 @@ interface StepFrameProps<S extends string> extends StepIndicatorProps<S> {
   secondary?: StepAction | null;
   /** «السابق» (or «إلغاء» on the first step), above the indicator; none when there is nowhere to go back to. */
   back?: StepAction | null;
+  /**
+   * A long step (the habit list): the actions stay pinned to the bottom of the screen while the list scrolls, so «التالي»
+   * is in view as soon as a habit is picked (round 9, و2). The page's own background behind them.
+   */
+  stickyActions?: boolean;
 }
 
 /**
@@ -122,6 +127,7 @@ export function StepFrame<S extends string>({
   last = false,
   secondary,
   back,
+  stickyActions = false,
 }: StepFrameProps<S>) {
   const heading = (
     <h2 ref={headingRef} tabIndex={-1} className="text-2xl leading-[1.6] font-medium focus:outline-none sm:text-3xl">
@@ -162,7 +168,12 @@ export function StepFrame<S extends string>({
           {example ? <p className="max-w-reading text-sm leading-7 text-muted-foreground">{example}</p> : null}
         </div>
         {children}
-        <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+        <div
+          className={cn(
+            'flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:items-center',
+            stickyActions && 'sticky bottom-0 z-10 -mx-1 bg-background px-1 pb-4',
+          )}
+        >
           <ActionPair layout="hug" className="max-sm:[&>*]:flex-1">
             <Button type="submit" icon={last ? undefined : <DirectionalArrow />} iconPosition="end">
               {nextLabel}

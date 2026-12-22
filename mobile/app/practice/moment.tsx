@@ -17,7 +17,7 @@
  *   one verse passage on patience, rotating; then «كيف كانت مجاهدتك؟». Healthy words only: a slip is a slip.
  *
  * Privacy: SinProgramGuard (the vault opened on the device, the cover in the app switcher). The page may name the
- * user's own program (as plain text, never a header); a notification never does. Screenshots are allowed.
+ * user's own program (as plain text, never a header); a notification never does. No capture unless the member allows it (`SinCaptureNote`).
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -46,6 +46,7 @@ import { EvidenceList } from '@/components/practice/EvidenceList';
 import { SinProgramGuard } from '@/components/practice/SinProgramGuard';
 import { FixItSheet } from '@/components/practice/sin/FixItSheet';
 import { ProgressRing } from '@/components/practice/sin/ProgressRing';
+import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { EasyDeeds } from '@/components/practice/mujahada/EasyDeeds';
 import { MinimumWirdSheet } from '@/components/practice/mujahada/MinimumWirdSheet';
@@ -433,6 +434,7 @@ function MujahadaContent() {
       {program && (asking || outcome) ? (
         <Button label={t('sinProgram.moment.back')} onPress={() => router.replace('/practice/sin-program')} variant="outline" arrow />
       ) : null}
+      <SinCaptureNote />
 
       <BottomSheet visible={sheet === 'texts'} title={t('sinProgram.moment.texts')} onClose={() => setSheet(null)}>
         <EvidenceList
@@ -479,6 +481,7 @@ function MujahadaContent() {
           entry={entry}
           common={common}
           habits={catalog.data?.habits ?? []}
+          returns={catalog.data?.sinReturns}
           evidenceById={evidence.data}
           today={d}
         />

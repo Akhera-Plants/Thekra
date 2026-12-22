@@ -125,7 +125,7 @@ describe('NotificationTextsService («مراجعة التنبيهات», owner 2
     const { suggestions } = await new NotificationTextsService(fakePrisma().prisma).adminOverview();
     expect(suggestions[0]).toEqual({ kind: 'fardEarly', quote: { id: TAHA.id, excerpt: EXCERPT }, rendered: `﴿${EXCERPT}﴾ [طه: 84]` });
     expect(EXCERPT_SUGGESTIONS.every((s) => s.kind === 'fardEarly')).toBe(true);
-    expect(defaultWords('fardEarly').ar).toEqual({ title: '{prayer}: أول وقتها', body: 'دخل وقت {prayer}. بادِر إليها في أول وقتها.' });
+    expect(defaultWords('fardEarly').ar).toEqual({ title: '{prayer}: أول وقتها', body: 'دخل وقت {prayer}، فبادِر إليها في أول وقتها.' });
     expect(defaultWords('habit').ar.body).toBe('المطلوب اليوم: {amount}');
   });
 });

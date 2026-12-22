@@ -4,7 +4,7 @@
  *   account cannot be reached to open the device copy (the usual opening reads the kept vault key behind biometrics,
  *   see vault-runner.ts);
  * - the page draws an opaque cover whenever the app is not in the foreground (`useAppInForeground`).
- * Screenshots are never blocked anywhere in the app (owner round 3, item 1: no FLAG_SECURE, no screen-capture lock).
+ * Capture (screenshots, recordings, the recent apps) is blocked on these screens by default: use-sin-screen-shield.ts.
  */
 
 import { useEffect, useState } from 'react';

@@ -147,7 +147,7 @@ describe('«أول وقتها»: التذكير في وقت الصلاة وال�
   });
 
   it('has words without blame, and Taha 20:84 stays in «المعينات»', () => {
-    expect(NOTIFY_TEXTS.ar.fardEarlyBody('dhuhr')).toBe('دخل وقت الظهر. بادِر إليها في أول وقتها.');
+    expect(NOTIFY_TEXTS.ar.fardEarlyBody('dhuhr')).toBe('دخل وقت الظهر، فبادِر إليها في أول وقتها.');
     expect(NOTIFY_TEXTS.ar.fardEarlyTitle('fajr')).toBe('الفجر: أول وقتها');
     expect(FARD_EVIDENCE).toContain('d3f5db60-59e3-4bd9-abc0-6dd385e9abaf');
   });

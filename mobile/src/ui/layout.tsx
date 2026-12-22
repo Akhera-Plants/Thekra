@@ -4,7 +4,7 @@
  * `SheetScreen` frames a route presented as a native form sheet.
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,7 +16,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Sprout, X } from 'lucide-react-native';
@@ -86,6 +86,8 @@ export interface ScreenProps {
   keyboard?: boolean;
   /** The scrolling page, for a screen that scrolls itself (the coach marks of «عاداتي» reach an element below the fold). */
   scrollRef?: React.Ref<ScrollView>;
+  /** A tab's own page: a press on its tab while it is current scrolls it back to the top (round 9 ت-25). */
+  tabRoot?: boolean;
 }
 
 export function Screen({ keyboard, ...props }: ScreenProps) {
@@ -107,14 +109,30 @@ function KeyboardFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle, scrollRef }: Omit<ScreenProps, 'keyboard'>) {
+/** Listens for a press on the current tab and scrolls the page to its top (react-navigation `useScrollToTop`). */
+function ScrollsToTopOnTabPress({ target }: { target: React.RefObject<ScrollView | null> }) {
+  useScrollToTop(target);
+  return null;
+}
+
+function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle, scrollRef, tabRoot }: Omit<ScreenProps, 'keyboard'>) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const ownRef = useRef<ScrollView | null>(null);
+  const setScrollRef = useCallback(
+    (node: ScrollView | null) => {
+      ownRef.current = node;
+      if (typeof scrollRef === 'function') scrollRef(node);
+      else if (scrollRef) (scrollRef as React.RefObject<ScrollView | null>).current = node;
+    },
+    [scrollRef],
+  );
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
+      {tabRoot && scroll ? <ScrollsToTopOnTabPress target={ownRef} /> : null}
       {scroll ? (
         <ScrollView
-          ref={scrollRef}
+          ref={setScrollRef}
           contentContainerStyle={[styles.scroll, contentStyle]}
           keyboardShouldPersistTaps="handled"
           refreshControl={
@@ -218,8 +236,10 @@ export function useStackScreenOptions() {
       headerBackButtonDisplayMode: 'minimal' as const,
       // iOS reads the back item by this title even when only the chevron shows: «رجوع», not the system's «Back» (A-19).
       headerBackTitle: back,
-      // The web's header button names itself «Go back» in English and is 30×30: our own 48×48 «رجوع» there.
-      ...(Platform.OS === 'web'
+      // The web's header button names itself «Go back» in English and is 30×30, and Android's toolbar reads its arrow as
+      // «Navigate up» in the system language, with no prop to rename it (round 9 ت-22): our own 48×48 «رجوع» on both.
+      // iOS keeps the system item, which reads `headerBackTitle`.
+      ...(Platform.OS === 'web' || Platform.OS === 'android'
         ? { headerLeft: ({ canGoBack }: { canGoBack?: boolean }) => (canGoBack ? <BackButton label={back} /> : null) }
         : null),
       headerShadowVisible: false,
@@ -231,10 +251,10 @@ export function useStackScreenOptions() {
   );
 }
 
-/** The header's Back on the web: a 48×48 target named in the UI language (A-09, A-19). */
+/** The header's Back on the web and Android: a 48×48 target named in the UI language (A-09, A-19; round 9 ت-22). */
 function BackButton({ label }: { label: string }) {
   const { rtl } = useTheme();
-  return <IconButton icon={rtl ? ArrowRight : ArrowLeft} label={label} tone="default" onPress={() => router.back()} />;
+  return <IconButton icon={rtl ? ArrowRight : ArrowLeft} label={label} tone="default" onPress={() => router.back()} bordered={false} />;
 }
 
 /**

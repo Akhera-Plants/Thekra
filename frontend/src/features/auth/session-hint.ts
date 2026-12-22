@@ -17,3 +17,12 @@ export function rememberSessionHint(member: boolean) {
     // Storage blocked (private mode): the header falls back to the guest buttons until the session answers.
   }
 }
+
+/**
+ * A refresh answer that says nothing about the visitor (round 9, و9): no connection (0), too many requests (429) or a
+ * server failure (5xx). The cookie stays, so the member is still signed in: the page says it could not check, instead
+ * of sending him to «تسجيل الدخول». 401/403 and an empty answer are a guest.
+ */
+export function isSessionUnknown(status: number): boolean {
+  return status === 0 || status === 429 || status >= 500;
+}

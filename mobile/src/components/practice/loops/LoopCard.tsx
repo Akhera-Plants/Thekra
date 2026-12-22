@@ -10,7 +10,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Pencil, Repeat } from 'lucide-react-native';
 import type { HabitLoop, SinLoop } from '@thekra/practice-core';
-import { loopLines, type LoopKind } from '@/lib/practice/loops';
+import { loopLines, showsLoopReturn, type LoopKind } from '@/lib/practice/loops';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, Icon, Text } from '@/ui';
 
@@ -63,12 +63,14 @@ export function LoopCard({ kind, loop, title, onEdit }: LoopCardProps) {
             </View>
           </View>
         ))}
-        <View style={styles.back}>
-          <Icon icon={Repeat} size={16} tone="link" />
-          <Text variant="caption" tone="muted">
-            {t(`loops.${kind}.again`)}
-          </Text>
-        </View>
+        {showsLoopReturn(kind, lines) ? (
+          <View style={styles.back}>
+            <Icon icon={Repeat} size={16} tone="link" />
+            <Text variant="caption" tone="muted">
+              {t(`loops.${kind}.again`)}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <View style={styles.actions}>
         <Button label={t('loops.edit')} icon={Pencil} onPress={onEdit} variant="outline" size="sm" />

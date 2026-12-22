@@ -23,11 +23,13 @@ export function StreakLine({ context }: { context: WirdContext }) {
   const tWird = useTranslations('practice.wird');
   const { snapshot, today, planDays } = context;
   const summary = useMemo(() => wirdSummary(snapshot.store, today, planDays), [snapshot.store, today, planDays]);
+  // No streak yet and none before it: no «0 المداومة الحالية» (round 9, ر13).
+  if (summary.display.kind === 'none') return null;
   if (summary.display.kind === 'fresh') {
     return (
       <p className="flex items-center gap-2 text-lg">
         <StreakFlame className="size-6" />
-        {tWird('streakFresh', { n: formatDigits(summary.display.longest) })}
+        {tWird('streakFresh', { longest: t('longest', { count: summary.display.longest, n: formatDigits(summary.display.longest) }) })}
       </p>
     );
   }

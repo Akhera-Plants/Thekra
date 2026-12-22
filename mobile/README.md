@@ -58,9 +58,8 @@ Settings: `(tabs)/settings` is a short list of groups (`src/lib/settings/groups.
 Page art: `Screen`'s `decor` picks the background per page (`arabesque` home, `sprig` ورد اليوم, `olive` عاداتي, none in Settings)  
 Seasons of good: `practice/calendar` (مواسم الخير, in the side menu): two tabs, «المناسبات القادمة» (subscribe / download
 the ICS feed, the upcoming list) and «الشهر» (the month grid); the Hijri adjustment opens from an icon in a sheet  
-Garden: `garden` (بستاني): no entry point since the redesign (§1; screen and data kept): one plant per habit plan (+ صلة الرحم), grown by days tended, never
-shrinking, resting on «يومي ثقيل»; never a plant for the sin program (`src/lib/practice/garden.ts`, drawings in
-`src/components/garden/`)  
+Garden: «بستان العادات», the first tab of «سجلّي» and nowhere else (owner round 10; `src/components/practice/habits/GardenTab.tsx`): one flower, always of one
+size, for each day a habit was done, then the numbers that were «حصيلة» (`RecordNumbers.tsx`). The old route `garden` redirects there  
 Saved: `favorites` (المحفوظات, from the side menu; the API's `{ id, createdAt, quote }` rows, ids from `/favorites/quote-ids`) in two parts: «النصوص» and «تذكيراتي» (`?part=mine`; `practice/my-reminders`
 redirects there)  
 Browse: `browse` (استكشف النصوص), opened from the side menu  
@@ -93,7 +92,8 @@ Auth: `(auth)/login`, `(auth)/register`
   (`requireAuthentication`, practice-core `serializeVaultKey`), so the fingerprint / face opens «تخفَّف»
   (`SinProgramGuard`); without biometrics or on a new device the code is asked. Every change autosaves (debounced; 409 →
   merge and save again; offline → pending, retried on refresh). Sign-out clears the kept key and the device copy.
-  «نسيت الرمز؟ ابدأ من جديد» deletes the vault. Screenshots are never blocked (expo-screen-capture is no longer used).
+  «نسيت الرمز؟ ابدأ من جديد» deletes the vault. Its screens cannot be captured, and do not show in the recent apps, unless «السماح بتصوير شاشات
+  تخفَّف» is on (off by default, on the device only; `src/lib/practice/use-sin-screen-shield.ts`).
 - «تخفَّف» screen: tabs «اليوم · المراحل · حلقة المعصية · دفتري»; «لحظة مجاهدة» (route `practice/moment`): the timer,
   «افعل واحدة الآن» first («سبّح الآن»: the tasbih counter with the ×10…×700 arithmetic and its hadith by id; «وردٌ
   أقصر»: «سجّل القليل» per habit and the sitting nafl prayer), rotating verses on patience (catalog `mujahada`).

@@ -1,29 +1,30 @@
 /**
- * Settings ← «الحساب»: who is signed in and the practice sync (or the guest note with the way in), then signing out
+ * Settings ← «الحساب»: who is signed in and the practice sync (or the guest note with the way in), «الأمان وكلمة المرور», then signing out
  * (a plain row), and at the bottom, apart under its own «منطقة الحذف» header, «حذف الحساب» as a bordered destructive
  * button (password → DELETE /v1/auth/me → local sign-out, which removes the practice data from this device; store
  * policy requires it in the app). Signing out pushes what is unsynced first and warns once about what would be lost.
  */
 
 import React, { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleCheck, LogOut, RefreshCw, Trash2 } from 'lucide-react-native';
+import { CircleCheck, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react-native';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { deleteAccount } from '@/lib/api/practice';
 import { signOutWouldLose } from '@/lib/practice/sign-out';
 import { syncPractice, useSyncStatus } from '@/lib/practice/sync-runner';
 import { nowTime } from '@/lib/practice/format';
-import { queryKeys } from '@/lib/query-keys';
+import { clearQueryCache } from '@/lib/query-client';
 import { ApiError } from '@/lib/types/api';
-import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
+import { radius, space, useStyles, type Theme } from '@/theme';
 import { Button, Field, ListRow, Notice, Text, SectionDivider, ButtonPair, ProfileMark, confirm } from '@/ui';
 import { SettingsGroup } from './SettingsSections';
 
 const makeStyles = (t: Theme) => ({
   guest: { gap: space.md, paddingVertical: space.lg },
+  sync: { gap: space.sm, paddingVertical: space.md },
   danger: { gap: space.md, marginTop: space['2xl'] },
   backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'center' as const, padding: space.xl },
   dialog: {
@@ -58,7 +59,7 @@ export function AccountSettings() {
       await deleteAccount(password);
       // Signed out locally: the account's cached copies and this device's practice data go with it.
       await clearSession();
-      qc.removeQueries({ queryKey: queryKeys.favorites.all });
+      await clearQueryCache(qc);
       setDeleteOpen(false);
       setPassword('');
       setAccountDeleted(true);
@@ -80,7 +81,9 @@ export function AccountSettings() {
       tone: 'destructive',
       icon: LogOut,
     });
-    if (ok) await logout();
+    if (!ok) return;
+    await logout();
+    await clearQueryCache(qc);
   }
 
   function openDelete() {
@@ -92,6 +95,10 @@ export function AccountSettings() {
   return (
     <>
       <AccountSection accountDeleted={accountDeleted} />
+
+      {user ? (
+        <ListRow icon={KeyRound} title={t('account.security.title')} hint={t('account.security.hint')} onPress={() => router.push('/settings/security')} />
+      ) : null}
 
       {user ? (
         <SettingsGroup title={t('settings.signOutGroup')}>
@@ -126,7 +133,6 @@ export function AccountSettings() {
 function AccountSection({ accountDeleted }: { accountDeleted: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const { colors } = useTheme();
   const user = useAuthStore((s) => s.user);
   const syncStatus = useSyncStatus((s) => s.status);
   const lastOkAt = useSyncStatus((s) => s.lastOkAt);
@@ -145,14 +151,15 @@ function AccountSection({ accountDeleted }: { accountDeleted: boolean }) {
       {user ? (
         <>
           <ListRow leading={<ProfileMark size={28} />} title={user.email} ltrTitle hint={t('settings.signedIn')} />
-          <ListRow
-            icon={RefreshCw}
-            title={t('settings.syncNow')}
-            hint={syncHint}
-            chevron
-            onPress={syncing ? undefined : () => void syncPractice(user.id)}
-            trailing={syncing ? <ActivityIndicator size="small" color={colors.primary} /> : undefined}
-          />
+          {/* An action, not a page: a bordered button with no forward arrow (round 9 ت-21). */}
+          <View style={styles.sync}>
+            <Button label={t('settings.syncNow')} icon={RefreshCw} variant="outline" loading={syncing} onPress={() => void syncPractice(user.id)} />
+            {syncHint ? (
+              <Text variant="small" tone="muted">
+                {syncHint}
+              </Text>
+            ) : null}
+          </View>
         </>
       ) : (
         <View style={styles.guest}>

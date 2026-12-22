@@ -11,6 +11,7 @@
  * Wording rules for the clients: calm, no guilt, no points or comparisons; a pledge is the user's own word to himself,
  * never «عقوبة». Pure; inputs are never mutated.
  */
+import { methodConfig } from './method-config.js';
 import {
   addDays,
   DEFAULT_REVIEW_DAY,
@@ -28,8 +29,8 @@ import {
 } from './dates.js';
 import { missedDayBefore, planAsksOn, type PlanDayOptions } from './agenda.js';
 import { isHardDay } from './day-state.js';
-import { baseAmount, canIncrease, decreaseTo, increase, isPaused, LADDER, minimumOf, requiredOn, type Plan } from './plan.js';
-import { canMakeUp, logForDay, makeUpDeadline } from './streak.js';
+import { baseAmount, canIncrease, decreaseTo, increase, isPaused, isPeopleRight, LADDER, minimumOf, requiredOn, type Plan } from './plan.js';
+import { logForDay } from './streak.js';
 import { isExcused, reviewDayOf, updateSettings, type Store } from './storage.js';
 
 export const HEART_VERSION = 1;
@@ -148,6 +149,13 @@ export interface WeeklyReview {
   savedAt: IsoTime;
 }
 
+/** The habits of a saved review as they are shown: one saved before 2026-12-22 may still count people's rights, which no number measures. */
+export function reviewHabits(review: Pick<WeeklyReview, 'steady' | 'weak'>, plans: readonly Plan[]): Pick<WeeklyReview, 'steady' | 'weak'> {
+  const rights = new Set(plans.filter((p) => isPeopleRight(p)).map((p) => p.id));
+  const isCounted = (row: ReviewPlan) => !rights.has(row.planId);
+  return { steady: review.steady.filter(isCounted), weak: review.weak.filter(isCounted) };
+}
+
 /**
  * What the user does when a habit is missed two days in a row: a good deed that wipes out sins (each with its evidence
  * on the clients), `sadaqah` with the user's own amount, or a `custom` line. One per habit, chosen per habit.
@@ -187,8 +195,8 @@ export interface Pledge {
 
 /**
  * «أتبع السيئة الحسنة: اختر عملًا واحدًا اليوم» (round 5, F-08 a): the good deed a member chose after a habit was
- * missed two asked days in a row. One per (plan, trigger day). The word «make-up» here is this deed, not «قضاء» (the
- * same-day log of a missed day, `streak.ts` `canMakeUp`).
+ * missed two asked days in a row. One per (plan, trigger day). The word «make-up» here is this deed, not the
+ * missed act done later (`make-up.ts`).
  */
 export interface MakeUpDeed {
   planId: string;
@@ -205,8 +213,6 @@ export interface MakeUpDeed {
 
 /** Make-up choices kept on the device (the newest win). */
 export const MAX_MAKE_UPS = 60;
-/** The offer stays open this many days after its trigger day (then the next run of misses makes a new one). */
-export const MAKE_UP_OFFER_DAYS = 3;
 
 export interface HeartData {
   v: typeof HEART_VERSION;
@@ -662,7 +668,7 @@ export interface WeekPlanSummary {
 
 /**
  * The week closing on `weekOf` (its seven days), per plan that asked something: «ما ثبتَّ عليه» (nothing missed) and
- * «أين ضعفت» (missed days, most first). Days after `today` are not counted yet.
+ * «أين ضعفت» (missed days, most first). Days after `today` are not counted yet; people's rights are not counted at all.
  */
 export function weekSummary(
   store: Store,
@@ -674,6 +680,7 @@ export function weekSummary(
   const to = weekOf < today ? weekOf : today;
   const rows: WeekPlanSummary[] = [];
   for (const plan of store.plans) {
+    if (isPeopleRight(plan)) continue;
     let asked = 0;
     let done = 0;
     for (let d = from; d <= to; d = addDays(d, 1)) {
@@ -708,11 +715,14 @@ export function lighterAmount(plan: Plan): number | null {
   return floored < base ? floored : null;
 }
 
-/** «خطوة للأسبوع القادم» choices of a plan: «زِد خطوة» only where allowed (`canIncrease`), «خفّف» when there is a lower step. */
+/**
+ * «خطوة للأسبوع القادم» choices of a plan: «زِد خطوة» only where allowed (`canIncrease`), «خفّف» when there is a lower
+ * step and the habit has no method (round 9, م9: under «منهجية الزلّات» a lasting cut comes only after a relapse).
+ */
 export function stepChoices(plan: Plan, today: LocalDate): StepChoice[] {
   const out: StepChoice[] = [];
   if (!isPaused(plan) && canIncrease(plan, today)) out.push('increase');
-  if (lighterAmount(plan) !== null) out.push('lighten');
+  if (!plan.method && lighterAmount(plan) !== null) out.push('lighten');
   out.push('keep');
   return out;
 }
@@ -838,30 +848,22 @@ export function keepPledge(data: HeartData, id: string, on: LocalDate): HeartDat
   };
 }
 
-export interface PledgeOptions extends PlanDayOptions {
-  /** Now in milliseconds: yesterday is not counted as missed while it can still be made up («قضاء»). */
-  now?: number;
-}
-
 /**
  * The later of the most recent two asked days in a row with nothing logged, or null: days the plan does not ask are
- * passed over, both days on or after `since`, neither excused («عذر» breaks the run), and yesterday only once it can no
- * longer be logged for the streak («قضاء» until noon, `canMakeUp`). Today never counts (it is still open). Looks back
- * {@link PLEDGE_LOOKBACK_DAYS} days. A paused plan has none.
+ * passed over, both days on or after `since`, neither excused («عذر» breaks the run). Today never counts (it is still
+ * open). Looks back {@link PLEDGE_LOOKBACK_DAYS} days. A paused plan has none.
  */
 export function missedTwiceOn(
   store: Pick<Store, 'settings'>,
   plan: Plan,
   since: LocalDate,
   today: LocalDate,
-  opts: PledgeOptions = {},
+  opts: PlanDayOptions = {},
 ): LocalDate | null {
   if (isPaused(plan)) return null;
-  const now = opts.now ?? Date.now();
   const stop = addDays(today, -PLEDGE_LOOKBACK_DAYS);
   let laterMiss: LocalDate | null = null;
   for (let d = addDays(today, -1); d > stop && d >= since; d = addDays(d, -1)) {
-    if (canMakeUp(d, today, now, makeUpDeadline)) continue;
     if (isExcused(store, d)) {
       laterMiss = null;
       continue;
@@ -881,7 +883,7 @@ export function missedTwiceOn(
  * The day a pledge was triggered, or null ({@link missedTwiceOn} from the day the pledge was made).
  * @deprecated Round 5: pledges are gone; use {@link makeUpOffer}.
  */
-export function pledgeTrigger(store: Store, pledge: Pledge, today: LocalDate, opts: PledgeOptions = {}): LocalDate | null {
+export function pledgeTrigger(store: Store, pledge: Pledge, today: LocalDate, opts: PlanDayOptions = {}): LocalDate | null {
   const plan = store.plans.find((p) => p.id === pledge.planId);
   if (!plan) return null;
   return missedTwiceOn(store, plan, pledge.createdOn, today, opts);
@@ -891,7 +893,7 @@ export function pledgeTrigger(store: Store, pledge: Pledge, today: LocalDate, op
  * Pledges whose trigger is open (not marked «وفيت به»), with the trigger day. Off unless the setting is on.
  * @deprecated Round 5: the «التزامك» card is removed; use {@link makeUpOffer}.
  */
-export function pledgesDue(store: Store, data: HeartData, today: LocalDate, opts: PledgeOptions = {}): { pledge: Pledge; on: LocalDate }[] {
+export function pledgesDue(store: Store, data: HeartData, today: LocalDate, opts: PlanDayOptions = {}): { pledge: Pledge; on: LocalDate }[] {
   if (!data.prefs.pledges) return [];
   const out: { pledge: Pledge; on: LocalDate }[] = [];
   for (const pledge of data.pledges) {
@@ -921,17 +923,17 @@ export function makeUpOf(data: Pick<HeartData, 'makeUps'>, planId: string, on: L
 
 /**
  * «أتبع السيئة الحسنة: اختر عملًا واحدًا اليوم»: due when the habit was missed two asked days in a row
- * ({@link missedTwiceOn} since the plan's first day) and the trigger day is at most {@link MAKE_UP_OFFER_DAYS} days ago.
- * Null otherwise. With `heart`, `chosen` tells whether a deed was already picked for this trigger.
+ * ({@link missedTwiceOn} since the plan's first day) and the trigger day is at most `makeUpOfferDays` days ago.
+ * Null otherwise, and for people's rights (`make-up.ts` `rightToGive`). With `heart`, `chosen` tells whether a deed was already picked for this trigger.
  */
 export function makeUpOffer(
   store: Pick<Store, 'settings'>,
   plan: Plan,
   today: LocalDate,
-  opts: PledgeOptions & { heart?: Pick<HeartData, 'makeUps'> } = {},
+  opts: PlanDayOptions & { heart?: Pick<HeartData, 'makeUps'> } = {},
 ): MakeUpOffer | null {
-  const on = missedTwiceOn(store, plan, plan.createdOn, today, opts);
-  if (!on || diffDays(on, today) > MAKE_UP_OFFER_DAYS) return null;
+  const on = isPeopleRight(plan) ? null : missedTwiceOn(store, plan, plan.createdOn, today, opts);
+  if (!on || diffDays(on, today) > methodConfig().makeUpOfferDays) return null;
   return { planId: plan.id, on, actions: PLEDGE_ACTIONS, chosen: opts.heart ? makeUpOf(opts.heart, plan.id, on) : null };
 }
 
@@ -1009,8 +1011,8 @@ export function muraqabaQuoteId(date: LocalDate, ids: readonly string[] = MURAQA
   return ids[toDayNumber(date) % ids.length] ?? null;
 }
 
-/** «ما أتممت؟»: habits asked on `date`, and which of them have something logged. */
+/** «ما أتممت؟»: habits asked on `date`, and which of them have something logged; people's rights left out of the count. */
 export function daySummary(store: Store, date: LocalDate, opts: PlanDayOptions = {}): { asked: Plan[]; done: Plan[] } {
-  const asked = store.plans.filter((p) => planAsksOn(p, date, opts));
+  const asked = store.plans.filter((p) => planAsksOn(p, date, opts) && !isPeopleRight(p));
   return { asked, done: asked.filter((p) => (p.log[date] ?? 0) > 0) };
 }

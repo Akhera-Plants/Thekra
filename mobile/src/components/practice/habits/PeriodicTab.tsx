@@ -38,6 +38,7 @@ import {
   LIMITS,
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
+import { MakeUpAction, useMakeUpOffer } from '@/components/practice/MakeUp';
 import { hijriDayTitle } from '@/lib/practice/calendar-grid';
 import { pick } from '@/lib/practice/catalog-types';
 import { offeredPeriodicActs } from '@/lib/practice/periodic-suggestions';
@@ -63,8 +64,8 @@ const makeStyles = (t: Theme) => ({
   texts: { flex: 1, minWidth: 0, gap: 2 },
   actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, paddingStart: 56 + space.md },
   grow: { flex: 1 },
-  link: { minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: space.sm, borderRadius: radius.control },
-  linkPressed: { backgroundColor: t.colors.accent },
+  link: { minHeight: 48, justifyContent: 'center' as const, paddingHorizontal: space.md, borderRadius: radius.control, borderWidth: 1, borderColor: t.colors.controlBorder, backgroundColor: t.colors.card },
+  linkPressed: { backgroundColor: t.colors.accent, borderColor: t.colors.ring },
   stack: { gap: space.md },
 });
 
@@ -179,6 +180,7 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   const signedIn = useAuthStore((s) => Boolean(s.user));
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const [confirming, setConfirming] = useState(false);
+  const missedDay = useMakeUpOffer(plan, today);
   const habit = habitFor(plan, habits);
   const title = isCustomPeriodic(plan) ? plan.title : habit ? pick(habit, 'title', locale) : act.info ? act.info[locale] : plan.title;
   const doneToday = (plan.log[today] ?? 0) > 0;
@@ -230,6 +232,11 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
         <View style={styles.grow} />
         <EditLink onPress={edit} label={title} />
       </View>
+      {missedDay && !doneToday ? (
+        <View style={styles.actions}>
+          <MakeUpAction plan={plan} offer={missedDay} title={title} today={today} />
+        </View>
+      ) : null}
       {/* The same small confirmation as the website's (owner round 7, R7-A2): ConfirmDialog, not a sheet. */}
       <ConfirmDialog
         visible={confirming}
@@ -249,7 +256,7 @@ function PlanActRow({ act, plan, next, today, last }: { act: ActivePeriodicAct; 
   );
 }
 
-/** «تعديل» as a link (C-24 a): primary words, a 44px target. Also used by the people rows of «صلة الرحم والأحباب». */
+/** «تعديل» in a frame (round 6 C-24 a made it a bare link; the owner's later rule, every button has a frame, wins: round 9 د22), a 48dp target. Also used by the people rows of «صلة الرحم والأحباب». */
 export function EditLink({ onPress, label }: { onPress: () => void; label: string }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);

@@ -105,7 +105,7 @@ export class GoodDeedsService {
       isHidden: false,
       isListed: true,
     };
-    const linkWhere = publicAcceptedLinkWhere();
+    const linkWhere = { ...publicAcceptedLinkWhere(), quote: GradePolicy.savedClause() };
     const and: Prisma.GoodDeedWhereInput[] = [];
 
     if (query.category) where.category = query.category;
@@ -216,7 +216,7 @@ export class GoodDeedsService {
         },
         _count: {
             select: {
-              quotes: { where: publicAcceptedLinkWhere() },
+              quotes: { where: { ...publicAcceptedLinkWhere(), quote: GradePolicy.savedClause() } },
             },
           },
       },
@@ -357,7 +357,10 @@ export class GoodDeedsService {
     const locale = query.lang ?? 'ar';
 
     // P2-1: shared filter builder — resolves grade policy + quote type filter.
-    const { quoteFilter, allowedGrades } = this.quotes.buildLinkQuoteFilter(query);
+    const { quoteFilter: sinQuoteFilter, allowedGrades } = this.quotes.buildLinkQuoteFilter(query);
+    // The deed's own list also carries its weak hadith of the virtues; the paired sin's and the derived lists do not.
+    const fadailOf = query.shuffle ? undefined : deed.slug;
+    const { quoteFilter } = this.quotes.buildLinkQuoteFilter({ ...query, fadailOf });
 
     const where: Prisma.GoodDeedQuoteWhereInput = {
       goodDeedId: deed.id,
@@ -370,6 +373,7 @@ export class GoodDeedsService {
     };
 
     // countsByKind: computed over the whole topic with the *base* filter (no kind restriction).
+    const baseQuery = { type: query.type, grades: query.grades, includeWeak: query.includeWeak };
     const baseWhere: Prisma.GoodDeedQuoteWhereInput = {
       goodDeedId: deed.id,
       reviewStatus: PUBLISHED_LINK_REVIEW_STATUS,
@@ -377,11 +381,7 @@ export class GoodDeedsService {
       ...(query.minScore !== undefined && {
         relevanceScore: { gte: query.minScore },
       }),
-      quote: this.quotes.buildLinkQuoteFilter({
-        type: query.type,
-        grades: query.grades,
-        includeWeak: query.includeWeak,
-      }).quoteFilter,
+      quote: this.quotes.buildLinkQuoteFilter({ ...baseQuery, fadailOf }).quoteFilter,
     };
     // Topic themes: this deed's, then its paired sin's (one page, taxonomy.yaml pairs:).
     const pair = pairForSlug(deed.slug);
@@ -396,7 +396,7 @@ export class GoodDeedsService {
     });
     const themeSummaryQ = summariseThemes(
       this.prisma,
-      { deed: baseWhere, ...(pairedSinId ? { sin: sinSide(baseWhere.quote) } : {}) },
+      { deed: baseWhere, ...(pairedSinId ? { sin: sinSide(this.quotes.buildLinkQuoteFilter(baseQuery).quoteFilter) } : {}) },
       pageThemes,
       activeTheme,
     );
@@ -428,7 +428,7 @@ export class GoodDeedsService {
       const [themed, summary] = await Promise.all([
         readThemedPage(
           this.prisma,
-          { deed: { ...where, ...has }, ...(pairedSinId ? { sin: { ...sinSide(where.quote), ...has } } : {}) },
+          { deed: { ...where, ...has }, ...(pairedSinId ? { sin: { ...sinSide(sinQuoteFilter), ...has } } : {}) },
           {
             page,
             limit,
@@ -529,7 +529,7 @@ export class GoodDeedsService {
       this.prisma.goodDeedQuote.findMany({ where, select: READING_SELECT }),
       countsByKindQ,
       themeSummaryQ,
-      this.warningRanked(deed.oppositeSin?.id ?? null, where.quote),
+      this.warningRanked(deed.oppositeSin?.id ?? null, sinQuoteFilter),
       deed.isContemporary ? this.derivedLinks(deed.id) : Promise.resolve([]),
     ]);
     const ids = pageReadingIds(ranked as ReadingRow[], page, limit);
@@ -544,7 +544,7 @@ export class GoodDeedsService {
     const [rows, companion, derived] = await Promise.all([
       this.quotes.hydrateLinks(ids.flatMap((id) => rankedById.get(id) ?? []), locale),
       this.warningPage(warningRanked, pageQuoteIds, page, limit, locale),
-      this.derivedDeedTexts(derivedLinks, where.quote, page, limit, locale),
+      this.derivedDeedTexts(derivedLinks, sinQuoteFilter, page, limit, locale),
     ]);
     const primaryItems = rows.map((row) => this.presentDeedItem(row, locale));
 
