@@ -7,6 +7,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
 import type { IncomingMessage } from 'node:http';
 import { validateEnv } from './config/env.validation.js';
+import { redactRequestLog } from './common/http/log-redaction.js';
 import { ClientIpResolver, ClientIpThrottlerGuard } from './common/guards/client-ip-throttler.guard.js';
 import { HealthModule } from './health/health.module.js';
 import { ClassificationModule } from './modules/classification/classification.module.js';
@@ -90,6 +91,8 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
             'req.body.password',
             'req.body.refreshToken',
           ],
+          // W1-6: the beta-notes device key travels in the query string; never write it to the logs.
+          serializers: { req: redactRequestLog },
           // P2-12: validate inbound request-id; generate UUID when absent/unsafe.
           genReqId: (req: IncomingMessage, res: { setHeader: (k: string, v: string) => void }) => {
             const existing = req.headers['x-request-id'];
