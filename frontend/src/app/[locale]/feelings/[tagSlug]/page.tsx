@@ -6,6 +6,13 @@ import { localeAlternates } from '@/lib/seo';
 import { Suspense } from 'react';
 import { FeelingsView } from './_FeelingsView';
 
+export const revalidate = 300;
+
+/** Feelings render on first visit and are cached; rendered whole before it is sent, an unknown one answers 404 (و26). */
+export function generateStaticParams() {
+  return [];
+}
+
 /** «الغضب · ذكرى» in the tab (W-18): the feeling's own name in the page language. */
 export async function generateMetadata({ params }: PageProps<'/[locale]/feelings/[tagSlug]'>): Promise<Metadata> {
   const { tagSlug, locale } = await params;

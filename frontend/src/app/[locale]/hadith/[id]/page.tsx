@@ -12,6 +12,11 @@ import { localeAlternates } from '@/lib/seo';
 
 export const revalidate = 300;
 
+/** Ids render on first visit and are cached; rendered whole before it is sent, a missing id answers 404 (و26). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: PageProps<'/[locale]/hadith/[id]'>): Promise<Metadata> {
