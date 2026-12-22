@@ -56,6 +56,12 @@ describe('formatGradeCitation', () => {
     ).toBe("Sunan Abi Dawud 5186 · graded hasan by Shu'ayb al-Arna'ut");
   });
 
+  it('says a weak hadith was weakened, whoever graded it (ar)', () => {
+    expect(
+      formatGradeCitation({ locale: 'ar', gradeAuthority: 'النووي', gradeReference: 'الأذكار 70', grade: 'DAIF' }),
+    ).toBe('الأذكار 70 · ضعّفه النووي');
+  });
+
   it('formats a HadeethEnc citation line (ar)', () => {
     expect(
       formatGradeCitation({
