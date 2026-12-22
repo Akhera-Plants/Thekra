@@ -59,8 +59,9 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   const headingId = useId();
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const dialog = <QadaDialog key={editing ? 'open' : 'closed'} open={editing} onOpenChange={setEditing} plan={plan ?? null} progress={progress} today={today} />;
+  // Under 480px the buttons go under the title, so «Making up prayers» is not covered by them (round 9, ر3).
   const title = (action: ReactNode) => (
-    <TitleRow action={action}>
+    <TitleRow action={action} className="max-[30rem]:flex-col max-[30rem]:items-start max-[30rem]:gap-2">
       <Heading id={headingId} className={headingLevel === 2 ? 'text-2xl font-medium' : 'text-lg font-medium'}>
         {t('title')}
       </Heading>
@@ -106,7 +107,7 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       {title(
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 max-[30rem]:justify-start">
           {done ? null : (
             <Button variant="outline" tone="primary" size="sm" icon={<CalendarCheck aria-hidden />} onClick={handleLogPress}>
               {t('logButton')}
