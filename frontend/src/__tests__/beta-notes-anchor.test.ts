@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { anchorFor, isPrivateNotePath } from '@/lib/beta-notes/anchor';
 
 /** A <p> straight under <body>; enough for the selector walk without a DOM. */
