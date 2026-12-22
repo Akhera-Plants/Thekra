@@ -1,14 +1,21 @@
+import { ADMIN_KEY_HEADER } from '../guards/admin-api-key.guard.js';
+import { PROXY_SECRET_HEADER } from '../guards/client-ip-throttler.guard.js';
+
 /** Query parameters that are secrets: a beta-notes device key owns that device's notes and screenshots (W1-6). */
 const SECRET_QUERY_KEYS = ['deviceKey'];
 const REDACTED = '[redacted]';
 
 /**
- * pino `redact` paths: secrets in headers and bodies. The proxy secret (`x-thekra-proxy-secret`, W1-1) lets its holder
- * choose the client address of every request, so it never reaches the logs either.
+ * Request headers that hold a secret. The guards' own header names are imported, so a header they start reading is
+ * redacted under the same name. The proxy secret (`x-thekra-proxy-secret`, W1-1) lets its holder choose the client
+ * address of every request; the admin key opens the admin routes.
  */
+const SECRET_REQUEST_HEADERS = ['authorization', 'cookie', ADMIN_KEY_HEADER, PROXY_SECRET_HEADER];
+
+/** pino `redact` paths: secret headers of the request, cookies set by the response, and secrets in bodies. */
 export const LOG_REDACT_PATHS = [
-  'req.headers.authorization',
-  'req.headers["x-thekra-proxy-secret"]',
+  ...SECRET_REQUEST_HEADERS.map((name) => `req.headers["${name}"]`),
+  'res.headers["set-cookie"]',
   'req.body.password',
   'req.body.refreshToken',
 ];

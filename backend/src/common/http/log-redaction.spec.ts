@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { Writable } from 'node:stream';
 import { pinoHttp } from 'pino-http';
 import { describe, expect, it } from 'vitest';
+import { ADMIN_KEY_HEADER } from '../guards/admin-api-key.guard.js';
 import { PROXY_SECRET_HEADER } from '../guards/client-ip-throttler.guard.js';
 import { LOG_REDACT_PATHS, redactRequestLog } from './log-redaction.js';
 
@@ -22,7 +23,7 @@ describe('redactRequestLog', () => {
 });
 
 describe('LOG_REDACT_PATHS', () => {
-  it('keeps the authorization and the proxy secret headers out of the request log', async () => {
+  it('keeps secret headers out of the request log: authorization, cookie, admin key, proxy secret and set-cookie', async () => {
     const lines: string[] = [];
     const stream = new Writable({
       write(chunk: Buffer, _enc, done) {
@@ -33,6 +34,7 @@ describe('LOG_REDACT_PATHS', () => {
     const logger = pinoHttp({ redact: LOG_REDACT_PATHS, serializers: { req: redactRequestLog } }, stream);
     const server = createServer((req, res) => {
       logger(req, res);
+      res.setHeader('set-cookie', 'refresh=set-cookie-secret; HttpOnly');
       res.end('ok');
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -41,6 +43,8 @@ describe('LOG_REDACT_PATHS', () => {
       headers: {
         connection: 'close',
         authorization: 'Bearer access-secret',
+        cookie: 'refresh=cookie-secret',
+        [ADMIN_KEY_HEADER]: 'admin-key-secret',
         [PROXY_SECRET_HEADER]: 'proxy-secret-value',
         'x-thekra-client-ip': '203.0.113.9',
       },
@@ -50,7 +54,9 @@ describe('LOG_REDACT_PATHS', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     const log = lines.join('');
     expect(log).toContain('203.0.113.9');
-    expect(log).not.toContain('proxy-secret-value');
-    expect(log).not.toContain('access-secret');
+    expect(log).toContain('[Redacted]');
+    for (const secret of ['access-secret', 'cookie-secret', 'admin-key-secret', 'proxy-secret-value', 'set-cookie-secret']) {
+      expect(log).not.toContain(secret);
+    }
   });
 });
