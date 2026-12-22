@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocale, useTranslations } from 'next-intl';
 import { MessageSquarePlus } from 'lucide-react';
@@ -36,6 +36,11 @@ export function BetaNotesLayer() {
   const [pendingAnchors, setPendingAnchors] = useState<IBetaNoteAnchor[]>(NO_ANCHORS);
   const [openNoteId, setOpenNoteId] = useState<string | null>(null);
   const { selected, hoverBox } = useMarkingMode(isMarking);
+  // Room under the page for the floating «ملاحظة», so it never covers the last line or link (round 9, ر14).
+  useEffect(() => {
+    document.documentElement.setAttribute('data-beta-notes', '');
+    return () => document.documentElement.removeAttribute('data-beta-notes');
+  }, []);
 
   const placed = useMemo(
     () => notes.flatMap((note, index) => note.anchors.map((anchor, slot) => ({ note, number: index + 1, slot, anchor }))),

@@ -200,3 +200,5 @@
 /* A row that scrolls sideways fades out at its hidden end (`useEdgeFade` sets the two lengths; round 9, و20 and ر8). */
 .edge-fade{--fade-start:0px;--fade-end:0px;--fade-dir:right;mask-image:linear-gradient(to var(--fade-dir),transparent,black var(--fade-start),black calc(100% - var(--fade-end)),transparent)}
 [dir=rtl] .edge-fade{--fade-dir:left}
+/* Beta notes on: room under the page for the floating «ملاحظة» button (round 9, ر14). */
+html[data-beta-notes] body{padding-bottom:4.5rem}

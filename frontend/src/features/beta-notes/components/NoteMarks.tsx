@@ -22,6 +22,8 @@ interface INoteMarksProps {
 /** Pins and outlines, laid out in document coordinates so they move with the page while it scrolls. */
 export function NoteMarks({ pins, outlines, hoverBox, isRtl }: INoteMarksProps) {
   const t = useTranslations('betaNotes');
+  // A pin at the very edge of the page stays inside the screen (round 9, ر14).
+  const maxLeft = document.documentElement.clientWidth - PIN_TARGET;
 
   return (
     <div {...uiAttr} className="pointer-events-none absolute top-0 left-0 z-40 h-0 w-0">
@@ -37,7 +39,7 @@ export function NoteMarks({ pins, outlines, hoverBox, isRtl }: INoteMarksProps) 
           aria-label={t('pin', { number: pin.number })}
           style={{
             top: pin.box.top - PIN_TARGET / 2,
-            left: (isRtl ? pin.box.left + pin.box.width : pin.box.left) - PIN_TARGET / 2,
+            left: Math.min(Math.max((isRtl ? pin.box.left + pin.box.width : pin.box.left) - PIN_TARGET / 2, 0), maxLeft),
             width: PIN_TARGET,
             height: PIN_TARGET,
           }}
