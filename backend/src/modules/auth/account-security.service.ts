@@ -3,21 +3,17 @@ import {
   ConflictException,
   HttpException,
   HttpStatus,
-  Inject,
   Injectable,
-  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma, type User } from '@prisma/client';
 import { verify as argon2verify } from 'argon2';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { MAIL_CONFIG } from '../mail/mail.constants.js';
-import type { MailConfig } from '../mail/mail-config.js';
-import { MailTransport, type MailMessage } from '../mail/mail-transport.js';
 import { PushService } from '../push/push.service.js';
 import { UsersService } from '../users/users.service.js';
-import { accountEmail } from './account-emails.js';
+import type { AccountEmailKind } from './account-emails.js';
+import { AccountMailer, mailNotSent } from './account-mailer.js';
 import { AccountTokenStore, linkProblem } from './account-token.store.js';
 import { AuthService, type TokenPair } from './auth.service.js';
 import { LoginAttempts } from './login-attempts.js';
@@ -30,13 +26,6 @@ import { RefreshTokenStore } from './refresh-token.store.js';
  */
 export const EVEN_ANSWER_MS = 1_500;
 
-/**
- * Confirmation messages a day for everyone together. The provider's free plan sends 300 a day, and anyone can start a
- * sign-up with any address: past this number new accounts are created without the message (they can ask for it from
- * the settings), so the rest of the day's messages stay for recovering accounts.
- */
-export const VERIFY_MESSAGES_PER_DAY = 200;
-
 export interface AccountSecurityOverview {
   emailEnabled: boolean;
   email: string;
@@ -48,8 +37,6 @@ export interface AccountSecurityOverview {
 /** The account's safety cycle (round 10): confirm the address, recover, change password or address, «لم أكن أنا». */
 @Injectable()
 export class AccountSecurityService {
-  private readonly logger = new Logger(AccountSecurityService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly users: UsersService,
@@ -58,8 +45,7 @@ export class AccountSecurityService {
     private readonly refreshTokens: RefreshTokenStore,
     private readonly loginAttempts: LoginAttempts,
     private readonly push: PushService,
-    private readonly mail: MailTransport,
-    @Inject(MAIL_CONFIG) private readonly mailConfig: MailConfig,
+    private readonly mail: AccountMailer,
   ) {}
 
   /** Read by the site and the app: with e-mail off they hide what needs it. */
@@ -86,12 +72,7 @@ export class AccountSecurityService {
 
   /** After sign-up: never fails the sign-up. */
   async sendFirstVerification(user: Pick<User, 'id' | 'email'>): Promise<void> {
-    if (!this.mail.enabled) return;
-    if ((await this.tokens.countLastDay('VERIFY_EMAIL')) >= VERIFY_MESSAGES_PER_DAY) {
-      this.logger.warn('Daily confirmation messages used up; a new account was created without one');
-      return;
-    }
-    await this.trySend('verify', () => this.sendVerification(user));
+    if (this.mail.enabled && (await this.mail.hasShare('verify'))) await this.sendVerification(user);
   }
 
   async resendVerification(userId: string): Promise<void> {
@@ -99,7 +80,7 @@ export class AccountSecurityService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.emailVerifiedAt) return;
     if (!(await this.tokens.mayIssue(userId, 'VERIFY_EMAIL'))) throw tooManyMessages();
-    await this.sendOrFail('verify', () => this.sendVerification(user));
+    if (!(await this.mail.hasShare('verify')) || !(await this.sendVerification(user))) throw mailNotSent();
   }
 
   /**
@@ -112,12 +93,13 @@ export class AccountSecurityService {
     const newEmail = normalizeEmail(rawEmail);
     if (newEmail === user.email) throw new BadRequestException({ code: 'EMAIL_UNCHANGED', message: 'This is already the account email.' });
     if (!(await this.tokens.mayIssue(userId, 'RESTORE_EMAIL'))) throw tooManyMessages();
+    if (!(await this.mail.hasShare('confirmNewEmail'))) throw mailNotSent();
     await evenly(async () => {
-      await this.sendOrFail('emailChangeRequested', () => this.sendRestoreLink('emailChangeRequested', userId, user.email));
+      const restoreToken = await this.issueWhileVerified(user, 'RESTORE_EMAIL', user.email);
+      if (!(await this.deliver('emailChangeRequested', user.email, restoreToken))) throw mailNotSent();
       if (await this.users.isEmailHeld(newEmail, userId)) return;
-      await this.sendOrFail('confirmNewEmail', () =>
-        this.sendLink('CHANGE_EMAIL', userId, newEmail, (token) => accountEmail('confirmNewEmail', newEmail, this.mailConfig.siteUrl, token)),
-      );
+      const confirmToken = await this.issueWhileVerified(user, 'CHANGE_EMAIL', newEmail);
+      if (!(await this.deliver('confirmNewEmail', newEmail, confirmToken))) throw mailNotSent();
     });
   }
 
@@ -126,18 +108,20 @@ export class AccountSecurityService {
     const link = await this.tokens.check(token, ['VERIFY_EMAIL', 'CHANGE_EMAIL'], now);
     const changed = link.purpose === 'CHANGE_EMAIL';
     if (changed && (await this.users.isEmailHeld(link.email, link.userId, now))) throw emailTaken();
-    const oldEmail = await this.prisma
+    const old = await this.prisma
       .$transaction(async (tx) => {
         await this.tokens.spend(tx, link, now);
         const user = await tx.user.findUniqueOrThrow({ where: { id: link.userId } });
         if (!changed && user.email !== link.email) throw linkProblem('LINK_REPLACED');
         await tx.user.update({ where: { id: user.id }, data: { email: link.email, emailVerifiedAt: now } });
         // Links to the old address must not act on the account any more.
-        if (changed) await this.tokens.replace(tx, { userId: user.id, purpose: { not: 'RESTORE_EMAIL' } }, now);
-        return user.email;
+        if (!changed) return null;
+        await this.tokens.replace(tx, { userId: user.id, purpose: { not: 'RESTORE_EMAIL' } }, now);
+        // Issued here, so «لم أكن أنا» from an earlier address, pressed right after, ends this one with the rest.
+        return { email: user.email, restoreToken: await this.tokens.issueIn(tx, user.id, 'RESTORE_EMAIL', user.email, now) };
       })
       .catch(rethrowTaken);
-    if (changed) await this.trySend('emailChanged', () => this.sendRestoreLink('emailChanged', link.userId, oldEmail));
+    if (old) await this.deliver('emailChanged', old.email, old.restoreToken);
     return { email: link.email, changed };
   }
 
@@ -176,9 +160,7 @@ export class AccountSecurityService {
     await evenly(async () => {
       const user = await this.users.findByEmail(normalizeEmail(rawEmail));
       if (!user || !(await this.tokens.mayIssue(user.id, 'RESET_PASSWORD'))) return;
-      await this.trySend('reset', () =>
-        this.sendLink('RESET_PASSWORD', user.id, user.email, (token) => accountEmail('reset', user.email, this.mailConfig.siteUrl, token)),
-      );
+      await this.deliver('reset', user.email, await this.tokens.issue(user.id, 'RESET_PASSWORD', user.email));
     });
   }
 
@@ -188,7 +170,9 @@ export class AccountSecurityService {
     const passwordHash = await hashPassword(newPassword);
     await this.prisma.$transaction(async (tx) => {
       await this.tokens.spend(tx, link, now);
-      await tx.user.update({ where: { id: link.userId }, data: { passwordHash, emailVerifiedAt: now } });
+      // The account may have moved to another address since the link was sent.
+      const { count } = await tx.user.updateMany({ where: { id: link.userId, email: link.email }, data: { passwordHash, emailVerifiedAt: now } });
+      if (count !== 1) throw linkProblem('LINK_REPLACED');
       await this.tokens.replace(tx, { userId: link.userId, purpose: { not: 'RESTORE_EMAIL' } }, now);
       await this.endSessions(tx, link.userId, undefined, now);
     });
@@ -200,17 +184,17 @@ export class AccountSecurityService {
 
   /** Ends every session and starts a new one for the device that changed the password. */
   async changePassword(userId: string, currentPassword: string, newPassword: string, clientIp: string, now = new Date()): Promise<TokenPair> {
-    const { email } = await this.verifiedByPassword(userId, currentPassword, clientIp);
+    const verified = await this.verifiedByPassword(userId, currentPassword, clientIp);
     const passwordHash = await hashPassword(newPassword);
     const user = await this.prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+      await this.updateWhileVerified(tx, verified, { passwordHash });
       await this.tokens.replace(tx, { userId, purpose: { in: ['RESET_PASSWORD', 'CHANGE_EMAIL'] } }, now);
       await this.endSessions(tx, userId, undefined, now);
       return tx.user.findUniqueOrThrow({ where: { id: userId } });
     });
     await this.afterSessionsEnded(userId, undefined);
     const session = await this.auth.startSession(user);
-    await this.tellPasswordChanged(email);
+    await this.tellPasswordChanged(verified.email);
     return session;
   }
 
@@ -246,60 +230,55 @@ export class AccountSecurityService {
       return user;
     }
     this.loginAttempts.recordFailure(user.email, clientIp);
-    throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'The current password is wrong.' });
+    throw wrongPassword();
+  }
+
+  /**
+   * Writes to the account only while the password checked for `user` is still its password and its sessions were not
+   * ended since: a reset or «لم أكن أنا» that finished meanwhile wins. The write locks the row, so one that starts now
+   * comes after this transaction and undoes it.
+   */
+  private async updateWhileVerified(tx: Prisma.TransactionClient, user: User, data: Prisma.UserUpdateManyMutationInput): Promise<void> {
+    const { count } = await tx.user.updateMany({
+      where: { id: user.id, passwordHash: user.passwordHash, sessionsEndedAt: user.sessionsEndedAt },
+      data,
+    });
+    if (count !== 1) throw wrongPassword();
+  }
+
+  private issueWhileVerified(user: User, purpose: 'CHANGE_EMAIL' | 'RESTORE_EMAIL', email: string, now = new Date()): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.updateWhileVerified(tx, user, { updatedAt: now });
+      return this.tokens.issueIn(tx, user.id, purpose, email, now);
+    });
   }
 
   private assertMailEnabled(): void {
     if (!this.mail.enabled) throw new ServiceUnavailableException({ code: 'EMAIL_DISABLED', message: 'E-mail is not set up.' });
   }
 
-  private sendVerification(user: Pick<User, 'id' | 'email'>): Promise<void> {
-    return this.sendLink('VERIFY_EMAIL', user.id, user.email, (token) => accountEmail('verify', user.email, this.mailConfig.siteUrl, token));
+  private async sendVerification(user: Pick<User, 'id' | 'email'>): Promise<boolean> {
+    return this.deliver('verify', user.email, await this.tokens.issue(user.id, 'VERIFY_EMAIL', user.email));
   }
 
-  private sendRestoreLink(kind: 'emailChangeRequested' | 'emailChanged', userId: string, oldEmail: string): Promise<void> {
-    return this.sendLink('RESTORE_EMAIL', userId, oldEmail, (token) => accountEmail(kind, oldEmail, this.mailConfig.siteUrl, token));
-  }
-
-  private async sendLink(
-    purpose: 'VERIFY_EMAIL' | 'RESET_PASSWORD' | 'CHANGE_EMAIL' | 'RESTORE_EMAIL',
-    userId: string,
-    email: string,
-    compose: (token: string) => MailMessage,
-  ): Promise<void> {
-    const token = await this.tokens.issue(userId, purpose, email);
-    try {
-      await this.mail.send(compose(token));
-    } catch (error) {
-      await this.tokens.discard(token);
-      throw error;
-    }
+  /** Sends a link; one that was not sent is forgotten, so it does not count against the next request. */
+  private async deliver(kind: AccountEmailKind, to: string, token: string): Promise<boolean> {
+    if (await this.mail.trySend(kind, to, token)) return true;
+    await this.tokens.discard(token);
+    return false;
   }
 
   private async tellPasswordChanged(email: string): Promise<void> {
-    if (!this.mail.enabled) return;
-    await this.trySend('passwordChanged', () => this.mail.send(accountEmail('passwordChanged', email, this.mailConfig.siteUrl)));
-  }
-
-  /** The log names the message and the failure, never the address or the link. */
-  private async trySend(kind: string, send: () => Promise<void>): Promise<boolean> {
-    try {
-      await send();
-      return true;
-    } catch (error) {
-      this.logger.error(`Account e-mail "${kind}" was not sent: ${error instanceof Error ? error.message : 'unknown error'}`);
-      return false;
-    }
-  }
-
-  private async sendOrFail(kind: string, send: () => Promise<void>): Promise<void> {
-    if (await this.trySend(kind, send)) return;
-    throw new ServiceUnavailableException({ code: 'EMAIL_NOT_SENT', message: 'The message could not be sent.' });
+    if (this.mail.enabled) await this.mail.trySend('passwordChanged', email);
   }
 }
 
 function normalizeEmail(email: string): string {
   return email.toLowerCase().trim();
+}
+
+function wrongPassword(): UnauthorizedException {
+  return new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'The current password is wrong.' });
 }
 
 function tooManyMessages(): HttpException {

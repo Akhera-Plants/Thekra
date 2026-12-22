@@ -29,7 +29,7 @@ function makeUsers(overrides?: Partial<UsersService>): UsersService {
   return {
     findByEmail: vi.fn(),
     isEmailHeld: vi.fn().mockResolvedValue(false),
-    findById: vi.fn(),
+    findById: vi.fn().mockResolvedValue(mockUser),
     create: vi.fn(),
     touchLastLogin: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -148,6 +148,7 @@ describe('AuthService', () => {
     it('returns tokens on valid credentials', async () => {
       const hashed = await svc.hashPassword('goodpassword1');
       vi.mocked(users.findByEmail).mockResolvedValue({ ...mockUser, passwordHash: hashed });
+      vi.mocked(users.findById).mockResolvedValue({ ...mockUser, passwordHash: hashed });
 
       const result = await svc.login({ email: 'test@example.com', password: 'goodpassword1' });
       expect(result.accessToken).toBeTruthy();
@@ -209,9 +210,18 @@ describe('AuthService', () => {
       await expect(svc.refresh('later')).resolves.toMatchObject({ accessToken: 'signed-token' });
     });
 
-    it('revokes what it just issued when the sessions were ended meanwhile', async () => {
+    it('keeps the session, with the new version, when only the tokenVersion was raised meanwhile', async () => {
       vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ sub: 'user-uuid-1', email: 'e', role: 'USER', jti: 'old', fam: 'fam-1' });
       vi.mocked(users.findById).mockResolvedValueOnce(mockUser).mockResolvedValueOnce({ ...mockUser, tokenVersion: 1 });
+
+      await expect(svc.refresh('healthy')).resolves.toMatchObject({ accessToken: 'signed-token' });
+      expect(store.revokeFamily).not.toHaveBeenCalled();
+      expect(jwt.sign).toHaveBeenCalledWith(expect.objectContaining({ ver: 1 }), expect.anything());
+    });
+
+    it('revokes what it just issued when the sessions were ended meanwhile', async () => {
+      vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ sub: 'user-uuid-1', email: 'e', role: 'USER', jti: 'old', fam: 'fam-1' });
+      vi.mocked(users.findById).mockResolvedValueOnce(mockUser).mockResolvedValueOnce({ ...mockUser, tokenVersion: 1, sessionsEndedAt: new Date() });
 
       await expect(svc.refresh('racing')).rejects.toBeInstanceOf(UnauthorizedException);
       expect(store.revokeFamily).toHaveBeenCalledWith('fam-1');

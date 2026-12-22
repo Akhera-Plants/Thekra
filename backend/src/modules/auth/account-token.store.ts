@@ -40,13 +40,16 @@ export class AccountTokenStore {
    * A new link; the raw token is returned once and never stored. It replaces the unused one of the same purpose,
    * except RESTORE_EMAIL: a thief who changes the address twice must not cancel the owner's link.
    */
-  async issue(userId: string, purpose: AccountTokenPurpose, email: string, now = new Date()): Promise<string> {
+  issue(userId: string, purpose: AccountTokenPurpose, email: string, now = new Date()): Promise<string> {
+    return this.prisma.$transaction((tx) => this.issueIn(tx, userId, purpose, email, now));
+  }
+
+  /** {@link issue} inside the transaction that decides the link may exist. */
+  async issueIn(tx: Db, userId: string, purpose: AccountTokenPurpose, email: string, now: Date): Promise<string> {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(now.getTime() + ACCOUNT_TOKEN_TTL_MS[purpose]);
-    await this.prisma.$transaction(async (tx) => {
-      if (purpose !== 'RESTORE_EMAIL') await this.replace(tx, { userId, purpose }, now);
-      await tx.accountToken.create({ data: { tokenHash: hashToken(token), userId, purpose, email, expiresAt, createdAt: now } });
-    });
+    if (purpose !== 'RESTORE_EMAIL') await this.replace(tx, { userId, purpose }, now);
+    await tx.accountToken.create({ data: { tokenHash: hashToken(token), userId, purpose, email, expiresAt, createdAt: now } });
     return token;
   }
 
@@ -87,11 +90,6 @@ export class AccountTokenStore {
     });
     const lastMinute = now.getTime() - RESEND_AFTER_MS;
     return recent.length < MAX_PER_HOUR && recent.every((row) => row.createdAt.getTime() <= lastMinute);
-  }
-
-  /** Links of one purpose sent to everyone in the last 24 hours (the provider's free plan is limited by the day). */
-  countLastDay(purpose: AccountTokenPurpose, now = new Date()): Promise<number> {
-    return this.prisma.accountToken.count({ where: { purpose, createdAt: { gt: new Date(now.getTime() - DAY_MS) } } });
   }
 
   /** The new address waiting for its confirmation, if any. */

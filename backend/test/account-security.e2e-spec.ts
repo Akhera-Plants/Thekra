@@ -10,6 +10,7 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/config/configure-app.js';
 import { EVEN_ANSWER_MS } from '../src/modules/auth/account-security.service.js';
@@ -86,6 +87,8 @@ describe('Account security (e2e)', () => {
   /** Moves the account's earlier links back in time, past the one-a-minute limit. */
   const passMinutes = (userId: string, minutes: number) =>
     prisma.$executeRaw`UPDATE "AccountToken" SET "createdAt" = "createdAt" - make_interval(mins => ${minutes}::int) WHERE "userId" = ${userId}`;
+  /** As many messages in the last day as the share of the ordinary kinds. */
+  const exhaustOrdinaryMail = () => prisma.sentMail.createMany({ data: Array.from({ length: 150 }, () => ({ kind: 'verify' })) });
   const code = (body: { error: { code: string } }) => body.error.code;
 
   describe('confirming the address', () => {
@@ -294,6 +297,99 @@ describe('Account security (e2e)', () => {
       expect(await prisma.pushSubscription.count({ where: { userId: member.id } })).toBe(0);
       const { body } = await post('refresh', { refreshToken: member.refreshToken }).expect(200);
       expect((await security(body.data.accessToken).expect(200)).body.data.sessions).toEqual([{ lastUsedAt: expect.any(String), current: true }]);
+    });
+  });
+
+  describe('two things at the same moment', () => {
+    /** Runs `meanwhile` once, just before the next database transaction of the request under test starts. */
+    function beforeNextTransaction(meanwhile: () => Promise<unknown>) {
+      const original = prisma.$transaction.bind(prisma) as (...args: unknown[]) => Promise<unknown>;
+      const spy = vi.spyOn(prisma, '$transaction');
+      spy.mockImplementationOnce((async (...args: unknown[]) => {
+        await meanwhile();
+        return original(...args);
+      }) as never);
+      return spy;
+    }
+    async function resetLink(email: string): Promise<string> {
+      await post('password/forgot', { email }).expect(204);
+      return mail.token(email, '/reset-password');
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it('a dead family used again signs nobody out', async () => {
+      const member = await register();
+      await post('refresh', { refreshToken: member.refreshToken }).expect(200);
+      const hourAgo = new Date(Date.now() - 60 * 60_000);
+      await prisma.refreshToken.updateMany({ where: { userId: member.id, revokedAt: { not: null } }, data: { revokedAt: hourAgo, replacedAt: hourAgo } });
+      const healthy = await login(member.email);
+
+      // The first reuse is caught: the copied family dies, and the healthy device gets 401 once, then refreshes.
+      await post('refresh', { refreshToken: member.refreshToken }).expect(401);
+      await security(healthy.accessToken).expect(401);
+      const renewed: Session = (await post('refresh', { refreshToken: healthy.refreshToken }).expect(200)).body.data;
+      await security(renewed.accessToken).expect(200);
+
+      // From then on the old token has no power over the account.
+      for (let i = 0; i < 3; i += 1) await post('refresh', { refreshToken: member.refreshToken }).expect(401);
+      await security(renewed.accessToken).expect(200);
+    });
+
+    it('a password change that was checked before a reset does not overwrite the reset', async () => {
+      const member = await register();
+      const token = await resetLink(member.email);
+      beforeNextTransaction(() => post('password/reset', { token, newPassword: NEW_PASSWORD }).expect(204));
+      const late = await post('password/change', { currentPassword: PASSWORD, newPassword: 'thief-password-9' }, member.accessToken).expect(401);
+      expect(code(late.body)).toBe('INVALID_CREDENTIALS');
+      await login(member.email, NEW_PASSWORD);
+    });
+
+    it('an address change that was checked before a reset sends no link', async () => {
+      const member = await register();
+      const token = await resetLink(member.email);
+      const next = newEmail();
+      beforeNextTransaction(() => post('password/reset', { token, newPassword: NEW_PASSWORD }).expect(204));
+      await post('email/change', { currentPassword: PASSWORD, newEmail: next }, member.accessToken).expect(401);
+      expect(mail.sent.some((m) => m.to === next)).toBe(false);
+      expect(await prisma.accountToken.count({ where: { userId: member.id, purpose: { in: ['CHANGE_EMAIL', 'RESTORE_EMAIL'] } } })).toBe(0);
+    });
+
+    it('a sign-in with the old password that was checked before a reset leaves no session', async () => {
+      const member = await register();
+      const token = await resetLink(member.email);
+      beforeNextTransaction(() => post('password/reset', { token, newPassword: NEW_PASSWORD }).expect(204));
+      expect(code((await post('login', { email: member.email, password: PASSWORD }).expect(401)).body)).toBe('INVALID_CREDENTIALS');
+      expect(await prisma.refreshToken.count({ where: { userId: member.id, revokedAt: null } })).toBe(0);
+    });
+
+    it('a reset link sent to an address the account has left does nothing', async () => {
+      const member = await register();
+      const token = await resetLink(member.email);
+      await prisma.user.update({ where: { id: member.id }, data: { email: newEmail() } });
+      expect(code((await post('password/reset', { token, newPassword: NEW_PASSWORD }).expect(400)).body)).toBe('LINK_REPLACED');
+    });
+  });
+
+  describe('the messages of a day', () => {
+    it('keep a share for recovery: past the ordinary share, only «نسيت كلمة المرور» and «لم أكن أنا» are sent', async () => {
+      const owner = await register();
+      const next = newEmail();
+      await post('email/change', { currentPassword: PASSWORD, newEmail: next }, owner.accessToken).expect(204);
+      const confirm = mail.token(next, '/verify-email');
+      const member = await register();
+      await passMinutes(member.id, 2);
+      await exhaustOrdinaryMail();
+      mail.sent = [];
+
+      expect(code((await post('email/verification', {}, member.accessToken).expect(503)).body)).toBe('EMAIL_NOT_SENT');
+      expect(code((await post('email/change', { currentPassword: PASSWORD, newEmail: newEmail() }, member.accessToken).expect(503)).body)).toBe('EMAIL_NOT_SENT');
+      await register();
+      expect(mail.sent).toEqual([]);
+
+      await post('password/forgot', { email: member.email }).expect(204);
+      await post('email/confirm', { token: confirm }).expect(200);
+      expect(mail.sent.map((m) => m.to)).toEqual([member.email, owner.email]);
+      mail.token(owner.email, '/not-me');
     });
   });
 });

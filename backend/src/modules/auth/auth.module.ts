@@ -4,6 +4,7 @@ import { PassportModule } from '@nestjs/passport';
 import { MailModule } from '../mail/mail.module.js';
 import { PushModule } from '../push/push.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { AccountMailer } from './account-mailer.js';
 import { AccountSecurityController } from './account-security.controller.js';
 import { AccountSecurityService } from './account-security.service.js';
 import { AccountTokenStore } from './account-token.store.js';
@@ -36,6 +37,7 @@ import { RolesGuard } from './guards/roles.guard.js';
   providers: [
     AuthService,
     AccountService,
+    AccountMailer,
     AccountSecurityService,
     AccountTokenStore,
     LoginAttempts,

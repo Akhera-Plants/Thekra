@@ -44,6 +44,7 @@ const TABLES = [
   'Favorite',
   'RefreshToken',
   'AccountToken',
+  'SentMail',
   'SyncLog',
   'QuoteTag',
   'SinQuote',

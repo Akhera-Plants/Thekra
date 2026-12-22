@@ -68,8 +68,9 @@ export class RefreshTokenStore {
    *   {@link LOST_ANSWER_WINDOW_MS} when the token that replaced it was never used: the answer of that refresh was lost,
    *   so its holder never had the new token. That unused successor is retired, so if the other party holds it after
    *   all, its next use is caught as reuse. Once per family.
-   * - Any other reuse revokes the family and raises the user's tokenVersion. So does a token whose session was signed
-   *   out ({@link revokeLegacy} for a token from before this table).
+   * - Any other reuse revokes the family and raises the user's tokenVersion, so the access tokens of the copy stop at
+   *   once; every other device gets 401 once and refreshes. A family that is already dead (caught before, or signed
+   *   out) is only refused: an old copied token must not sign the member's devices out again and again.
    */
   async consume(claims: RefreshClaims, now = new Date()): Promise<string | null> {
     if (!claims.jti) return claims.fam ? null : randomUUID();
@@ -79,9 +80,10 @@ export class RefreshTokenStore {
     return this.spend(row, now);
   }
 
-  /** Logout: every token of the family stops working. */
-  async revokeFamily(familyId: string, now = new Date()): Promise<void> {
-    await this.prisma.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: now } });
+  /** Logout: every token of the family stops working. Answers how many still worked. */
+  async revokeFamily(familyId: string, now = new Date()): Promise<number> {
+    const { count } = await this.prisma.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: now } });
+    return count;
   }
 
   /** Every session of the user stops working, except `keepFamilyId` when given. */
@@ -153,8 +155,9 @@ export class RefreshTokenStore {
     }
     if (row.replacedAt && (await this.withinGrace(row.familyId, row.replacedAt, now))) return row.familyId;
     if (await this.retireUnusedSuccessor(row, now)) return row.familyId;
-    await this.revokeFamily(row.familyId, now);
-    await this.prisma.user.update({ where: { id: row.userId }, data: { tokenVersion: { increment: 1 } } });
+    if ((await this.revokeFamily(row.familyId, now)) > 0) {
+      await this.prisma.user.update({ where: { id: row.userId }, data: { tokenVersion: { increment: 1 } } });
+    }
     return null;
   }
 

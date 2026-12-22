@@ -964,6 +964,16 @@ model AccountToken {
   @@index([createdAt])
 }
 
+/// Account messages sent in the last day (round 10): only the kind and the time, no address and no member. They keep a
+/// share of the provider's daily limit for recovering accounts (AccountMailer).
+model SentMail {
+  id     String   @id @default(uuid())
+  kind   String
+  sentAt DateTime @default(now())
+
+  @@index([sentAt])
+}
+
 /// Practice sync (docs/plan/2026-10-practice-sync-contract.md). Plans and relatives use the client's UUID as id;
 /// merges are last-writer-wins on `clientUpdatedAt` (tombstones included). `updatedAt` is the server write time,
 /// read by `GET /v1/me/practice?since=`. Practice data is never logged.
@@ -1079,6 +1089,10 @@ model HabitLog {
   correctedAt DateTime?
   /// `slips` plans: the day's slips, written with the entry (amount is then 1 or 0, «يوم محفوظ»); null elsewhere.
   slips       Int?
+  /// A day that passed without the act (2026-12-22): the later day it was done on (`madeUpBy` null, the day counts), or the
+  /// day another good deed was done after the slip (`madeUpBy`: that habit's catalog key, the day stays a slip).
+  madeUpOn    DateTime? @db.Date
+  madeUpBy    String?
   updatedAt   DateTime  @updatedAt
 
   @@id([planId, date])

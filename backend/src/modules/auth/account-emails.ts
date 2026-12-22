@@ -1,6 +1,6 @@
 import type { MailMessage } from '../mail/mail-transport.js';
 
-type AccountEmailKind =
+export type AccountEmailKind =
   | 'verify'
   | 'reset'
   | 'passwordChanged'

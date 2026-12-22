@@ -34,7 +34,7 @@ export interface AuthResponse {
   expiresIn: number;
 }
 
-type SessionUser = Pick<User, 'id' | 'email' | 'role' | 'tokenVersion'>;
+type SessionUser = Pick<User, 'id' | 'passwordHash' | 'sessionsEndedAt'>;
 
 /**
  * A refresh token from before the RefreshToken table (no family) has no row to revoke, so one signed before the
@@ -43,6 +43,15 @@ type SessionUser = Pick<User, 'id' | 'email' | 'role' | 'tokenVersion'>;
 function isEndedLegacyToken(claims: RefreshClaims, sessionsEndedAt: Date | null): boolean {
   if (claims.fam || !sessionsEndedAt) return false;
   return (claims.iat ?? 0) * 1000 <= sessionsEndedAt.getTime();
+}
+
+/** The password was changed or the sessions were ended after `before` was read: what it allowed is over. */
+function isSessionOver(before: SessionUser, now: SessionUser): boolean {
+  return before.passwordHash !== now.passwordHash || before.sessionsEndedAt?.getTime() !== now.sessionsEndedAt?.getTime();
+}
+
+function invalidCredentials(): UnauthorizedException {
+  return new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' });
 }
 
 function invalidRefreshToken(): UnauthorizedException {
@@ -109,7 +118,7 @@ export class AuthService {
     });
 
     void this.users.touchLastLogin(user.id);
-    const tokens = await this.issueTokens(user);
+    const tokens = await this.startSession(user);
     return { user: this.safeUser(user), ...tokens };
   }
 
@@ -121,15 +130,10 @@ export class AuthService {
     const hashToVerify = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
     const valid = await argon2verify(hashToVerify, dto.password);
 
-    if (!user || !valid) {
-      throw new UnauthorizedException({
-        code: 'INVALID_CREDENTIALS',
-        message: 'Invalid email or password.',
-      });
-    }
+    if (!user || !valid) throw invalidCredentials();
 
+    const tokens = await this.startSession(user);
     void this.users.touchLastLogin(user.id);
-    const tokens = await this.issueTokens(user);
     return { user: this.safeUser(user), ...tokens };
   }
 
@@ -145,18 +149,15 @@ export class AuthService {
     const familyId = await this.refreshTokens.consume(payload);
     if (!familyId) throw invalidRefreshToken();
     const tokens = await this.issueTokens(user, familyId);
-    // The sessions were ended between the two reads: the token just issued must not outlive them.
-    const current = await this.users.findById(user.id);
-    if (current?.tokenVersion !== user.tokenVersion) {
-      await this.refreshTokens.revokeFamily(familyId);
-      throw invalidRefreshToken();
-    }
+    if (!tokens) throw invalidRefreshToken();
     return tokens;
   }
 
-  /** A new session after the user proved who they are (the device that changed the password stays signed in). */
-  startSession(user: SessionUser): Promise<TokenPair> {
-    return this.issueTokens(user);
+  /** A new session for whoever proved, against `user` as read then, that the account is theirs. */
+  async startSession(user: SessionUser): Promise<TokenPair> {
+    const tokens = await this.issueTokens(user);
+    if (!tokens) throw invalidCredentials();
+    return tokens;
   }
 
   /** Logout: revokes the session's refresh-token family, named by the access token or by the refresh token itself. */
@@ -180,12 +181,20 @@ export class AuthService {
     }
   }
 
-  private async issueTokens(
-    user: SessionUser,
-    familyId: string | null = null,
-  ): Promise<TokenPair> {
+  /**
+   * Records the session first, then reads the account again: when the sessions were ended (or the password changed)
+   * since `seen` was read, the new row is revoked and the answer is null. Ending them later revokes the row like any
+   * other. The tokens carry the account as it is now: a tokenVersion raised meanwhile by a copied token elsewhere
+   * (RefreshTokenStore) does not end this session.
+   */
+  private async issueTokens(seen: SessionUser, familyId: string | null = null): Promise<TokenPair | null> {
     const expiresAt = new Date(Date.now() + this.refreshTtlSeconds * 1000);
-    const issued = await this.refreshTokens.issue(user.id, familyId, expiresAt);
+    const issued = await this.refreshTokens.issue(seen.id, familyId, expiresAt);
+    const user = await this.users.findById(seen.id);
+    if (!user || isSessionOver(seen, user)) {
+      await this.refreshTokens.revokeFamily(issued.familyId);
+      return null;
+    }
     const jwtPayload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
     // expiresIn must be a number (seconds) for @nestjs/jwt v12 strict types
     const accessToken = this.jwt.sign(
