@@ -965,11 +965,11 @@ model AccountToken {
   @@index([createdAt])
 }
 
-/// Account messages sent in the last day (round 10): the kind, the time and whose, no address and no content. They divide
-/// the provider's daily limit among the kinds (AccountMailer).
+/// Account messages sent in the last day (round 10): the share, the time and whose, no address and no content. They
+/// divide the provider's daily limit (AccountMailer DAILY_SHARES).
 model SentMail {
   id     String   @id @default(uuid())
-  kind   String
+  share  String
   userId String?
   user   User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   sentAt DateTime @default(now())

@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma, type User } from '@prisma/client';
+import { Prisma, type AccountToken, type User } from '@prisma/client';
 import { verify as argon2verify } from 'argon2';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
@@ -72,7 +72,7 @@ export class AccountSecurityService {
 
   /** After sign-up: never fails the sign-up. */
   async sendFirstVerification(user: Pick<User, 'id' | 'email'>): Promise<void> {
-    if (this.mail.enabled && (await this.mail.hasShare('verify', user.id))) await this.sendVerification(user);
+    if (this.mail.enabled) await this.sendVerification(user);
   }
 
   async resendVerification(userId: string): Promise<void> {
@@ -80,7 +80,7 @@ export class AccountSecurityService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.emailVerifiedAt) return;
     if (!(await this.tokens.mayIssue(userId, 'VERIFY_EMAIL'))) throw tooManyMessages();
-    if (!(await this.mail.hasShare('verify', userId)) || !(await this.sendVerification(user))) throw mailNotSent();
+    if (!(await this.sendVerification(user))) throw mailNotSent();
   }
 
   /**
@@ -93,36 +93,57 @@ export class AccountSecurityService {
     const newEmail = normalizeEmail(rawEmail);
     if (newEmail === user.email) throw new BadRequestException({ code: 'EMAIL_UNCHANGED', message: 'This is already the account email.' });
     if (!(await this.tokens.mayIssue(userId, 'RESTORE_EMAIL'))) throw tooManyMessages();
-    if (!(await this.mail.hasShare('confirmNewEmail', userId))) throw mailNotSent();
     await evenly(async () => {
-      const restoreToken = await this.issueWhileVerified(user, 'RESTORE_EMAIL', user.email);
-      if (!(await this.deliver('emailChangeRequested', userId, user.email, restoreToken))) throw mailNotSent();
-      if (await this.users.isEmailHeld(newEmail, userId)) return;
-      const confirmToken = await this.issueWhileVerified(user, 'CHANGE_EMAIL', newEmail);
-      if (!(await this.deliver('confirmNewEmail', userId, newEmail, confirmToken))) throw mailNotSent();
+      const confirmPlace = await this.mail.takePlace('confirmation', userId);
+      if (!confirmPlace) throw mailNotSent();
+      try {
+        const isTold = await this.sendLink('emailChangeRequested', await this.mail.takePlace('emailChangeRequested', userId), user.email, () =>
+          this.issueWhileVerified(user, 'RESTORE_EMAIL', user.email),
+        );
+        if (!isTold) throw mailNotSent();
+        if (await this.users.isEmailHeld(newEmail, userId)) return await this.mail.leavePlace(confirmPlace);
+      } catch (error) {
+        await this.mail.leavePlace(confirmPlace);
+        throw error;
+      }
+      const isSent = await this.sendLink('confirmNewEmail', confirmPlace, newEmail, () => this.issueWhileVerified(user, 'CHANGE_EMAIL', newEmail));
+      if (!isSent) throw mailNotSent();
     });
   }
 
   /** A press on «أكّد بريدي»: proves the current address, or moves the account to the new one. */
   async confirmEmail(token: string, now = new Date()): Promise<{ email: string; changed: boolean }> {
     const link = await this.tokens.check(token, ['VERIFY_EMAIL', 'CHANGE_EMAIL'], now);
-    const changed = link.purpose === 'CHANGE_EMAIL';
-    if (changed && (await this.users.isEmailHeld(link.email, link.userId, now))) throw emailTaken();
-    const old = await this.prisma
-      .$transaction(async (tx) => {
+    if (link.purpose === 'CHANGE_EMAIL') return this.moveToNewEmail(link, now);
+    await this.prisma.$transaction(async (tx) => {
+      await this.tokens.spend(tx, link, now);
+      const { count } = await tx.user.updateMany({ where: { id: link.userId, email: link.email }, data: { emailVerifiedAt: now } });
+      if (count !== 1) throw linkProblem('LINK_REPLACED');
+    });
+    return { email: link.email, changed: false };
+  }
+
+  /** The old address is always told, with «لم أكن أنا»: when today has no place for that message, nothing changes yet. */
+  private async moveToNewEmail(link: AccountToken, now: Date): Promise<{ email: string; changed: boolean }> {
+    if (await this.users.isEmailHeld(link.email, link.userId, now)) throw emailTaken();
+    const place = await this.mail.takePlace('emailChanged', link.userId);
+    if (!place) throw mailNotSent();
+    try {
+      const old = await this.prisma.$transaction(async (tx) => {
         await this.tokens.spend(tx, link, now);
         const user = await tx.user.findUniqueOrThrow({ where: { id: link.userId } });
-        if (!changed && user.email !== link.email) throw linkProblem('LINK_REPLACED');
         await tx.user.update({ where: { id: user.id }, data: { email: link.email, emailVerifiedAt: now } });
         // Links to the old address must not act on the account any more.
-        if (!changed) return null;
         await this.tokens.replace(tx, { userId: user.id, purpose: { not: 'RESTORE_EMAIL' } }, now);
         // Issued here, so «لم أكن أنا» from an earlier address, pressed right after, ends this one with the rest.
         return { email: user.email, restoreToken: await this.tokens.issueIn(tx, user.id, 'RESTORE_EMAIL', user.email, now) };
-      })
-      .catch(rethrowTaken);
-    if (old) await this.deliver('emailChanged', link.userId, old.email, old.restoreToken);
-    return { email: link.email, changed };
+      });
+      await this.sendLink('emailChanged', place, old.email, () => Promise.resolve(old.restoreToken));
+    } catch (error) {
+      await this.mail.leavePlace(place);
+      rethrowTaken(error);
+    }
+    return { email: link.email, changed: true };
   }
 
   /**
@@ -160,7 +181,8 @@ export class AccountSecurityService {
     await evenly(async () => {
       const user = await this.users.findByEmail(normalizeEmail(rawEmail));
       if (!user || !(await this.tokens.mayIssue(user.id, 'RESET_PASSWORD'))) return;
-      await this.deliver('reset', user.id, user.email, await this.tokens.issue(user.id, 'RESET_PASSWORD', user.email));
+      const place = await this.mail.takePlace(user.emailVerifiedAt ? 'resetConfirmed' : 'resetUnconfirmed', user.id);
+      await this.sendLink('reset', place, user.email, () => this.tokens.issue(user.id, 'RESET_PASSWORD', user.email));
     });
   }
 
@@ -194,7 +216,7 @@ export class AccountSecurityService {
     });
     await this.afterSessionsEnded(userId, undefined);
     const session = await this.auth.startSession(user);
-    await this.tellPasswordChanged(userId, verified.email);
+    if (verified.emailVerifiedAt) await this.tellPasswordChanged(userId, verified.email);
     return session;
   }
 
@@ -258,18 +280,37 @@ export class AccountSecurityService {
   }
 
   private async sendVerification(user: Pick<User, 'id' | 'email'>): Promise<boolean> {
-    return this.deliver('verify', user.id, user.email, await this.tokens.issue(user.id, 'VERIFY_EMAIL', user.email));
+    const place = await this.mail.takePlace('confirmation', user.id);
+    return this.sendLink('verify', place, user.email, () => this.tokens.issue(user.id, 'VERIFY_EMAIL', user.email));
   }
 
-  /** Sends a link; one that was not sent is forgotten, so it does not count against the next request. */
-  private async deliver(kind: AccountEmailKind, userId: string, to: string, token: string): Promise<boolean> {
-    if (await this.mail.trySend(kind, userId, to, token)) return true;
+  /**
+   * Sends a link that has a place in the day. It is issued only then, and ends the one before it only once it is on its
+   * way: a member never loses a working link to one that did not arrive. False when it was not sent; it is forgotten,
+   * so it does not count against the next request.
+   */
+  private async sendLink(kind: AccountEmailKind, place: string | null, to: string, issue: () => Promise<string>): Promise<boolean> {
+    if (!place) return false;
+    let token: string;
+    try {
+      token = await issue();
+    } catch (error) {
+      await this.mail.leavePlace(place);
+      throw error;
+    }
+    if (await this.mail.send(place, kind, to, token)) {
+      await this.tokens.replaceEarlier(token);
+      return true;
+    }
     await this.tokens.discard(token);
     return false;
   }
 
+  /** Only to an address its owner confirmed: an unconfirmed one may be a stranger's, typed by mistake. */
   private async tellPasswordChanged(userId: string, email: string): Promise<void> {
-    if (this.mail.enabled) await this.mail.trySend('passwordChanged', userId, email);
+    if (!this.mail.enabled) return;
+    const place = await this.mail.takePlace('passwordChanged', userId);
+    if (place) await this.mail.send(place, 'passwordChanged', email);
   }
 }
 

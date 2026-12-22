@@ -13,7 +13,7 @@ import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/config/configure-app.js';
-import { AccountMailer, DAILY_SHARES } from '../src/modules/auth/account-mailer.js';
+import { AccountMailer, DAILY_SHARES, type MailShareName } from '../src/modules/auth/account-mailer.js';
 import { EVEN_ANSWER_MS } from '../src/modules/auth/account-security.service.js';
 import { MAIL_CONFIG } from '../src/modules/mail/mail.constants.js';
 import type { MailConfig } from '../src/modules/mail/mail-config.js';
@@ -88,8 +88,6 @@ describe('Account security (e2e)', () => {
   /** Moves the account's earlier links back in time, past the one-a-minute limit. */
   const passMinutes = (userId: string, minutes: number) =>
     prisma.$executeRaw`UPDATE "AccountToken" SET "createdAt" = "createdAt" - make_interval(mins => ${minutes}::int) WHERE "userId" = ${userId}`;
-  /** As many messages in the last day as the share of the ordinary kinds. */
-  const exhaustOrdinaryMail = () => prisma.sentMail.createMany({ data: Array.from({ length: 100 }, () => ({ kind: 'verify' })) });
   const code = (body: { error: { code: string } }) => body.error.code;
 
   describe('confirming the address', () => {
@@ -392,74 +390,125 @@ describe('Account security (e2e)', () => {
   });
 
   describe('the messages of a day', () => {
-    const fill = (kind: string, count: number) => prisma.sentMail.createMany({ data: Array.from({ length: count }, () => ({ kind })) });
+    const fill = (share: MailShareName, count: number = DAILY_SHARES[share].total) =>
+      prisma.sentMail.createMany({ data: Array.from({ length: count }, () => ({ share })) });
+    const changeEmail = (session: Session, address: string) => post('email/change', { currentPassword: PASSWORD, newEmail: address }, session.accessToken);
     beforeEach(() => prisma.sentMail.deleteMany());
 
     it('messages asked for at the same moment do not pass the share', async () => {
       const member = await register();
       await prisma.sentMail.deleteMany();
-      await fill('verify', 100 - 1);
-      mail.sent = [];
-      const mailer = app.get(AccountMailer);
-      const answers = await Promise.all(Array.from({ length: 8 }, () => mailer.trySend('verify', member.id, member.email, 'token')));
-      expect(answers.filter(Boolean)).toHaveLength(1);
-      expect(mail.sent).toHaveLength(1);
-    });
-
-    it('the notice of a changed password still arrives when strangers used up the other shares', async () => {
-      const owner = await register();
-      await fill('verify', 200);
-      await fill('reset', 200);
-      mail.sent = [];
-      await post('password/change', { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, owner.accessToken).expect(200);
-      expect(mail.sent.map((m) => m.to)).toEqual([owner.email]);
-    });
-
-    it('one account cannot use up the notices of the others', async () => {
-      const stranger = await register();
-      const mailer = app.get(AccountMailer);
-      mail.sent = [];
-      for (let i = 0; i < 5; i += 1) await mailer.trySend('passwordChanged', stranger.id, stranger.email);
-      expect(mail.sent).toHaveLength(3);
-    });
-
-    it('a message the provider refused gives its place back; one it may have sent does not', async () => {
-      const member = await register();
-      const mailer = app.get(AccountMailer);
-      await prisma.sentMail.deleteMany();
-      const send = vi.spyOn(mail, 'send');
-      send.mockRejectedValueOnce(new MailRefusedError('refused'));
-      expect(await mailer.trySend('reset', member.id, member.email, 'token')).toBe(false);
-      expect(await prisma.sentMail.count()).toBe(0);
-      send.mockRejectedValueOnce(new Error('timeout'));
-      expect(await mailer.trySend('reset', member.id, member.email, 'token')).toBe(false);
-      expect(await prisma.sentMail.count()).toBe(1);
-      send.mockRestore();
+      await fill('confirmation', DAILY_SHARES.confirmation.total - 1);
+      const places = await Promise.all(Array.from({ length: 8 }, () => app.get(AccountMailer).takePlace('confirmation', member.id)));
+      expect(places.filter(Boolean)).toHaveLength(1);
     });
 
     it('the shares together stay under the 300 a day of the provider', () => {
-      expect(DAILY_SHARES.reduce((sum, share) => sum + share.total, 0)).toBeLessThan(300);
+      expect(Object.values(DAILY_SHARES).reduce((sum, share) => sum + share.total, 0)).toBeLessThan(300);
     });
 
-    it('keep a share for recovery: past the ordinary share, only «نسيت كلمة المرور» and «لم أكن أنا» are sent', async () => {
-      const owner = await register();
-      const next = newEmail();
-      await post('email/change', { currentPassword: PASSWORD, newEmail: next }, owner.accessToken).expect(204);
-      const confirm = mail.token(next, '/verify-email');
-      const member = await register();
-      await passMinutes(member.id, 2);
-      await exhaustOrdinaryMail();
-      mail.sent = [];
+    it('no account passes its part of a share', async () => {
+      const stranger = await register();
+      await prisma.sentMail.deleteMany();
+      for (const share of Object.keys(DAILY_SHARES) as MailShareName[]) {
+        const { perAccount } = DAILY_SHARES[share];
+        for (let i = 0; i < perAccount; i += 1) expect(await app.get(AccountMailer).takePlace(share, stranger.id)).not.toBeNull();
+        expect(await app.get(AccountMailer).takePlace(share, stranger.id), share).toBeNull();
+      }
+    });
 
+    it('a message the provider refused gives its place back; one it may have sent does not', async () => {
+      const mailer = app.get(AccountMailer);
+      const member = await register();
+      await prisma.sentMail.deleteMany();
+      const send = vi.spyOn(mail, 'send');
+      for (const [failure, left] of [[new MailRefusedError('refused'), 0], [new Error('timeout'), 1]] as const) {
+        send.mockRejectedValueOnce(failure);
+        expect(await mailer.send((await mailer.takePlace('resetConfirmed', member.id))!, 'reset', member.email, 'token')).toBe(false);
+        expect(await prisma.sentMail.count()).toBe(left);
+      }
+      send.mockRestore();
+    });
+
+    it('without a place no confirmation is sent and no change of address starts, but an account is still created', async () => {
+      const member = await register();
+      const token = mail.token(member.email, '/verify-email');
+      await passMinutes(member.id, 2);
+      await fill('confirmation');
+      mail.sent = [];
       expect(code((await post('email/verification', {}, member.accessToken).expect(503)).body)).toBe('EMAIL_NOT_SENT');
-      expect(code((await post('email/change', { currentPassword: PASSWORD, newEmail: newEmail() }, member.accessToken).expect(503)).body)).toBe('EMAIL_NOT_SENT');
+      expect(code((await changeEmail(member, newEmail()).expect(503)).body)).toBe('EMAIL_NOT_SENT');
       await register();
       expect(mail.sent).toEqual([]);
+      await post('email/confirm', { token }).expect(200); // the link sent before still works
+    });
 
+    it('unconfirmed accounts can ask for a reset, and cannot use up the share of the confirmed ones', async () => {
+      const confirmed = await register();
+      await post('email/confirm', { token: mail.token(confirmed.email, '/verify-email') }).expect(200);
+      const unconfirmed = await register();
+      mail.sent = [];
+      await post('password/forgot', { email: unconfirmed.email }).expect(204);
+      expect(mail.sent.map((m) => m.to)).toEqual([unconfirmed.email]);
+
+      await fill('resetUnconfirmed');
+      await passMinutes(unconfirmed.id, 2);
+      await post('password/forgot', { email: unconfirmed.email }).expect(204);
+      await post('password/forgot', { email: confirmed.email }).expect(204);
+      expect(mail.sent.map((m) => m.to)).toEqual([unconfirmed.email, confirmed.email]);
+    });
+
+    it('a reset that has no place, or that the provider did not take, answers the same and keeps the last link working', async () => {
+      const member = await register();
       await post('password/forgot', { email: member.email }).expect(204);
-      await post('email/confirm', { token: confirm }).expect(200);
-      expect(mail.sent.map((m) => m.to)).toEqual([member.email, owner.email]);
-      mail.token(owner.email, '/not-me');
+      const token = mail.token(member.email, '/reset-password');
+
+      await passMinutes(member.id, 2);
+      mail.failing = true;
+      await post('password/forgot', { email: member.email }).expect(204);
+      mail.failing = false;
+      await prisma.sentMail.createMany({ data: Array.from({ length: 10 }, () => ({ share: 'resetUnconfirmed', userId: member.id })) });
+      await post('password/forgot', { email: member.email }).expect(204);
+
+      expect(mail.token(member.email, '/reset-password')).toBe(token);
+      await post('password/reset', { token, newPassword: NEW_PASSWORD }).expect(204);
+    });
+
+    it('the notice of a changed password goes to a confirmed address only, whatever strangers sent', async () => {
+      const member = await register();
+      const token = mail.token(member.email, '/verify-email');
+      for (const share of ['confirmation', 'resetConfirmed', 'resetUnconfirmed'] as const) await fill(share);
+      mail.sent = [];
+      const { body } = await post('password/change', { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, member.accessToken).expect(200);
+      expect(mail.sent).toEqual([]);
+
+      await post('email/confirm', { token }).expect(200);
+      await post('password/change', { currentPassword: NEW_PASSWORD, newPassword: PASSWORD }, body.data.accessToken).expect(200);
+      expect(mail.sent.map((m) => m.to)).toEqual([member.email]);
+    });
+
+    it('an address does not change while the old one cannot be told; the same link works later', async () => {
+      const member = await register();
+      const next = newEmail();
+      await changeEmail(member, next).expect(204);
+      const token = mail.token(next, '/verify-email');
+      await fill('emailChanged');
+      expect(code((await post('email/confirm', { token }).expect(503)).body)).toBe('EMAIL_NOT_SENT');
+      expect((await security(member.accessToken).expect(200)).body.data).toMatchObject({ email: member.email, pendingEmail: next });
+
+      await prisma.sentMail.deleteMany({ where: { share: 'emailChanged' } });
+      await post('email/confirm', { token }).expect(200);
+      expect(mail.sent.at(-1)!.to).toBe(member.email);
+    });
+
+    it('a change asked for has its own share, apart from a change made', async () => {
+      const member = await register();
+      await fill('emailChangeRequested');
+      mail.sent = [];
+      await changeEmail(member, newEmail()).expect(503);
+      expect(mail.sent).toEqual([]);
+      expect(await prisma.sentMail.count({ where: { userId: member.id, share: 'confirmation' } })).toBe(1); // the sign-up's
+      expect(await app.get(AccountMailer).takePlace('emailChanged', member.id)).not.toBeNull();
     });
   });
 });

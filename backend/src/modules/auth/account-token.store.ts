@@ -37,20 +37,29 @@ export class AccountTokenStore {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * A new link; the raw token is returned once and never stored. It replaces the unused one of the same purpose,
-   * except RESTORE_EMAIL: a thief who changes the address twice must not cancel the owner's link.
+   * A new link; the raw token is returned once and never stored. The one before it keeps working until this one is on
+   * its way ({@link replaceEarlier}).
    */
   issue(userId: string, purpose: AccountTokenPurpose, email: string, now = new Date()): Promise<string> {
-    return this.prisma.$transaction((tx) => this.issueIn(tx, userId, purpose, email, now));
+    return this.issueIn(this.prisma, userId, purpose, email, now);
   }
 
   /** {@link issue} inside the transaction that decides the link may exist. */
   async issueIn(tx: Db, userId: string, purpose: AccountTokenPurpose, email: string, now: Date): Promise<string> {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(now.getTime() + ACCOUNT_TOKEN_TTL_MS[purpose]);
-    if (purpose !== 'RESTORE_EMAIL') await this.replace(tx, { userId, purpose }, now);
     await tx.accountToken.create({ data: { tokenHash: hashToken(token), userId, purpose, email, expiresAt, createdAt: now } });
     return token;
+  }
+
+  /**
+   * The link was sent: the unused ones of its purpose before it stop working. Not RESTORE_EMAIL: a thief who changes
+   * the address twice must not cancel the owner's link.
+   */
+  async replaceEarlier(token: string, now = new Date()): Promise<void> {
+    const row = await this.prisma.accountToken.findUnique({ where: { tokenHash: hashToken(token) } });
+    if (!row || row.purpose === 'RESTORE_EMAIL') return;
+    await this.replace(this.prisma, { userId: row.userId, purpose: row.purpose, createdAt: { lt: row.createdAt } }, now);
   }
 
   /** Forgets a link whose message was not sent, so it does not count against the next request. */
