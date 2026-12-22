@@ -23,9 +23,11 @@ export default async function HabitsLayout({ children, params }: LayoutProps<'/[
     <div className="page-width inner-page">
       <Breadcrumbs ariaLabel={tNav('breadcrumbs')} items={[{ label: tCrumbs('home'), href: '/' }, { label: tNav('menuItems.habits') }]} />
       <header className="page-heading !mb-6 flex flex-col gap-5">
+        {/* Two pills beside the title squeeze it on a phone: under 480px they go under it (round 9, و24). */}
         <TitleRow
+          className="max-[30rem]:flex-col max-[30rem]:gap-2"
           action={
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 max-[30rem]:justify-start">
               <ReviewEntryLink />
               <SelfMessagesButton />
             </div>

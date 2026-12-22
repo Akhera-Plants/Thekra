@@ -128,7 +128,8 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
         <span aria-hidden className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-background text-primary-text sm:flex">
           <Sprout className="size-5" />
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {/* Under 480px the actions go under the line, so «10 مرات في اليوم» keeps one line (round 9, و24). */}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-[30rem]:basis-full">
           <p className="text-2xl font-medium">{words.amount(plan.amount)}</p>
           <p className="text-sm leading-7 text-muted-foreground">
             {archived
