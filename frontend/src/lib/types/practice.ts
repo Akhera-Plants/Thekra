@@ -54,8 +54,11 @@ export interface PracticeHabit {
   evidence: string[];
   /** A habit made from a good deed's topic (owner round 7): once a day, no evidence of its own. Absent on written ones. */
   generic?: true;
-  /** «منهجية الزلّات»: a habit of leaving a sin, counted by slips at the end of the day; what one slip is. */
-  slips?: { ar: string; en: string };
+  /**
+   * «منهجية الزلّات»: a habit of leaving a sin, counted by slips at the end of the day; what one slip is, and `haqq_ibad`
+   * when the sin wrongs people (its near target is 0 from the first day).
+   */
+  slips?: { ar: string; en: string; category?: SinCategory };
 }
 
 export interface SinStageContent {

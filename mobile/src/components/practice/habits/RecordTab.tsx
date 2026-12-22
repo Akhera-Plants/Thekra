@@ -524,14 +524,16 @@ function HabitCompletionLine({ plan, title, today }: { plan: Plan; title: string
         <Text variant="body" style={styles.grow} numberOfLines={1}>
           {title}
         </Text>
-        <Text variant="small" tone="muted" style={styles.num}>{`${c.percent}%`}</Text>
+        <Text variant="small" tone="muted" style={styles.num}>{t('habitsHub.habits.completion', { percent: c.percent })}</Text>
       </View>
       <View style={styles.bar}>
         <View style={[styles.fill, { width: `${c.percent}%` }]} />
       </View>
-      <Text variant="caption" tone="muted">
-        {t('habitsHub.record.keptLine', { done: c.doneDays, target: c.targetDays })}
-      </Text>
+      {c.doneDays > 0 ? (
+        <Text variant="caption" tone="muted">
+          {t('habitsHub.record.keptLine', { count: c.doneDays, target: c.targetDays })}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

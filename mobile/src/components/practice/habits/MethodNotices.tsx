@@ -82,7 +82,7 @@ function NoticeCard({ notice, habits, locale }: { notice: Notice; habits: readon
   const config = methodConfig();
   const milestoneKey = milestone === lastMilestone(config) ? 'last' : milestone === firstMilestone(config) ? 'first' : 'middle';
   const line = status.relapse
-    ? t(`habitsHub.method.relapse.${status.relapse.cause}`, { n: config.consecutiveSlips })
+    ? t(`habitsHub.method.relapse.${status.relapse.cause}`, { count: config.consecutiveSlips })
     : milestone !== null
       ? t(`habitsHub.method.milestone.${milestoneKey}`, { n: milestone })
       : t('habitsHub.method.manyMinimum', { n: status.window.minimumDays });
@@ -119,7 +119,9 @@ function RelapseSheet({ plan, title, habit, locale, onClose }: IRelapseSheetProp
   const [reason, setReason] = useState<RelapseReason | null>(null);
   const [lighter, setLighter] = useState(KEEP);
   const sin = isSlipsPlan(plan);
-  const choices = useMemo(() => relapseChoices(plan), [plan]);
+  // A sin that wrongs people keeps the target 0: no easier one is offered (round 9, م1).
+  const slipCategory = habit?.slips?.category;
+  const choices = useMemo(() => relapseChoices(plan, undefined, slipCategory), [plan, slipCategory]);
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amountLabel = (n: number) => formatAmount(n, plan.unit, habit, locale, unitFallback);
   const label = (n: number) => (sin ? t('habitsHub.method.relapse.targetOption', { n }) : amountLabel(n));
@@ -159,17 +161,19 @@ function RelapseSheet({ plan, title, habit, locale, onClose }: IRelapseSheetProp
             ))}
           </Wrap>
         </View>
-        <View style={styles.group}>
-          <Text variant="heading" accessibilityRole="header">
-            {t(sin ? 'habitsHub.method.relapse.lighterTarget' : 'habitsHub.method.relapse.lighterAmount')}
-          </Text>
-          <Wrap>
-            <Chip label={keepLabel} selected={lighter === KEEP} onPress={() => setLighter(KEEP)} />
-            {choices.map((n) => (
-              <Chip key={n} label={label(n)} selected={lighter === n} onPress={() => setLighter(n)} />
-            ))}
-          </Wrap>
-        </View>
+        {choices.length > 0 ? (
+          <View style={styles.group}>
+            <Text variant="heading" accessibilityRole="header">
+              {t(sin ? 'habitsHub.method.relapse.lighterTarget' : 'habitsHub.method.relapse.lighterAmount')}
+            </Text>
+            <Wrap>
+              <Chip label={keepLabel} selected={lighter === KEEP} onPress={() => setLighter(KEEP)} />
+              {choices.map((n) => (
+                <Chip key={n} label={label(n)} selected={lighter === n} onPress={() => setLighter(n)} />
+              ))}
+            </Wrap>
+          </View>
+        ) : null}
       </View>
     </BottomSheet>
   );

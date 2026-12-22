@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   addDays,
+  baseAmount,
   canIncrease,
   correctLog,
   decreaseTo,
@@ -387,11 +388,13 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
           </span>
           <span className="shrink-0 text-base tabular-nums">{t('completion', { n: formatDigits(completion.percent) })}</span>
         </p>
-        <p className="text-sm leading-7 text-muted-foreground">
-          {completion.keptDays >= completion.targetDays
-            ? t('keptDaysReady', { n: formatDigits(completion.doneDays) })
-            : t('keptDays', { n: formatDigits(completion.doneDays), target: formatDigits(completion.targetDays) })}
-        </p>
+        {completion.doneDays > 0 && (
+          <p className="text-sm leading-7 text-muted-foreground">
+            {(plan.method ? completion.established : completion.keptDays >= completion.targetDays)
+              ? t('keptDaysReady', { count: completion.doneDays, n: formatDigits(completion.doneDays) })
+              : t('keptDays', { count: completion.doneDays, n: formatDigits(completion.doneDays), target: formatDigits(completion.targetDays) })}
+          </p>
+        )}
         {milestones.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
             {milestones.map((m) => (
@@ -490,7 +493,8 @@ function ReturnTab({ plan, context, title }: { plan: Plan; context: WirdContext;
   const words = usePlanWords(plan, habitOf(plan, habits));
   const missedYesterday = missedDayBefore(snapshot.store, plan, today, planDays);
   const offer = heart ? makeUpOffer(snapshot.store, plan, today, { ...planDays, heart }) : null;
-  const relapse = planStatus(plan, today) === 'relapse';
+  // A method habit's relapse is its own («منهجية الزلّات»): the old rule never lowers it (round 9, م8).
+  const relapse = !plan.method && planStatus(plan, today) === 'relapse';
   const back = relapseSuggestionFor(plan);
   const chosen = (heart?.makeUps ?? []).filter((m) => m.planId === plan.id).slice(-3).reverse();
   const loop = plan.loops?.find((l) => l.ifThen || l.obstacle);
@@ -516,7 +520,7 @@ function ReturnTab({ plan, context, title }: { plan: Plan; context: WirdContext;
       ) : (
         <p className="text-base leading-8">{t('noGap')}</p>
       )}
-      {relapse && back < plan.amount ? (
+      {relapse && back < baseAmount(plan) ? (
         <div className="next-step !mt-0 flex flex-col items-start gap-2">
           <p>{tToday('relapse', { amount: words.amount(back) })}</p>
           <Button

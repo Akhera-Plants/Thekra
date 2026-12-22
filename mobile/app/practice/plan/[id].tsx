@@ -372,7 +372,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
       <SectionDivider />
       {periodicAct ? null : (
       <Section title={t('habitsHub.plan.progress')}>
-        <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, done: completion.doneDays, target: completion.targetDays })}</Text>
+        <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}</Text>
         {lines.map((key) => (
           <Text key={key} variant="small" tone="link">
             {t(key)}

@@ -438,7 +438,8 @@ interface ISlipTargetFieldsProps {
   current: string;
   onCurrent: (text: string) => void;
   target: string;
-  onTarget: (text: string) => void;
+  /** Absent for a sin that wrongs people: its target is 0 from the first day, and the count is for knowing only. */
+  onTarget?: (text: string) => void;
   currentError?: string | null;
   targetError?: string | null;
 }
@@ -464,17 +465,19 @@ export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, c
         returnKeyType="done"
         maxLength={3}
       />
-      <Field
-        label={t('habitsHub.add.method.targetSlips')}
-        hint={t('habitsHub.add.method.targetSlipsHint')}
-        error={targetError}
-        value={target}
-        onChangeText={onTarget}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        returnKeyType="done"
-        maxLength={3}
-      />
+      {onTarget ? (
+        <Field
+          label={t('habitsHub.add.method.targetSlips')}
+          hint={t('habitsHub.add.method.targetSlipsHint')}
+          error={targetError}
+          value={target}
+          onChangeText={onTarget}
+          keyboardType="number-pad"
+          inputMode="numeric"
+          returnKeyType="done"
+          maxLength={3}
+        />
+      ) : null}
     </>
   );
 }

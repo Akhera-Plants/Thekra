@@ -42,6 +42,7 @@ import {
   startEbb,
   updatePlan,
   type AdherenceBand,
+  type DeedWindow,
   type IcsEvent,
   type IsoTime,
   type LocalDate,
@@ -118,7 +119,7 @@ export function planFromHabit(habit: PracticeHabit, choice: PlanChoice, today: L
     amount: habit.ceiling !== undefined ? Math.min(amount, habit.ceiling) : amount,
     ceiling: habit.ceiling,
     activeDaysPerWeek: choice.activeDaysPerWeek,
-    ...sortedSlots(choice.slots),
+    ...sortedSlots(choice.slots, habit.window),
     ...(choice.unitMinutes !== undefined ? { unitMinutes: choice.unitMinutes } : {}),
     createdOn: today,
   });
@@ -139,9 +140,12 @@ export function withMethod(plan: Plan, habit: PracticeHabit, today: LocalDate, c
   return { ...plan, method: newMethod(today, current !== undefined ? { current } : {}) };
 }
 
-/** Unique choices in the order they ring by default (practice-core `orderedSlots`). */
-export function sortedSlots(choices: readonly (string | PrayerAnchor)[]): Pick<Plan, 'slots' | 'slotAnchors'> {
-  return orderedSlots(choices);
+/**
+ * Unique choices in the order they ring by default (practice-core `orderedSlots`); with the habit's window, a night
+ * time of a window past midnight comes after the evening ones.
+ */
+export function sortedSlots(choices: readonly (string | PrayerAnchor)[], window?: DeedWindow): Pick<Plan, 'slots' | 'slotAnchors'> {
+  return orderedSlots(choices, window);
 }
 
 /**

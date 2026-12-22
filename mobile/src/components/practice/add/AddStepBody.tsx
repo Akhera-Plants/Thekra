@@ -92,7 +92,7 @@ interface IAddStepBodyProps {
 function plansWithPreview(props: IAddStepBodyProps, d: LocalDate, unitMinutes: number | undefined): Plan[] {
   const { habit, amount, draft, plans, locale } = props;
   const rule = (draft.weekdays ? weekdaysToRule(draft.weekdays) : null) ?? habit.defaultRule;
-  const preview = planFromHabit({ id: 'preview', habit, amount, slots: draft.slots, activeDaysPerWeek: activeDaysFrom(draft.weekdays, 3), rule, today: d, locale, unitMinutes });
+  const preview = planFromHabit({ id: 'preview', habit, amount, slots: draft.slots, activeDaysPerWeek: activeDaysFrom(draft.weekdays, 7), rule, today: d, locale, unitMinutes });
   return [...plans, heavyDayOn(plans, d) ? startEbb(preview, d) : preview];
 }
 
@@ -185,7 +185,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
           current={draft.current ?? ''}
           onCurrent={on.current}
           target={props.method.shownTarget}
-          onTarget={on.target}
+          onTarget={habit.slips.category === 'haqq_ibad' ? undefined : on.target}
           targetError={props.method.problem === 'targetBelow' ? t('habitsHub.add.method.targetBelow') : null}
         />
       </StepFrame>
@@ -247,10 +247,10 @@ export function AddStepBody(props: IAddStepBodyProps) {
   function methodRows(): IReviewRow<AddStep>[] {
     const counts = props.method.counts;
     if (habit.slips) {
-      return [
-        { label: t('habitsHub.add.method.currentSlips'), value: String(counts.current ?? 0), step: 'amount' },
-        { label: t('habitsHub.add.method.targetSlips'), value: String(counts.target ?? 0), step: 'amount' },
-      ];
+      const currentRow: IReviewRow<AddStep> = { label: t('habitsHub.add.method.currentSlips'), value: String(counts.current ?? 0), step: 'amount' };
+      // A sin that wrongs people has no near target to choose (round 9, م1).
+      if (habit.slips.category === 'haqq_ibad') return [currentRow];
+      return [currentRow, { label: t('habitsHub.add.method.targetSlips'), value: String(counts.target ?? 0), step: 'amount' }];
     }
     if (!props.method.worship) return [];
     const current = counts.current ?? 0;

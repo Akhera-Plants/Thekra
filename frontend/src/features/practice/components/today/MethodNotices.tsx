@@ -76,7 +76,7 @@ function NoticeCard({ notice, context }: { notice: MethodNotice; context: WirdCo
       </p>
       {status.relapse ? (
         <>
-          <p className="text-base leading-8">{t(`relapse.${status.relapse.cause}`, { n: formatDigits(config.consecutiveSlips) })}</p>
+          <p className="text-base leading-8">{t(`relapse.${status.relapse.cause}`, { n: formatDigits(config.consecutiveSlips), count: config.consecutiveSlips })}</p>
           <RelapseDialog plan={notice.plan} title={words.title} context={context} />
         </>
       ) : milestoneText ? (
@@ -92,10 +92,13 @@ const KEEP = 'keep';
 
 function RelapseDialog({ plan, title, context }: { plan: Plan; title: string; context: WirdContext }) {
   const t = useTranslations('practice.method.relapse');
-  const words = usePlanWords(plan, habitOf(plan, context.habits));
+  const habit = habitOf(plan, context.habits);
+  const words = usePlanWords(plan, habit);
   const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState<RelapseReason | null>(null);
-  const choices = useMemo(() => relapseChoices(plan), [plan]);
+  // A sin that wrongs people keeps the target 0: no easier one is offered (round 9, م1).
+  const slipCategory = habit?.slips?.category;
+  const choices = useMemo(() => relapseChoices(plan, undefined, slipCategory), [plan, slipCategory]);
   const [lighter, setLighter] = useState<string>(KEEP);
   const sin = isSlipsPlan(plan);
   const label = (n: number) => (sin ? t('targetOption', { n: formatDigits(n) }) : words.amount(n));
@@ -133,12 +136,14 @@ function RelapseDialog({ plan, title, context }: { plan: Plan; title: string; co
             value={reason}
             onChange={setReason}
           />
-          <ChoiceChips
-            legend={sin ? t('lighterTarget') : t('lighterAmount')}
-            options={[{ value: KEEP, label: keepLabel }, ...choices.map((n) => ({ value: String(n), label: label(n) }))]}
-            value={lighter}
-            onChange={setLighter}
-          />
+          {choices.length > 0 && (
+            <ChoiceChips
+              legend={sin ? t('lighterTarget') : t('lighterAmount')}
+              options={[{ value: KEEP, label: keepLabel }, ...choices.map((n) => ({ value: String(n), label: label(n) }))]}
+              value={lighter}
+              onChange={setLighter}
+            />
+          )}
           <DialogFooter className="gap-2">
             <Button variant="outline" tone="neutral" onClick={() => setIsOpen(false)}>
               {t('later')}

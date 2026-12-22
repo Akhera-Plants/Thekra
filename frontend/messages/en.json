@@ -1450,8 +1450,8 @@
   "practice": {
     "method": {
       "relapse": {
-        "consecutive": "{n} slip days in a row; let's start a new count that suits you.",
-        "window": "Slip days were many in these thirty days; let's start a new count that suits you.",
+        "consecutive": "{count, plural, one {A slip day} other {{n} slip days in a row}}; let's start a new count that suits you.",
+        "window": "Slip days were many in the last thirty days; let's start a new count that suits you.",
         "open": "Start a new count",
         "title": "A new count in {title}",
         "lead": "No penalty in this. Your past days stay in your garden, and a new count starts today.",
@@ -1479,7 +1479,7 @@
         "programMiddle": "{n} days: leaving it is becoming a habit for you, God willing.",
         "programLast": "You are past ninety: may your heart now be firm in leaving it."
       },
-      "manyMinimum": "You kept only the minimum on {n} days of these thirty; perhaps you can do your full amount."
+      "manyMinimum": "You kept only the minimum on {n} of the last thirty days; perhaps you can do your full amount."
     },
     "title": "My habits",
     "lead": "Start small, keep at it, and add only once it is steady.",
@@ -1751,7 +1751,7 @@
           "target": "Your target: {n} or fewer a day",
           "targetZero": "Your target: no slip in it",
           "none": "No slip today",
-          "count": "{n} slips · target {target}",
+          "count": "Today: {n} of {target} or fewer",
           "entered": "Your day is entered in {title}",
           "noSlip": "No slip today in {title}",
           "add": "A slip in {title}",
@@ -2037,12 +2037,12 @@
       },
       "unlocksOn": "You can add one on {date} if you keep going.",
       "why": {
-        "sins_young": "You are leaving {count} sins, which is the limit. Once all reach {days} days the limit rises to {raisedMax}, or archive one.",
-        "sins_young_raised": "You are leaving {count} sins, which is the limit. Once one reaches {days} days you can add another, or archive one.",
+        "sins_young": "You have reached the limit of sins you are leaving. Once all reach {days} days the limit rises to {raisedMax}, or archive one.",
+        "sins_young_raised": "You have reached the limit of sins you are leaving. Once one reaches {days} days you can add another, or archive one.",
         "habits_young": "You have {count} habits, none of them at {days} days yet. Once one reaches it you can add another, or archive one.",
         "periodic_full": "You have {count} periodic acts, which is the limit. Archive or delete one to add another.",
         "periodic_full_archive_full": "You have {count} periodic acts, which is the limit, and the archive is full. Delete one to add another.",
-        "programs_full": "You are working on {count} programs, which is the limit. End one to start another."
+        "programs_full": "You have reached the limit of sins you are leaving. End one to start another."
       }
     },
     "excuse": {
@@ -2604,17 +2604,17 @@
       },
       "hints": {
         "normal": "Every habit at its usual amount.",
-        "sick": "Your run is not broken and no reminders ring today. Do the minimum if you can.",
+        "sick": "Your streak is not broken and no reminders ring today, so do the minimum if you can.",
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
-        "travel": "Your run is not broken and no reminders ring today. Do the minimum if you can.",
-        "shari": "Your run is kept, no reminders ring today, and nothing you are barred from is asked of you."
+        "travel": "Your streak is not broken and no reminders ring today, so do the minimum if you can.",
+        "shari": "Your streak is kept, no reminders ring today, and nothing you are barred from is asked of you."
       },
       "messages": {
         "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
         "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
-        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your run stays unbroken until you return.",
-        "shari": "No blame on you on a day of a legal bar; may what you used to do before it be written for you."
+        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your streak stays unbroken until you return.",
+        "shari": "No blame on you on a day of a legal bar."
       },
       "gentleShari": "Your day is kept; rest in it without blame.",
       "gentle": "Go easy on yourself today, and keep to the minimum.",
@@ -2640,8 +2640,7 @@
         "saved": "Weekly review saved."
       },
       "usual": {
-        "excused": "Yesterday was an excused day, and your usual deeds are written for you",
-        "heavy": "Yesterday was a heavy day, and your usual deeds are written for you"
+        "excused": "Yesterday was an excused day, and your usual deeds are written for you"
       }
     },
     "fard": {
@@ -2906,7 +2905,7 @@
       "more1": "More",
       "progressTitle": "Your progress",
       "completion": "{n}% of the way until the habit takes root",
-      "keptDays": "Done on {n} of the {target} days a habit needs to settle",
+      "keptDays": "{count, plural, one {Done on one of the {target} days a habit needs to settle} other {Done on {n} of the {target} days a habit needs to settle}}",
       "milestones": {
         "hardest-passed": "Past the hardest days",
         "habit-made": "The habit has taken root"
@@ -2930,7 +2929,7 @@
       "noPlan": "Not written yet. Add it in «Habit loop».",
       "makeUps": "What you chose to mend it",
       "openRecord": "Open the full record",
-      "keptDaysReady": "Done on {n} days. If you feel it has settled, move it to settled habits from «Habits».",
+      "keptDaysReady": "{count, plural, one {Done on one day} other {Done on {n} days}}. If you feel it has settled, move it to settled habits from «Habits».",
       "editHabit": "Edit habit",
       "written": "You wrote on it",
       "reminder": {
@@ -3175,7 +3174,7 @@
       "limitLine": "{max} habits at most",
       "count": "you have {n} of them",
       "empty": "No habit yet. Start with a small one you can keep.",
-      "percent": "{n}%",
+      "percent": "{n}% of the way until the habit takes root",
       "milestones": {
         "hardest-passed": "Past the hardest days",
         "habit-made": "The habit has taken root"

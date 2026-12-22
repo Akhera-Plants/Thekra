@@ -359,7 +359,8 @@ interface SlipTargetFieldsProps {
   current: string;
   onCurrent: (value: string) => void;
   target: string;
-  onTarget: (value: string) => void;
+  /** Absent for a sin that wrongs people: its target is 0 from the first day, and the count is for knowing only. */
+  onTarget?: (value: string) => void;
   currentError?: string;
   targetError?: string;
 }
@@ -375,7 +376,7 @@ export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, c
       <p className="next-step !mt-0">{t('goal')}</p>
       <p className="text-base leading-7">{t('slipIs', { slip })}</p>
       <CountField label={t('currentSlips')} value={current} onChange={onCurrent} hint={t('actsNotThoughts')} error={currentError} />
-      <CountField label={t('targetSlips')} value={target} onChange={onTarget} hint={t('targetSlipsHint')} error={targetError} />
+      {onTarget && <CountField label={t('targetSlips')} value={target} onChange={onTarget} hint={t('targetSlipsHint')} error={targetError} />}
     </>
   );
 }

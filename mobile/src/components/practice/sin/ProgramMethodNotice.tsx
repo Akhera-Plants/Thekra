@@ -49,7 +49,7 @@ export function ProgramMethodNotice({ program, title, today }: IProgramMethodNot
     <Card style={styles.card}>
       <Text>
         {status.relapse
-          ? t(`habitsHub.method.relapse.${status.relapse.cause}`, { n: config.consecutiveSlips })
+          ? t(`habitsHub.method.relapse.${status.relapse.cause}`, { count: config.consecutiveSlips })
           : t(`habitsHub.method.milestone.${milestoneKey}`, { n: milestone })}
       </Text>
       {status.relapse ? (

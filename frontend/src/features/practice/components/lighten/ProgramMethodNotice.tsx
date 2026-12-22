@@ -43,7 +43,7 @@ export function ProgramMethodNotice({ program, title, today }: IProgramMethodNot
     <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card px-4 py-3" aria-live="polite">
       {status.relapse ? (
         <>
-          <p className="text-base leading-8">{t(`relapse.${status.relapse.cause}`, { n: formatDigits(config.consecutiveSlips) })}</p>
+          <p className="text-base leading-8">{t(`relapse.${status.relapse.cause}`, { n: formatDigits(config.consecutiveSlips), count: config.consecutiveSlips })}</p>
           <ProgramRelapseDialog program={program} title={title} today={today} />
         </>
       ) : (

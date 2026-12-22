@@ -220,7 +220,7 @@ export function HabitRow({ plan, title, today, last, onArchive, icon }: IHabitRo
             {title}
           </Text>
           <Text variant="caption" tone="muted">
-            {t('habitsHub.habits.completionLine', { percent: completion.percent, done: completion.doneDays, target: completion.targetDays })}
+            {t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}
           </Text>
           <View style={styles.bar}>
             <View style={[styles.fill, { width: `${completion.percent}%` }]} />

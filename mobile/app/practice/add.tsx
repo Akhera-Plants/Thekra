@@ -251,7 +251,7 @@ export default function AddHabitScreen() {
     }
     const d = today();
     const id = newPracticeId();
-    let plan = planFromHabit({ id, habit, amount, slots, activeDaysPerWeek: activeDaysFrom(weekdays, 3), rule, today: d, locale, unitMinutes: estimate.unitMinutes, ...method.counts });
+    let plan = planFromHabit({ id, habit, amount, slots, activeDaysPerWeek: activeDaysFrom(weekdays, 7), rule, today: d, locale, unitMinutes: estimate.unitMinutes, ...method.counts });
     const loopAnswers = { after: cueFromSlots(slots, locale), ifBlocked: answers.ifBlocked };
     const loop = loopFromAnswers(loopAnswers, pick(habit, 'title', locale), newPracticeId(), nowIso());
     if (loop) plan = { ...plan, loops: [loop] };

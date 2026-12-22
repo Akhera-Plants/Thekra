@@ -798,7 +798,7 @@
         "sins_youngNoDate": "Keep going until leaving it holds.",
         "habits_young": "You can add a new habit from {{date}}.",
         "habits_youngNoDate": "Keep up what you have until it holds.",
-        "programs_fullNoDate": "{{count}} programs is the limit, so end one first.",
+        "programs_fullNoDate": "You have reached the limit of sins you are leaving, so end one first.",
         "periodic_fullNoDate": "Delete an act to add another."
       }
     },
@@ -2386,7 +2386,6 @@
       "eveningLine": "Evening review",
       "weeklyLine": "Weekly review",
       "usualExcused": "Yesterday was an excused day: your usual deed is written for you",
-      "usualHeavy": "Yesterday was a heavy day: your usual deed is written for you",
       "intentionOnToast": "Intention of the day is on"
     },
     "fard": {
@@ -2567,8 +2566,9 @@
   "habitsHub": {
     "method": {
       "relapse": {
-        "consecutive": "{{n}} slip days in a row; let's start a new count that suits you.",
-        "window": "Slip days were many in these thirty days; let's start a new count that suits you.",
+        "consecutive_one": "A slip day; let's start a new count that suits you.",
+        "consecutive_other": "{{count}} slip days in a row; let's start a new count that suits you.",
+        "window": "Slip days were many in the last thirty days; let's start a new count that suits you.",
         "open": "Start a new count",
         "title": "A new count in {{title}}",
         "lead": "No penalty in this. Your past days stay in your garden, and a new count starts today.",
@@ -2596,14 +2596,14 @@
         "programMiddle": "{{n}} days: leaving it is becoming a habit for you, God willing.",
         "programLast": "You are past ninety: may your heart now be firm in leaving it."
       },
-      "manyMinimum": "You kept only the minimum on {{n}} days of these thirty; perhaps you can do your full amount."
+      "manyMinimum": "You kept only the minimum on {{n}} of the last thirty days; perhaps you can do your full amount."
     },
     "today": {
       "slips": {
         "target": "Your target: {{n}} or fewer a day",
         "targetZero": "Your target: no slip in it",
         "none": "No slip today",
-        "count": "{{n}} slips · target {{target}}",
+        "count": "Today: {{n}} of {{target}} or fewer",
         "entered": "Your day is entered in {{habit}}",
         "noSlip": "No slip today in {{habit}}",
         "add": "A slip in {{habit}}",
@@ -2646,21 +2646,21 @@
         "travel": "Travelling"
       },
       "hints": {
-        "shari": "Your streak is kept, no reminders today, and nothing barred is asked of you.",
+        "shari": "Your streak is kept, no reminders ring today, and nothing you are barred from is asked of you.",
         "normal": "Every habit at its usual amount.",
-        "sick": "Your run is not broken and no reminders ring today. Do the minimum if you can.",
+        "sick": "Your streak is not broken and no reminders ring today, so do the minimum if you can.",
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
-        "travel": "Your run is not broken and no reminders ring today. Do the minimum if you can."
+        "travel": "Your streak is not broken and no reminders ring today, so do the minimum if you can."
       },
       "forgiveShari": "Your day is kept; rest in it without blame.",
       "forgive": "Go easy on yourself today, and keep to the minimum.",
       "lighten": "As for what you are lightening, hold firm in leaving it today, even on a hard day.",
       "messages": {
-        "shari": "No blame on you on such a day; what you used to do before may still be written for you.",
+        "shari": "No blame on you on such a day.",
         "normal": "Your day is back to its usual pace. Walk it at your usual step, one step at a time.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
         "busy": "A crowded day. Take the least of each habit; a thin thread that stays unbroken still holds.",
-        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your run stays unbroken until you return."
+        "travel": "Safe travels, God willing. Take along whatever of your habits is light to carry; your streak stays unbroken until you return."
       }
     },
     "ask": {
@@ -2754,7 +2754,9 @@
       "add": "Add a habit",
       "empty": "No habit yet. Start with a small one you can keep.",
       "completion": "{{percent}}% complete",
-      "completionLine": "{{percent}}% complete · done on {{done}} of {{target}} days",
+      "completionLine_zero": "{{percent}}% complete",
+      "completionLine_one": "{{percent}}% complete · done on one of {{target}} days",
+      "completionLine_other": "{{percent}}% complete · done on {{count}} of {{target}} days",
       "milestoneHardest": "Past the hardest days",
       "milestoneMade": "The habit has taken root",
       "actions": "Options for “{{habit}}”",
@@ -2932,7 +2934,8 @@
       "excusedShort": "Exc.",
       "monthHint": "Tap a day to see its details and your answers.",
       "completionTitle": "How complete your habits are",
-      "keptLine": "Done on {{done}} of {{target}} days",
+      "keptLine_one": "Done on one of {{target}} days",
+      "keptLine_other": "Done on {{count}} of {{target}} days",
       "garden": {
         "slipDays_one": "one slip day",
         "slipDays_other": "{{count}} slip days",

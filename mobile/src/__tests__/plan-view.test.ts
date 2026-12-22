@@ -2,11 +2,11 @@
  * The «صحّح السجل» stepper: minutes by 5 (by 1 under 5), counts by 1, inside 0..max.
  */
 
-import { createPlan, type LocalTime } from '@thekra/practice-core';
+import { createPlan, type LocalTime, type Plan } from '@thekra/practice-core';
 import type { CatalogHabit } from '../lib/practice/catalog-types';
 import { activeDaysFrom } from '../lib/practice/habits-view';
 import { startingSlots } from '../lib/practice/deed-window';
-import { fixLogStep, logsInParts, methodDraft, planFromHabit, setupEstimate, showsMinimum } from '../lib/practice/plan-view';
+import { fixLogStep, logsInParts, methodDraft, planFromHabit, planView, setupEstimate, showsMinimum } from '../lib/practice/plan-view';
 
 describe('fixLogStep', () => {
   it('steps minutes by 5 from 5 up, by 1 below', () => {
@@ -110,6 +110,12 @@ describe('«منهجية الزلّات» in «أضف»', () => {
     expect(methodDraft(sin, '4', '').problem).toBe('targetBelow');
   });
 
+  it('a sin that wrongs people has the near target 0 from the first day, whatever was typed (round 9, م1)', () => {
+    const backbiting = { ...sin, slips: { ar: 'غيبة', en: 'backbiting', category: 'haqq_ibad' } } as unknown as CatalogHabit;
+    expect(methodDraft(backbiting, '4', null)).toMatchObject({ problem: null, counts: { current: 4, target: 0 }, shownTarget: '0' });
+    expect(methodDraft(backbiting, '4', '3').counts.target).toBe(0);
+  });
+
   it('builds a slips plan with the method, its count and its near target', () => {
     const plan = planFromHabit({ id: 'p', habit: sin, amount: 1, slots: ['21:00'], activeDaysPerWeek: 7, rule: { kind: 'daily' }, today: '2026-12-22', locale: 'ar', current: 4, target: 2 });
     expect(plan.unit).toBe('slips');
@@ -119,6 +125,25 @@ describe('«منهجية الزلّات» in «أضف»', () => {
   it('an act of worship asks «عددك الآن» and «هدفك», with no problem to block', () => {
     expect(methodDraft(worship, null, null)).toMatchObject({ worship: true, problem: null, counts: {} });
     expect(methodDraft(worship, '0', '5').counts).toEqual({ current: 0 });
+  });
+});
+
+describe('«العودة بعد انقطاع» (round 9, م8، ش-4)', () => {
+  const quiet = (extra: Partial<Plan>): Plan => {
+    const p = createPlan({ id: 'p', deedSlug: 'quran', title: 'p', unit: 'count', amount: 10, activeDaysPerWeek: 7, slots: ['09:00'], createdOn: '2026-11-01' }, '2026-11-01T00:00:00.000Z');
+    return { ...p, minimum: 5, log: { '2026-11-01': 10 }, ...extra };
+  };
+
+  it('never offers less than the minimum, and nothing when it would not lower the plan', () => {
+    const view = planView(quiet({}), '2026-11-20');
+    expect(view.relapse).toBe(true);
+    expect(view.relapseAmount).toBeGreaterThanOrEqual(5);
+    expect(view.relapseAmount).toBeLessThan(10);
+    expect(planView(quiet({ amount: 5 }), '2026-11-20').relapse).toBe(false);
+  });
+
+  it('leaves a method habit to its own relapse', () => {
+    expect(planView(quiet({ method: { from: '2026-11-01', runFrom: '2026-11-01' } }), '2026-11-20').relapse).toBe(false);
   });
 });
 

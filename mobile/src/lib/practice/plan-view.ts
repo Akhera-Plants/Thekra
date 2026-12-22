@@ -28,7 +28,7 @@ import {
   minimumOf,
   normalize,
   nextStep,
-  relapseSuggestion,
+  relapseSuggestionFor,
   requiredOn,
   startEbb,
   status,
@@ -86,8 +86,9 @@ export function planView(stored: Plan, today: LocalDate): PlanView {
   const next = nextStep(plan.amount);
   const base = baseAmount(plan);
   // A method habit's relapse is practice-core `runStatus` (the relapse sheet); the old 7-day rule is for the others.
-  const relapse = !plan.method && status(plan, today) === 'relapse';
-  const relapseAmount = relapseSuggestion(base);
+  // Offered only when it lowers the plan and keeps its «القدر الأدنى» (round 9, ش-4).
+  const relapseAmount = relapseSuggestionFor(plan);
+  const relapse = !plan.method && status(plan, today) === 'relapse' && relapseAmount < base;
   return {
     required,
     done,
@@ -215,7 +216,7 @@ export function planFromHabit(args: {
     amount: args.amount,
     ...(habit.ceiling !== undefined ? { ceiling: habit.ceiling } : {}),
     activeDaysPerWeek: args.activeDaysPerWeek,
-    ...orderedSlots(args.slots),
+    ...orderedSlots(args.slots, habit.window),
     ...(args.unitMinutes !== undefined ? { unitMinutes: args.unitMinutes } : {}),
     createdOn: args.today,
   });
@@ -252,9 +253,12 @@ export function methodDraft(habit: CatalogHabit | undefined, current: string | n
   const whole = (text: string) => (/^\d+$/.test(toWesternDigits(text).trim()) ? Number(toWesternDigits(text).trim()) : undefined);
   const count = current === null ? undefined : whole(current);
   if (!habit?.slips) return { worship, counts: count !== undefined ? { current: count } : {}, shownTarget: '', problem: null };
-  const near = target === null ? (count !== undefined ? suggestedTarget(count) : undefined) : whole(target);
+  // A sin that wrongs people: the target is 0 from the first day, whatever was typed (round 9, م1).
+  const category = habit.slips.category;
+  const typed = category === 'haqq_ibad' ? null : target;
+  const near = typed === null ? (count !== undefined ? suggestedTarget(count, undefined, category) : undefined) : whole(typed);
   const problem = count === undefined || count > MAX_DAY_SLIPS ? 'currentRequired' : count > 0 && (near === undefined || near >= count) ? 'targetBelow' : null;
-  return { worship, counts: { current: count ?? 0, target: near ?? 0 }, shownTarget: target ?? (near !== undefined ? String(near) : ''), problem };
+  return { worship, counts: { current: count ?? 0, target: near ?? 0 }, shownTarget: typed ?? (near !== undefined ? String(near) : ''), problem };
 }
 
 /**

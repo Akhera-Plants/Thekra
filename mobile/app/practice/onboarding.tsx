@@ -111,7 +111,7 @@ export default function OnboardingScreen() {
         habit: chosen,
         amount,
         slots: [createsAtOnce(chosen) ? (chosen.defaultSlots.find((s) => /^\d\d:\d\d$/.test(s)) ?? DEFAULT_TIME) : time],
-        activeDaysPerWeek: activeDaysFrom(ruleToWeekdays(rule), 3),
+        activeDaysPerWeek: activeDaysFrom(ruleToWeekdays(rule), 7),
         rule,
         today: today(),
         locale,
