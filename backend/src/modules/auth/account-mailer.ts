@@ -11,20 +11,22 @@ interface MailShare {
   /** Messages in 24 hours to everyone together. */
   total: number;
   /** Messages in 24 hours to one account. */
-  perAccount: number;
+  perAccount?: number;
 }
 
 /**
  * The provider's free plan sends 300 messages a day to everyone together, and anyone can start a sign-up with any
  * address. So each share is counted from its own messages, none can use up another's, and together they stay under 300.
  * - A reset link has two: accounts with a confirmed address keep theirs whatever is done with new, unconfirmed ones.
+ *   Neither has a limit per account: a stranger can ask for anyone's, and would leave the owner without recovery for the
+ *   rest of the day. The hourly limit of AccountTokenStore is enough.
  * - The warnings (a changed password, a change of address asked for, and made) are limited per account, so a stranger
  *   working on their own account does not silence the warnings of others.
  */
 export const DAILY_SHARES = {
   confirmation: { total: 90, perAccount: 10 },
-  resetConfirmed: { total: 65, perAccount: 10 },
-  resetUnconfirmed: { total: 35, perAccount: 10 },
+  resetConfirmed: { total: 65 },
+  resetUnconfirmed: { total: 35 },
   passwordChanged: { total: 40, perAccount: 3 },
   emailChangeRequested: { total: 30, perAccount: 5 },
   emailChanged: { total: 30, perAccount: 5 },
@@ -56,16 +58,16 @@ export class AccountMailer {
    * {@link leavePlace} when nothing is sent after all.
    */
   takePlace(name: MailShareName, userId: string, now = new Date()): Promise<string | null> {
-    const share = DAILY_SHARES[name];
+    const { total, perAccount = Infinity }: MailShare = DAILY_SHARES[name];
     return this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('sent-mail', 0))`;
       await tx.sentMail.deleteMany({ where: { sentAt: { lte: new Date(now.getTime() - DAY_MS) } } });
       const used = await tx.sentMail.count({ where: { share: name } });
-      if (used >= share.total || (await tx.sentMail.count({ where: { share: name, userId } })) >= share.perAccount) {
-        this.logger.warn(`No place for an account e-mail: "${name}" has ${used} of ${share.total} today`);
+      if (used >= total || (await tx.sentMail.count({ where: { share: name, userId } })) >= perAccount) {
+        this.logger.warn(`No place for an account e-mail: "${name}" has ${used} of ${total} today`);
         return null;
       }
-      if (used + 1 === Math.ceil(share.total * NEARLY_USED)) this.logger.warn(`Account e-mail "${name}" is near its limit: ${used + 1} of ${share.total} today`);
+      if (used + 1 === Math.ceil(total * NEARLY_USED)) this.logger.warn(`Account e-mail "${name}" is near its limit: ${used + 1} of ${total} today`);
       return (await tx.sentMail.create({ data: { share: name, userId, sentAt: now } })).id;
     });
   }

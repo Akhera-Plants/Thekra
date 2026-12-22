@@ -15,10 +15,14 @@ export const ACCOUNT_TOKEN_TTL_MS: Record<AccountTokenPurpose, number> = {
   RESTORE_EMAIL: 7 * DAY_MS,
 };
 
-/** Links of one purpose an account may be sent: one a minute, {@link MAX_PER_HOUR} an hour. */
+/** Links of one purpose an account may be sent: one a minute, and this many in {@link LIMIT_WINDOW_MS}. */
 const RESEND_AFTER_MS = MINUTE_MS;
-/** Not more than a reset link's life, so whoever spends someone's share leaves a working link in their inbox. */
-const MAX_PER_HOUR = 3;
+/**
+ * No longer than a reset link works: whoever asks for someone's resets until they are held back has left a link in the
+ * owner's inbox that works until the next one can be sent.
+ */
+export const LIMIT_WINDOW_MS = HOUR_MS;
+const MAX_PER_WINDOW: Record<AccountTokenPurpose, number> = { VERIFY_EMAIL: 3, RESET_PASSWORD: 2, CHANGE_EMAIL: 3, RESTORE_EMAIL: 3 };
 
 type Db = Prisma.TransactionClient;
 type LinkProblem = 'LINK_INVALID' | 'LINK_USED' | 'LINK_EXPIRED' | 'LINK_REPLACED';
@@ -94,11 +98,11 @@ export class AccountTokenStore {
   /** Whether the account may be sent another link of this purpose now. */
   async mayIssue(userId: string, purpose: AccountTokenPurpose, now = new Date()): Promise<boolean> {
     const recent = await this.prisma.accountToken.findMany({
-      where: { userId, purpose, createdAt: { gt: new Date(now.getTime() - HOUR_MS) } },
+      where: { userId, purpose, createdAt: { gt: new Date(now.getTime() - LIMIT_WINDOW_MS) } },
       select: { createdAt: true },
     });
     const lastMinute = now.getTime() - RESEND_AFTER_MS;
-    return recent.length < MAX_PER_HOUR && recent.every((row) => row.createdAt.getTime() <= lastMinute);
+    return recent.length < MAX_PER_WINDOW[purpose] && recent.every((row) => row.createdAt.getTime() <= lastMinute);
   }
 
   /** The new address waiting for its confirmation, if any. */
