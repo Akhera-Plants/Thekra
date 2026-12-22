@@ -15,6 +15,7 @@
 #         lecture-no-original      the lecturer's own wording, and we hold no published original of it
 #                                  (matching: docs/research/anas-sheikh-akrim/link-to-originals.py)
 #         grade-of-another         its grade was taken from the entry of another hadith (explanations audit, 2026-12-22)
+#         text-of-another          the text shown is another hadith's: the context batch matched the wrong narration (2026-12-22)
 # decision: (empty)  hidden, not reviewed yet
 #           SHOW     reviewed: the stored text stands, show it again
 #           HIDE     reviewed: keep it hidden
@@ -530,3 +531,12 @@ texts:
   - { id: 62672868-9e5a-4520-851c-811d3cbc9c6b, ref: "المرض والكفارات 31", reason: grade-of-another, decision:  }
   - { id: 6d665ba5-e04f-47c0-a5a6-dd5468da0557, ref: "اصطناع المعروف 130", reason: grade-of-another, decision:  }
   - { id: 8469e6c0-d440-4091-ae44-1e8870b413fe, ref: "اصطناع المعروف 135", reason: grade-of-another, decision:  }
+  # يظهر مكان نصّها حديث آخر، ونصّها في الكتاب صحيح، فتُخفى حتى يُصحَّح متنها
+  - { id: 4f6e6042-64da-40a0-8e16-d9f4a2323e84, ref: "رياض الصالحين 1848", reason: text-of-another, decision:  }
+  - { id: 19e8ed22-8455-4db3-b088-1e1f044cf3a0, ref: "رياض الصالحين 1332", reason: text-of-another, decision:  }
+  - { id: 9faa4f79-db6f-4b7c-881e-0df899946abe, ref: "رياض الصالحين 116", reason: text-of-another, decision:  }
+  - { id: 06e1a283-ea7c-4c84-b3f4-744d86c9e61b, ref: "رياض الصالحين 571", reason: text-of-another, decision:  }
+  - { id: 457ca858-7958-46e2-825f-c5021f6f9ac2, ref: "رياض الصالحين 1316", reason: text-of-another, decision:  }
+  - { id: 125c2f2b-72bb-4ac6-bbd5-7edc4d35dde3, ref: "رياض الصالحين 1230", reason: text-of-another, decision:  }
+  - { id: c87640fa-8264-4d50-ba92-aec300d41f57, ref: "رياض الصالحين 1218", reason: text-of-another, decision:  }
+  - { id: b41e5c3d-5ca1-49a3-a12f-6a6b3d346142, ref: "الكبائر 118", reason: text-of-another, decision:  }

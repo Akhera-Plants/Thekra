@@ -26,12 +26,12 @@ describe('parseHiddenQuotes', () => {
     expect(() => parseHiddenQuotes(`${line}\n${line}`)).toThrow(/listed twice/);
   });
 
-  it('loads the committed list: the 233 texts with no automatic proposal, the 38 in the wording of a lecture, and the 4 with the grade of another', () => {
+  it('loads the committed list: the 233 texts with no automatic proposal, the 38 in the wording of a lecture, and the 12 with the grade or the text of another', () => {
     const rows = parseHiddenQuotes(readTaxonomyFile('hidden-quotes.yaml'));
     const lecture = rows.filter((row) => row.reason.startsWith('lecture-'));
-    const otherGrade = rows.filter((row) => row.reason === 'grade-of-another');
-    expect(otherGrade).toHaveLength(4);
-    expect(rows.length - lecture.length - otherGrade.length).toBe(233);
+    const ofAnother = rows.filter((row) => row.reason.endsWith('-of-another'));
+    expect(ofAnother).toHaveLength(12);
+    expect(rows.length - lecture.length - ofAnother.length).toBe(233);
     expect(lecture.filter((row) => row.reason === 'lecture-wording')).toHaveLength(32);
     expect(lecture.filter((row) => row.reason === 'lecture-no-original')).toHaveLength(6);
     expect(lecture.every((row) => row.decision === 'HIDE')).toBe(true);
