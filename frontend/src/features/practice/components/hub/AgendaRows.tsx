@@ -391,12 +391,15 @@ export function OccasionLine({ item, basis }: OccasionRowProps) {
   const tCalendar = useTranslations('calendarPage');
   const locale = useLocale();
   return (
-    <li className="flex items-center gap-2 text-sm leading-7">
-      <Sparkles aria-hidden className="size-4 shrink-0 text-intent-good-deed" />
-      <Link href={`/good-deeds/${item.deed}`} className="text-link font-medium">
-        {locale === 'en' ? item.titleEn : item.titleAr}
-      </Link>
-      <span className="text-muted-foreground">· {basis === 'organizational' ? tCalendar('organizational') : t('occasion')}</span>
+    <li className="flex items-start gap-2 text-sm leading-7">
+      <Sparkles aria-hidden className="mt-1.5 size-4 shrink-0 text-intent-good-deed" />
+      {/* The kind goes under the name, so a long name never pushes it into a column of its own (round 9, و39). */}
+      <span className="flex min-w-0 flex-col">
+        <Link href={`/good-deeds/${item.deed}`} className="text-link font-medium">
+          {locale === 'en' ? item.titleEn : item.titleAr}
+        </Link>
+        <span className="text-muted-foreground">{basis === 'organizational' ? tCalendar('organizational') : t('occasion')}</span>
+      </span>
     </li>
   );
 }
