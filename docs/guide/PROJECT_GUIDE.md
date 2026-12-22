@@ -33,7 +33,10 @@ Postgres (Frankfurt). Accounts/login are **hidden for now** (next phase). The re
 
 ## 2. The owner and how he wants to work
 
-- **Reply language: Arabic**, plain/simple, short updates ("keep me updated in simple short things in
+- **Arabic writing rule (absolute, 2026-12-22):** never a run of short sentences separated by full stops, in chat,
+  reports or UI copy; connected, tight prose in ar-Rafi'i's plainest voice with the scholars' terms. The full rule,
+  with the rejected and the wanted wording, is in [AGENTS.md](../../AGENTS.md) and comes before every other style note.
+- **Reply language: Arabic**, plain/simple, brief updates ("keep me updated in simple short things in
   Arabic"). He has rebuked English replies. Technical terms, commands, paths and identifiers stay in
   English/inline code. A per-message `Reply language:` line may say otherwise — honour the most recent
   explicit instruction, but default to Arabic for this owner.

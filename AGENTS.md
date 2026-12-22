@@ -15,6 +15,18 @@ Every Vercel deploy comes from `main` (Hobby has a daily deploy limit), so work 
 - Android test builds for the phone are taken from `dev` (`android-apk.yml` → Run workflow → branch `dev`) unless the
   owner asks for `main`.
 
+## Arabic writing rule (owner, 2026-12-22, absolute)
+
+Every Arabic text the owner or a member reads (chat replies in any session or sub-session, plans, recaps, reports, commit and PR text, UI copy) is connected prose. **Never write a run of short sentences separated by full stops.** Join the meaning with و، فـ، إذ، لأنّ، حتى، غير أنّ، وإنما, so a paragraph is one or two complete, well-built sentences.
+
+- Rejected, verbatim: «صار: هدف كل ذنب تركه من أول يوم. ومن لم يقدر دفعة واحدة يختار بنفسه عددًا أقل ومدة، ويشمل ذلك حقوق العباد.»
+- Wanted: «غايتنا في الذنب أن يُترك من يومه الأول، فإن ثقل ذلك على صاحبه أُعين على أن يُقلّ منه شيئًا فشيئًا حتى يدعه، وأما حقوق العباد فلا تُقاس بعدد، وإنما يؤدّي منها ما استطاع.»
+- Voice: ar-Rafi'i at his plainest: calm, tight, brief, eloquent, never weak, never obscure. Terms follow the scholars, Ibn al-Qayyim above all (المجاهدة، المحاسبة، الإنابة), without attributing to him words that were not found in his books.
+- Lists only for real lists, and each item is one connected sentence.
+- Before sending or committing, count the full stops in each paragraph and join or cut any two short neighbours.
+- Pass this rule on in the brief of every agent that writes Arabic.
+- It overrides any other style guidance that favours short sentences or bullets.
+
 ## Before using a library API
 
 - Check the installed version (`pnpm ls <pkg>`), then read the docs that ship with that version: the package's `README`, `docs/`, and `.d.ts` files. For Next.js, read `frontend/node_modules/next/dist/docs/`.
