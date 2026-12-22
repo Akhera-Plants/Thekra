@@ -16,3 +16,13 @@ export function createSingleFlight() {
     }
   }
 }
+
+/**
+ * Which ends of a sideways-scrolling row still hide something, in reading order. `scrollLeft` is negative in a
+ * right-to-left row, so only its size counts (round 9, و20: the practice tabs fade at a hidden end).
+ */
+export function hiddenEnds(el: { scrollLeft: number; scrollWidth: number; clientWidth: number }) {
+  const offset = Math.abs(el.scrollLeft)
+  const max = el.scrollWidth - el.clientWidth
+  return { start: offset > 1, end: max - offset > 1 }
+}
