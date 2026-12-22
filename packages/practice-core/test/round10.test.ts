@@ -14,15 +14,24 @@ import {
   fardAskedOn,
   isExcused,
   localChanges,
+  logSlips,
+  newMethod,
   parseStore,
+  planFields,
+  relapseChoices,
+  restartRun,
   serializeStore,
   setDayState,
   setFardTracking,
   setMethodConfig,
+  setStep,
   settingsContent,
+  stepRange,
+  stepStatus,
   updateSettings,
   type Plan,
   type Store,
+  validatePlan,
 } from '../src/index.js';
 
 const at = (h: number) => `2026-12-22T${String(h).padStart(2, '0')}:00:00.000Z`;
@@ -108,5 +117,55 @@ describe('the reason of a «مانع شرعي» day stays on the device', () => 
     expect(fardAskedOn(s, day)).toBe(false);
     expect(fardAskedOn(s, TODAY)).toBe(true);
     expect(fardAskedOn(hers, TODAY)).toBe(false);
+  });
+});
+
+describe('the target of every sin is 0; the middle step is the member\'s own', () => {
+  const sin = (current: number): Plan =>
+    createPlan(
+      { id: 's', deedSlug: 'hifz-al-lisan', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current, target: 0 }) },
+      NOW,
+    );
+
+  it('starts with no step, and offers one below what the member does now', () => {
+    expect(stepStatus(sin(10), TODAY)).toBe(null);
+    expect(stepRange(sin(10))).toEqual({ min: 1, max: 9 });
+    expect(stepRange(sin(1))).toBe(null);
+    // The days he entered count too, not only what he said at the start.
+    expect(stepRange(logSlips(sin(0), TODAY, 5, TODAY, NOW))).toEqual({ min: 1, max: 4 });
+    expect(stepRange(habit('q', '2026-12-01'))).toBe(null);
+  });
+
+  it('takes the number and an optional length, then asks whether he goes down', () => {
+    const open = setStep(sin(10), 6, TODAY, undefined, NOW);
+    expect(stepStatus(open, TODAY)).toEqual({ target: 6, until: null, daysLeft: null, due: false, next: 3 });
+    const timed = setStep(sin(10), 6, TODAY, 14, NOW);
+    expect(validatePlan(timed)).toBe(null);
+    expect(stepStatus(timed, TODAY)).toMatchObject({ until: '2027-01-04', daysLeft: 14, due: false });
+    expect(stepStatus(timed, '2027-01-04')).toMatchObject({ daysLeft: 1, due: false });
+    expect(stepStatus(timed, '2027-01-05')).toMatchObject({ daysLeft: 0, due: true });
+    const lower = setStep(timed, 3, '2027-01-05', 7, NOW);
+    expect(stepStatus(lower, '2027-01-05')).toMatchObject({ target: 3, until: '2027-01-11', next: 1 });
+    const left = setStep(lower, 0, '2027-01-08', undefined, NOW);
+    expect(stepStatus(left, '2027-01-08')).toBe(null);
+    expect(left.method).not.toHaveProperty('stepUntil');
+    // Staying on the same step for another length is allowed too.
+    expect(stepStatus(setStep(timed, 6, '2027-01-05', 7, NOW), '2027-01-05')?.due).toBe(false);
+  });
+
+  it('refuses a number that is no step', () => {
+    for (const bad of [10, 11, -1, 1.5]) expect(() => setStep(sin(10), bad, TODAY, undefined, NOW)).toThrow(RangeError);
+    expect(() => setStep(sin(10), 6, TODAY, 0, NOW)).toThrow(RangeError);
+    expect(() => setStep(habit('q', '2026-12-01'), 1, TODAY, undefined, NOW)).toThrow(RangeError);
+  });
+
+  it('travels with the plan, and a restart without a step ends the old one', () => {
+    const timed = setStep(sin(10), 6, TODAY, 14, NOW);
+    expect(planFields(timed).method).toMatchObject({ target: 6, stepUntil: '2027-01-04' });
+    const other = applyServerChanges(emptyStore(), answer(store(timed), at(9)));
+    expect(other.plans[0]?.method?.stepUntil).toBe('2027-01-04');
+    expect(relapseChoices(sin(10))).toEqual([5, 4, 3, 2]);
+    expect(restartRun(timed, '2027-01-10', { cause: 'relapse', target: 0 }, NOW).method).not.toHaveProperty('stepUntil');
+    expect(restartRun(timed, '2027-01-10', { cause: 'relapse', target: 4, stepDays: 10 }, NOW).method).toMatchObject({ target: 4, stepUntil: '2027-01-19' });
   });
 });

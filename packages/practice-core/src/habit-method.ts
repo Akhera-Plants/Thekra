@@ -48,7 +48,7 @@ import type { Rule } from './rules.js';
 import { isExcused, updatePlan, type Store } from './storage.js';
 import { isBarredOnDay } from './day-state.js';
 import { lastMilestone, methodConfig, type MethodConfig } from './method-config.js';
-import type { CheckIn, SinCategory, SinProgram } from './sin-program.js';
+import type { CheckIn, SinProgram } from './sin-program.js';
 
 export type MethodDay = 'kept' | 'minimum' | 'extra' | 'excuse' | 'slip' | 'open' | 'none';
 
@@ -90,7 +90,7 @@ export function isDailyPlan(plan: Plan, fallback?: Rule): boolean {
   return (rule === undefined || rule.kind === 'daily') && plan.activeDaysPerWeek === 7;
 }
 
-/** The method of a habit created on `createdOn` (the wizard's answers: the count now and, for a sin, the near target). */
+/** The method of a habit created on `createdOn` (the wizard's answers: the count now; a sin's `target` is 0). */
 export function newMethod(createdOn: LocalDate, input: { current?: number; target?: number } = {}): HabitMethod {
   const out: HabitMethod = { from: createdOn, runFrom: createdOn };
   if (input.current !== undefined) out.current = input.current;
@@ -338,23 +338,65 @@ function spread(lo: number, hi: number): number[] {
   return [...new Set(picks)].sort((a, b) => b - a);
 }
 
-/**
- * A sin habit's near target to suggest from the count now: the mildest cut of the range, 0 when the count is 0 or 1.
- * Always 0 for a sin against people (`haqq_ibad`, the catalog's `topicSlips` `category`; owner 2026-10-28, see
- * `sin-program.ts`): its target is 0 from the first day, and its count is for knowing only.
- */
-export function suggestedTarget(current: number, config: MethodConfig = methodConfig(), category?: SinCategory): number {
-  if (category === 'haqq_ibad') return 0;
-  return Math.max(0, Math.floor(current * (1 - config.reduceMin)));
+// ── «الخطوة الوسطى» ──────────────────────────────────────────────────────────────────────────────────────────────
+//
+// Owner, 2026-12-22: the target of every sin is 0 from the first day, the sins against people among them, and no middle
+// target is suggested. A member who says he cannot leave it at once opens a middle step himself: he chooses its number
+// and, if he likes, its length, after which he is asked whether he goes down. The app decides neither.
+
+/** The numbers a middle step may take (1 up to one below what the member does now), or null when there is none. */
+export function stepRange(plan: Plan): { min: number; max: number } | null {
+  if (!isSlipsPlan(plan)) return null;
+  const max = Math.max(plan.method?.current ?? 0, ...Object.values(plan.slips ?? {})) - 1;
+  return max >= 1 ? { min: 1, max } : null;
+}
+
+export interface StepStatus {
+  /** The most slips a day the member chose for now. */
+  target: number;
+  until: LocalDate | null;
+  /** Days left up to `until`, that day included; 0 once it has passed, null without a length. */
+  daysLeft: number | null;
+  /** The length has passed: ask «هل تنزل خطوة؟». */
+  due: boolean;
+  /** The lower number to propose first (0 at the end); the member may choose any lower one. */
+  next: number;
+}
+
+/** The middle step a sin habit is on, or null while its target is 0. */
+export function stepStatus(plan: Plan, today: LocalDate, config: MethodConfig = methodConfig()): StepStatus | null {
+  const target = isSlipsPlan(plan) ? (plan.method?.target ?? 0) : 0;
+  if (target === 0) return null;
+  const until = plan.method?.stepUntil ?? null;
+  const daysLeft = until === null ? null : Math.max(0, diffDays(today, until) + 1);
+  return { target, until, daysLeft, due: daysLeft === 0, next: Math.floor(target * (1 - config.reduceMin)) };
+}
+
+/** The longest a middle step may be given at once. */
+export const MAX_STEP_DAYS = 365;
+
+/** The method with its target set, and the step's last day (`days` long from `today`) only on a step with a length. */
+function withTarget(m: HabitMethod, target: number, today: LocalDate, days?: number): HabitMethod {
+  if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > MAX_STEP_DAYS)) throw new RangeError(`days must be a whole number 1–${MAX_STEP_DAYS}`);
+  const { stepUntil: _ended, ...rest } = m;
+  return { ...rest, target, ...(target > 0 && days !== undefined ? { stepUntil: addDays(today, days - 1) } : {}) };
 }
 
 /**
- * What a relapse offers: lower amounts for an act of worship, easier near targets for a sin (above the present one).
- * Nothing easier for a sin against people (`haqq_ibad`): its target stays 0, and the run starts again.
+ * The member opens a middle step, changes its number, goes down from it (0: leaves it altogether) or gives it another
+ * length: `days` from today, or none. The count of the run goes on. Throws outside {@link stepRange}.
  */
-export function relapseChoices(plan: Plan, config: MethodConfig = methodConfig(), category?: SinCategory): number[] {
+export function setStep(plan: Plan, target: number, today: LocalDate, days?: number, now: IsoTime = nowIso()): Plan {
+  const m = plan.method;
+  if (!m || !isSlipsPlan(plan)) throw new RangeError('Not a slips plan');
+  const max = Math.max(stepRange(plan)?.max ?? 0, m.target ?? 0);
+  if (!Number.isInteger(target) || target < 0 || target > max) throw new RangeError('The step must be a whole number below what the member does now');
+  return { ...plan, method: withTarget(m, target, today, days), updatedAt: now };
+}
+
+/** What a relapse offers: lower amounts for an act of worship, a middle step for a sin (above the present target). */
+export function relapseChoices(plan: Plan, config: MethodConfig = methodConfig()): number[] {
   if (isSlipsPlan(plan)) {
-    if (category === 'haqq_ibad') return [];
     const target = plan.method?.target ?? 0;
     const current = plan.method?.current ?? target;
     const cut = reductionChoices(current, target + 1, config).filter((n) => n > target);
@@ -369,8 +411,9 @@ export interface RestartInput {
   reason?: RelapseReason;
   /** An act of worship: the new everyday amount (lower than the present one). */
   amount?: number;
-  /** A sin habit: the new near target. */
+  /** A sin habit: the middle step it starts with (0: none), and its length in days when the member gave one. */
   target?: number;
+  stepDays?: number;
 }
 
 /**
@@ -380,8 +423,8 @@ export interface RestartInput {
 export function restartRun(plan: Plan, today: LocalDate, input: RestartInput, now: IsoTime = nowIso()): Plan {
   const m = plan.method;
   if (!m) throw new RangeError('Not a method plan');
-  const method = newRun(m, today, runPerformed(plan, addDays(today, -1)), input.cause, input.reason);
-  if (input.target !== undefined) method.target = input.target;
+  const run = newRun(m, today, runPerformed(plan, addDays(today, -1)), input.cause, input.reason);
+  const method = input.target === undefined ? run : withTarget(run, input.target, today, input.stepDays);
   const next: Plan = { ...plan, method, amountChangedOn: today, updatedAt: now };
   if (input.amount !== undefined && !isSlipsPlan(plan)) {
     if (plan.season) next.season = { ...plan.season, previous: input.amount };
@@ -405,14 +448,6 @@ function newRun(m: HabitMethod, today: LocalDate, performed: number, cause: Meth
   const method: HabitMethod = { ...m, from: today, runFrom: today, runs: runs.slice(-MAX_METHOD_RUNS) };
   if (method.runs?.length === 0) delete method.runs;
   return method;
-}
-
-/** A sin habit's near target lowered (allowed at any time: it asks more, the count goes on). Throws when not lower. */
-export function lowerTarget(plan: Plan, target: number, now: IsoTime = nowIso()): Plan {
-  const m = plan.method;
-  if (!m || !isSlipsPlan(plan) || m.target === undefined) throw new RangeError('Not a slips plan');
-  if (!Number.isInteger(target) || target < 0 || target >= m.target) throw new RangeError('The near target can only go down');
-  return { ...plan, method: { ...m, target }, updatedAt: now };
 }
 
 /** A copy of the plan whose current run is the archived `run` (to read its days with {@link methodDay}). */

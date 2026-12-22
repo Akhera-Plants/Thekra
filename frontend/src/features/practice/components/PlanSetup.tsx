@@ -36,7 +36,6 @@ import {
   weekPeakLoad,
   LADDER,
   MAX_DAY_SLIPS,
-  suggestedTarget,
 } from '@thekra/practice-core';
 import { formatDigits } from '@/lib/format/digits';
 import { updateHeart } from '@/lib/practice/heart-store';
@@ -207,7 +206,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           if (habit.slips) {
             const current = v.current === null || v.current === '' ? null : Number(v.current);
             if (current === null || current > MAX_DAY_SLIPS) ctx.addIssue({ code: 'custom', path: ['current'], message: tAdd('method.currentRequired') });
-            else if (current > 0 && (v.target === '' || (v.target === null ? suggestedTarget(current, undefined, habit.slips.category) : Number(v.target)) >= current)) {
+            else if (current > 0 && (v.target === '' || Number(v.target ?? 0) >= current)) {
               ctx.addIssue({ code: 'custom', path: ['target'], message: tAdd('method.targetBelow') });
             }
           }
@@ -254,7 +253,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
   const current = values.current === null || values.current === '' ? undefined : Number(values.current);
   const startAmount = habit?.slips ? 1 : worshipMethod && values.target !== null ? Number(values.target) : offeredStart;
   const slipCategory = habit?.slips?.category;
-  const slipTarget = values.target !== null && values.target !== '' ? Number(values.target) : current !== undefined ? suggestedTarget(current, undefined, slipCategory) : undefined;
+  const slipTarget = values.target !== null && values.target !== '' ? Number(values.target) : 0;
   const chosenMinimum = Math.min(values.minimum ?? Math.min(startAmount, EBB_AMOUNT), startAmount);
   // «وقتها المتوقع» (owner 2026-12-21): our estimate for the start amount, kept or changed. Only a habit with a time of its
   // own asks it: a minutes habit is its own time, and one without an estimate shows no field at all (owner round 8, W4, W8).
@@ -449,7 +448,7 @@ export function PlanSetup({ habits, existing, preselected, freeMinutes, today, o
           slip={slip}
           current={values.current ?? ''}
           onCurrent={(v) => form.setValue('current', v, { shouldValidate: form.formState.isSubmitted || form.formState.errors.current !== undefined })}
-          target={values.target ?? (current !== undefined ? String(suggestedTarget(current, undefined, slipCategory)) : '')}
+          target={values.target ?? '0'}
           onTarget={slipCategory === 'haqq_ibad' ? undefined : (v) => set('target', v)}
           currentError={form.formState.errors.current?.message}
           targetError={form.formState.errors.target?.message}

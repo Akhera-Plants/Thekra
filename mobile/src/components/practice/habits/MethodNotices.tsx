@@ -119,9 +119,7 @@ function RelapseSheet({ plan, title, habit, locale, onClose }: IRelapseSheetProp
   const [reason, setReason] = useState<RelapseReason | null>(null);
   const [lighter, setLighter] = useState(KEEP);
   const sin = isSlipsPlan(plan);
-  // A sin that wrongs people keeps the target 0: no easier one is offered (round 9, م1).
-  const slipCategory = habit?.slips?.category;
-  const choices = useMemo(() => relapseChoices(plan, undefined, slipCategory), [plan, slipCategory]);
+  const choices = useMemo(() => relapseChoices(plan), [plan]);
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };
   const amountLabel = (n: number) => formatAmount(n, plan.unit, habit, locale, unitFallback);
   const label = (n: number) => (sin ? t('habitsHub.method.relapse.targetOption', { n }) : amountLabel(n));

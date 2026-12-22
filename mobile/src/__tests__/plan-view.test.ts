@@ -102,18 +102,12 @@ describe('«منهجية الزلّات» in «أضف»', () => {
   const sin = { ...base, key: 'deed-kidhb', deed: 'kidhb', slips: { ar: 'كذبة', en: 'a lie' } } as unknown as CatalogHabit;
   const worship = { ...base, key: 'quran', deed: 'quran', unit: 'minutes', start: { far: 2, near: 5 }, ceiling: 30 } as unknown as CatalogHabit;
 
-  it('a sin needs its count now, and takes half of it as the near target when left as offered', () => {
+  it('a sin needs its count now, and its target is 0 when left as offered (owner 2026-12-22)', () => {
     expect(methodDraft(sin, null, null).problem).toBe('currentRequired');
     const offered = methodDraft(sin, '٤', null);
-    expect(offered).toMatchObject({ worship: false, problem: null, counts: { current: 4, target: 2 }, shownTarget: '2' });
+    expect(offered).toMatchObject({ worship: false, problem: null, counts: { current: 4, target: 0 }, shownTarget: '0' });
     expect(methodDraft(sin, '4', '4').problem).toBe('targetBelow');
     expect(methodDraft(sin, '4', '').problem).toBe('targetBelow');
-  });
-
-  it('a sin that wrongs people has the near target 0 from the first day, whatever was typed (round 9, م1)', () => {
-    const backbiting = { ...sin, slips: { ar: 'غيبة', en: 'backbiting', category: 'haqq_ibad' } } as unknown as CatalogHabit;
-    expect(methodDraft(backbiting, '4', null)).toMatchObject({ problem: null, counts: { current: 4, target: 0 }, shownTarget: '0' });
-    expect(methodDraft(backbiting, '4', '3').counts.target).toBe(0);
   });
 
   it('builds a slips plan with the method, its count and its near target', () => {

@@ -157,7 +157,7 @@ export interface MethodRun {
   judgedFrom?: LocalDate;
 }
 
-/** A season («زيادة الموسم») that ran on a method habit, kept so its bigger flowers stay after it ends. */
+/** A season («زيادة الموسم») that ran on a method habit, kept so its days are still judged by it after it ends. */
 export interface MethodSeason {
   from: LocalDate;
   until: LocalDate;
@@ -172,8 +172,13 @@ export interface HabitMethod {
   runFrom: LocalDate;
   /** The count the member gave at the start («عددك الآن»). Shown, never judged. */
   current?: number;
-  /** `slips` plans: the near target, the most slips a day that keeps it (0 is the final goal). */
+  /**
+   * `slips` plans: the most slips a day that keeps it. 0 for every sin from its first day (owner, 2026-12-22); above 0
+   * only while the member is on a middle step he opened himself (`habit-method.ts` `setStep`).
+   */
   target?: number;
+  /** The middle step's last day, when the member gave it a length: past it he is asked to go down (`stepStatus`). */
+  stepUntil?: LocalDate;
   seasons?: MethodSeason[];
   runs?: MethodRun[];
 }
@@ -192,6 +197,7 @@ export function validateHabitMethod(method: unknown): string | null {
   if (!isValidDate(method.from) || !isValidDate(method.runFrom)) return 'method.from and method.runFrom must be YYYY-MM-DD';
   if (method.current !== undefined && !isCount(method.current)) return 'method.current must be a whole number 0–999';
   if (method.target !== undefined && !isCount(method.target)) return 'method.target must be a whole number 0–999';
+  if (method.stepUntil !== undefined && !isValidDate(method.stepUntil)) return 'method.stepUntil must be YYYY-MM-DD';
   if (method.seasons !== undefined) {
     if (!Array.isArray(method.seasons) || method.seasons.length > MAX_METHOD_SEASONS) return `method.seasons must hold at most ${MAX_METHOD_SEASONS}`;
     for (const x of method.seasons) {
@@ -215,6 +221,7 @@ export function cloneHabitMethod(m: HabitMethod): HabitMethod {
   const out: HabitMethod = { from: m.from, runFrom: m.runFrom };
   if (m.current !== undefined) out.current = m.current;
   if (m.target !== undefined) out.target = m.target;
+  if (m.stepUntil !== undefined) out.stepUntil = m.stepUntil;
   if (m.seasons !== undefined && m.seasons.length > 0) out.seasons = m.seasons.map((x) => ({ from: x.from, until: x.until, amount: x.amount }));
   if (m.runs !== undefined && m.runs.length > 0) {
     out.runs = m.runs.map((r) => ({
@@ -988,7 +995,7 @@ export function startSeason(plan: Plan, amount: number, until: LocalDate, now: I
   if (!isValidDate(until)) throw new RangeError('Invalid until');
   const next: Plan = { ...plan, amount, season: { amount, until, previous: baseAmount(plan) }, updatedAt: now };
   if (plan.method) {
-    // Kept on the method so the season's bigger flowers stay after it ends (`normalize` drops `season`).
+    // Kept on the method so the season's days are still judged by it after it ends (`normalize` drops `season`).
     const from = now.slice(0, 10);
     const seasons = (plan.method.seasons ?? []).filter((x) => x.from !== from);
     next.method = { ...plan.method, seasons: [...seasons, { from, until, amount }].slice(-MAX_METHOD_SEASONS) };

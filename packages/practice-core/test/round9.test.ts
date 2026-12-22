@@ -45,7 +45,6 @@ import {
   status,
   stepChoices,
   streakDay,
-  suggestedTarget,
   usualDeedDue,
   validatePlan,
   type AgendaOccasion,
@@ -69,20 +68,6 @@ function logDays(p: Plan, from: string, n: number, amount = 4): Plan {
 }
 
 afterEach(() => setMethodConfig(undefined));
-
-describe('S1: a sin against people has the target 0 from the first day (م1)', () => {
-  const sin = createPlan(
-    { id: 's', deedSlug: 'hifz-al-lisan', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current: 4, target: 0 }) },
-    NOW,
-  );
-
-  it('suggests 0 and offers no easier target after a relapse', () => {
-    expect(suggestedTarget(4)).toBe(2);
-    expect(suggestedTarget(4, undefined, 'haqq_ibad')).toBe(0);
-    expect(relapseChoices(sin).length).toBeGreaterThan(0);
-    expect(relapseChoices(sin, undefined, 'haqq_ibad')).toEqual([]);
-  });
-});
 
 describe('S2: «عملك المعتاد يُكتب لك» after illness or travel only (م2، م3)', () => {
   const today = '2026-12-20';

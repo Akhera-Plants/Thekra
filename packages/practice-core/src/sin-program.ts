@@ -7,9 +7,9 @@
  * in the practice sync body, analytics, logs or a notification/calendar title (roadmap §0.1–0.2). `exportForSync` in
  * `storage.ts` drops programs for this reason.
  *
- * Owner decision (2026-10-28, roadmap §4.1): a gradual path is allowed only for a sin against the right of Allah
- * when leaving at once is very hard for the user. A sin against people's rights is always 'cut' (leave it, or
- * lighten it with strong effort). Owner, round 8: the program helps with not going back to the sin only, never with
+ * Owner decision (2026-12-22, replacing 2026-10-28, roadmap §4.1): the target is leaving the sin, for both categories,
+ * and a member who says leaving at once is very hard may take the gradual path, a sin against people's rights too (its
+ * page shows an-Nawawi's words on returning rights, so the category stays). Owner, round 8: the program helps with not going back to the sin only, never with
  * returning rights, so both categories walk the same stages; the ruling on returning rights shows once, when it is added.
  *
  * Wording rule: no streaks, no counters of falls, no failure words. A fall leads to the «خربانة؟ صلّحها» content.
@@ -357,9 +357,9 @@ export function stagesFor(_category: SinCategory): readonly Stage[] {
   return STAGES;
 }
 
-/** 'gradual' only for haqq_allah when leaving at once is very hard; otherwise 'cut'. */
-export function pathFor(category: SinCategory, hardToLeaveAtOnce: boolean): Path {
-  return category === 'haqq_allah' && hardToLeaveAtOnce ? 'gradual' : 'cut';
+/** 'gradual' when the member says leaving at once is very hard; otherwise 'cut'. */
+export function pathFor(hardToLeaveAtOnce: boolean): Path {
+  return hardToLeaveAtOnce ? 'gradual' : 'cut';
 }
 
 // ── «ذنب غير موجود في القائمة» ────────────────────────────────────────────────────────────────────────────────
@@ -434,7 +434,7 @@ export function startProgram(input: StartProgramInput, now: IsoTime = nowIso()):
     sinSlug: input.sinSlug,
     ...(ownName !== null ? { ownName } : {}),
     category: input.category,
-    path: pathFor(input.category, input.hardToLeaveAtOnce),
+    path: pathFor(input.hardToLeaveAtOnce),
     startedOn: input.startedOn,
     checkIns: [],
     updatedAt: now,
@@ -516,14 +516,13 @@ function newerMethod(a: HabitMethod | undefined, b: HabitMethod | undefined): Ha
   return (a.runs?.length ?? 0) >= (b.runs?.length ?? 0) ? a : b;
 }
 
-/** Returns an English error message, or `null` when well-formed (including the haqq_ibad ⇒ cut rule). */
+/** Returns an English error message, or `null` when well-formed. */
 export function validateProgram(program: unknown): string | null {
   if (typeof program !== 'object' || program === null) return 'program must be an object';
   const p = program as Record<string, unknown>;
   if (typeof p.sinSlug !== 'string' || p.sinSlug.length === 0) return 'sinSlug must be a non-empty string';
   if (p.category !== 'haqq_allah' && p.category !== 'haqq_ibad') return 'category must be haqq_allah|haqq_ibad';
   if (p.path !== 'cut' && p.path !== 'gradual') return 'path must be cut|gradual';
-  if (p.category === 'haqq_ibad' && p.path === 'gradual') return 'haqq_ibad programs cannot be gradual';
   if (!isValidDate(p.startedOn)) return 'startedOn must be YYYY-MM-DD';
   if (!Array.isArray(p.checkIns)) return 'checkIns must be an array';
   if (p.updatedAt !== undefined && !isIsoTime(p.updatedAt)) return 'updatedAt must be an ISO time';
@@ -786,8 +785,7 @@ export interface SinProgramEntryShape {
 
 /**
  * «تخفَّف من ذنب» for a sin without a written program (owner, 2026-11-01): the common five stages only. The category
- * comes from the visitor («هل فيها حقٌّ لأحد من الناس؟»); the path is always «cut» (no gradual steps were written, and a
- * right of others is never gradual). The stage texts are the common ones; «ما ورد فيها» is the sin's own page.
+ * comes from the visitor («هل فيها حقٌّ لأحد من الناس؟»); the path is always «cut» (no gradual steps were written). The stage texts are the common ones; «ما ورد فيها» is the sin's own page.
  * Pending the sheikh's review, like the written programs.
  */
 export function genericProgramEntry(sin: string, category: SinCategory): SinProgramEntryShape {

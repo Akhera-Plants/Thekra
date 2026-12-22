@@ -34,8 +34,7 @@ import { parseYaml, type YamlMap, type YamlValue } from './practice-yaml.js';
  *
  * Loaded once and validated as a whole: every rule passes practice-core
  * `validateRule`, every deed / sin slug is a taxonomy.yaml topic on the right
- * side, evidence ids are UUIDs, haqq_ibad programs never allow a gradual path
- * (roadmap §4.1, owner decision D1), and paired Arabic / English lists have the
+ * side, evidence ids are UUIDs, and paired Arabic / English lists have the
  * same length. A file that fails throws, and the unit test that loads the real
  * files fails in CI before it can ship.
  */
@@ -92,8 +91,8 @@ export interface Habit {
   unitSeconds?: number;
   /**
    * «منهجية الزلّات» (owner 2026-12-21): a habit of leaving a sin, counted by slips at the end of the day (a plan of unit
-   * `slips`); what one slip is, and `category` when the sin wrongs people (`haqq_ibad`: its near target is 0 from the
-   * first day). Absent on every other habit.
+   * `slips`); what one slip is, and `category` when the sin wrongs people (`haqq_ibad`: its page shows an-Nawawi's
+   * words on returning rights). Absent on every other habit.
    */
   slips?: HabitSlips;
   defaultRule: Rule;
@@ -522,9 +521,6 @@ function readProgram(value: YamlValue, where: string, habitKeys: ReadonlySet<str
     ...(lines ? { lines } : {}),
   };
   assertTopic(f, program.sin, 'AVOID');
-  if (program.category === 'haqq_ibad' && program.gradualAllowed) {
-    f.fail('a haqq_ibad program must have gradualAllowed: false (roadmap §4.1)');
-  }
   if (gradualStepsAr && !program.gradualAllowed) f.fail('gradualSteps need gradualAllowed: true');
   assertSameLength(f, gradualStepsAr, gradualStepsEn, 'gradualSteps');
   assertSameLength(f, program.actionsAr, program.actionsEn, 'actions');

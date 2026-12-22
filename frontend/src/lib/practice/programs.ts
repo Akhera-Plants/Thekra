@@ -33,11 +33,10 @@ export function allProgramEvidenceIds(sinPrograms: PracticeCatalog['sinPrograms'
 }
 
 /**
- * Owner decision D1: gradual only when the catalog allows it for this sin AND the user said leaving at once
- * is very hard. A sin against people's rights is always 'cut' (practice-core enforces it too).
+ * Gradual only when the catalog allows it for this sin AND the user said leaving at once is very hard.
  */
 export function chosenPath(entry: SinProgramEntry, veryHard: boolean): Path {
-  return pathFor(entry.category, entry.gradualAllowed && veryHard);
+  return pathFor(entry.gradualAllowed && veryHard);
 }
 
 export interface ProgramView {

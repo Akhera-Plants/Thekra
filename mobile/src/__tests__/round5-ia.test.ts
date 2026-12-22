@@ -21,7 +21,7 @@ import {
   markMakeUpDone,
   saveEvening,
   setHeartPrefs,
-  toggleExcusedDay,
+  setDayState,
   upsertPlan,
   validateHabitLoop,
   type AgendaOccasion,
@@ -86,7 +86,7 @@ describe('the heart card of «ورد اليوم»', () => {
   });
 
   it('shows «عملك المعتاد يُكتب لك» with its reason the morning after an excuse', () => {
-    const excused = toggleExcusedDay(store, '2026-11-04', today, NOW);
+    const excused = setDayState(store, '2026-11-04', 'sick', today, NOW);
     const heart = setHeartPrefs(emptyHeart(), { intentionOfferDismissed: true, fridayReview: false });
     expect(heartCardView(heartSlot(heart, excused, today, '08:00'))).toEqual({
       lineKey: 'habitsTab.heart.usualExcused',

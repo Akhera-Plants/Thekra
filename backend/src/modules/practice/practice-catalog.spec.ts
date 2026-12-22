@@ -51,12 +51,6 @@ describe('practice catalog — the real reviewer files', () => {
     for (const id of ids) expect(id).toMatch(UUID);
   });
 
-  it('haqq_ibad programs never allow a gradual path (owner decision D1)', () => {
-    const ibad = sinPrograms.programs.filter((p) => p.category === 'haqq_ibad');
-    expect(ibad.length).toBeGreaterThan(0);
-    for (const program of ibad) expect(program.gradualAllowed).toBe(false);
-  });
-
   it('has a text for every practice-core stage, Arabic and English lists of equal length', () => {
     for (const stage of [...stagesFor('haqq_allah'), ...stagesFor('haqq_ibad')]) {
       expect(sinPrograms.common.stages[stage].titleAr).toBeTruthy();
@@ -321,13 +315,13 @@ describe('practice catalog — the real reviewer files', () => {
 describe('practice catalog — validation failures', () => {
   const build = (schedules: string, programs = programsText) => () => buildPracticeCatalog(schedules, programs);
 
-  it('rejects a gradual haqq_ibad program', () => {
+  it('takes a gradual haqq_ibad program (owner, 2026-12-22)', () => {
     const text = programsText.replace(
       /(- sin: ghibah\n\s+category: haqq_ibad\n\s+gradualAllowed:) false/,
       '$1 true',
     );
     expect(text).not.toBe(programsText);
-    expect(build(schedulesText, text)).toThrow('haqq_ibad program must have gradualAllowed: false');
+    expect(build(schedulesText, text)).not.toThrow();
   });
 
   it('rejects a slip category that is not a sin category', () => {

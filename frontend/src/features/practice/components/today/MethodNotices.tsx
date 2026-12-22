@@ -96,9 +96,7 @@ function RelapseDialog({ plan, title, context }: { plan: Plan; title: string; co
   const words = usePlanWords(plan, habit);
   const [isOpen, setIsOpen] = useState(false);
   const [reason, setReason] = useState<RelapseReason | null>(null);
-  // A sin that wrongs people keeps the target 0: no easier one is offered (round 9, م1).
-  const slipCategory = habit?.slips?.category;
-  const choices = useMemo(() => relapseChoices(plan, undefined, slipCategory), [plan, slipCategory]);
+  const choices = useMemo(() => relapseChoices(plan), [plan]);
   const [lighter, setLighter] = useState<string>(KEEP);
   const sin = isSlipsPlan(plan);
   const label = (n: number) => (sin ? t('targetOption', { n: formatDigits(n) }) : words.amount(n));

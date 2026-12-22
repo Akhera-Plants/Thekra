@@ -19,7 +19,6 @@ import {
   isDailyPlan,
   LADDER,
   MAX_DAY_SLIPS,
-  suggestedTarget,
   isEbbOn,
   newMethod,
   isHijriSupported,
@@ -245,26 +244,23 @@ export interface MethodDraft {
   worship: boolean;
   /** For `planFromHabit`. */
   counts: { current?: number; target?: number };
-  /** The near target as shown: typed, or half the count (practice-core `suggestedTarget`). */
+  /** The target as shown: typed, else 0 (owner 2026-12-22: every sin starts from leaving it). */
   shownTarget: string;
   problem: 'currentRequired' | 'targetBelow' | null;
 }
 
 /**
  * «منهجية الزلّات» in «أضف»: `current` and `target` as typed or chosen (null: left as offered). A sin needs its count now,
- * and a near target below it; an act of worship's target is the plan's amount, and its count may be «لا أفعلها».
+ * and a target below it; an act of worship's target is the plan's amount, and its count may be «لا أفعلها».
  */
 export function methodDraft(habit: CatalogHabit | undefined, current: string | null, target: string | null): MethodDraft {
   const worship = isMethodHabit(habit) && !habit?.slips && !habit?.generic && (habit?.ceiling ?? LADDER.at(-1) ?? 1) > 1;
   const whole = (text: string) => (/^\d+$/.test(toWesternDigits(text).trim()) ? Number(toWesternDigits(text).trim()) : undefined);
   const count = current === null ? undefined : whole(current);
   if (!habit?.slips) return { worship, counts: count !== undefined ? { current: count } : {}, shownTarget: '', problem: null };
-  // A sin that wrongs people: the target is 0 from the first day, whatever was typed (round 9, م1).
-  const category = habit.slips.category;
-  const typed = category === 'haqq_ibad' ? null : target;
-  const near = typed === null ? (count !== undefined ? suggestedTarget(count, undefined, category) : undefined) : whole(typed);
+  const near = target === null ? 0 : whole(target);
   const problem = count === undefined || count > MAX_DAY_SLIPS ? 'currentRequired' : count > 0 && (near === undefined || near >= count) ? 'targetBelow' : null;
-  return { worship, counts: { current: count ?? 0, target: near ?? 0 }, shownTarget: typed ?? (near !== undefined ? String(near) : ''), problem };
+  return { worship, counts: { current: count ?? 0, target: near ?? 0 }, shownTarget: target ?? '0', problem };
 }
 
 /**

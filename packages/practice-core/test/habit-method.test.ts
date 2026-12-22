@@ -13,7 +13,6 @@ import {
   limits,
   logDone,
   logSlips,
-  lowerTarget,
   mergeLogs,
   methodConfig,
   methodDay,
@@ -26,7 +25,6 @@ import {
   runStatus,
   setDayState,
   setMethodConfig,
-  suggestedTarget,
   validateMethodConfig,
   validatePlan,
   type Plan,
@@ -217,16 +215,11 @@ describe('after a relapse', () => {
     expect(runStatus(store([p]), p, '2026-10-20')?.performed).toBe(0);
   });
 
-  it('a sin is offered easier near targets above the present one, and may lower it any time', () => {
-    const p = sin('s', START, 1, 10);
-    expect(relapseChoices(p)).toEqual([5, 4, 3, 2]);
+  it('a sin is offered a middle step above the present target', () => {
+    expect(relapseChoices(sin('s', START, 1, 10))).toEqual([5, 4, 3, 2]);
     expect(relapseChoices(sin('s', START, 2, 4))).toEqual([3]);
     expect(relapseChoices(sin('s', START, 5, 10))).toEqual([9, 8, 7, 6]);
     expect(relapseChoices(sin('s', START, 3, 4))).toEqual([]);
-    expect(suggestedTarget(10)).toBe(5);
-    expect(suggestedTarget(1)).toBe(0);
-    expect(lowerTarget(p, 0, NOW).method?.target).toBe(0);
-    expect(() => lowerTarget(p, 3, NOW)).toThrow();
   });
 });
 
