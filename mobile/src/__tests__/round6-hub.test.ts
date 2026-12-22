@@ -29,6 +29,7 @@ import {
   dayStateLineKey,
   DEFAULT_TODAY_GROUP,
   dueWords,
+  groupBadgeCount,
   HABITS_TABS,
   hasCounter,
   milestoneLines,
@@ -82,6 +83,12 @@ describe('«اليوم»', () => {
   it('opens on the habits group, with the three groups reachable from one row', () => {
     expect([...TODAY_GROUPS]).toEqual(['fard', 'habits', 'periodic']);
     expect(DEFAULT_TODAY_GROUP).toBe('habits');
+  });
+
+  it('shows no «0» on a group badge (round 9 ت-6)', () => {
+    expect(groupBadgeCount(0)).toBeUndefined();
+    expect(groupBadgeCount(undefined)).toBeUndefined();
+    expect(groupBadgeCount(2)).toBe(2);
   });
 
   it('bands habits by their first reminder: a prayer anchor, or the clock', () => {

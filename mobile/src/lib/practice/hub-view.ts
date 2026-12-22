@@ -136,6 +136,11 @@ export function dayPartOf(plan: Pick<Plan, 'slots' | 'slotAnchors'>, prayer?: Pr
   return first < '18:00' ? 'during' : 'end';
 }
 
+/** The number on a group's badge: what is left to do, and no badge at zero (a «0» says nothing; round 9 ت-6). */
+export function groupBadgeCount(left: number | undefined): number | undefined {
+  return left ? left : undefined;
+}
+
 /** Splits items into the three bands (each keeps its order); empty bands are left out. */
 export function byBand<T>(items: readonly T[], bandOfItem: (item: T) => DayBand): { band: DayBand; items: T[] }[] {
   return DAY_BANDS.map((band) => ({ band, items: items.filter((i) => bandOfItem(i) === band) })).filter((g) => g.items.length > 0);

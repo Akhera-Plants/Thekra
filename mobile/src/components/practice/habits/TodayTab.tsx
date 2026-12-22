@@ -55,7 +55,7 @@ import { usePracticeCatalog } from '@/lib/api/practice';
 import { safeHijri, shortDayTitle } from '@/lib/practice/calendar-grid';
 import { nowTime } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
-import { byBand, dayPartOf, dayStateLightenKey, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
+import { byBand, dayPartOf, dayStateLightenKey, groupBadgeCount, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
 import { currentPrayerLookup } from '@/lib/practice/prayer';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
@@ -129,9 +129,9 @@ export function TodayTab({ today }: { today: LocalDate }) {
   const startTour = useTourStore((s) => s.start);
 
   const counts: Record<TodayGroup, number | undefined> = {
-    fard: fardEnabled(store) ? FARD_PRAYERS.filter((p) => fardOn(store, today)[p] === null).length : undefined,
-    habits: model.habitRows.filter((r) => r.kind === 'habit' && !r.item.complete).length,
-    periodic: model.periodicRows.length,
+    fard: groupBadgeCount(fardEnabled(store) ? FARD_PRAYERS.filter((p) => fardOn(store, today)[p] === null).length : undefined),
+    habits: groupBadgeCount(model.habitRows.filter((r) => r.kind === 'habit' && !r.item.complete).length),
+    periodic: groupBadgeCount(model.periodicRows.length),
   };
   const items = TODAY_GROUPS.map((key) => ({ key, label: t(`habitsHub.today.groups.${key}`), count: counts[key] }));
   const groupView = (key: TodayGroup) =>
