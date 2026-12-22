@@ -24,8 +24,8 @@ common:
       titleAr: اعرف ضررها
       titleEn: Know the harm
       bodyAr: >-
-        اقرأ ما ورد فيها من نصوص، واكتب لنفسك أضرارها عليك في دينك ودنياك، قريبًا وبعيدًا. المعرفة وحدها لا تكفي،
-        لكنها تحرّك الإرادة، فارجع إليها كلما ضعفت.
+        اقرأ ما ورد فيها من نصوص، واكتب لنفسك أضرارها عليك في دينك ودنياك، قريبًا وبعيدًا، فإنّ المعرفة
+        وإن كانت لا تكفي وحدها تحرّك الإرادة، فارجع إليها كلما ضعفت.
       bodyEn: >-
         Read the texts about it and write down how it harms your faith and your life, soon and later. Knowing is not
         enough on its own, but it moves the will; come back to it whenever you feel weak.
@@ -34,7 +34,7 @@ common:
       titleAr: ابنِ عادة خير مكانها
       titleEn: Build a good habit in its place
       bodyAr: >-
-        بناء الخير أسهل طريق لترك الشر. اختر عادتين أو ثلاثًا صغيرة، خمس دقائق أو عشرًا لكل واحدة، بعد الفرائض،
+        بناء الخير أسهل طريق لترك الشر، فاختر عادتين أو ثلاثًا صغيرة، خمس دقائق أو عشرًا لكل واحدة، بعد الفرائض،
         وابدأ بها قبل أن تقطع المعصية، حتى لا يبقى الفراغ.
       bodyEn: >-
         Building good is the easiest way to leave bad. Pick two or three small habits, five to ten minutes each, after
@@ -44,7 +44,7 @@ common:
       titleAr: غيّر ما حولك
       titleEn: Change your surroundings
       bodyAr: >-
-        البيئة تسهّل الشر أو تصعّبه. ابحث عن صحبة خير ومجلس علم، وغيّر المكان أو الوقت الذي تقع فيه المعصية عادةً.
+        البيئة تسهّل الشر أو تصعّبه، فابحث عن صحبة خير ومجلس علم، وغيّر المكان أو الوقت الذي تقع فيه المعصية عادةً.
       bodyEn: >-
         Surroundings make wrong easier or harder. Look for good company and a gathering of knowledge, and change the
         place or the time where it usually happens.
@@ -53,8 +53,8 @@ common:
       titleAr: ضع حدودًا عملية
       titleEn: Set practical limits
       bodyAr: >-
-        حدود صغيرة تُعينك: حدّد الوقت، أو أعطِ كلمة السر لمن تثق به، أو أبعد الوسيلة عن متناولك. وإن وقعت فلا تيأس:
-        قد تحتاج محاولات كثيرة، وكل محاولة تقرّبك.
+        حدود صغيرة تُعينك: حدّد الوقت، أو أعطِ كلمة السر لمن تثق به، أو أبعد الوسيلة عن متناولك، فإن وقعت
+        فلا تيأس، فقد تحتاج محاولات كثيرة، وكل محاولة تقرّبك.
       bodyEn: >-
         Small limits help: set a time limit, give the password to someone you trust, or keep the means out of reach. If
         you slip, do not despair: it may take many attempts, and each one brings you closer.
@@ -65,7 +65,7 @@ common:
       titleEn: Restore people's rights
       bodyAr: >-
         المعصية في حق الناس لا تتم توبتها إلا بردّ الحق إلى صاحبه أو استحلاله، ما لم يترتب على ذلك ضرر أكبر، مع الدعاء
-        له وذكره بالخير. اسأل أهل العلم إن أشكل عليك شيء.
+        له وذكره بالخير، فإن أشكل عليك شيء فاسأل أهل العلم.
       bodyEn: >-
         Repentance from wronging people is completed by returning the right or asking the person to pardon you, unless
         that would cause greater harm, along with praying for them and speaking well of them. Ask a scholar when unsure.
@@ -74,7 +74,7 @@ common:
       titleAr: الثبات
       titleEn: Staying firm
       bodyAr: >-
-        استمر على عادات الخير التي بنيتها، فهي سورٌ يحميك. لا تعدّ الأيام ولا تقارن نفسك بأحد، واسأل الله الثبات.
+        استمر على عادات الخير التي بنيتها، فهي سورٌ يحميك، ولا تعدّ الأيام ولا تقارن نفسك بأحد، واسأل الله الثبات.
       bodyEn: >-
         Keep the good habits you built; they are a wall that protects you. Do not count days or compare yourself with
         anyone, and ask Allah for steadfastness.
@@ -83,7 +83,7 @@ common:
     titleAr: خربانة؟ صلّحها
     titleEn: It slipped? Mend it
     bodyAr: >-
-      إن وقعت فتب في الحال، وأتبع السيئة الحسنة، وارجع إلى خطتك اليوم نفسه. التعثّر لا يعني أنك «لا تلتزم أبدًا».
+      إن وقعت فتب في الحال، وأتبع السيئة الحسنة، وارجع إلى خطتك اليوم نفسه، فالتعثّر لا يعني أنك «لا تلتزم أبدًا».
     bodyEn: >-
       If you slip, repent at once, follow the wrong with a good deed, and return to your plan the same day. A slip does
       not mean you «never keep anything».

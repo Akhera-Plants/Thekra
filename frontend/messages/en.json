@@ -2747,7 +2747,7 @@
         "general": "You were sincere in your effort, then an excuse held you back. We hope what you intended is written for you."
       },
       "gentle": "Go easy on yourself today, and keep to the minimum.",
-      "gentleLighten": "As for what you are lightening, hold firm in leaving it today; steadiness on a hard day weighs more."
+      "gentleLighten": "As for what you are lightening, hold firm in leaving it, even on a hard day."
     },
     "heartSlot": {
       "start": "Start",
@@ -3823,7 +3823,7 @@
       "walk_with_dhikr": "Walk a little with a short dhikr when you feel tight"
     },
     "fixit": {
-      "lead": "Four short steps, now.",
+      "lead": "Four short steps to begin now.",
       "open": "Mend it now",
       "step1": "Repent now",
       "repent": "I repent to Allah",
