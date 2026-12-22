@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -17,7 +18,14 @@ import { open, seal, sealKey } from './payload-seal.js';
 import { PUSH_CONFIG } from './push.constants.js';
 import type { PushConfig } from './push-config.js';
 import { planPushes, sitePath, type PlannedPush, type PushLocale } from './push-planner.js';
-import { DeliveryVerifier, PushScheduler, PushSender, type BrowserSubscription } from './push-transport.js';
+import { isPushServiceEndpoint } from './push-endpoint.js';
+import {
+  DeliveryVerifier,
+  PushScheduler,
+  PushSender,
+  type BrowserSubscription,
+  type SendOutcome,
+} from './push-transport.js';
 import { isValidTimeZone } from './zoned-time.js';
 
 /** Browsers per account; the oldest is dropped beyond this. */
@@ -131,7 +139,13 @@ export class PushService {
       throw new BadRequestException({ code: 'PUSH_INVALID', message: 'Unknown time zone', details: { field: 'timeZone' } });
     }
     const existing = await this.prisma.pushSubscription.findUnique({ where: { endpoint: input.endpoint } });
-    if (existing && existing.userId !== userId) await this.remove(existing); // the browser changed accounts
+    if (existing && existing.userId !== userId) {
+      // The browser changed accounts; only that browser holds the keys, so knowing the endpoint is not enough (W1-9).
+      if (existing.p256dh !== input.keys.p256dh || existing.auth !== input.keys.auth) {
+        throw new ConflictException({ code: 'PUSH_ENDPOINT_TAKEN', message: 'This endpoint belongs to another browser' });
+      }
+      await this.remove(existing);
+    }
     const fields = {
       p256dh: input.keys.p256dh,
       auth: input.keys.auth,
@@ -167,7 +181,7 @@ export class PushService {
       locale === 'ar'
         ? { title: 'ذكرى', body: 'التنبيهات تعمل على هذا المتصفح.', url: sitePath('ar', '/practice'), tag: 'test' }
         : { title: 'Thekra', body: 'Reminders work in this browser.', url: sitePath('en', '/practice'), tag: 'test' };
-    const outcome = await this.sender.send(this.browserOf(sub), JSON.stringify(n), PUSH_TTL_SECONDS);
+    const outcome = await this.sendTo(this.browserOf(sub), JSON.stringify(n));
     if (outcome === 'gone') {
       await this.remove(sub);
       throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND', message: 'The browser no longer accepts notifications' });
@@ -233,7 +247,7 @@ export class PushService {
     const reminder = open(body, this.key);
     if (!isSealedReminder(reminder)) return { outcome: 'unreadable' }; // e.g. sealed before a VAPID key rotation
     if (now.getTime() - Date.parse(reminder.at) > STALE_AFTER_MS) return { outcome: 'stale' };
-    const outcome = await this.sender.send(reminder.to, JSON.stringify(reminder.n), PUSH_TTL_SECONDS);
+    const outcome = await this.sendTo(reminder.to, JSON.stringify(reminder.n));
     if (outcome === 'gone') {
       const sub = await this.prisma.pushSubscription.findUnique({ where: { id: reminder.sub } });
       if (sub) await this.remove(sub);
@@ -241,7 +255,13 @@ export class PushService {
     return { outcome };
   }
 
-  private browserOf(sub: PushSubscription): BrowserSubscription {
+  /** A subscription saved before endpoints were checked (W1-2) and pointing elsewhere is never called: it counts as gone. */
+  private async sendTo(to: BrowserSubscription, payload: string): Promise<SendOutcome> {
+    if (!isPushServiceEndpoint(to.endpoint)) return 'gone';
+    return this.sender.send(to, payload, PUSH_TTL_SECONDS);
+  }
+
+    private browserOf(sub: PushSubscription): BrowserSubscription {
     return { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } };
   }
 

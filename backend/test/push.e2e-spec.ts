@@ -90,7 +90,7 @@ const PLAN = {
 };
 
 const subscription = (n: number) => ({
-  endpoint: `https://push.example.test/send/${n}-${Math.random().toString(36).slice(2)}`,
+  endpoint: `https://fcm.googleapis.com/fcm/send/${n}-${Math.random().toString(36).slice(2)}`,
   keys: { p256dh: 'BKeyForTests_-', auth: 'AuthForTests' },
   timeZone: 'Asia/Amman',
   locale: 'ar',
@@ -232,6 +232,20 @@ describe('Web push (e2e)', () => {
     expect((await prisma.pushSubscription.findUnique({ where: { endpoint: sub.endpoint } }))?.userId).toBe(second.userId);
   });
 
+  it('does not move a browser to an account that knows only its endpoint (other keys)', async () => {
+    const owner = await register();
+    const other = await register();
+    const sub = subscription(9);
+    await request(server()).post('/v1/me/push/subscriptions').set(owner.auth).send(sub).expect(200);
+    const res = await request(server())
+      .post('/v1/me/push/subscriptions')
+      .set(other.auth)
+      .send({ ...sub, keys: { p256dh: 'BOtherKeys_-', auth: 'OtherAuth' } })
+      .expect(409);
+    expect(res.body.error.code).toBe('PUSH_ENDPOINT_TAKEN');
+    expect((await prisma.pushSubscription.findUnique({ where: { endpoint: sub.endpoint } }))?.userId).toBe(owner.userId);
+  });
+
   it('stores the browser\'s notification switches and plans with them', async () => {
     const { auth } = await register();
     await sync(auth, { plans: [{ ...PLAN, id: '77777777-7777-4777-8777-777777777777' }] });
@@ -255,6 +269,9 @@ describe('Web push (e2e)', () => {
     await request(server()).post('/v1/me/push/subscriptions').send(subscription(5)).expect(401);
     await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), timeZone: 'Mars/Base' }).expect(400);
     await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), endpoint: 'http://insecure.test/x' }).expect(400);
+    for (const endpoint of ['https://127.0.0.1:9443/x', 'https://169.254.169.254/', 'https://127.0.0.1.nip.io/', 'https://push.example.test/x']) {
+      await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), endpoint }).expect(400);
+    }
     await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), locale: 'fr' }).expect(400);
   });
 
