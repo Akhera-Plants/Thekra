@@ -107,7 +107,9 @@ export function useToggleFavorite(options?: UseToggleFavoriteOptions) {
       } else {
         // A notice with its way out: «سجّل الدخول» (owner round 8, item 1), coming back to this page afterwards.
         const here = `${window.location.pathname}${window.location.search}`;
+        // One id: a second tap replaces the notice instead of stacking a twin (round 9, ر11).
         toast.info(tFav('authRequired'), {
+          id: 'favorite-auth-required',
           action: {
             label: tAuth('signInNow'),
             onClick: () => router.push({ pathname: '/login', query: { why: 'bookmark', next: stripLocale(here) } }),
