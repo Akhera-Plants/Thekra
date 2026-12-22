@@ -2,7 +2,7 @@
  * Practice API shapes: `GET /v1/practice/catalog`, `GET /v1/calendar/occasions`.
  * The catalog objects mirror backend/prisma/taxonomy/deed-schedules.yaml and sin-programs.yaml field for field.
  */
-import type { DeedWindow, HabitTrack, SinTrack, HijriDate, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, Stage } from '@thekra/practice-core';
+import type { DeedWindow, HabitMakeUp, HabitTrack, SinReturns, SinTrack, HijriDate, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, Stage } from '@thekra/practice-core';
 
 export type ScheduleBasis = 'text' | 'organizational';
 
@@ -59,6 +59,14 @@ export interface PracticeHabit {
    * when the sin wrongs people (its near target is 0 from the first day).
    */
   slips?: { ar: string; en: string; category?: SinCategory };
+  /** What becomes of its day that passed without it (practice-core `make-up.ts`). Absent in a catalog served before it. */
+  makeup?: HabitMakeUp;
+}
+
+/** What is said of a missed habit the member wrote himself. */
+export interface MakeUpLine {
+  lineAr: string;
+  lineEn: string;
 }
 
 export interface SinStageContent {
@@ -139,6 +147,10 @@ export interface PracticeCatalog {
     /** «لحظة مجاهدة» acts per sin (sin-programs.yaml `moment`). Optional until every API deploy sends it. */
     moment?: MomentTools;
   };
+  /** The words for a missed habit, or periodic act, of the member's own. Optional until every API deploy sends it. */
+  customMakeUp?: { habit: MakeUpLine; periodic: MakeUpLine };
+  /** The good deeds offered after a sin (practice-core `returnOffer`). Optional until every API deploy sends it. */
+  sinReturns?: SinReturns;
   /** Habit deed → its branches of faith. Optional until every API deploy sends it. */
   deedBranches?: Record<string, number[]>;
   /** Story key → Quote id, or null while not found (the UI hides it). Optional until every API deploy sends it. */

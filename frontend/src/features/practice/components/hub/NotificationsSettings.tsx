@@ -195,7 +195,7 @@ export function NotificationsSettings() {
   const eveningOn = heart.prefs.eveningReview || notify.eveningNudge;
   const weeklyOn = heart.prefs.fridayReview || notify.fridayReview;
   const fardEarlyOn = fardEnabled(store) && notify.fardEarly;
-  const anyOn = notify.habits || notify.periodic || eveningOn || weeklyOn || notify.occasions || notify.intentionReminder || fardEarlyOn || notify.strategies.length > 0;
+  const anyOn = notify.habits || notify.periodic || eveningOn || weeklyOn || notify.occasions || notify.intentionReminder || notify.unloggedReminder || fardEarlyOn || notify.strategies.length > 0;
 
   const periodicTest = withCustomPeriodic((plan: Plan) => isPeriodicTemplate(habitOf(plan, context.habits)));
   const habitPlans = store.plans.filter((plan) => !isPaused(plan) && !periodicTest(plan));
@@ -229,6 +229,14 @@ export function NotificationsSettings() {
                   ))
                 : null}
               {habitPlans.length === 0 ? <EmptyRow text={t('noHabits')} href="/practice" action={t('addHabit')} /> : null}
+              {habitPlans.length > 0 ? (
+                <SwitchRow
+                  label={t('unlogged')}
+                  hint={t('unloggedHint', { time: formatDigits(notify.eveningTime) })}
+                  checked={notify.unloggedReminder}
+                  onChange={(on) => setNotify({ unloggedReminder: on })}
+                />
+              ) : null}
               {fardEnabled(store) ? (
                 <SwitchRow label={t('fardEarly')} hint={t('fardEarlyHint')} checked={notify.fardEarly} onChange={(on) => setNotify({ fardEarly: on })} />
               ) : null}

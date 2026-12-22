@@ -15,6 +15,7 @@ import {
   didItBox,
   diffDays,
   eveningOf,
+  isDayEditable,
   FARD_LABELS,
   FARD_PRAYERS,
   programDayDetails,
@@ -24,6 +25,7 @@ import {
   type DayLogState,
   type HabitDayDetail,
   type HeartData,
+  unmarkMadeUp,
   type Plan,
   type Reflection,
   type SinProgram,
@@ -43,6 +45,8 @@ import type { WirdContext } from '../../hooks/useWirdContext';
 import { CheckControl } from '../hub/AgendaRows';
 import { CoveredGate } from '../lighten/CoveredGate';
 import { usePlanWords } from '../plan-words';
+import { useDayStateName } from '../wird/DayStateMenu';
+import { MadeUpLine } from '../wird/MakeUpSection';
 import { cn } from '@/lib/utils';
 
 /** The weekly review that covers `date` (the week of seven days ending on its review day), if saved. */
@@ -72,7 +76,7 @@ interface DayDetailsProps {
  */
 export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetailsProps) {
   const t = useTranslations('practice.dayDetails');
-  const tState = useTranslations('practice.dayState.states');
+  const nameOfState = useDayStateName();
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { snapshot, today, planDays } = context;
   const { store } = snapshot;
@@ -93,7 +97,7 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
       {bare ? null : <h3 className="text-xl font-medium">{formatGregorian(date, locale, true)}</h3>}
       {details.dayState.state !== 'normal' ? (
         <p className="text-sm leading-7 text-muted-foreground">
-          {t('dayState', { state: details.dayState.legacy && details.dayState.state === 'sick' ? tState('legacySick') : tState(details.dayState.state) })}
+          {t('dayState', { state: nameOfState(details.dayState) })}
         </p>
       ) : null}
 
@@ -128,7 +132,7 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
       ) : null}
 
       <CoveredGate store={store} as="block">
-        {(programs) => <ProgramDay programs={programs} date={date} />}
+        {(programs) => <ProgramDay programs={programs} date={date} habits={context.habits} />}
       </CoveredGate>
 
       {slipped.length > 0 && date < today ? (
@@ -166,7 +170,10 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
   const words = usePlanWords(plan, habitOf(plan, habits));
   const questionId = useId();
   // Owner 2026-12-21: one «فعلتها» box that toggles, in place of «فعلتها / لم أفعل».
-  const box = didItBox(row.state, date, today);
+  // A day made up, or answered with a good deed, has that answer and its «تراجع» in place of the box.
+  const { madeUp } = row;
+  const box = madeUp ? null : didItBox(row.state, date, today);
+  const handleUndoMadeUp = useCallback(() => updateStore((s) => updatePlan(s, plan.id, (p) => unmarkMadeUp(p, date))), [plan.id, date]);
   const handleToggle = useCallback(() => {
     const did = box !== true;
     updateStore((s) => updatePlan(s, plan.id, (p) => (did ? answerDidIt(s, p, date, today) : answerDidNot(p, date, today))));
@@ -193,6 +200,7 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
           </p>
         </div>
       ) : null}
+      {madeUp ? <MadeUpLine madeUp={madeUp} habits={habits} onUndo={isDayEditable(madeUp.on, today) ? handleUndoMadeUp : undefined} /> : null}
       {row.reflection ? <ReflectionLines reflection={row.reflection} /> : null}
     </li>
   );
@@ -321,7 +329,7 @@ export function LearnFromSlip({ plan, store, today, context, habitTitle }: { pla
 }
 
 /** The «تخفَّف» part of a day: each running program's check-in, its two answers and note. Only rendered when open. */
-function ProgramDay({ programs, date }: { programs: SinProgram[]; date: string }) {
+function ProgramDay({ programs, date, habits }: { programs: SinProgram[]; date: string; habits: WirdContext['habits'] }) {
   const t = useTranslations('practice.dayDetails');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const sins = useSinNames(locale);
@@ -338,6 +346,7 @@ function ProgramDay({ programs, date }: { programs: SinProgram[]; date: string }
             {checkIn ? (
               <>
                 <span className="text-muted-foreground">{t(`checkIn.${checkInState(checkIn)}`)}</span>
+                {checkIn.returned ? <MadeUpLine madeUp={checkIn.returned} habits={habits} /> : null}
                 <ReflectionLines reflection={checkIn} sin />
               </>
             ) : (

@@ -29,6 +29,7 @@ import {
   ramadanEnd,
   setEbbForAll,
 } from './plans';
+import { SIN_RETURN_VERSE } from './make-up';
 import { allProgramEvidenceIds, chosenPath, programView } from './programs';
 
 const habit: PracticeHabit = {
@@ -357,7 +358,7 @@ describe('sin program helpers', () => {
   };
 
   it('asks for the same evidence set whatever program is open', () => {
-    expect(allProgramEvidenceIds(sinPrograms)).toEqual(['a', 'b', 'c', 'f']);
+    expect(allProgramEvidenceIds(sinPrograms)).toEqual([SIN_RETURN_VERSE, 'a', 'b', 'c', 'f']);
   });
 
   it('allows gradual only when the catalog allows it and leaving at once is very hard', () => {

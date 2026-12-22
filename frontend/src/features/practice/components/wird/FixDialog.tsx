@@ -5,30 +5,26 @@ import { Check, Wrench } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  addDays,
   chooseMakeUp,
   HEART_LINE_MAX,
-  isDayEditable,
-  logForDay,
   MAKE_UP_TEXTS,
   markMakeUpDone,
   pledgeDeedInfo,
   pledgeEvidence,
-  requiredOn,
-  updatePlan,
   type MakeUpDeed,
   type MakeUpOffer,
   type Plan,
   type PledgeAction,
 } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
-import { ActionPair } from '@/components/shared/kit/action-pair';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { updateHeart } from '@/lib/practice/heart-store';
-import { updateStore } from '@/lib/practice/local-store';
+import type { MissedDay } from '@/lib/practice/make-up';
+import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { EvidenceButton } from '../EvidenceButton';
+import { MakeUpSection } from './MakeUpSection';
 
 /** A make-up action's words in the page language (the deed titles are shared with the app, `pledge-deeds.ts`). */
 export function useMakeUpTitle() {
@@ -47,8 +43,9 @@ interface FixButtonProps {
   today: string;
   /** Two asked days missed in a row (practice-core `makeUpOffer`), or null. */
   offer: MakeUpOffer | null;
-  /** Yesterday was asked and missed (the «لا تفوّتها مرتين» part). */
-  missedYesterday: boolean;
+  /** The last missed day that may still be made up, or answered with another good deed. */
+  missed: MissedDay | null;
+  habits: ReadonlyMap<string, PracticeHabit>;
   /** «أقل ما يمكن»: logs today's smallest amount; absent when nothing is left to add. */
   onMinimum?: () => void;
 }
@@ -56,16 +53,14 @@ interface FixButtonProps {
 /**
  * «صلّحها» on a habit row (round 5, F-08 a / F-12 a): one bordered button that opens a dialog. After two missed asked
  * days: «أتبع السيئة الحسنة: اختر عملًا واحدًا اليوم» with the shared deeds (each with «المعينات»), a sadaqah and a deed
- * of one's own. After one missed day: «لا تفوّتها مرتين» with the pair «سجّل أقل ما يمكن اليوم» · «اقضِ ما فاتك»
- * (yesterday, while it can still be logged). A choice saves, closes and says so.
+ * of one's own (left out when the habit's own good deed is offered: one question, not two). «لا تفوّتها مرتين» with
+ * «سجّل أقل ما يمكن اليوم», then the missed day itself ({@link MakeUpSection}). A choice saves, closes and says so.
  */
-export function FixButton({ plan, title, today, offer, missedYesterday, onMinimum }: FixButtonProps) {
+export function FixButton({ plan, title, today, offer, missed, habits, onMinimum }: FixButtonProps) {
   const t = useTranslations('practice.hub.fix');
   const [open, setOpen] = useState(false);
-  const yesterday = addDays(today, -1);
-  const canMakeUpYesterday = missedYesterday && isDayEditable(yesterday, today) && (plan.log[yesterday] ?? 0) === 0;
-  const hasRepair = Boolean(onMinimum) || canMakeUpYesterday;
-  if (!offer && !hasRepair) return null;
+  const chooser = offer && !offer.chosen && missed?.offered.kind !== 'substitute' ? offer : null;
+  if (!chooser && !onMinimum && !missed) return null;
 
   return (
     <>
@@ -79,9 +74,9 @@ export function FixButton({ plan, title, today, offer, missedYesterday, onMinimu
             <DialogDescription className="leading-7">{title}</DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pe-1">
-            {offer && !offer.chosen ? (
+            {chooser ? (
               <MakeUpChooser
-                offer={offer}
+                offer={chooser}
                 today={today}
                 onChosen={(label) => {
                   setOpen(false);
@@ -89,43 +84,25 @@ export function FixButton({ plan, title, today, offer, missedYesterday, onMinimu
                 }}
               />
             ) : null}
-            {hasRepair ? (
+            {onMinimum ? (
               <section className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <h3 className="text-base font-medium">{t('title')}</h3>
                   <p className="text-sm leading-7 text-muted-foreground">{t('lead')}</p>
                 </div>
-                <ActionPair>
-                  {onMinimum ? (
-                    <Button
-                      tone="primary"
-                      className="h-auto min-h-11 whitespace-normal py-2"
-                      onClick={() => {
-                        onMinimum();
-                        setOpen(false);
-                        toast.success(t('minimumDone'));
-                      }}
-                    >
-                      {t('minimum')}
-                    </Button>
-                  ) : null}
-                  {canMakeUpYesterday ? (
-                    <Button
-                      variant={onMinimum ? 'outline' : 'solid'}
-                      tone="primary"
-                      className="h-auto min-h-11 whitespace-normal py-2"
-                      onClick={() => {
-                        updateStore((s) => updatePlan(s, plan.id, (p) => logForDay(p, yesterday, Math.max(1, requiredOn(p, yesterday)), today)));
-                        setOpen(false);
-                        toast.success(t('madeUp'));
-                      }}
-                    >
-                      {t('makeUp')}
-                    </Button>
-                  ) : null}
-                </ActionPair>
+                <Button
+                  className="h-auto min-h-11 self-start whitespace-normal py-2"
+                  onClick={() => {
+                    onMinimum();
+                    setOpen(false);
+                    toast.success(t('minimumDone'));
+                  }}
+                >
+                  {t('minimum')}
+                </Button>
               </section>
             ) : null}
+            {missed ? <MakeUpSection plan={plan} title={title} missed={missed} habits={habits} today={today} onDone={() => setOpen(false)} /> : null}
           </div>
         </DialogContent>
       </Dialog>

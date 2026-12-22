@@ -15,17 +15,18 @@ import {
   type Stage,
 } from '@thekra/practice-core';
 import type { PracticeCatalog, SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
+import { SIN_RETURN_VERSE } from './make-up';
 
 export const SUMMARY_DAYS = 30;
 export const RECENT_CHECKINS = 7;
 
 /**
- * Every evidence id of every program, every stage and the after-fall content, sorted. The page asks
+ * Every evidence id of every program, every stage, the after-fall content and the return after a fall, sorted. The page asks
  * `/practice/evidence` for this whole set, so the request is identical for every visitor and never
  * tells the server which program is open (roadmap §0.1).
  */
 export function allProgramEvidenceIds(sinPrograms: PracticeCatalog['sinPrograms']): string[] {
-  const ids = new Set<string>();
+  const ids = new Set<string>([SIN_RETURN_VERSE]);
   for (const program of sinPrograms.programs) for (const id of program.evidence) ids.add(id);
   for (const stage of Object.values(sinPrograms.common.stages)) for (const id of stage.evidence ?? []) ids.add(id);
   for (const id of sinPrograms.common.afterFall.evidence ?? []) ids.add(id);

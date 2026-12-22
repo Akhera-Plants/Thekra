@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -10,9 +10,11 @@ import {
   checkInState,
   limitChoices,
   logForDay,
+  returnOffer,
   shortestTextId,
   updatePlan,
   type LimitRef,
+  type ReturnOffer,
   type SinProgram,
   type Triggers,
 } from '@thekra/practice-core';
@@ -20,13 +22,17 @@ import { Button } from '@/components/shared/kit/button';
 import { QuoteCard } from '@/components/shared/quote';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { updateStore } from '@/lib/practice/local-store';
+import { SIN_RETURN_VERSE } from '@/lib/practice/make-up';
 import { habitOf } from '@/lib/practice/plans';
 import type { QuoteDto } from '@/lib/types/api';
 import type { PracticeHabit, SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useLimitLabel } from '../hooks/useLimitLabel';
+import { usePracticeCatalog } from '../hooks/usePracticeCatalog';
 import { usePracticeStore } from '../hooks/usePracticeStore';
+import { PeopleRightsRuling } from './PeopleRightsRuling';
 import { TriggerChips } from './TriggerChips';
+import { MadeUpLine, ReturnChoices } from './wird/MakeUpSection';
 
 interface FixItSheetProps {
   open: boolean;
@@ -43,7 +49,8 @@ interface FixItSheetProps {
 /**
  * «خربانة؟ صلّحها» in one sheet, four short steps: (1) تب الآن with a short text from the after-fall evidence and one tap
  * that marks the day «وقعت ثم تبت»; (2) «أتبع السيئة الحسنة»: the minimum of an alternative habit the visitor already
- * keeps, otherwise a generic «حسنة الآن» mark on the day; (3) the trigger chips; (4) one small limit for tomorrow.
+ * keeps, and «عُد بعمل صالح» (round 10): a good deed chosen from the catalog's few for this sin, kept on the day's
+ * check-in inside the vault. A sin whose ruling waits for the sheikh offers none: the generic «حسنة الآن» mark stays; (3) the trigger chips; (4) one small limit for tomorrow.
  * Steps 2–4 write onto today's check-in, so they wait for step 1 when the day has none yet.
  */
 export function FixItSheet({ open, onOpenChange, program, entry, common, habits, quotes, today }: FixItSheetProps) {
@@ -61,6 +68,8 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
   const habitTitle = altHabit ? (english ? altHabit.titleEn : altHabit.titleAr) : (alt?.plan.title ?? '');
   const habitDone = alt ? (alt.plan.log[today] ?? 0) >= alt.minimum : false;
   const choices = limitChoices(actions.length, day?.triggers);
+  const offer = returnOffer(usePracticeCatalog().data?.sinReturns, program);
+  const verse = quotes.find((q) => q.id === SIN_RETURN_VERSE) ?? null;
 
   function edit(change: (p: SinProgram) => SinProgram) {
     updateStore((store) => ({ ...store, programs: store.programs.map((p) => (p.sinSlug === program.sinSlug ? change(p) : p)) }));
@@ -96,6 +105,17 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
           </Step>
 
           <Step n={2} title={t('step2')} muted={!fell}>
+            {fell && day.returned ? (
+              <MadeUpLine madeUp={day.returned} habits={habits} onUndo={() => edit((p) => annotateCheckIn(p, today, { returned: null }))} />
+            ) : fell && offer ? (
+              <SinReturn
+                offer={offer}
+                ruling={program.category === 'haqq_ibad' ? common.peopleRightsRuling : undefined}
+                verse={verse}
+                habits={habits}
+                onReturn={(by) => edit((p) => annotateCheckIn(p, today, { returned: { on: today, by } }))}
+              />
+            ) : null}
             {!fell ? null : alt ? (
               habitDone ? (
                 <Done>{t('habitLogged', { habit: habitTitle })}</Done>
@@ -104,7 +124,7 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
                   {t('logHabit', { habit: habitTitle })}
                 </Button>
               )
-            ) : day?.goodDeed ? (
+            ) : offer || day.returned ? null : day.goodDeed ? (
               <Done>{t('goodDeedDone')}</Done>
             ) : (
               <div className="flex flex-col items-start gap-1">
@@ -146,6 +166,37 @@ export function FixItSheet({ open, onOpenChange, program, entry, common, habits,
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface ISinReturnProps {
+  offer: ReturnOffer;
+  /** An-Nawawi's words on repenting from a wrong done to people, for a sin that wrongs them. */
+  ruling: SinProgramCommon['peopleRightsRuling'];
+  verse: QuoteDto | null;
+  habits: ReadonlyMap<string, PracticeHabit>;
+  onReturn: (by: string) => void;
+}
+
+/** «عُد بعمل صالح»: what repentance asks, the verse of the return, then the member's own choice of deed. */
+function SinReturn({ offer, ruling, verse, habits, onReturn }: ISinReturnProps) {
+  const t = useTranslations('practice.hub.fix');
+  const english = useLocale() === 'en';
+  const [isOpen, setIsOpen] = useState(false);
+  if (!isOpen) {
+    return (
+      <Button variant="outline" tone="primary" className="self-start" onClick={() => setIsOpen(true)}>
+        {t('returnDeed')}
+      </Button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-base leading-8">{english ? offer.lineEn : offer.lineAr}</p>
+      {ruling ? <PeopleRightsRuling ruling={ruling} /> : null}
+      {verse ? <QuoteCard quote={verse} density="compact" intent="good-deed" /> : null}
+      <ReturnChoices legend={t('returnDeed')} choices={offer.choices} habits={habits} onDone={onReturn} />
+    </div>
   );
 }
 

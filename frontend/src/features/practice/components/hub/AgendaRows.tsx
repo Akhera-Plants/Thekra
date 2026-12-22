@@ -20,10 +20,12 @@ import { Button } from '@/components/shared/kit/button';
 import { formatDigits } from '@/lib/format/digits';
 import { langOf } from '@/lib/practice/kinship';
 import { setMomentSource } from '@/lib/practice/local-store';
+import type { MissedDay } from '@/lib/practice/make-up';
 import type { PracticeHabit, ScheduleBasis } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { usePlanWords } from '../plan-words';
 import { ChosenMakeUp, FixButton } from '../wird/FixDialog';
+import { SlipReturnButton } from '../wird/MakeUpSection';
 
 type Href = Parameters<typeof Link>[0]['href'];
 
@@ -156,8 +158,11 @@ interface HabitRowProps {
   onMinimum?: () => void;
   /** The day holds the minimum but not the whole amount. */
   minimumMet?: boolean;
-  /** Today, when the row is today's: «صلّحها» shows on a habit missed yesterday or twice in a row. */
+  /** Today, when the row is today's: «صلّحها» shows on a habit missed yesterday or twice in a row, or one that can still be made up. */
   today?: string;
+  habits: ReadonlyMap<string, PracticeHabit>;
+  /** The last missed day that may still be made up, or answered with another good deed. */
+  missed?: MissedDay | null;
   /** Two asked days missed in a row: «صلّحها» offers one good deed (F-08 a). */
   makeUp?: MakeUpOffer | null;
   /** Round 6 (reference): a counted habit (pages, times…) logs one more from the row: «2 / 4 +». */
@@ -166,7 +171,7 @@ interface HabitRowProps {
   afterLog?: ReactNode;
 }
 
-export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, makeUp = null, onAddOne, afterLog }: HabitRowProps) {
+export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, onToggle, onUndo, onMinimum, minimumMet = false, today, habits, missed = null, makeUp = null, onAddOne, afterLog }: HabitRowProps) {
   const t = useTranslations('practice.hub.day');
   const tToday = useTranslations('practice.today');
   const tHeart = useTranslations('practice.heart');
@@ -192,14 +197,15 @@ export function HabitRow({ item, plan, habit, isEnabled, disabledNoteId, undo, o
     </>
   ) : chosen ? (
     <ChosenMakeUp deed={chosen} />
-  ) : (makeUp || item.missedYesterday) && !item.complete && isEnabled && today ? (
+  ) : (missed || ((makeUp || item.missedYesterday) && !item.complete)) && isEnabled && today ? (
     <p className="ps-[3.25rem]">
       <FixButton
         plan={plan}
         title={words.title}
         today={today}
         offer={makeUp}
-        missedYesterday={item.missedYesterday === true}
+        missed={missed}
+        habits={habits}
         onMinimum={onMinimum}
       />
     </p>
@@ -254,13 +260,17 @@ interface SlipsRowProps {
   onToggle: () => void;
   /** The day's count, one more or one less. */
   onCount: (slips: number) => void;
+  /** Today, with the last day of a slip not yet answered with a good deed: «عُد بعمل صالح». */
+  today?: string;
+  habits: ReadonlyMap<string, PracticeHabit>;
+  missed?: MissedDay | null;
 }
 
 /**
  * «منهجية الزلّات»: a habit of leaving a sin, entered by its count. The circle says «لم أزلّ» (0); «+» adds a slip as it
  * happens, so the evening only confirms. Over the near target the day is a slip day, said nowhere here: no blame on the row.
  */
-export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, onToggle, onCount }: SlipsRowProps) {
+export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, onToggle, onCount, today, habits, missed = null }: SlipsRowProps) {
   const t = useTranslations('practice.hub.day.slips');
   const words = usePlanWords(plan, habit);
   const detailId = useId();
@@ -287,6 +297,13 @@ export function SlipsRow({ item, plan, habit, date, isEnabled, disabledNoteId, o
       detail={detail}
       detailId={detailId}
       isMuted={item.complete && slips === 0}
+      undo={
+        missed && today && isEnabled ? (
+          <p className="ps-[3.25rem]">
+            <SlipReturnButton plan={plan} title={words.title} missed={missed} habits={habits} today={today} />
+          </p>
+        ) : null
+      }
       trailing={isEnabled ? <SlipCounter slips={slips} title={words.title} onCount={onCount} /> : null}
     />
   );

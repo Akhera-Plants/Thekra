@@ -53,6 +53,7 @@ import { habitOf, MONTH_DAYS } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
 import { cn } from '@/lib/utils';
 import { useHeart } from '../../hooks/useHeart';
+import { useMissedDay } from '../../hooks/useMissedDay';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { CommitmentChart } from '../CommitmentChart';
 import { HabitDayDialog, LearnFromSlip } from '../day/DayDetails';
@@ -65,6 +66,7 @@ import { PracticeLoading } from '../PracticeLoading';
 import { changePlan, usePlanWords } from '../plan-words';
 import { HabitsTabBar } from '../tabs/HabitsTabBar';
 import { ChosenMakeUp, FixButton } from '../wird/FixDialog';
+import { SlipReturnButton } from '../wird/MakeUpSection';
 import { HabitReminderSwitch } from './HabitReminderSwitch';
 import { HabitSettingsForm } from './HabitSettingsForm';
 
@@ -525,13 +527,14 @@ function ReturnTab({ plan, context, title }: { plan: Plan; context: WirdContext;
   const { today, snapshot, planDays, habits } = context;
   const words = usePlanWords(plan, habitOf(plan, habits));
   const missedYesterday = missedDayBefore(snapshot.store, plan, today, planDays);
+  const missed = useMissedDay(context)(plan);
   const offer = heart ? makeUpOffer(snapshot.store, plan, today, { ...planDays, heart }) : null;
   // A method habit's relapse is its own («منهجية الزلّات»): the old rule never lowers it (round 9, م8).
   const relapse = !plan.method && planStatusIn(snapshot.store, plan, today, planDays) === 'relapse';
   const back = relapseSuggestionFor(plan);
   const chosen = (heart?.makeUps ?? []).filter((m) => m.planId === plan.id).slice(-3).reverse();
   const loop = plan.loops?.find((l) => l.ifThen || l.obstacle);
-  const gap = (missedYesterday || offer !== null) && !isArchived(plan);
+  const gap = (missedYesterday || offer !== null || missed !== null) && !isArchived(plan);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -540,15 +543,20 @@ function ReturnTab({ plan, context, title }: { plan: Plan; context: WirdContext;
       </div>
       {gap ? (
         <div className="flex flex-col items-start gap-2 rounded-2xl border border-border bg-card p-4">
-          <p className="text-base">{offer !== null ? t('gapTwice') : t('gapYesterday')}</p>
-          <FixButton
-            plan={plan}
-            title={title}
-            today={today}
-            offer={offer}
-            missedYesterday={missedYesterday}
-            onMinimum={minimumToLog(plan, today) !== null ? () => changePlan(plan.id, (p) => logMinimum(p, today, today)) : undefined}
-          />
+          {offer !== null || missedYesterday ? <p className="text-base">{offer !== null ? t('gapTwice') : t('gapYesterday')}</p> : null}
+          {isSlipsPlan(plan) ? (
+            missed && <SlipReturnButton plan={plan} title={title} missed={missed} habits={habits} today={today} />
+          ) : (
+            <FixButton
+              plan={plan}
+              title={title}
+              today={today}
+              offer={offer}
+              missed={missed}
+              habits={habits}
+              onMinimum={minimumToLog(plan, today) !== null ? () => changePlan(plan.id, (p) => logMinimum(p, today, today)) : undefined}
+            />
+          )}
         </div>
       ) : (
         <p className="text-base leading-8">{t('noGap')}</p>

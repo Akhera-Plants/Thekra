@@ -4,7 +4,7 @@ import { Fragment, useEffect, useId, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { addDays, fardEnabled, nextPrayer, nextPrayerLine, parseDate } from '@thekra/practice-core';
+import { addDays, fardAskedOn, nextPrayer, nextPrayerLine, parseDate } from '@thekra/practice-core';
 import { Link, useRouter } from '@/i18n/navigation';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { SectionDivider } from '@/components/shared/SectionDivider';
@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { HabitsTour } from '@/features/tour/components/HabitsTour';
 import { useHeart } from '../../hooks/useHeart';
 import { useHijriLabel } from '../../hooks/useHijriLabel';
+import { useMissedDay } from '../../hooks/useMissedDay';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DayDetailsDialog } from '../day/DayDetails';
 import { usePlanWords } from '../plan-words';
@@ -91,6 +92,7 @@ function TodayBody({ context }: { context: WirdContext }) {
   const { snapshot, today, habits, occasions, occasionBasis, planDays, catalog } = context;
   const { store } = snapshot;
   const heart = useHeart();
+  const missedDayOf = useMissedDay(context);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const day = useMemo(() => wirdDay(store, today, { occasions, ...planDays }), [store, today, occasions, planDays]);
   // Habits in one group, the periodic acts due today or overdue in another (F-14 a): each row logs with its circle.
@@ -114,7 +116,7 @@ function TodayBody({ context }: { context: WirdContext }) {
   }, [day, habits, store.plans, prefs]);
 
   const groups: GroupKey[] = [
-    ...(fardEnabled(store) ? (['fard'] as const) : []),
+    ...(fardAskedOn(store, today) ? (['fard'] as const) : []),
     'habits',
     ...(periodicDay.open.length + periodicDay.done.length > 0 ? (['periodic'] as const) : []),
   ];
@@ -133,6 +135,7 @@ function TodayBody({ context }: { context: WirdContext }) {
         canAdd
         heart={heart}
         planDays={planDays}
+        missedDayOf={missedDayOf}
         dayParts
       />
       {/* Today's rows first; the recent days still waiting for «هل فعلتها؟» right under them. */}
@@ -148,6 +151,7 @@ function TodayBody({ context }: { context: WirdContext }) {
       day={periodicDay}
       habits={habits}
       occasionBasis={occasionBasis}
+      missedDayOf={missedDayOf}
       secondary
     />
   );

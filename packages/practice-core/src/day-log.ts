@@ -130,7 +130,7 @@ export interface UnloggedDay {
 }
 
 /** «أيام لم تُسجّل»: the oldest first, so the first is the one whose time ends soonest. Same rows as {@link pendingAsks}. */
-export function unloggedDays(store: Store, today: LocalDate, opts: PlanDayOptions & { isPeriodicAct?: (plan: Plan) => boolean } = {}): UnloggedDay[] {
+export function unloggedDays(store: Store, today: LocalDate, opts: Parameters<typeof pendingAsks>[2] = {}): UnloggedDay[] {
   const { graceDays } = methodConfig();
   const byDate = new Map<LocalDate, string[]>();
   for (const { planId, date } of pendingAsks(store, today, opts)) byDate.set(date, [...(byDate.get(date) ?? []), planId]);

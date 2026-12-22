@@ -32,6 +32,7 @@ import { isSilentAct, lastDoneOn, ruleIntervalWords } from '@/lib/practice/remin
 import { habitOf } from '@/lib/practice/plans';
 import { periodicActsOnly } from '@/lib/practice/wird';
 import { useHijriLabel } from '../../hooks/useHijriLabel';
+import { useMissedDay } from '../../hooks/useMissedDay';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DeleteDialog } from '../habits/HabitActions';
 import { LimitSheet } from '../LimitSheet';
@@ -40,6 +41,7 @@ import { AddActDialog, type AddActView } from '../periodic/AddActDialog';
 import { PeriodicActForm } from '../periodic/PeriodicActForm';
 import { PracticeLoading } from '../PracticeLoading';
 import { usePlanWords } from '../plan-words';
+import { FixButton } from '../wird/FixDialog';
 
 /**
  * «عاداتي › الأعمال الدورية» (round 6 §6, C-10 / C-17 / C-24 a / C-25; reference layout with our visuals): EVERY periodic
@@ -185,6 +187,7 @@ export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: st
   const doneToday = (plan.log[today] ?? 0) > 0;
   const own = isCustomPeriodic(plan);
   const silent = isSilentAct(plan, notificationPrefsOf(snapshot.prefs));
+  const missedDay = useMissedDay(context)(plan);
   const [editing, setEditing] = useState(false);
 
   function log() {
@@ -245,6 +248,7 @@ export function ActRow({ plan, next, context, onDelete }: { plan: Plan; next: st
         >
           {doneToday ? t('loggedToday') : t('log')}
         </Button>
+        {missedDay && !doneToday && !silent ? <FixButton plan={plan} title={words.title} today={today} offer={null} missed={missedDay} habits={habits} /> : null}
         <span className="flex-1" />
         {own ? (
           <Button variant="outline" tone="primary" size="sm" icon={<Pencil aria-hidden />} aria-label={t('editNamed', { title: words.title })} onClick={() => setEditing(true)}>

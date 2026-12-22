@@ -4,7 +4,22 @@ import { useCallback, useId, useMemo, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { addDays, answerDidIt, clearSlips, isSlipsPlan, logSlips, answerDidNot, dayLogState, didItBox, methodConfig, pendingAsks, updatePlan, type LocalDate, type Plan } from '@thekra/practice-core';
+import {
+  addDays,
+  answerDidIt,
+  answerDidNot,
+  clearSlips,
+  dayLogState,
+  didItBox,
+  isSlipsPlan,
+  logSlips,
+  methodConfig,
+  unloggedDays,
+  updatePlan,
+  type LocalDate,
+  type Plan,
+  type UnloggedDay,
+} from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatDigits } from '@/lib/format/digits';
@@ -17,8 +32,9 @@ import { CheckControl, SlipCounter } from '../hub/AgendaRows';
 import { usePlanWords } from '../plan-words';
 
 /**
- * «املأ الأيام الفائتة» (owner round 8, in place of the «هل فعلتها؟» card): one button, shown while a recent asked day of
- * a habit has no log, opens a dialog listing those days, newest first, each with one «فعلتها» box (owner 2026-12-21):
+ * «املأ الأيام الفائتة» (owner round 8, in place of the «هل فعلتها؟» card): while a recent asked day of a habit has no
+ * log, the day whose time ends soonest with the days left to log it (owner, round 10), and one button that opens a
+ * dialog listing those days, that one first, each habit with one «فعلتها» box (owner 2026-12-21):
  * ticking logs the day's amount, unticking marks «لم أفعل» (a corrected 0, synced). An answered row stays while the
  * dialog is open, so a wrong tick can be undone. Until filled the day counts as «لم تتم»; after
  * the method's `graceDays` it cannot be filled.
@@ -30,8 +46,10 @@ export function AsksCard({ context }: { context: WirdContext }) {
   const [isOpen, setIsOpen] = useState(false);
   const [answered, setAnswered] = useState<{ planId: string; date: LocalDate }[]>([]);
   const isPeriodicAct = useMemo(() => limitOptions(habits).isPeriodicAct, [habits]);
-  const unanswered = useMemo(() => pendingAsks(store, today, { ...planDays, isPeriodicAct }).length, [store, today, planDays, isPeriodicAct]);
-  const asks = useMemo(() => pendingAsks(store, today, { ...planDays, isPeriodicAct, keep: answered }), [store, today, planDays, isPeriodicAct, answered]);
+  const unlogged = useMemo(() => unloggedDays(store, today, { ...planDays, isPeriodicAct }), [store, today, planDays, isPeriodicAct]);
+  const listed = useMemo(() => unloggedDays(store, today, { ...planDays, isPeriodicAct, keep: answered }), [store, today, planDays, isPeriodicAct, answered]);
+  const { graceDays } = methodConfig();
+  const [soonest] = unlogged;
   const handleAnswered = useCallback((planId: string, date: LocalDate) => {
     setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
   }, []);
@@ -39,31 +57,51 @@ export function AsksCard({ context }: { context: WirdContext }) {
     setIsOpen(open);
     if (!open) setAnswered([]);
   }, []);
-  if (asks.length === 0 && !isOpen) return null;
+  if (listed.length === 0 && !isOpen) return null;
   return (
-    <>
-      <Button variant="outline" tone="primary" className="self-start" icon={<CalendarClock aria-hidden />} onClick={() => setIsOpen(true)}>
-        {unanswered > 0 ? t('openCount', { n: formatDigits(unanswered) }) : t('open')}
+    <div className="flex flex-col items-start gap-2">
+      {soonest ? <UnloggedLine day={soonest} today={today} /> : null}
+      <Button variant="outline" tone="primary" icon={<CalendarClock aria-hidden />} onClick={() => setIsOpen(true)}>
+        {unlogged.length > 0 ? t('openCount', { n: formatDigits(unlogged.length) }) : t('open')}
       </Button>
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="flex max-h-[min(40rem,calc(100dvh-3rem))] flex-col gap-4 sm:max-w-lg">
           <DialogHeader className="pe-8">
             <DialogTitle className="leading-8">{t('title')}</DialogTitle>
-            <DialogDescription className="leading-7">{t('lead', { days: formatDigits(methodConfig().graceDays) })}</DialogDescription>
+            <DialogDescription className="leading-7">{t('lead', { count: graceDays, n: formatDigits(graceDays) })}</DialogDescription>
           </DialogHeader>
-          <ul className="-mx-1 flex min-h-0 flex-1 flex-col divide-y divide-border overflow-y-auto px-1">
-            {asks.map((ask) => {
-              const plan = store.plans.find((p) => p.id === ask.planId);
-              return plan ? <AskRow key={`${ask.planId}-${ask.date}`} plan={plan} date={ask.date} context={context} onAnswered={handleAnswered} /> : null;
-            })}
+          <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1">
+            {listed.map((day) => (
+              <li key={day.date} className="flex flex-col gap-1">
+                <UnloggedLine day={day} today={today} />
+                <ul className="flex flex-col divide-y divide-border border-y border-border">
+                  {day.planIds.map((planId) => {
+                    const plan = store.plans.find((p) => p.id === planId);
+                    return plan ? <AskRow key={planId} plan={plan} date={day.date} context={context} onAnswered={handleAnswered} /> : null;
+                  })}
+                </ul>
+              </li>
+            ))}
           </ul>
-          {asks.length === 0 ? <p className="text-sm leading-7 text-muted-foreground">{t('allFilled')}</p> : null}
+          {listed.length === 0 ? <p className="text-sm leading-7 text-muted-foreground">{t('allFilled')}</p> : null}
           <Button variant="outline" tone="neutral" onClick={() => handleOpenChange(false)}>
             {t('close')}
           </Button>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
+  );
+}
+
+/** A day not logged yet and the days left to log it. No blame, no alarm. */
+function UnloggedLine({ day, today }: { day: UnloggedDay; today: LocalDate }) {
+  const t = useTranslations('practice.asks');
+  const locale = useLocale() === 'en' ? 'en' : 'ar';
+  return (
+    <p className="flex flex-col text-base leading-7">
+      <span className="font-medium">{day.date === addDays(today, -1) ? t('yesterday') : formatGregorian(day.date, locale, true)}</span>
+      <span className="text-sm text-muted-foreground">{t('daysLeft', { count: day.daysLeft, n: formatDigits(day.daysLeft) })}</span>
+    </p>
   );
 }
 
@@ -76,11 +114,9 @@ interface IAskRowProps {
 
 function AskRow({ plan, date, context, onAnswered }: IAskRowProps) {
   const t = useTranslations('practice.asks');
-  const locale = useLocale() === 'en' ? 'en' : 'ar';
   const detailId = useId();
   const { today, habits, planDays, snapshot } = context;
   const words = usePlanWords(plan, habitOf(plan, habits));
-  const when = date === addDays(today, -1) ? t('yesterday') : formatGregorian(date, locale, true);
   const box = didItBox(dayLogState(snapshot.store, plan, date, today, planDays), date, today);
   const slipsPlan = isSlipsPlan(plan);
   const handleSlips = useCallback(
@@ -109,7 +145,6 @@ function AskRow({ plan, date, context, onAnswered }: IAskRowProps) {
         <span className="font-medium" lang={words.titleLang}>
           {words.title}
         </span>
-        <span className="text-sm text-muted-foreground"> · {when}</span>
       </p>
       {slipsPlan ? (
         <span className="ms-auto">
