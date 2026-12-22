@@ -3035,6 +3035,7 @@
         "targetWorshipHint": "Choose an amount you can keep every day, even if it is small.",
         "slipsTitle": "How often do you slip in it now?",
         "goal": "The goal is to leave it entirely; we start with a near target you can reach.",
+        "goalIbad": "When it wrongs other people, the goal starts on the first day: no slip at all.",
         "slipIs": "A slip here: {{slip}}.",
         "currentSlips": "How many in a day now",
         "actsNotThoughts": "Count what you said or did, not what crossed your mind and you pushed away.",

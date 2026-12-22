@@ -452,7 +452,8 @@ export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, c
   const { t } = useTranslation();
   return (
     <>
-      <NextStep>{t('habitsHub.add.method.goal')}</NextStep>
+      {/* A sin that wrongs people has no near target: its goal is none from the first day (round 9, م1). */}
+      <NextStep>{t(onTarget ? 'habitsHub.add.method.goal' : 'habitsHub.add.method.goalIbad')}</NextStep>
       <Text>{t('habitsHub.add.method.slipIs', { slip })}</Text>
       <Field
         label={t('habitsHub.add.method.currentSlips')}

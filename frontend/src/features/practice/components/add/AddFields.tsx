@@ -373,7 +373,8 @@ export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, c
   const t = useTranslations('practice.addFlow.method');
   return (
     <>
-      <p className="next-step !mt-0">{t('goal')}</p>
+      {/* A sin that wrongs people has no near target: its goal is none from the first day (round 9, م1). */}
+      <p className="next-step !mt-0">{t(onTarget ? 'goal' : 'goalIbad')}</p>
       <p className="text-base leading-7">{t('slipIs', { slip })}</p>
       <CountField label={t('currentSlips')} value={current} onChange={onCurrent} hint={t('actsNotThoughts')} error={currentError} />
       {onTarget && <CountField label={t('targetSlips')} value={target} onChange={onTarget} hint={t('targetSlipsHint')} error={targetError} />}
