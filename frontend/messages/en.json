@@ -435,7 +435,7 @@
       "hasan": "Hasan",
       "daif": "Da'if",
       "mawdu": "Mawdu",
-      "ungraded": "Ungraded"
+      "ungraded": "Not graded yet"
     },
     "narrator": "Narrator",
     "reference": "Reference",
@@ -459,7 +459,7 @@
     "reportReasons": {
       "TEXT": "The text is corrupt",
       "ISNAD": "The chain is wrong",
-      "GRADE": "The citation is wrong",
+      "GRADE": "The grading of the hadith is wrong",
       "CLASSIFICATION": "The classification is wrong",
       "OTHER": "Something else"
     },
@@ -514,7 +514,7 @@
     "imageSaved": "Image saved",
     "imageFailed": "Could not create the image",
     "atharNarrated": "Narrated by {speaker}",
-    "byline": "via the Thekra app"
+    "byline": "from the Thekra app"
   },
   "quoteDetail": {
     "pageTitle": "Text",
@@ -1551,7 +1551,7 @@
       "relapseAction": "Lighten it to {amount}",
       "seasonOn": "Ramadan mode until {date}; then your plan returns to what it was, and that is no shortcoming.",
       "seasonOffer": "In Ramadan you can raise it for now to {amount}; your plan returns by itself afterwards.",
-      "seasonStart": "Turn on Ramadan mode",
+      "seasonStart": "Increase in Ramadan",
       "showEvidence": "Verses and hadith to help you",
       "hideEvidence": "Hide the texts",
       "remove": "Remove this habit",
@@ -1564,7 +1564,7 @@
       "loadOver": "Your plans take more than half of your free time. Lighten or postpone a habit so that extra deeds do not crowd out your duties.",
       "catalogError": "The habit details could not be loaded; your plan is saved as it is.",
       "add": "Add a habit",
-      "downloadReminders": "Download my reminders as a calendar file",
+      "downloadReminders": "Add my reminders to your calendar",
       "remindersHint": "A file for the next 30 days. Open it in your calendar app to be reminded at your times.",
       "icsName": "Thekra reminders",
       "notDueTitle": "Today is a rest from this habit",
@@ -1681,12 +1681,12 @@
       "dueToday": "Today",
       "lastContact": "Last contact: {date}",
       "never": "No contact logged yet",
-      "contacted": "I contacted them",
+      "contacted": "Contacted",
       "contactedToday": "Contacted today",
       "undo": "Undo",
       "remove": "Remove",
       "removeConfirm": "Yes, remove",
-      "keep": "Keep",
+      "keep": "Keep it as it is",
       "exportTitle": "Calendar file",
       "namesOptIn": "Show names in calendar titles",
       "namesWarning": "Note: calendar apps and their providers store event titles on their servers, and titles can show on the lock screen.",
@@ -1802,7 +1802,7 @@
         "customLabel": "The deed you choose",
         "sadaqahLabel": "What will you give? (optional)",
         "customRequired": "Write the deed in one line.",
-        "choose": "Choose it",
+        "choose": "Choose this act",
         "today": "Your deed today: {deed}"
       }
     },
@@ -2124,7 +2124,7 @@
         "stepHabit": "Habit",
         "increase": "One step up",
         "lighten": "Lighten",
-        "keep": "Keep",
+        "keep": "Keep it as it is",
         "heart": "How is your heart this week?",
         "present": "Present",
         "middle": "In between",
@@ -2681,7 +2681,7 @@
       "sin": {
         "title": "Lighten a sin",
         "lead": "A private, encrypted program: nothing in it is named, and no one else reads it.",
-        "start": "Start Lighten",
+        "start": "Start a Lighten program",
         "deedInstead": "Start with a good deed"
       },
       "habit": {
@@ -2792,7 +2792,7 @@
       "dayDetails": "The day's details",
       "futureDay": "This day has not come yet.",
       "commitmentEmpty": "Your commitment to each habit shows here a few days after you start.",
-      "completionLine": "{n}% of the way to a made habit",
+      "completionLine": "{n}% of the way until the habit takes root",
       "qadaTitle": "Making up missed prayers",
       "qadaRing": "{done} of {total} made up",
       "qadaLine": "{done} of {total} made up.",
@@ -2907,16 +2907,16 @@
         "reminders": "Reminders",
         "return": "Coming back after a break"
       },
-      "logTitle": "Log your practice",
+      "logTitle": "Log what you did",
       "archivedNoLog": "This habit is archived. Bring it back to log.",
       "less": "Less",
       "more1": "More",
       "progressTitle": "Your progress",
-      "completion": "{n}% of the way to a made habit",
+      "completion": "{n}% of the way until the habit takes root",
       "keptDays": "Done on {n} of the {target} days a habit needs to settle",
       "milestones": {
-        "hardest-passed": "Past the hardest stretch",
-        "habit-made": "Habit made"
+        "hardest-passed": "Past the hardest days",
+        "habit-made": "The habit has taken root"
       },
       "minimumTitle": "Minimum",
       "minimumLead": "The least you never go below. On a hard day only this is asked.",
@@ -3139,7 +3139,7 @@
       "keep": "Keep it",
       "removed": "The make-up plan is deleted.",
       "undo": "Undo",
-      "paceCapped": "Less than this is left, so it is saved as {n} a day.",
+      "paceCapped": "Less than this is left for you, so your pace is {n} a day.",
       "estimate": {
         "open": "I don't know the exact number",
         "title": "Rough estimate",
@@ -3184,8 +3184,8 @@
       "empty": "No habit yet. Start with a small one you can keep.",
       "percent": "{n}%",
       "milestones": {
-        "hardest-passed": "Past the hardest stretch",
-        "habit-made": "Habit made"
+        "hardest-passed": "Past the hardest days",
+        "habit-made": "The habit has taken root"
       },
       "share": "Share your progress with your companions",
       "options": "Options for «{title}»",
@@ -3263,7 +3263,7 @@
         "similar": "Similar habits in the list:"
       },
       "pickForMe": "Pick for me",
-      "saveSuggested": "Save as suggested",
+      "saveSuggested": "Save our suggestion",
       "save": "Save the habit",
       "startAmount": "We start very small: {amount}",
       "errors": {
@@ -3294,7 +3294,7 @@
       "leave": {
         "title": "Leave adding the habit?",
         "body": "What you chose in the steps won’t be saved.",
-        "confirm": "Leave",
+        "confirm": "Leave without saving",
         "stay": "Keep adding"
       },
       "startAmountNear": "We start at an amount that fits your progress: {amount}",
@@ -3422,7 +3422,7 @@
   "leaveSin": {
     "title": "Lighten",
     "genericTitle": "A reminder from Thekra",
-    "lead": "Stages, one step a week.",
+    "lead": "Successive stages, a step for each week.",
     "startFromSin": "Lighten this sin",
     "another": "Start another program",
     "choose": {

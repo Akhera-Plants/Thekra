@@ -84,7 +84,7 @@
       "pickLead": "Which prayer did you make up?",
       "leftTitle": "How many are left of each prayer?",
       "splitNote": "We split the total ({{n}}) evenly among the five prayers. Correct the numbers if you know them, then save.",
-      "paceCapped": "Less than this is left, so it is saved as {{pace}} a day.",
+      "paceCapped": "Less than this is left for you, so your pace is {{pace}} a day.",
       "estimate": {
         "open": "I don't know the exact number",
         "title": "Rough estimate",
@@ -190,7 +190,7 @@
   },
   "sinPicker": {
     "searchPlaceholder": "What is weighing on you?",
-    "recentLabel": "Recently used",
+    "recentLabel": "What you chose before",
     "allLabel": "All sins",
     "empty": "No results",
     "eyebrow": "A door of return",
@@ -377,8 +377,8 @@
     "passwordHint": "At least 10 characters.",
     "passwordMin": "The password needs at least 10 characters.",
     "emailInvalid": "Enter a valid email address.",
-    "loginFill": "Enter your email and password to enable the button.",
-    "registerFill": "Fill in your name, email and password to enable the button.",
+    "loginFill": "Enter your email and password.",
+    "registerFill": "Enter your name, email and password.",
     "why": {
       "bookmark": "Saved texts are kept in your account, so you find them on all your devices.",
       "habits": "Your habits are kept in your account and synced across your devices, so we need an account to start with you.",
@@ -401,7 +401,7 @@
     "HASAN": "Hasan",
     "DAIF": "Daif",
     "MAWDU": "Mawdu",
-    "UNGRADED": "Ungraded"
+    "UNGRADED": "Not graded yet"
   },
   "quoteType": {
     "QURAN_VERSE": "Quranic verse",
@@ -458,13 +458,13 @@
       "button": "My day",
       "heavyHint": "Today, the smallest amount of each habit is enough."
     },
-    "ramadan": "Ramadan mode",
+    "ramadan": "Ramadan increase",
     "ramadanHint": "Each habit goes up one step until {{date}}, then returns to what it was on its own. Returning is not falling short.",
-    "ramadanStart": "Start the season",
+    "ramadanStart": "Increase in Ramadan",
     "ramadanEnd": "End the season now",
     "ramadanActive": "Season on until {{date}}",
     "ebbActive": "Heavy day: the minimum is asked",
-    "seasonActive": "Season until {{date}}",
+    "seasonActive": "Increase until {{date}}",
     "reminders": "Reminders",
     "remindersSwitch": "Remind me of my habits",
     "remindersHint": "Notifications for the next 14 days.",
@@ -889,7 +889,7 @@
         "stepHabit": "Habit",
         "increase": "One step up",
         "lighten": "Lighten",
-        "keep": "Keep",
+        "keep": "Keep it as it is",
         "heart": "How is your heart this week?",
         "present": "Present",
         "middle": "In between",
@@ -1210,7 +1210,7 @@
     "overdueBy_other": "{{count}} days late",
     "lastContact": "Last contact: {{date}}",
     "never": "No contact logged yet",
-    "contacted": "I got in touch",
+    "contacted": "Contacted",
     "undo": "Undo",
     "delete": "Delete",
     "edit": "Edit {{name}}",
@@ -1305,7 +1305,7 @@
       "evidenceMissing": "The text could not be shown now. Try again shortly.",
       "kicker": "Do this now",
       "orOther": "Or one of these:",
-      "timerLead": "Minutes you choose to start",
+      "timerLead": "Ten minutes you start when you choose",
       "startTimer": "Start ten minutes",
       "texts": "Texts to remember",
       "programN": "Program {{n}}"
@@ -1480,7 +1480,7 @@
   "share": {
     "action": "Share",
     "atharNarrated": "Narrated by {{speaker}}",
-    "sharedVia": "via the Thekra app",
+    "sharedVia": "from the Thekra app",
     "asText": "Text",
     "asImage": "Image",
     "shareText": "Share the text",
@@ -1952,7 +1952,7 @@
     "pairTitle": "Opposite virtue",
     "oppositeTitle": "Opposite sin",
     "startLighten": "Start Lighten",
-    "continueLighten": "Continue Lighten",
+    "continueLighten": "Continue the Lighten program",
     "startHabit": "Start a habit",
     "lightenThisSin": "Lighten this sin",
     "locked": "Locked",
@@ -2371,7 +2371,7 @@
     },
     "wird": {
       "habitsTitle": "Your habits today",
-      "periodicTitle": "Periodic, due now",
+      "periodicTitle": "A periodic act is due",
       "moreToday": "More for today"
     },
     "heart": {
@@ -2699,7 +2699,7 @@
     },
     "learn": {
       "title": "Learn from the slip",
-      "lead": "See the path that led you away, so you can close it next time.",
+      "lead": "See what led you to stop, so you can close it next time.",
       "dayLead": "What you wrote made it hard these last days.",
       "weekLead": "The habits that slipped this week, and what you wrote made them hard.",
       "habitLead": "What you wrote made this habit hard.",
@@ -2752,8 +2752,8 @@
       "empty": "No habit yet. Start with a small one you can keep.",
       "completion": "{{percent}}% complete",
       "completionLine": "{{percent}}% complete · done on {{done}} of {{target}} days",
-      "milestoneHardest": "You are past the hardest stretch",
-      "milestoneMade": "You made the habit",
+      "milestoneHardest": "Past the hardest days",
+      "milestoneMade": "The habit has taken root",
       "actions": "Options for “{{habit}}”",
       "deleteTitle": "Delete “{{habit}}”?"
     },
@@ -2896,7 +2896,7 @@
       "daysLeft_other": "{{count}} days left at this pace",
       "finishOn": "done around {{date}}",
       "finished": "You have made up all you owed.",
-      "onPace": "You are keeping your pace.",
+      "onPace": "You are at the pace you chose.",
       "todayTitle": "What is left of each prayer",
       "todayLead": "Tap “Log a prayer I made up” for each prayer you make up.",
       "anyPrayer": "Prayer not specified",
@@ -3020,9 +3020,9 @@
     },
     "return": {
       "title": "Mend it",
-      "lead": "If you stopped, do not double up or start from zero: come back with a little today.",
+      "lead": "If you stopped, do not start from zero.",
       "noGap": "No break right now. May Allah keep you firm.",
-      "rule": "If you stop, come back the next day with your minimum: {{amount}}.",
+      "rule": "Come back with your minimum: {{amount}}, and do not double up.",
       "gapYesterday": "Not done yesterday. Today, even a little.",
       "gapTwice": "Two days missed. Mend it with one good deed today."
     },
@@ -3058,8 +3058,8 @@
       "save": "Save the habit",
       "steps": { "what": "Habit", "time": "Time", "amount": "Amount", "hardDay": "Hard day", "review": "Review" },
       "pickForMe": "Pick for me",
-      "saveSuggested": "Save as suggested",
-      "leave": { "title": "Leave adding the habit?", "body": "What you chose in the steps won’t be saved.", "confirm": "Leave", "stay": "Keep adding" },
+      "saveSuggested": "Save our suggestion",
+      "leave": { "title": "Leave adding the habit?", "body": "What you chose in the steps won’t be saved.", "confirm": "Leave without saving", "stay": "Keep adding" },
       "reviewTimes": "Its times",
       "reviewTime": "Expected time",
       "estimateLabel": "Expected time, in minutes",
@@ -3086,7 +3086,7 @@
     "reasons": {
       "TEXT": "The text is corrupt",
       "ISNAD": "The chain is wrong",
-      "GRADE": "The citation is wrong",
+      "GRADE": "The grading of the hadith is wrong",
       "CLASSIFICATION": "The classification is wrong",
       "OTHER": "Something else"
     },
