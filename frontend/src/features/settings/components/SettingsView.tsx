@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils';
 import { AccountDataPanel, DeleteAccount } from './AccountDataPanel';
 import { AccountSection } from './AccountSection';
 import { FreeTimeRow } from './FreeTimeRow';
+import { GenderRow } from './GenderRow';
 
 const noSubscribe = () => () => {};
 
@@ -92,6 +93,7 @@ export function SettingsView() {
           {mounted ? <PrayerRow /> : null}
           {snapshot ? <ReciterRow /> : null}
           {snapshot ? <FreeTimeRow /> : null}
+          {snapshot ? <GenderRow /> : null}
           <li>
             <Row icon={Languages} label={t('language')}>
               <LocaleSwitcher label={tLocale('label')} />

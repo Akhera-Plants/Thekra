@@ -59,6 +59,8 @@ export interface PracticePrefs {
   showHijri?: boolean;
   /** «شعبة الأسبوع» on «ورد اليوم»: shown only when the member chose to study the branches of faith (Settings). Not synced. */
   weekBranch?: boolean;
+  /** «لاحقًا» to the question on «فرائضي» (`settings.gender`): it is not asked again there. Not synced. */
+  genderAskedLater?: boolean;
   /** The account this device's copy was last synced with; another account must confirm before merging. */
   syncedUserId?: string;
   /** «التنبيهات» on this browser (practice-core `NotificationPrefs`); absent = the defaults. Sent with the push subscription. */
@@ -177,6 +179,7 @@ export function parsePrefs(raw: string | null | undefined): { prefs: PracticePre
     if (record.kinshipNamesInCalendar === true) prefs.kinshipNamesInCalendar = true;
     if (record.showHijri === true) prefs.showHijri = true;
     if (record.weekBranch === true) prefs.weekBranch = true;
+    if (record.genderAskedLater === true) prefs.genderAskedLater = true;
     if (record.strategyReminders === false) prefs.strategyReminders = false;
     if (typeof record.syncedUserId === 'string' && record.syncedUserId.length > 0) prefs.syncedUserId = record.syncedUserId;
     if (typeof record.signInReminderAt === 'string' && !Number.isNaN(Date.parse(record.signInReminderAt))) {

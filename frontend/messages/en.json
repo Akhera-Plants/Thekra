@@ -358,6 +358,15 @@
       "label": "Hide Lighten programs",
       "hint": "They show in “My habits” as a covered row until your privacy code opens them."
     },
+    "gender": {
+      "label": "Gender",
+      "note": "We ask so the prayers page shows what applies to you. You can change it in Settings.",
+      "male": "Male",
+      "female": "Female",
+      "later": "Later",
+      "unset": "Not set yet",
+      "saved": "Saved."
+    },
     "freeTime": {
       "label": "Your free time a day",
       "unset": "Not set yet",
@@ -796,7 +805,6 @@
         "branch": "Branches of faith"
       },
       "topicFilter": "Topic",
-      "allTopics": "All topics",
       "tabPending": "Waiting for a decision",
       "tabHidden": "Hidden",
       "visible": "Visible to readers",
@@ -1877,7 +1885,7 @@
         },
         "empty": "Nothing is asked of this day.",
         "future": "A day to come: you can see it here and log it when it arrives.",
-        "tooOld": "From here you can log today and the six days before it. This day stays as it was saved.",
+        "tooOld": "{count, plural, one {From here you can log today and the day before it.} other {From here you can log today and the {n} days before it.}} This day stays as it was saved.",
         "required": "Asked: {amount}",
         "relativeDue": "Due today",
         "relativeOverdue": "{count, plural, one {Due since yesterday} other {Due for {n} days}}",
@@ -1906,10 +1914,21 @@
         "title": "Never miss it twice",
         "lead": "One missed day does not undo what you built. A little today keeps your habit.",
         "minimum": "Log the minimum today",
-        "makeUp": "Make up what you missed",
+        "makeUp": "Make it up",
+        "makeUpEnd": {
+          "fajr": "You can make it up until the Fajr prayer.",
+          "dhuhr": "You can make it up until the Dhuhr prayer.",
+          "asr": "You can make it up until the Asr prayer.",
+          "today": "You can make it up until the end of today.",
+          "date": "You can make it up until the end of {date}."
+        },
+        "makeUpLate": "If you made it up in its time, log it.",
+        "substitute": "Choose a good deed instead",
+        "returnDeed": "Return with a good deed",
+        "returned": "The day stays a slip in your record, and you returned after it with a good deed.",
         "chosen": "You chose: {deed}. May Allah help you with it.",
         "minimumDone": "Today's minimum is logged.",
-        "madeUp": "Yesterday's missed amount is made up.",
+        "madeUp": "You made it up, and its day counts.",
         "customLabel": "The deed you choose",
         "sadaqahLabel": "What will you give? (optional)",
         "customRequired": "Write the deed in one line.",
@@ -2271,6 +2290,8 @@
       "weeklyReview": "Weekly review",
       "groupBrowser": "This browser",
       "habitsHint": "The second reminder skips once it is done",
+      "unlogged": "Remind me if I haven't logged my day",
+      "unloggedHint": "At the time of the evening review: {time}",
       "fardEarly": "Start-of-time prayer reminder",
       "fardEarlyHint": "Arrives at the time of a prayer you have not prayed at its start the last three times. Needs your city in Prayer times.",
       "occasion": "Remind me of a coming occasion",
@@ -2709,24 +2730,25 @@
         "sick": "Seriously ill",
         "busy": "Sudden demands",
         "travel": "Travelling",
-        "shari": "A legal bar",
-        "legacySick": "Ill or travelling"
+        "excused": "An excused day"
       },
       "hints": {
         "normal": "Every habit at its usual amount.",
         "sick": "Your streak is not broken and no reminders ring today, so do the minimum if you can.",
         "busy": "Every habit asks its minimum today; any amount you log completes the day.",
-        "travel": "Your streak is not broken and no reminders ring today, so do the minimum if you can.",
-        "shari": "Your streak is kept, no reminders ring today, and nothing you are barred from is asked of you."
+        "travel": "Your streak is not broken and no reminders ring today, so do the minimum if you can."
       },
       "messages": {
         "normal": "Your day is back to normal: each habit asks its usual amount.",
         "sick": "May God heal you and keep you well. Today is for rest, not for blame; whatever little you manage is enough.",
         "busy": "A crowded day: the minimum of each habit is enough, and it keeps your streak.",
-        "travel": "Safe travels, God willing. Do what you can of your habits; your streak stays unbroken until you return.",
-        "shari": "No blame on you on a day of a legal bar."
+        "travel": "Safe travels, God willing. Do what you can of your habits; your streak stays unbroken until you return."
       },
-      "gentleShari": "Your day is kept; rest in it without blame.",
+      "excuse": {
+        "shari": "Allah has excused you, so no prayers are asked of you today. Remember Him and call on Him as you wish until you return to your prayer.",
+        "private": "Your reason stays on this device only.",
+        "general": "You were sincere in your effort, then an excuse held you back. We hope what you intended is written for you."
+      },
       "gentle": "Go easy on yourself today, and keep to the minimum.",
       "gentleLighten": "As for what you are lightening, hold firm in leaving it today; steadiness on a hard day weighs more."
     },
@@ -2764,7 +2786,8 @@
       "onTime": "Within its time",
       "qada": "Made up",
       "offLine": "Mark your five prayers each day: at the start of their time, within it, or made up.",
-      "turnOn": "Track your prayers"
+      "turnOn": "Track your prayers",
+      "excused": "I am excused from prayer"
     },
     "evidenceButton": {
       "evidence": "Texts that help you",
@@ -3153,7 +3176,8 @@
       "yesterday": "Yesterday",
       "open": "Fill in missed days",
       "openCount": "Fill in missed days ({n})",
-      "lead": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {days} days.",
+      "lead": "Mark what you did on each day you did not log. A day counts as “not done” until you fill it, and you can fill it within {count, plural, one {one day} other {{n} days}}.",
+      "daysLeft": "{count, plural, =0 {A day you haven't logged. Today is the last day to log it.} one {A day you haven't logged. One day left to log it.} other {A day you haven't logged. {n} days left to log it.}}",
       "allFilled": "All missed days are filled in.",
       "close": "Done"
     },
@@ -3910,6 +3934,9 @@
       "title": "Read",
       "lead": "Every text you marked as read, latest first.",
       "count": "Count: {count}",
+      "doorsLabel": "Doors of what you read",
+      "topicsLabel": "Topics of “{door}”",
+      "doorsError": "The texts could not be sorted by door right now, so all of them are shown.",
       "empty": "You have not marked a text as read yet",
       "emptyHint": "You find “Mark as read” under every text on the good deeds, “Lighten a sin” and branches of faith pages.",
       "emptyAction": "Choose a door of good",
