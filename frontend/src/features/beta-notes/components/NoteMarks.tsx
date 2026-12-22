@@ -7,6 +7,8 @@ import type { IAnchorBox, IPlacedPin } from '@/lib/beta-notes/types';
 import { cn } from '@/lib/utils';
 
 const PIN_SIZE = 26;
+/** The tap target around the pin (a 26px mark stays small over the page; the finger gets 44). */
+const PIN_TARGET = 44;
 const uiAttr = { [BETA_NOTES_UI_ATTR]: '' };
 
 interface INoteMarksProps {
@@ -34,19 +36,24 @@ export function NoteMarks({ pins, outlines, hoverBox, isRtl }: INoteMarksProps) 
           onClick={pin.onOpen}
           aria-label={t('pin', { number: pin.number })}
           style={{
-            top: pin.box.top - PIN_SIZE / 2,
-            left: (isRtl ? pin.box.left + pin.box.width : pin.box.left) - PIN_SIZE / 2,
-            width: PIN_SIZE,
-            height: PIN_SIZE,
+            top: pin.box.top - PIN_TARGET / 2,
+            left: (isRtl ? pin.box.left + pin.box.width : pin.box.left) - PIN_TARGET / 2,
+            width: PIN_TARGET,
+            height: PIN_TARGET,
           }}
-          className={cn(
-            'pointer-events-auto absolute flex items-center justify-center rounded-full text-xs font-medium tabular-nums',
-            'bg-primary text-primary-foreground shadow-[0_0_0_2px_var(--background),0_4px_12px_-4px_var(--overlay-shadow)]',
-            'transition-transform duration-150 hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-            pin.isActive && 'scale-110 ring-2 ring-primary/40',
-          )}
+          className="group pointer-events-auto absolute flex items-center justify-center rounded-full focus-visible:outline-none"
         >
-          <FormattedNumber value={pin.number} />
+          <span
+            style={{ width: PIN_SIZE, height: PIN_SIZE }}
+            className={cn(
+              'flex items-center justify-center rounded-full border border-primary text-xs font-medium tabular-nums',
+              'bg-primary text-primary-foreground shadow-[0_0_0_2px_var(--background),0_4px_12px_-4px_var(--overlay-shadow)]',
+              'transition-transform duration-150 group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-ring',
+              pin.isActive && 'scale-110 ring-2 ring-primary/40',
+            )}
+          >
+            <FormattedNumber value={pin.number} />
+          </span>
         </button>
       ))}
     </div>

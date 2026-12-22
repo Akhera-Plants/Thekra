@@ -61,7 +61,7 @@ export function AuthNavItems() {
       <div className="auth-pending">
         <GuestAuthLinks signIn={t('signIn')} register={t('register')} />
         <span className="auth-pending-mark size-11 items-center justify-center">
-          <ProfileMark />
+          <ProfileMark className="size-full" />
         </span>
       </div>
     );
@@ -86,9 +86,9 @@ export function AuthNavItems() {
         <button
           type="button"
           aria-label={t('userMenu')}
-          className="group inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group inline-flex size-11 items-center justify-center rounded-full border border-border transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-primary/40"
         >
-          <ProfileMark className="group-hover:border-primary/40 group-hover:bg-primary/15 group-data-[state=open]:border-primary/40 group-data-[state=open]:bg-primary/15" />
+          <ProfileMark className="size-full border-0 group-hover:bg-primary/15 group-data-[state=open]:bg-primary/15" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
