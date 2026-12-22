@@ -26,8 +26,21 @@ describe('parseHiddenQuotes', () => {
     expect(() => parseHiddenQuotes(`${line}\n${line}`)).toThrow(/listed twice/);
   });
 
-  it('loads the committed list: the 233 texts with no automatic proposal', () => {
-    expect(parseHiddenQuotes(readTaxonomyFile('hidden-quotes.yaml'))).toHaveLength(233);
+  it('loads the committed list: the 233 texts with no automatic proposal, and the 38 in the wording of a lecture', () => {
+    const rows = parseHiddenQuotes(readTaxonomyFile('hidden-quotes.yaml'));
+    const lecture = rows.filter((row) => row.reason.startsWith('lecture-'));
+    expect(rows.length - lecture.length).toBe(233);
+    expect(lecture.filter((row) => row.reason === 'lecture-wording')).toHaveLength(32);
+    expect(lecture.filter((row) => row.reason === 'lecture-no-original')).toHaveLength(6);
+    expect(lecture.every((row) => row.decision === 'HIDE')).toBe(true);
+  });
+
+  it('no habit or occasion rests on a hidden text', () => {
+    const schedules = readTaxonomyFile('deed-schedules.yaml');
+    expect(hiddenQuoteIds().filter((id) => schedules.includes(id))).toEqual([]);
+  });
+
+  it('hides an id on the list and no other', () => {
     const ids = hiddenQuoteIds();
     expect(ids.length).toBeGreaterThan(0);
     expect(isHiddenQuote(ids[0] as string)).toBe(true);

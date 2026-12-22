@@ -88,15 +88,19 @@ These come from the owner and from the scholarly requirements of the project.
       (closed 2026-10-23; it hid 4 graded athar — 2 DROP, 2 undecided HadeethEnc rows from al-Adhkar — and 5 unlinked
       Minhaj excerpts). The same rule lives in `publishableClause`, `isPublishable` and the raw SQL of `shuffleLinksPage`.
 
-12. **Lecturer citations (owner rule, 2026-10-28):** a hadith cited by the lecturer Anas Sheikh Akrim
-    (`docs/research/anas-sheikh-akrim/`) is shown **with the grade he stated; if he stated none it is treated as sahih**.
-    The text is **his own wording** (owner, same day: «خذها هي ودير نصها اللي حكاه»), cleaned only of clear
-    transcription errors, each correction listed in `citations.yaml` and checked against the audio before publishing.
-    What he retold in his own words (`mode: maana`) is labelled «بمعناه، كما رواه الأستاذ أنس شيخ اكريم», never shown as the
-    Prophet's ﷺ exact wording. Athar stay under rule 4; Quran stays under rule 1. Planned as its
-    loaded 2026-10-28 straight into production (owner approved) as new rows: source «محاضرات الأستاذ أنس شيخ اكريم»,
-    `gradeSource = MANUAL`, `gradeAuthority` = the lecturer, batch `2026-10-anas-habits`, tool and revert SQL in
-    `docs/research/anas-sheikh-akrim/import-to-db.py`. No schema change.
+12. **Lecturer citations (owner decision, 22 December 2026; replaces the rule of 2026-10-28):** a hadith cited by the
+    lecturer Anas Sheikh Akrim (`docs/research/anas-sheikh-akrim/`) is shown **in full from our own books, with its
+    published grade and its explanation where we hold one**, never in the wording of the lecture. His citation decides
+    which topic the hadith belongs to, not its text and not its grade.
+    - The 38 lecture rows (batch `2026-10-anas-habits`) stay in the database and are hidden by
+      `backend/prisma/taxonomy/hidden-quotes.yaml`: `lecture-wording` (32, the original is shown instead) and
+      `lecture-no-original` (6, no published original in our books). A habit or an occasion never cites a hidden row.
+    - `docs/research/anas-sheikh-akrim/link-to-originals.py` holds the matching and moves the topic links and the saved
+      texts to the originals: plan by default, `--apply`, `--revert`. It never writes `reminderAngle`.
+    - A new citation of his follows the same path: find the full text and its approved grade first; with neither, it is
+      not published. Athar stay under rule 4; Quran stays under rule 1.
+    - **Weak hadith in the virtues (owner, same day):** only the rows `backend/prisma/taxonomy/weak-fadail.yaml` marks
+      SHOW, in the page of their own good deed, always with the badge «ضعيف» and who weakened it.
 
 ## 4. Architecture
 

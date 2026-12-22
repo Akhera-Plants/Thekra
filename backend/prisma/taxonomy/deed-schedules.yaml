@@ -111,7 +111,7 @@ habits:
       toMinutes: -10
       anchors: []
     basis: text
-    evidence: [93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2, aa18c734-8541-4cea-a9b9-f3efcf432b31, 9b96171e-8218-49a3-bfdd-c94f65b126a1]
+    evidence: [93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2, aa18c734-8541-4cea-a9b9-f3efcf432b31]
   - key: witr
     titleAr: صلاة الوتر
     titleEn: Witr prayer
@@ -194,7 +194,7 @@ habits:
       toMinutes: 60
       anchors: [after-fajr, after-dhuhr, after-asr, after-maghrib, after-isha]
     basis: text
-    evidence: [c13f91c6-41bd-45e7-8cdc-d9e1e06ee073, 233c185a-c4b0-4fb0-bac0-61786d37c809]
+    evidence: [c13f91c6-41bd-45e7-8cdc-d9e1e06ee073]
   - key: quran-wird
     titleAr: ورد القرآن
     titleEn: Daily Quran reading
@@ -206,7 +206,7 @@ habits:
     defaultRule: { kind: daily }
     defaultSlots: ['06:00', '21:00']
     basis: organizational
-    evidence: [98e68a75-d3d2-4a38-8da1-5772564adf8d, c2bdf702-6809-4474-a5fc-8b62439233ce]
+    evidence: [98e68a75-d3d2-4a38-8da1-5772564adf8d, 98c611a0-cafb-40c0-9372-68184af94098]
   - key: talab-ilm-reading
     titleAr: القراءة في العلم النافع
     titleEn: Reading beneficial knowledge
@@ -218,7 +218,7 @@ habits:
     defaultRule: { kind: weekdays, days: [0, 1, 2, 3] }
     defaultSlots: ['20:00', '22:00']
     basis: organizational
-    evidence: [f285c188-c4f1-472b-bd64-e249d479ed3d]
+    evidence: [dc2b3af0-1d8c-4f80-a5e0-397a9efd0d03]
   - key: smile
     titleAr: الابتسامة في وجوه الناس
     titleEn: Smiling at people
@@ -232,7 +232,7 @@ habits:
     track: counted
     defaultSlots: ['21:00']
     basis: organizational
-    evidence: [09208c21-3e22-4c97-8564-8f297e404f66]
+    evidence: [d41a254a-e3ef-4e72-9b14-c3e59e75519b]
   - key: salam
     titleAr: إفشاء السلام على من عرفت ومن لم تعرف
     titleEn: Greeting people you know and do not know
@@ -259,7 +259,7 @@ habits:
     defaultRule: { kind: weekdays, days: [5] }
     defaultSlots: ['12:00']
     basis: organizational
-    evidence: [393df1bd-4342-4d44-81eb-ef3b0dc5752d]
+    evidence: [8110f27f-fb97-4cfd-a11b-c25d133bd53d]
   - key: silat-ar-rahim
     kind: periodic
     people: kin
