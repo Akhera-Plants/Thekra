@@ -139,8 +139,10 @@ export class AuthService {
   async logout(accessFamily: string | undefined, rawRefreshToken: string | undefined): Promise<void> {
     const families = new Set<string>();
     if (accessFamily) families.add(accessFamily);
-    const fromRefresh = rawRefreshToken ? this.verifyRefreshToken(rawRefreshToken)?.fam : undefined;
-    if (fromRefresh) families.add(fromRefresh);
+    const claims = rawRefreshToken ? this.verifyRefreshToken(rawRefreshToken) : null;
+    if (claims?.fam) families.add(claims.fam);
+    // A token from before the table (a jti, no family): recorded as revoked, so it cannot refresh after logout.
+    else if (claims?.jti) await this.refreshTokens.revokeLegacy({ ...claims, jti: claims.jti });
     for (const familyId of families) await this.refreshTokens.revokeFamily(familyId);
   }
 

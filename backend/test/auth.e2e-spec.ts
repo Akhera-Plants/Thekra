@@ -182,11 +182,11 @@ describe('Auth endpoints (e2e)', () => {
       ).body.data as { accessToken: string; refreshToken: string };
     const refresh = (refreshToken: string) =>
       request(app.getHttpServer()).post('/v1/auth/refresh').send({ refreshToken });
-    /** Moves a rotation out of the parallel-load grace, as if it happened a minute ago. */
-    const ageRotations = () =>
+    /** Moves rotations out of the parallel-load grace, as if they happened `ms` ago (a minute by default). */
+    const ageRotations = (ms = 60_000) =>
       prisma.refreshToken.updateMany({
-        where: { replacedAt: { not: null } },
-        data: { replacedAt: new Date(Date.now() - 60_000) },
+        where: { replacedAt: { gt: new Date(1000) } },
+        data: { replacedAt: new Date(Date.now() - ms) },
       });
 
     it('the same token twice after its successor was used: 401, and the whole family is revoked', async () => {
@@ -207,6 +207,38 @@ describe('Auth endpoints (e2e)', () => {
       await refresh(next).expect(200);
       await ageRotations();
       await refresh(lost).expect(401);
+    });
+
+    it('a lost answer is taken only within two minutes of the rotation', async () => {
+      const { refreshToken } = await loginTokens();
+      await refresh(refreshToken).expect(200);
+      await ageRotations(5 * 60_000);
+      await refresh(refreshToken).expect(401);
+    });
+
+    it('a lost answer is taken once per family', async () => {
+      const { refreshToken } = await loginTokens();
+      await refresh(refreshToken).expect(200);
+      await ageRotations();
+      const second = (await refresh(refreshToken).expect(200)).body.data.refreshToken as string;
+      await refresh(second).expect(200);
+      await ageRotations();
+      await refresh(second).expect(401);
+    });
+
+    it('a spent token with no successor at all is reuse', async () => {
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: 'e2e-user@thekra.test' } });
+      const jti = randomUUID();
+      const familyId = randomUUID();
+      const minuteAgo = new Date(Date.now() - 60_000);
+      await prisma.refreshToken.create({
+        data: { jti, familyId, userId: user.id, expiresAt: new Date(Date.now() + 3_600_000), revokedAt: minuteAgo, replacedAt: minuteAgo },
+      });
+      const token = app.get(JwtService).sign(
+        { sub: user.id, email: user.email, role: user.role, jti, fam: familyId },
+        { secret: process.env['JWT_REFRESH_SECRET'] ?? 'thekra-refresh-secret-change-in-production', expiresIn: 3600 },
+      );
+      await refresh(token).expect(401);
     });
 
     it('two page loads refreshing with one token at the same moment both succeed', async () => {
@@ -269,6 +301,19 @@ describe('Auth endpoints (e2e)', () => {
         await ageRotations();
         await refresh(legacy).expect(401);
         await refresh(third).expect(401);
+      });
+
+      it('logout with a production token: it no longer refreshes', async () => {
+        const legacy = await productionToken();
+        await request(app.getHttpServer()).post('/v1/auth/logout').send({ refreshToken: legacy }).expect(204);
+        await refresh(legacy).expect(401);
+      });
+
+      it('logout with a production token already spent revokes the session it opened', async () => {
+        const legacy = await productionToken();
+        const next = (await refresh(legacy).expect(200)).body.data.refreshToken as string;
+        await request(app.getHttpServer()).post('/v1/auth/logout').send({ refreshToken: legacy }).expect(204);
+        await refresh(next).expect(401);
       });
 
       it('a token from before jti (no jti, no family) still refreshes, into a tracked family', async () => {
