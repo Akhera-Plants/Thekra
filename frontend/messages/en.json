@@ -1500,9 +1500,7 @@
     "setup": {
       "stepOf": "Step {step} of {total}",
       "chooseTitle": "Choose a good habit",
-      "chooseLead": "Start with one or two. Keeping a little going matters more than doing a lot.",
       "allChosen": "You have added every available habit.",
-      "calmSelection": "You chose more than two. Settle what you have first, then add others once they are steady.",
       "next": "Next",
       "back": "Back",
       "cancel": "Cancel",
@@ -1550,7 +1548,6 @@
       "increase": "One step up",
       "relapse": "You have been away for some days, and that is fine. Come back with a smaller amount, {amount}, then build again calmly.",
       "relapseAction": "Lighten it to {amount}",
-      "seasonOn": "Ramadan mode until {date}; then your plan returns to what it was, and that is no shortcoming.",
       "seasonOffer": "In Ramadan you can raise it for now to {amount}; your plan returns by itself afterwards.",
       "seasonStart": "Increase in Ramadan",
       "showEvidence": "Verses and hadith to help you",
@@ -1558,7 +1555,6 @@
       "remove": "Remove this habit",
       "removeConfirm": "Yes, remove it",
       "keep": "Keep it",
-      "ebbOn": "Heavy day",
       "ebbOff": "Cancel today’s lightening",
       "ebbHint": "On heavy days, lighten rather than stop: only the smallest amount is asked today, and your plan returns by itself tomorrow.",
       "ebbActive": "Your habits are at their smallest amount for today only; tomorrow your plan returns as it was, with nothing to undo. Keep the obligations.",
@@ -1616,13 +1612,11 @@
       "addOne": "Add one to «{title}»"
     },
     "progress": {
-      "title": "Where you are",
       "lead": "Open it any day, even a day with nothing done, to stay close to your habit.",
       "doneDays": "{count, plural, =0 {No days logged yet in the last {total} days} one {{n} day in the last {total} days} other {{n} days in the last {total} days}}",
       "amountNow": "Now: {amount}",
       "holdDone": "Settling period done",
       "holdUntil": "Settling until {date}",
-      "daysLabel": "Done on {n} of the last {total} days",
       "chart": {
         "title": "Weekly commitment",
         "label": "Commitment to «{title}» over the last eight weeks",
@@ -1708,7 +1702,6 @@
       "register": "Create an account",
       "otherAccount": "What is on this device was synced with another account, so it has not been synced with this one.",
       "mergeHere": "Add this device’s data to this account",
-      "notSyncedRetrying": "Not synced; will try again.",
       "notSynced": "Not synced.",
       "offline": "You are offline; it will sync when the connection is back.",
       "syncNow": "Sync now",
@@ -1825,7 +1818,6 @@
       "addHabit": "Add a habit",
       "notDueToday": "Today is a rest from these habits ({n})",
       "notDueDay": "A rest on this day ({n})",
-      "heavyDay": "Heavy day",
       "heavyDayHint": "Only the smallest amount today; your plan returns by itself tomorrow.",
       "streakFresh": "Start a new streak today · Longest streak: {n}",
       "more": "More for today",
@@ -2054,7 +2046,6 @@
       }
     },
     "excuse": {
-      "today": "Excused today (sick or travelling)",
       "day": "Excused (sick or travelling)",
       "hint": "An excused day neither breaks nor adds to the streak."
     },
