@@ -32,6 +32,7 @@ import {
   loopProblem,
   sinLoopInput,
   sinLoops,
+  showsLoopReturn,
 } from '../lib/practice/loops';
 import { isTasbihRound, minimumRows, mujahadaPassage, tasbihReward } from '../lib/practice/mujahada';
 import { limitMessage } from '../lib/practice/limit-message';
@@ -200,5 +201,13 @@ describe('commitment (items 8 and 9)', () => {
     // «يومي ثقيل» yesterday counts as an excuse.
     const heavy: Store = { ...emptyStore(), plans: [startEbb(kept, '2026-11-02', NOW)] };
     expect(showUsualDeed(heavy, '2026-11-03')).toBe(true);
+  });
+});
+
+describe('«ثم تعود الإشارة» (round 9 ت-19)', () => {
+  it('shows only once the cue is written', () => {
+    expect(showsLoopReturn('habit', [{ field: 'routine' }])).toBe(false);
+    expect(showsLoopReturn('habit', [{ field: 'cue' }, { field: 'routine' }])).toBe(true);
+    expect(showsLoopReturn('sin', [{ field: 'alternative' }])).toBe(true);
   });
 });
