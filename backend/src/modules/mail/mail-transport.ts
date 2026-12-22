@@ -9,6 +9,9 @@ export interface MailMessage {
   text: string;
 }
 
+/** The provider answered that it will not send the message. Any other failure (a timeout, its own 5xx) may have sent it. */
+export class MailRefusedError extends Error {}
+
 /** The one door to an e-mail provider; changing provider means one new class here and its choice in MailModule. */
 export abstract class MailTransport {
   abstract readonly enabled: boolean;
@@ -46,7 +49,8 @@ export class BrevoMailTransport extends MailTransport {
     // Only the provider's error code: its message can quote the address.
     const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
     const code = typeof body?.code === 'string' ? body.code : 'no code';
-    throw new Error(`Brevo answered ${response.status} (${code})`);
+    const reason = `Brevo answered ${response.status} (${code})`;
+    throw response.status < 500 ? new MailRefusedError(reason) : new Error(reason);
   }
 }
 
@@ -71,6 +75,6 @@ export class DisabledMailTransport extends MailTransport {
   readonly enabled = false;
 
   send(): Promise<void> {
-    return Promise.reject(new Error('E-mail is not set up'));
+    return Promise.reject(new MailRefusedError('E-mail is not set up'));
   }
 }

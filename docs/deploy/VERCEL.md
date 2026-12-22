@@ -141,8 +141,9 @@ site and the app hide what needs e-mail (`GET /v1/auth/config` → `emailEnabled
 
 Limits that come with this choice: messages carry a small «Sent with Brevo» mark; Brevo rewrites links to count clicks and
 offers no switch for it on this plan, so it could read a link (each works once, and a reset link for one hour); and
-messages sent without our own domain may land in Spam. The API keeps at least 100 of the 300 daily messages for reset
-links and «لم أكن أنا» (`DAILY_SHARE` in `account-mailer.ts`). **When there is a domain:** authenticate it in Brevo (DKIM + DMARC), change `EMAIL_FROM` and
+messages sent without our own domain may land in Spam. The API divides the 300 daily messages
+among the kinds, so strangers signing up cannot use up the reset links and the warnings (`DAILY_SHARES` in
+`account-mailer.ts`; raise them with a paid plan). **When there is a domain:** authenticate it in Brevo (DKIM + DMARC), change `EMAIL_FROM` and
 `EMAIL_SITE_URL`, and redeploy. Another provider is one new class in `backend/src/modules/mail/mail-transport.ts`.
 
 ### Web push (optional, temporary — API project)

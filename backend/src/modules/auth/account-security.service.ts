@@ -72,7 +72,7 @@ export class AccountSecurityService {
 
   /** After sign-up: never fails the sign-up. */
   async sendFirstVerification(user: Pick<User, 'id' | 'email'>): Promise<void> {
-    if (this.mail.enabled && (await this.mail.hasShare('verify'))) await this.sendVerification(user);
+    if (this.mail.enabled && (await this.mail.hasShare('verify', user.id))) await this.sendVerification(user);
   }
 
   async resendVerification(userId: string): Promise<void> {
@@ -80,7 +80,7 @@ export class AccountSecurityService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.emailVerifiedAt) return;
     if (!(await this.tokens.mayIssue(userId, 'VERIFY_EMAIL'))) throw tooManyMessages();
-    if (!(await this.mail.hasShare('verify')) || !(await this.sendVerification(user))) throw mailNotSent();
+    if (!(await this.mail.hasShare('verify', userId)) || !(await this.sendVerification(user))) throw mailNotSent();
   }
 
   /**
@@ -93,13 +93,13 @@ export class AccountSecurityService {
     const newEmail = normalizeEmail(rawEmail);
     if (newEmail === user.email) throw new BadRequestException({ code: 'EMAIL_UNCHANGED', message: 'This is already the account email.' });
     if (!(await this.tokens.mayIssue(userId, 'RESTORE_EMAIL'))) throw tooManyMessages();
-    if (!(await this.mail.hasShare('confirmNewEmail'))) throw mailNotSent();
+    if (!(await this.mail.hasShare('confirmNewEmail', userId))) throw mailNotSent();
     await evenly(async () => {
       const restoreToken = await this.issueWhileVerified(user, 'RESTORE_EMAIL', user.email);
-      if (!(await this.deliver('emailChangeRequested', user.email, restoreToken))) throw mailNotSent();
+      if (!(await this.deliver('emailChangeRequested', userId, user.email, restoreToken))) throw mailNotSent();
       if (await this.users.isEmailHeld(newEmail, userId)) return;
       const confirmToken = await this.issueWhileVerified(user, 'CHANGE_EMAIL', newEmail);
-      if (!(await this.deliver('confirmNewEmail', newEmail, confirmToken))) throw mailNotSent();
+      if (!(await this.deliver('confirmNewEmail', userId, newEmail, confirmToken))) throw mailNotSent();
     });
   }
 
@@ -121,7 +121,7 @@ export class AccountSecurityService {
         return { email: user.email, restoreToken: await this.tokens.issueIn(tx, user.id, 'RESTORE_EMAIL', user.email, now) };
       })
       .catch(rethrowTaken);
-    if (old) await this.deliver('emailChanged', old.email, old.restoreToken);
+    if (old) await this.deliver('emailChanged', link.userId, old.email, old.restoreToken);
     return { email: link.email, changed };
   }
 
@@ -160,7 +160,7 @@ export class AccountSecurityService {
     await evenly(async () => {
       const user = await this.users.findByEmail(normalizeEmail(rawEmail));
       if (!user || !(await this.tokens.mayIssue(user.id, 'RESET_PASSWORD'))) return;
-      await this.deliver('reset', user.email, await this.tokens.issue(user.id, 'RESET_PASSWORD', user.email));
+      await this.deliver('reset', user.id, user.email, await this.tokens.issue(user.id, 'RESET_PASSWORD', user.email));
     });
   }
 
@@ -179,7 +179,7 @@ export class AccountSecurityService {
     await this.afterSessionsEnded(link.userId, undefined);
     // The owner proved the address, so earlier wrong guesses no longer hold their sign-in back.
     this.loginAttempts.recordSuccess(link.email, clientIp);
-    await this.tellPasswordChanged(link.email);
+    await this.tellPasswordChanged(link.userId, link.email);
   }
 
   /** Ends every session and starts a new one for the device that changed the password. */
@@ -194,7 +194,7 @@ export class AccountSecurityService {
     });
     await this.afterSessionsEnded(userId, undefined);
     const session = await this.auth.startSession(user);
-    await this.tellPasswordChanged(verified.email);
+    await this.tellPasswordChanged(userId, verified.email);
     return session;
   }
 
@@ -258,18 +258,18 @@ export class AccountSecurityService {
   }
 
   private async sendVerification(user: Pick<User, 'id' | 'email'>): Promise<boolean> {
-    return this.deliver('verify', user.email, await this.tokens.issue(user.id, 'VERIFY_EMAIL', user.email));
+    return this.deliver('verify', user.id, user.email, await this.tokens.issue(user.id, 'VERIFY_EMAIL', user.email));
   }
 
   /** Sends a link; one that was not sent is forgotten, so it does not count against the next request. */
-  private async deliver(kind: AccountEmailKind, to: string, token: string): Promise<boolean> {
-    if (await this.mail.trySend(kind, to, token)) return true;
+  private async deliver(kind: AccountEmailKind, userId: string, to: string, token: string): Promise<boolean> {
+    if (await this.mail.trySend(kind, userId, to, token)) return true;
     await this.tokens.discard(token);
     return false;
   }
 
-  private async tellPasswordChanged(email: string): Promise<void> {
-    if (this.mail.enabled) await this.mail.trySend('passwordChanged', email);
+  private async tellPasswordChanged(userId: string, email: string): Promise<void> {
+    if (this.mail.enabled) await this.mail.trySend('passwordChanged', userId, email);
   }
 }
 

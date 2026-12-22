@@ -42,20 +42,46 @@ export interface ActiveSession {
   lastUsedAt: Date;
 }
 
+export interface IssuedToken {
+  jti: string;
+  familyId: string;
+}
+
+type Db = Prisma.TransactionClient;
+
 /** Refresh-token rows (round 9, W1-4): rotation, reuse detection and logout. */
 @Injectable()
 export class RefreshTokenStore {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Records a new token of `familyId` (a new family when null) and drops the user's expired rows. */
-  async issue(userId: string, familyId: string | null, expiresAt: Date, now = new Date()): Promise<{ jti: string; familyId: string }> {
+  /** The first token of a new session. */
+  issue(userId: string, expiresAt: Date, now = new Date()): Promise<IssuedToken> {
+    return this.prisma.$transaction((tx) => this.issueIn(tx, userId, randomUUID(), expiresAt, now));
+  }
+
+  /**
+   * Spends a refresh token and issues the next one of its family, or null when it must be refused. One at a time per
+   * family, together with {@link revokeFamily}: otherwise a family caught or signed out between the two steps would
+   * get a live token after its end.
+   */
+  rotate(claims: RefreshClaims, expiresAt: Date, now = new Date()): Promise<IssuedToken | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const familyId = await this.consume(tx, claims, now);
+      return familyId ? this.issueIn(tx, claims.sub, familyId, expiresAt, now) : null;
+    });
+  }
+
+  private async issueIn(tx: Db, userId: string, familyId: string, expiresAt: Date, now: Date): Promise<IssuedToken> {
     const jti = randomUUID();
-    const family = familyId ?? randomUUID();
-    await this.prisma.$transaction([
-      this.prisma.refreshToken.deleteMany({ where: { userId, expiresAt: { lt: now } } }),
-      this.prisma.refreshToken.create({ data: { jti, familyId: family, userId, expiresAt } }),
-    ]);
-    return { jti, familyId: family };
+    // The user's expired rows go with it.
+    await tx.refreshToken.deleteMany({ where: { userId, expiresAt: { lt: now } } });
+    await tx.refreshToken.create({ data: { jti, familyId, userId, expiresAt } });
+    return { jti, familyId };
+  }
+
+  /** Until the transaction ends, no other one changes this family. */
+  private async lockFamily(tx: Db, familyId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${familyId}, 0))`;
   }
 
   /**
@@ -72,17 +98,26 @@ export class RefreshTokenStore {
    *   once; every other device gets 401 once and refreshes. A family that is already dead (caught before, or signed
    *   out) is only refused: an old copied token must not sign the member's devices out again and again.
    */
-  async consume(claims: RefreshClaims, now = new Date()): Promise<string | null> {
+  private async consume(tx: Db, claims: RefreshClaims, now: Date): Promise<string | null> {
     if (!claims.jti) return claims.fam ? null : randomUUID();
-    if (!claims.fam) return this.consumeLegacy(claims as RefreshClaims & { jti: string }, now);
-    const row = await this.prisma.refreshToken.findUnique({ where: { jti: claims.jti } });
+    if (!claims.fam) return this.consumeLegacy(tx, claims as RefreshClaims & { jti: string }, now);
+    await this.lockFamily(tx, claims.fam);
+    const row = await tx.refreshToken.findUnique({ where: { jti: claims.jti } });
     if (!row || row.userId !== claims.sub || row.familyId !== claims.fam || row.expiresAt <= now) return null;
-    return this.spend(row, now);
+    return this.spend(tx, row, now);
   }
 
-  /** Logout: every token of the family stops working. Answers how many still worked. */
-  async revokeFamily(familyId: string, now = new Date()): Promise<number> {
-    const { count } = await this.prisma.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: now } });
+  /** Logout: every token of the family stops working. */
+  async revokeFamily(familyId: string, now = new Date()): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockFamily(tx, familyId);
+      await this.revokeLocked(tx, familyId, now);
+    });
+  }
+
+  /** Answers how many tokens of the locked family still worked. */
+  private async revokeLocked(tx: Db, familyId: string, now: Date): Promise<number> {
+    const { count } = await tx.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: now } });
     return count;
   }
 
@@ -91,7 +126,7 @@ export class RefreshTokenStore {
     userId: string,
     keepFamilyId: string | undefined,
     now = new Date(),
-    db: Prisma.TransactionClient = this.prisma,
+    db: Db = this.prisma,
   ): Promise<void> {
     await db.refreshToken.updateMany({
       where: { userId, revokedAt: null, ...(keepFamilyId ? { familyId: { not: keepFamilyId } } : {}) },
@@ -128,43 +163,45 @@ export class RefreshTokenStore {
   }
 
   /** The first use of a token from before this table opens a family with the token already spent in it. */
-  private async consumeLegacy(claims: RefreshClaims & { jti: string }, now: Date): Promise<string | null> {
+  private async consumeLegacy(tx: Db, claims: RefreshClaims & { jti: string }, now: Date): Promise<string | null> {
     const familyId = randomUUID();
-    const { count } = await this.prisma.refreshToken.createMany({
+    const { count } = await tx.refreshToken.createMany({
       data: [{ jti: claims.jti, familyId, userId: claims.sub, expiresAt: this.legacyExpiry(claims, now), revokedAt: now, replacedAt: now }],
       skipDuplicates: true,
     });
     if (count === 1) return familyId;
-    const row = await this.prisma.refreshToken.findUnique({ where: { jti: claims.jti } });
-    if (!row || row.userId !== claims.sub || row.expiresAt <= now) return null;
-    return this.spend(row, now);
+    const seen = await tx.refreshToken.findUnique({ where: { jti: claims.jti } });
+    if (!seen || seen.userId !== claims.sub || seen.expiresAt <= now) return null;
+    await this.lockFamily(tx, seen.familyId);
+    const row = await tx.refreshToken.findUnique({ where: { jti: claims.jti } });
+    return row ? this.spend(tx, row, now) : null;
   }
 
   private legacyExpiry(claims: RefreshClaims, now: Date): Date {
     return claims.exp !== undefined ? new Date(claims.exp * 1000) : new Date(now.getTime() + LEGACY_TTL_MS);
   }
 
-  private async spend(row: RefreshToken, now: Date): Promise<string | null> {
+  private async spend(tx: Db, row: RefreshToken, now: Date): Promise<string | null> {
     if (!row.revokedAt) {
-      const spent = await this.prisma.refreshToken.updateMany({
+      const spent = await tx.refreshToken.updateMany({
         where: { jti: row.jti, revokedAt: null },
         data: { revokedAt: now, replacedAt: now },
       });
-      if (spent.count === 1) return row.familyId;
-      return (await this.withinGrace(row.familyId, now, now)) ? row.familyId : null;
+      // Zero: every session of the account was ended at this moment (revokeAll).
+      return spent.count === 1 ? row.familyId : null;
     }
-    if (row.replacedAt && (await this.withinGrace(row.familyId, row.replacedAt, now))) return row.familyId;
-    if (await this.retireUnusedSuccessor(row, now)) return row.familyId;
-    if ((await this.revokeFamily(row.familyId, now)) > 0) {
-      await this.prisma.user.update({ where: { id: row.userId }, data: { tokenVersion: { increment: 1 } } });
+    if (row.replacedAt && (await this.withinGrace(tx, row.familyId, row.replacedAt, now))) return row.familyId;
+    if (await this.retireUnusedSuccessor(tx, row, now)) return row.familyId;
+    if ((await this.revokeLocked(tx, row.familyId, now)) > 0) {
+      await tx.user.update({ where: { id: row.userId }, data: { tokenVersion: { increment: 1 } } });
     }
     return null;
   }
 
   /** Within the grace of a rotation, and the family was not revoked as a whole (logout or reuse). */
-  private async withinGrace(familyId: string, replacedAt: Date, now: Date): Promise<boolean> {
+  private async withinGrace(tx: Db, familyId: string, replacedAt: Date, now: Date): Promise<boolean> {
     if (now.getTime() - replacedAt.getTime() > ROTATION_GRACE_MS) return false;
-    return !(await this.familyKilled(familyId));
+    return !(await this.familyKilled(tx, familyId));
   }
 
   /**
@@ -172,24 +209,24 @@ export class RefreshTokenStore {
    * (the next one created in its family) was never used, and the family has not used its one recovery. That successor
    * is retired and true is returned. False otherwise, also when no successor exists.
    */
-  private async retireUnusedSuccessor(row: RefreshToken, now: Date): Promise<boolean> {
+  private async retireUnusedSuccessor(tx: Db, row: RefreshToken, now: Date): Promise<boolean> {
     if (!row.replacedAt || row.replacedAt.getTime() === RETIRED_AT.getTime()) return false;
     if (now.getTime() - row.replacedAt.getTime() > LOST_ANSWER_WINDOW_MS) return false;
-    if (await this.familyKilled(row.familyId)) return false;
-    if ((await this.prisma.refreshToken.count({ where: { familyId: row.familyId, replacedAt: RETIRED_AT } })) > 0) return false;
-    const next = await this.prisma.refreshToken.findFirst({
+    if (await this.familyKilled(tx, row.familyId)) return false;
+    if ((await tx.refreshToken.count({ where: { familyId: row.familyId, replacedAt: RETIRED_AT } })) > 0) return false;
+    const next = await tx.refreshToken.findFirst({
       where: { familyId: row.familyId, jti: { not: row.jti }, createdAt: { gte: row.createdAt } },
       orderBy: { createdAt: 'asc' },
     });
     if (!next || next.revokedAt) return false;
-    const retired = await this.prisma.refreshToken.updateMany({
+    const retired = await tx.refreshToken.updateMany({
       where: { jti: next.jti, revokedAt: null },
       data: { revokedAt: now, replacedAt: RETIRED_AT },
     });
     return retired.count === 1;
   }
 
-  private async familyKilled(familyId: string): Promise<boolean> {
-    return (await this.prisma.refreshToken.count({ where: { familyId, revokedAt: { not: null }, replacedAt: null } })) > 0;
+  private async familyKilled(tx: Db, familyId: string): Promise<boolean> {
+    return (await tx.refreshToken.count({ where: { familyId, revokedAt: { not: null }, replacedAt: null } })) > 0;
   }
 }

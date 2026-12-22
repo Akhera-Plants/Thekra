@@ -61,7 +61,7 @@ function makeJwt(): JwtService {
 function makeStore(): RefreshTokenStore {
   return {
     issue: vi.fn().mockResolvedValue({ jti: 'jti-1', familyId: 'fam-1' }),
-    consume: vi.fn().mockResolvedValue('fam-1'),
+    rotate: vi.fn().mockResolvedValue({ jti: 'jti-2', familyId: 'fam-1' }),
     revokeFamily: vi.fn().mockResolvedValue(undefined),
   } as unknown as RefreshTokenStore;
 }
@@ -181,20 +181,20 @@ describe('AuthService', () => {
       const payload = { sub: 'user-uuid-1', email: 'test@example.com', role: 'USER', jti: 'old', fam: 'fam-1' };
       vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue(payload);
       vi.mocked(users.findById).mockResolvedValue(mockUser);
-      vi.mocked(store.consume).mockResolvedValue(null);
+      vi.mocked(store.rotate).mockResolvedValue(null);
 
       const error = await svc.refresh('reused-token').catch((e: unknown) => e);
       expect(error).toBeInstanceOf(UnauthorizedException);
       expect((error as UnauthorizedException).getResponse()).toMatchObject({ code: 'INVALID_REFRESH_TOKEN' });
-      expect(store.issue).not.toHaveBeenCalled();
+      expect(jwt.sign).not.toHaveBeenCalled();
     });
 
     it('keeps the family when rotating', async () => {
       vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ sub: 'user-uuid-1', email: 'e', role: 'USER', jti: 'old', fam: 'fam-7' });
       vi.mocked(users.findById).mockResolvedValue(mockUser);
-      vi.mocked(store.consume).mockResolvedValue('fam-7');
+      vi.mocked(store.rotate).mockResolvedValue({ jti: 'next', familyId: 'fam-7' });
       await svc.refresh('valid');
-      expect(store.issue).toHaveBeenCalledWith('user-uuid-1', 'fam-7', expect.any(Date));
+      expect(jwt.sign).toHaveBeenCalledWith(expect.objectContaining({ jti: 'next', fam: 'fam-7' }), expect.anything());
     });
 
     it('refuses a token without a family signed before the sessions were ended, and accepts a later one', async () => {
@@ -204,7 +204,7 @@ describe('AuthService', () => {
 
       vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ ...claims, iat: endedAt.getTime() / 1000 - 60 });
       await expect(svc.refresh('stolen')).rejects.toBeInstanceOf(UnauthorizedException);
-      expect(store.consume).not.toHaveBeenCalled();
+      expect(store.rotate).not.toHaveBeenCalled();
 
       vi.mocked(jwt.verify as ReturnType<typeof vi.fn>).mockReturnValue({ ...claims, iat: endedAt.getTime() / 1000 + 60 });
       await expect(svc.refresh('later')).resolves.toMatchObject({ accessToken: 'signed-token' });

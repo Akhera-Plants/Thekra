@@ -13,7 +13,7 @@ import { UsersService } from '../users/users.service.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import { ARGON2_OPTIONS, DUMMY_PASSWORD_HASH } from './password-hash.js';
-import { RefreshTokenStore, type RefreshClaims } from './refresh-token.store.js';
+import { RefreshTokenStore, type IssuedToken, type RefreshClaims } from './refresh-token.store.js';
 
 export interface TokenPair {
   accessToken: string;
@@ -139,23 +139,22 @@ export class AuthService {
 
   /**
    * Rotating refresh (round 9, W1-4): the token used is revoked and the next one joins its family. A revoked token
-   * seen again revokes the whole family (RefreshTokenStore.consume).
+   * seen again revokes the whole family (RefreshTokenStore.rotate).
    */
   async refresh(rawRefreshToken: string): Promise<TokenPair> {
     const payload = this.verifyRefreshToken(rawRefreshToken);
     // Confirm the user still exists (e.g. account deleted between refreshes).
     const user = payload ? await this.users.findById(payload.sub) : null;
     if (!payload || !user || isEndedLegacyToken(payload, user.sessionsEndedAt)) throw invalidRefreshToken();
-    const familyId = await this.refreshTokens.consume(payload);
-    if (!familyId) throw invalidRefreshToken();
-    const tokens = await this.issueTokens(user, familyId);
+    const issued = await this.refreshTokens.rotate(payload, this.refreshExpiry());
+    const tokens = issued && (await this.signTokens(user, issued));
     if (!tokens) throw invalidRefreshToken();
     return tokens;
   }
 
   /** A new session for whoever proved, against `user` as read then, that the account is theirs. */
   async startSession(user: SessionUser): Promise<TokenPair> {
-    const tokens = await this.issueTokens(user);
+    const tokens = await this.signTokens(user, await this.refreshTokens.issue(user.id, this.refreshExpiry()));
     if (!tokens) throw invalidCredentials();
     return tokens;
   }
@@ -181,15 +180,17 @@ export class AuthService {
     }
   }
 
+  private refreshExpiry(): Date {
+    return new Date(Date.now() + this.refreshTtlSeconds * 1000);
+  }
+
   /**
-   * Records the session first, then reads the account again: when the sessions were ended (or the password changed)
-   * since `seen` was read, the new row is revoked and the answer is null. Ending them later revokes the row like any
-   * other. The tokens carry the account as it is now: a tokenVersion raised meanwhile by a copied token elsewhere
-   * (RefreshTokenStore) does not end this session.
+   * Signs the pair of a token already recorded, after reading the account again: when the sessions were ended (or the
+   * password changed) since `seen` was read, the session is revoked and the answer is null. Ending them later revokes
+   * the row like any other. The tokens carry the account as it is now: a tokenVersion raised meanwhile by a copied
+   * token of another session (RefreshTokenStore) does not end this one.
    */
-  private async issueTokens(seen: SessionUser, familyId: string | null = null): Promise<TokenPair | null> {
-    const expiresAt = new Date(Date.now() + this.refreshTtlSeconds * 1000);
-    const issued = await this.refreshTokens.issue(seen.id, familyId, expiresAt);
+  private async signTokens(seen: SessionUser, issued: IssuedToken): Promise<TokenPair | null> {
     const user = await this.users.findById(seen.id);
     if (!user || isSessionOver(seen, user)) {
       await this.refreshTokens.revokeFamily(issued.familyId);

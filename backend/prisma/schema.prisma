@@ -911,6 +911,7 @@ model User {
   /// revoke, so those signed before this moment are refused.
   sessionsEndedAt       DateTime?
   accountTokens         AccountToken[]
+  sentMail              SentMail[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 }
@@ -964,11 +965,13 @@ model AccountToken {
   @@index([createdAt])
 }
 
-/// Account messages sent in the last day (round 10): only the kind and the time, no address and no member. They keep a
-/// share of the provider's daily limit for recovering accounts (AccountMailer).
+/// Account messages sent in the last day (round 10): the kind, the time and whose, no address and no content. They divide
+/// the provider's daily limit among the kinds (AccountMailer).
 model SentMail {
   id     String   @id @default(uuid())
   kind   String
+  userId String?
+  user   User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   sentAt DateTime @default(now())
 
   @@index([sentAt])

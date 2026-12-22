@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readMailConfig } from './mail-config.js';
-import { BrevoMailTransport } from './mail-transport.js';
+import { BrevoMailTransport, MailRefusedError } from './mail-transport.js';
 
 const FULL = { BREVO_API_KEY: 'key-1', EMAIL_FROM: 'owner@example.test', EMAIL_SITE_URL: 'https://site.example.test/' };
 const read = (env: Record<string, string>) => readMailConfig({ get: ((name: string) => env[name]) as never });
@@ -46,5 +46,13 @@ describe('BrevoMailTransport', () => {
     vi.stubGlobal('fetch', async () => new Response('{"code":"invalid_parameter","message":"member@example.test is not valid"}', { status: 400 }));
     const error = (await new BrevoMailTransport({ apiKey: 'key-1', from: 'owner@example.test' }).send(message).catch((e: unknown) => e)) as Error;
     expect(error.message).toBe('Brevo answered 400 (invalid_parameter)');
+    expect(error).toBeInstanceOf(MailRefusedError);
+  });
+
+  it('does not call its own failure a refusal: the message may have gone out', async () => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 502 }));
+    const error = await new BrevoMailTransport({ apiKey: 'key-1', from: 'owner@example.test' }).send(message).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(MailRefusedError);
   });
 });

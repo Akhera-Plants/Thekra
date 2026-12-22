@@ -13,10 +13,11 @@ import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/config/configure-app.js';
+import { AccountMailer, DAILY_SHARES } from '../src/modules/auth/account-mailer.js';
 import { EVEN_ANSWER_MS } from '../src/modules/auth/account-security.service.js';
 import { MAIL_CONFIG } from '../src/modules/mail/mail.constants.js';
 import type { MailConfig } from '../src/modules/mail/mail-config.js';
-import { MailTransport, type MailMessage } from '../src/modules/mail/mail-transport.js';
+import { MailRefusedError, MailTransport, type MailMessage } from '../src/modules/mail/mail-transport.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { truncateAll } from './helpers/reset-db.js';
 import { closeTestApp, createTestApp } from './helpers/test-app.js';
@@ -88,7 +89,7 @@ describe('Account security (e2e)', () => {
   const passMinutes = (userId: string, minutes: number) =>
     prisma.$executeRaw`UPDATE "AccountToken" SET "createdAt" = "createdAt" - make_interval(mins => ${minutes}::int) WHERE "userId" = ${userId}`;
   /** As many messages in the last day as the share of the ordinary kinds. */
-  const exhaustOrdinaryMail = () => prisma.sentMail.createMany({ data: Array.from({ length: 150 }, () => ({ kind: 'verify' })) });
+  const exhaustOrdinaryMail = () => prisma.sentMail.createMany({ data: Array.from({ length: 100 }, () => ({ kind: 'verify' })) });
   const code = (body: { error: { code: string } }) => body.error.code;
 
   describe('confirming the address', () => {
@@ -335,6 +336,26 @@ describe('Account security (e2e)', () => {
       await security(renewed.accessToken).expect(200);
     });
 
+    it('a refresh in flight when its family is caught leaves no session', async () => {
+      const member = await register();
+      const copied = member.refreshToken;
+      const renewed: Session = (await post('refresh', { refreshToken: copied }).expect(200)).body.data;
+      const hourAgo = new Date(Date.now() - 60 * 60_000);
+      await prisma.refreshToken.updateMany({ where: { userId: member.id, revokedAt: { not: null } }, data: { revokedAt: hourAgo, replacedAt: hourAgo } });
+      const live = () => prisma.refreshToken.count({ where: { userId: member.id, revokedAt: null } });
+
+      beforeNextTransaction(() => post('refresh', { refreshToken: copied }).expect(401));
+      await post('refresh', { refreshToken: renewed.refreshToken }).expect(401);
+      expect(await live()).toBe(0);
+    });
+
+    it('a refresh in flight when the member signs out leaves no session', async () => {
+      const member = await register();
+      beforeNextTransaction(() => post('logout', { refreshToken: member.refreshToken }, member.accessToken));
+      await post('refresh', { refreshToken: member.refreshToken }).expect(401);
+      expect(await prisma.refreshToken.count({ where: { userId: member.id, revokedAt: null } })).toBe(0);
+    });
+
     it('a password change that was checked before a reset does not overwrite the reset', async () => {
       const member = await register();
       const token = await resetLink(member.email);
@@ -371,6 +392,55 @@ describe('Account security (e2e)', () => {
   });
 
   describe('the messages of a day', () => {
+    const fill = (kind: string, count: number) => prisma.sentMail.createMany({ data: Array.from({ length: count }, () => ({ kind })) });
+    beforeEach(() => prisma.sentMail.deleteMany());
+
+    it('messages asked for at the same moment do not pass the share', async () => {
+      const member = await register();
+      await prisma.sentMail.deleteMany();
+      await fill('verify', 100 - 1);
+      mail.sent = [];
+      const mailer = app.get(AccountMailer);
+      const answers = await Promise.all(Array.from({ length: 8 }, () => mailer.trySend('verify', member.id, member.email, 'token')));
+      expect(answers.filter(Boolean)).toHaveLength(1);
+      expect(mail.sent).toHaveLength(1);
+    });
+
+    it('the notice of a changed password still arrives when strangers used up the other shares', async () => {
+      const owner = await register();
+      await fill('verify', 200);
+      await fill('reset', 200);
+      mail.sent = [];
+      await post('password/change', { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, owner.accessToken).expect(200);
+      expect(mail.sent.map((m) => m.to)).toEqual([owner.email]);
+    });
+
+    it('one account cannot use up the notices of the others', async () => {
+      const stranger = await register();
+      const mailer = app.get(AccountMailer);
+      mail.sent = [];
+      for (let i = 0; i < 5; i += 1) await mailer.trySend('passwordChanged', stranger.id, stranger.email);
+      expect(mail.sent).toHaveLength(3);
+    });
+
+    it('a message the provider refused gives its place back; one it may have sent does not', async () => {
+      const member = await register();
+      const mailer = app.get(AccountMailer);
+      await prisma.sentMail.deleteMany();
+      const send = vi.spyOn(mail, 'send');
+      send.mockRejectedValueOnce(new MailRefusedError('refused'));
+      expect(await mailer.trySend('reset', member.id, member.email, 'token')).toBe(false);
+      expect(await prisma.sentMail.count()).toBe(0);
+      send.mockRejectedValueOnce(new Error('timeout'));
+      expect(await mailer.trySend('reset', member.id, member.email, 'token')).toBe(false);
+      expect(await prisma.sentMail.count()).toBe(1);
+      send.mockRestore();
+    });
+
+    it('the shares together stay under the 300 a day of the provider', () => {
+      expect(DAILY_SHARES.reduce((sum, share) => sum + share.total, 0)).toBeLessThan(300);
+    });
+
     it('keep a share for recovery: past the ordinary share, only «نسيت كلمة المرور» and «لم أكن أنا» are sent', async () => {
       const owner = await register();
       const next = newEmail();
