@@ -15,6 +15,8 @@ import {
   logDone,
   logSlips,
   notificationPlan,
+  parseStore,
+  serializeStore,
   DEFAULT_NOTIFICATION_PREFS,
   MAX_SYNCED_EXCUSED_DAYS,
   planScheduleIn,
@@ -153,5 +155,19 @@ describe('ر9: the evening reminder stays quiet once the day is entered', () => 
 
   it('still rings while another habit of the day is open', () => {
     expect(run(store(logSlips(sin, today, 3, today, NOW), habit('q', '2026-12-01')))).toHaveLength(1);
+  });
+});
+
+describe('ر10: a habit begun on a device clock at 1970 is kept, on the earliest day allowed', () => {
+  it('creates it and reads it back instead of throwing or dropping it', () => {
+    const early = habit('e', '1970-01-01');
+    expect(early.createdOn).toBe('2020-01-01');
+    const raw = JSON.parse(serializeStore(store(habit('k', '2026-12-01')))) as { plans: Record<string, unknown>[] };
+    raw.plans.push({ ...raw.plans[0], id: 'old', createdOn: '1970-01-01' });
+    const plans = parseStore(raw, NOW).plans;
+    expect(plans.map((p) => [p.id, p.createdOn])).toEqual([
+      ['k', '2026-12-01'],
+      ['old', '2020-01-01'],
+    ]);
   });
 });

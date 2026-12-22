@@ -643,10 +643,13 @@ export interface NewPlan {
 
 /** A new plan with an empty log; `startAmount` = `amount` (round 6). Throws when a field is invalid. */
 export function createPlan(input: NewPlan, now: IsoTime = nowIso()): Plan {
+  // A device clock still at 1970 (an Android phone before the network) starts the habit on the earliest day allowed.
+  const createdOn = isValidDate(input.createdOn) ? maxDate(input.createdOn, PLAN_EARLIEST_DAY) : input.createdOn;
   const plan: Plan = {
     ...input,
+    createdOn,
     slots: [...input.slots],
-    amountChangedOn: input.createdOn,
+    amountChangedOn: createdOn,
     log: {},
     startAmount: input.amount,
     updatedAt: now,

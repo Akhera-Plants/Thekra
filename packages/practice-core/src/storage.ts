@@ -21,7 +21,7 @@
 import { addDays, DEFAULT_REVIEW_DAY, isIsoTime, isValidDate, isValidTime, isWeekday, isoMillis, nowIso, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
 import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { latestDate, undoLastContact, validateRelative, type PeopleCircle, type Relative } from './kinship.js';
-import { cloneHabitLoop, cloneHabitMethod, mergeLogs, validatePlan, type HabitLoop, type HabitMethod, type Plan, type PlanLog } from './plan.js';
+import { cloneHabitLoop, cloneHabitMethod, mergeLogs, PLAN_EARLIEST_DAY, validatePlan, type HabitLoop, type HabitMethod, type Plan, type PlanLog } from './plan.js';
 import type { Rule } from './rules.js';
 import type { PrayerAnchor } from './prayer.js';
 import { parseFardMarks, type FardMark } from './fard.js';
@@ -394,6 +394,17 @@ export function cleanExcusedDays(raw: unknown): LocalDate[] {
   return days.slice(Math.max(0, days.length - MAX_EXCUSED_DAYS));
 }
 
+/**
+ * A plan begun before {@link PLAN_EARLIEST_DAY} (a device clock at 1970 when it was created) starts on that day instead
+ * of being dropped by `validatePlan` (cycle 2, ر10). Other entries are passed as they are.
+ */
+function liftEarlyPlans(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw;
+  return raw.map((p) =>
+    isRecord(p) && isValidDate(p.createdOn) && p.createdOn < PLAN_EARLIEST_DAY ? { ...p, createdOn: PLAN_EARLIEST_DAY } : p,
+  );
+}
+
 /** Keeps valid entries, then removes later duplicates of the same key. */
 function keepValid<T>(raw: unknown, validate: (v: unknown) => string | null, clone: (v: T) => T, key: (v: T) => string): T[] {
   if (!Array.isArray(raw)) return [];
@@ -545,7 +556,7 @@ export function parseStore(json: unknown, now: IsoTime = nowIso()): Store {
   try {
     const store = resolveTombstones({
       v: 2,
-      plans: keepValid<Plan>(raw.plans, validatePlan, clonePlan, (p) => p.id).map(stamp),
+      plans: keepValid<Plan>(liftEarlyPlans(raw.plans), validatePlan, clonePlan, (p) => p.id).map(stamp),
       relatives: keepValid<Relative>(raw.relatives, validateRelative, cloneRelative, (r) => r.id).map(stamp),
       programs: parsePrograms(raw.programs),
       settings: parseSettings(raw.settings, upgradeTime),
