@@ -67,9 +67,9 @@ export function BetaNotesLayer() {
   }, []);
   const handleCancelMarking = useCallback(() => setIsMarking(false), []);
   const handleWrite = useCallback(() => {
-    setPendingAnchors(selected.map(anchorFor));
+    setPendingAnchors(selected.map((element) => anchorFor(element, path)));
     setIsMarking(false);
-  }, [selected]);
+  }, [selected, path]);
   const handleClose = useCallback(() => {
     setPendingAnchors(NO_ANCHORS);
     setOpenNoteId(null);

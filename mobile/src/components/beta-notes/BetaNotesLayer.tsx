@@ -33,6 +33,11 @@ import { MarkingOverlay } from './MarkingOverlay';
 const ABOVE_TAB_BAR = 68 + space.md;
 const SHOT_WIDTH = 540;
 const QUERY_PARAM = 'beta-notes';
+/**
+ * Screens of «تخفّف»: a note there is saved without a screenshot, which would show the sin and its program; the server
+ * refuses one as well (round 9, W1-15).
+ */
+const PRIVATE_NOTE_PATHS = ['/practice/sin-program', '/practice/moment', '/practice/loops'];
 
 type Mode = 'idle' | 'marking' | 'capturing';
 type OpenSheet = { kind: 'new' } | { kind: 'edit'; note: BetaNote } | { kind: 'list' } | null;
@@ -163,12 +168,14 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
     setPoints([]);
   }, []);
   const handleWrite = useCallback(async () => {
-    setMode('capturing');
-    await nextFrame();
-    setScreenshot(await takeScreenshot(screen));
+    if (!PRIVATE_NOTE_PATHS.includes(path)) {
+      setMode('capturing');
+      await nextFrame();
+      setScreenshot(await takeScreenshot(screen));
+    }
     setMode('idle');
     setSheet({ kind: 'new' });
-  }, [screen]);
+  }, [screen, path]);
   const handleSave = useCallback(
     (draft: BetaNoteDraft) => {
       save.mutate(draft, {
