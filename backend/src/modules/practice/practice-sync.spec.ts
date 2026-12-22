@@ -313,10 +313,17 @@ describe('a plan the clients create is a plan the server takes (round 9, ش-12)'
   });
 
   it('createPlan refuses what the server refuses', () => {
-    for (const over of [{ title: 'ض'.repeat(201) }, { amount: 100_001 }, { slots: [...slots, '19:00'] }, { createdOn: '2019-12-31' }, { deedSlug: 'Nawafil' }]) {
+    for (const over of [{ title: 'ض'.repeat(201) }, { amount: 100_001 }, { slots: [...slots, '19:00'] }, { deedSlug: 'Nawafil' }]) {
       expect(() => createPlan({ ...edges, ...over }, T0)).toThrow(RangeError);
-      expect(errorOf(() => parse({ plans: [{ ...PLAN, ...over, ...(over.createdOn ? { amountChangedOn: over.createdOn } : {}) }] })).status).toBe(400);
+      expect(errorOf(() => parse({ plans: [{ ...PLAN, ...over }] })).status).toBe(400);
     }
+    expect(errorOf(() => parse({ plans: [{ ...PLAN, createdOn: '2019-12-31', amountChangedOn: '2019-12-31' }] })).status).toBe(400);
+  });
+
+  it('createPlan starts a plan dated before 2020 on 2020-01-01, a date the server takes (cycle 2, ر10)', () => {
+    const early = createPlan({ ...edges, createdOn: '1970-01-01' }, T0);
+    expect(early.createdOn).toBe('2020-01-01');
+    expect(parse({ plans: [wire(early)] }).plans).toHaveLength(1);
   });
 });
 
