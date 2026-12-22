@@ -431,7 +431,7 @@ describe('makeup.yaml — what becomes of a missed day, and the return after a s
     expect(rowOf('quran-wird')).toMatchObject({ kind: 'later', until: { event: 'next-dhuhr' }, basis: 'text' });
     expect(rowOf('birr-call')).toMatchObject({ kind: 'later', until: { days: 1 }, basis: 'organizational', evidence: [] });
     expect(rowOf('smile')).toMatchObject({ kind: 'substitute', substitutes: ['salam'] });
-    expect(customMakeUp.habit.lineAr).toBe('إن فاتك العمل اليوم فافعله غدًا.');
+    expect(customMakeUp.habit.lineAr).toBe('إن فاتك العمل في يومه فافعله في اليوم الذي يليه.');
     for (const habit of habits) if (habit.slips && habit.makeup) expect(habit.makeup.kind, habit.key).toBe('substitute');
   });
 

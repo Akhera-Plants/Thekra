@@ -22,8 +22,8 @@
 review: pending-sheikh
 
 neutral:
-  lineAr: "تستطيع أن تعوّضها، وهذا اقتراح لك."
-  lineEn: "You can make up for it, and this is a suggestion for you."
+  lineAr: "هذا اقتراح لك بعد ما فاتك، تفعله إن شئت."
+  lineEn: "This is a suggestion after what you missed, to do if you wish."
 
 habits:
   - key: duha
@@ -75,26 +75,26 @@ habits:
     until: { event: next-dhuhr }
     basis: text
     evidence: [5336e6ad-09cf-482b-a047-5ca18c3487c7, 0df87b70-20dc-4cde-a83b-53fc63dbba2f]
-    lineAr: "إن نمت عن وردك فاقرأه غدًا بين صلاة الفجر وصلاة الظهر."
-    lineEn: "If you slept before your reading, read it tomorrow between Fajr and Dhuhr."
+    lineAr: "إن نمت عن وردك فاقرأه بين صلاة الفجر وصلاة الظهر."
+    lineEn: "If you slept before your reading, read it between Fajr and Dhuhr."
   - key: talab-ilm-reading
     kind: later
     until: { event: week-end }
     basis: organizational
-    lineAr: "إن فاتتك قراءة اليوم فاقرأ مقدارها في يوم فارغ من هذا الأسبوع."
-    lineEn: "If you missed today’s reading, read the same amount on a free day this week."
+    lineAr: "إن فاتتك القراءة في يومها فاقرأ مقدارها في يوم فارغ من هذا الأسبوع."
+    lineEn: "If you missed a day’s reading, read the same amount on a free day this week."
   - key: smile
     kind: substitute
     substitutes: [salam]
     basis: organizational
-    lineAr: "إن لم تبتسم لأحد اليوم فابدأ أول من تلقاه بالسلام."
-    lineEn: "If you smiled at no one today, greet the first person you meet with salam."
+    lineAr: "إن لم تبتسم لأحد في يومك فابدأ أول من تلقاه بالسلام."
+    lineEn: "If you smiled at no one that day, greet the first person you meet with salam."
   - key: salam
     kind: substitute
     substitutes: [smile, silat-ar-rahim]
     basis: organizational
-    lineAr: "إن لم تسلّم على أحد اليوم فأرسل السلام إلى قريب أو صديق."
-    lineEn: "If you greeted no one today, send your salam to a relative or a friend."
+    lineAr: "إن لم تسلّم على أحد في يومك فأرسل السلام إلى قريب أو صديق."
+    lineEn: "If you greeted no one that day, send your salam to a relative or a friend."
   - key: sadaqah-weekly
     kind: later
     until: { event: before-next-due }
@@ -111,8 +111,8 @@ habits:
     kind: later
     until: { days: 1 }
     basis: organizational
-    lineAr: "إن لم تتصل بوالديك اليوم فاتصل بهما غدًا."
-    lineEn: "If you did not call your parents today, call them tomorrow."
+    lineAr: "إن فاتك الاتصال بوالديك في يومه فاتصل بهما في اليوم الذي يليه."
+    lineEn: "If you missed calling your parents, call them the day after."
   - key: birr-walidayn
     kind: later
     until: { event: before-next-due }
@@ -135,8 +135,8 @@ habits:
     kind: later
     until: { event: before-next-due }
     basis: organizational
-    lineAr: "إن لم تزر المريض اليوم فزره غدًا، أو اتصل به واسأل عنه."
-    lineEn: "If you did not visit today, visit tomorrow, or call and ask after them."
+    lineAr: "إن فاتتك زيارة المريض في يومها فزره قبل موعدك القادم، أو اتصل به واسأل عنه."
+    lineEn: "If you missed the visit, go before the next one is due, or call and ask after them."
   - key: siyam-ayyam-bid
     kind: later
     until: { event: hijri-month-end }
@@ -176,8 +176,8 @@ habits:
     kind: substitute
     substitutes: [quran-wird]
     basis: organizational
-    lineAr: "إن مضى يوم الجمعة ولم تقرأ الكهف فاقرأ اليوم وردًا من القرآن، والكهف في الجمعة القادمة."
-    lineEn: "If Friday passed without al-Kahf, read some Quran today, and al-Kahf next Friday."
+    lineAr: "إن مضى يوم الجمعة ولم تقرأ الكهف فاقرأ وردًا من القرآن، واقرأ الكهف في الجمعة القادمة."
+    lineEn: "If Friday passed without al-Kahf, read some Quran, and al-Kahf next Friday."
     pendingSheikh: true
     sheikhQuestion: "قراءة الكهف بعد مغرب الجمعة، ودرجة حديثها؛ والقالب نفسه بلا نص معتمد عندنا."
   - key: khatma
@@ -196,8 +196,8 @@ habits:
     kind: later
     until: { days: 1 }
     basis: organizational
-    lineAr: "إن فاتك وقت الدعاء الذي اخترته فادعُ الله الآن أو غدًا."
-    lineEn: "If you missed the time you chose for dua, make dua now, or tomorrow."
+    lineAr: "إن فاتك وقت الدعاء الذي اخترته فادعُ الله الآن."
+    lineEn: "If you missed the time you chose for dua, make dua now."
   - key: deed-salat-fi-jamaah
     kind: substitute
     substitutes: [tasbih-after-salah, deed-dua]
@@ -211,21 +211,21 @@ habits:
     until: { days: 1 }
     basis: text
     pendingTexts: [nawawi-adhkar-qada]
-    lineAr: "إن لم تبلغ عددك اليوم فأتمّه غدًا."
-    lineEn: "If you did not reach your number today, complete it tomorrow."
+    lineAr: "إن لم تبلغ عددك في يومه فأتمّه في اليوم الذي يليه."
+    lineEn: "If you did not reach your number, complete it the day after."
   - key: deed-tawba
     kind: later
     until: { days: 1 }
     basis: text
     pendingTexts: [nawawi-adhkar-qada]
-    lineAr: "إن لم تستغفر بعددك اليوم فاستغفر الآن، أو أتمّه غدًا."
-    lineEn: "If you did not reach your number of istighfar, say it now, or complete it tomorrow."
+    lineAr: "إن لم تبلغ عددك من الاستغفار في يومه فاستغفر الآن حتى تتمّه."
+    lineEn: "If you did not reach your number of istighfar, say it now until you complete it."
   - key: deed-nasiha
     kind: later
     until: { days: 2 }
     basis: organizational
-    lineAr: "إن لم تنصح من احتاج نصحك فكلّمه غدًا على انفراد وبرفق."
-    lineEn: "If you did not advise someone who needed it, speak to them tomorrow, privately and gently."
+    lineAr: "إن لم تنصح من احتاج نصحك فكلّمه على انفراد وبرفق."
+    lineEn: "If you did not advise someone who needed it, speak to them, privately and gently."
   - key: deed-amr-maruf
     kind: substitute
     substitutes: [deed-nasiha, deed-nashr-ilm]
@@ -239,13 +239,13 @@ habits:
     until: { days: 7 }
     basis: organizational
     lineAr: "إن لم تُكرم ضيفًا في يومك فادعُ أحدًا إلى بيتك أو طعامك هذا الأسبوع."
-    lineEn: "If you hosted no one today, invite someone to your home or a meal this week."
+    lineEn: "If you hosted no one that day, invite someone to your home or a meal this week."
   - key: deed-afw
     kind: later
     until: { days: 1 }
     basis: organizational
-    lineAr: "إن لم تعفُ اليوم فإنّ العفو لا يفوت، فسامح من أساء إليك الليلة أو غدًا."
-    lineEn: "If you did not pardon today, it is not too late, so forgive the one who wronged you, tonight or tomorrow."
+    lineAr: "إن لم تعفُ في يومك فإنّ العفو لم يفت، فسامح من أساء إليك الآن."
+    lineEn: "If you did not pardon that day, it is not too late, so forgive the one who wronged you now."
   - key: deed-samaha
     kind: substitute
     substitutes: [sadaqah-weekly, deed-afw]
@@ -256,26 +256,26 @@ habits:
     kind: later
     until: { days: 2 }
     basis: organizational
-    lineAr: "إن لم تُعِن أحدًا اليوم فاسأل غدًا من حولك هل يحتاج شيئًا."
-    lineEn: "If you helped no one today, ask someone near you tomorrow what they need."
+    lineAr: "إن لم تُعِن أحدًا في يومك فاسأل من حولك هل يحتاج شيئًا."
+    lineEn: "If you helped no one that day, ask someone near you what they need."
   - key: deed-imatat-adha
     kind: later
     until: { days: 1 }
     basis: organizational
-    lineAr: "إن لم تُزل أذى عن الطريق اليوم فأزل غدًا ما تجده في طريقك."
-    lineEn: "If you removed nothing harmful today, clear tomorrow what you find on your way."
+    lineAr: "إن لم تُزل أذى عن الطريق في يومك فأزل ما تجده في طريقك."
+    lineEn: "If you removed nothing harmful that day, clear what you find on your way."
   - key: deed-nashr-ilm
     kind: later
     until: { days: 2 }
     basis: organizational
-    lineAr: "إن لم تنشر علمًا اليوم فدُلّ غدًا أحدًا على خير تعرفه."
-    lineEn: "If you shared no knowledge today, point someone tomorrow to a good you know."
+    lineAr: "إن لم تنشر علمًا في يومك فدُلّ أحدًا على خير تعرفه."
+    lineEn: "If you shared no knowledge that day, point someone to a good you know."
   - key: deed-nashr-khayr-raqami
     kind: later
     until: { days: 2 }
     basis: organizational
-    lineAr: "إن لم تنشر خيرًا اليوم فانشر غدًا نصًّا تثبّتَّ من صحته."
-    lineEn: "If you shared nothing good today, share tomorrow a text you have verified."
+    lineAr: "إن لم تنشر خيرًا في يومك فانشر نصًّا تثبّتَّ من صحته."
+    lineEn: "If you shared nothing good that day, share a text you have verified."
   - key: deed-sabr
     kind: substitute
     substitutes: [deed-tawba, deed-dua]
@@ -287,8 +287,8 @@ habits:
     kind: later
     until: { days: 1 }
     basis: organizational
-    lineAr: "إن مضى يومك ولم تشكر فاحمد الله الآن على نعمة رأيتها اليوم."
-    lineEn: "If the day passed without giving thanks, praise Allah now for a blessing you saw today."
+    lineAr: "إن مضى يومك ولم تشكر فاحمد الله الآن على نعمة رأيتها فيه."
+    lineEn: "If the day passed without giving thanks, praise Allah now for a blessing you saw in it."
   - key: deed-tawadu
     kind: substitute
     substitutes: [deed-tawba, salam]
@@ -336,8 +336,8 @@ habits:
 # (`defaultMakeUpRule`): the next day for a habit (a number of the method settings), its next time for a periodic act.
 custom:
   - key: custom-habit
-    lineAr: "إن فاتك العمل اليوم فافعله غدًا."
-    lineEn: "If you missed it today, do it tomorrow."
+    lineAr: "إن فاتك العمل في يومه فافعله في اليوم الذي يليه."
+    lineEn: "If you missed it on its day, do it the day after."
   - key: custom-periodic
     lineAr: "إن فاتك موعده فافعله قبل موعده القادم."
     lineEn: "If you missed it, do it before it is next due."

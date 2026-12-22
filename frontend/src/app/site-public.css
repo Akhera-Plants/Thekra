@@ -62,7 +62,7 @@
 /* Auth actions collapse on narrow public chrome */
 @media(max-width:650px){
   .site-public .header-auth{gap:10px}
-.site-public .header-auth a,.site-public .header-auth button{font-size:0.9375rem;font-weight:500;min-height:44px;padding-inline:12px;border-radius:10px}
+.site-public .header-auth a{font-size:0.9375rem;font-weight:500;min-height:44px;padding-inline:12px;border-radius:10px}
 .site-public .main-nav .nav-link{font-size:inherit}
 .site-public .header-auth{display:none}
 }

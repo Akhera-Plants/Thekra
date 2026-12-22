@@ -317,7 +317,9 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
                 <span>{tStages(`tasks.${STAGE_TASKS[view.stage]}`)}</span>
               )}
             </div>
-            <p className="text-sm leading-7 text-muted-foreground">{t('stageRule', { days: formatDigits(common.stageMinDays) })}</p>
+            {isPeopleRight(program) ? null : (
+              <p className="text-sm leading-7 text-muted-foreground">{t('stageRule', { days: formatDigits(common.stageMinDays) })}</p>
+            )}
           </section>
 
           {/* After the first week the loop stays at hand, folded (filled once, edited there). */}
