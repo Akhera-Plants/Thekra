@@ -13,7 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
 import { UsersService } from '../users/users.service.js';
 import type { AccountEmailKind } from './account-emails.js';
-import { AccountMailer, mailNotSent } from './account-mailer.js';
+import { AccountMailer, mailNotSent, type MailShareName } from './account-mailer.js';
 import { AccountTokenStore, linkProblem } from './account-token.store.js';
 import { AuthService, type TokenPair } from './auth.service.js';
 import { LoginAttempts } from './login-attempts.js';
@@ -72,15 +72,14 @@ export class AccountSecurityService {
 
   /** After sign-up: never fails the sign-up. */
   async sendFirstVerification(user: Pick<User, 'id' | 'email'>): Promise<void> {
-    if (this.mail.enabled) await this.sendVerification(user);
+    if (this.mail.enabled) await this.sendVerification(user, (await this.mail.takePlace('verify', user.id)).id);
   }
 
   async resendVerification(userId: string): Promise<void> {
     this.assertMailEnabled();
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.emailVerifiedAt) return;
-    if (!(await this.tokens.mayIssue(userId, 'VERIFY_EMAIL'))) throw tooManyMessages();
-    if (!(await this.sendVerification(user))) throw mailNotSent();
+    if (!(await this.sendVerification(user, await this.requirePlace('verify', userId)))) throw mailNotSent();
   }
 
   /**
@@ -92,12 +91,10 @@ export class AccountSecurityService {
     const user = await this.verifiedByPassword(userId, password, clientIp);
     const newEmail = normalizeEmail(rawEmail);
     if (newEmail === user.email) throw new BadRequestException({ code: 'EMAIL_UNCHANGED', message: 'This is already the account email.' });
-    if (!(await this.tokens.mayIssue(userId, 'RESTORE_EMAIL'))) throw tooManyMessages();
     await evenly(async () => {
-      const confirmPlace = await this.mail.takePlace('confirmation', userId);
-      if (!confirmPlace) throw mailNotSent();
+      const confirmPlace = await this.requirePlace('confirmNewEmail', userId);
       try {
-        const isTold = await this.sendLink('emailChangeRequested', await this.mail.takePlace('emailChangeRequested', userId), user.email, () =>
+        const isTold = await this.sendLink('emailChangeRequested', await this.requirePlace('emailChangeRequested', userId), user.email, () =>
           this.issueWhileVerified(user, 'RESTORE_EMAIL', user.email),
         );
         if (!isTold) throw mailNotSent();
@@ -126,8 +123,7 @@ export class AccountSecurityService {
   /** The old address is always told, with «لم أكن أنا»: when today has no place for that message, nothing changes yet. */
   private async moveToNewEmail(link: AccountToken, now: Date): Promise<{ email: string; changed: boolean }> {
     if (await this.users.isEmailHeld(link.email, link.userId, now)) throw emailTaken();
-    const place = await this.mail.takePlace('emailChanged', link.userId);
-    if (!place) throw mailNotSent();
+    const place = await this.requirePlace('emailChanged', link.userId);
     try {
       const old = await this.prisma.$transaction(async (tx) => {
         await this.tokens.spend(tx, link, now);
@@ -180,8 +176,8 @@ export class AccountSecurityService {
     this.assertMailEnabled();
     await evenly(async () => {
       const user = await this.users.findByEmail(normalizeEmail(rawEmail));
-      if (!user || !(await this.tokens.mayIssue(user.id, 'RESET_PASSWORD'))) return;
-      const place = await this.mail.takePlace(user.emailVerifiedAt ? 'resetConfirmed' : 'resetUnconfirmed', user.id);
+      if (!user) return;
+      const { id: place } = await this.mail.takePlace(user.emailVerifiedAt ? 'resetConfirmed' : 'resetUnconfirmed', user.id);
       await this.sendLink('reset', place, user.email, () => this.tokens.issue(user.id, 'RESET_PASSWORD', user.email));
     });
   }
@@ -279,15 +275,21 @@ export class AccountSecurityService {
     if (!this.mail.enabled) throw new ServiceUnavailableException({ code: 'EMAIL_DISABLED', message: 'E-mail is not set up.' });
   }
 
-  private async sendVerification(user: Pick<User, 'id' | 'email'>): Promise<boolean> {
-    const place = await this.mail.takePlace('confirmation', user.id);
+  /** A place in the day's messages, or the reason as an error: 429 when this account asked too often, else 503. */
+  private async requirePlace(name: MailShareName, userId: string): Promise<string> {
+    const place = await this.mail.takePlace(name, userId);
+    if (place.id === null) throw place.refusedBy === 'hour' ? tooManyMessages() : mailNotSent();
+    return place.id;
+  }
+
+  private sendVerification(user: Pick<User, 'id' | 'email'>, place: string | null): Promise<boolean> {
     return this.sendLink('verify', place, user.email, () => this.tokens.issue(user.id, 'VERIFY_EMAIL', user.email));
   }
 
   /**
    * Sends a link that has a place in the day. It is issued only then, and ends the one before it only once it is on its
-   * way: a member never loses a working link to one that did not arrive. False when it was not sent; it is forgotten,
-   * so it does not count against the next request.
+   * way: a member never loses a working link to one that did not arrive. False when it was not sent; it is then
+   * forgotten.
    */
   private async sendLink(kind: AccountEmailKind, place: string | null, to: string, issue: () => Promise<string>): Promise<boolean> {
     if (!place) return false;
@@ -309,7 +311,7 @@ export class AccountSecurityService {
   /** Only to an address its owner confirmed: an unconfirmed one may be a stranger's, typed by mistake. */
   private async tellPasswordChanged(userId: string, email: string): Promise<void> {
     if (!this.mail.enabled) return;
-    const place = await this.mail.takePlace('passwordChanged', userId);
+    const { id: place } = await this.mail.takePlace('passwordChanged', userId);
     if (place) await this.mail.send(place, 'passwordChanged', email);
   }
 }
