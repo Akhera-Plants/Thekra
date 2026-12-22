@@ -26,9 +26,11 @@ import {
   eveningOf,
   fardAskedOn,
   isDayEditable,
+  isPeopleRight,
   FARD_LABELS,
   isCustomPeriodic,
   FARD_PRAYERS,
+  peopleRightDay,
   programDayDetails,
   reviewDayOf,
   unmarkMadeUp,
@@ -50,6 +52,7 @@ import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { CheckControl } from '@/components/practice/hub/AgendaRows';
 import { MadeUpLine } from '@/components/practice/MakeUp';
+import { PeopleRightChoice, RightToGive, useGiveRight } from '@/components/practice/PeopleRights';
 import { HeartSheetView, planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, Icon, SectionDivider, Text, toast } from '@/ui';
@@ -120,6 +123,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const planDays = usePlanDays();
   const d = todayFn();
+  const giveRight = useGiveRight();
   const [weekly, setWeekly] = useState(false);
   const details = useMemo(() => dayDetails(store, date, d, planDays), [store, date, d, planDays]);
   const isPeriodic = (planId: string) => {
@@ -139,7 +143,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
     .filter((h) => !single && countsAsNotDone(h.state))
     .map((h) => {
       const plan = store.plans.find((p) => p.id === h.planId);
-      return plan ? slipPath(store, plan, date, d, planDays) : null;
+      return plan && !isPeopleRight(plan) ? slipPath(store, plan, date, d, planDays) : null;
     })
     .filter((p): p is SlipPath => p !== null);
   const weekOf = reviewWeekOf(date, reviewDayOf(store));
@@ -175,7 +179,10 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
             const habit = plan ? habitFor(plan, habits) : undefined;
             const title = plan ? planTitleOf(plan, habits, locale) : h.title;
             const amount = (n: number) => (plan ? formatAmount(n, plan.unit, habit, locale, unitFallback) : String(n));
-            const stateWords = t(STATE_KEY[h.state] ?? 'habitsHub.day.notDone', { done: amount(h.done), required: amount(h.required) });
+            const right = plan && isPeopleRight(plan) ? plan : null;
+            const answer = right ? peopleRightDay(right, date) : null;
+            const stateKey = right && h.state === 'notDone' ? 'habitsHub.day.open' : (STATE_KEY[h.state] ?? 'habitsHub.day.notDone');
+            const stateWords = answer ? t(`habitsHub.peopleRights.${answer}`) : t(stateKey, { done: amount(h.done), required: amount(h.required) });
             const box = didItBox(h.state, date, d);
             return (
               <View key={h.planId} style={[styles.row, i === rows.length - 1 && styles.rowLast]}>
@@ -187,7 +194,8 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                     {stateWords}
                   </Text>
                 </View>
-                {box !== null ? (
+                {right && box !== null ? <PeopleRightChoice plan={right} title={title} date={date} today={d} /> : null}
+                {!right && box !== null ? (
                   <View style={styles.didIt}>
                     <CheckControl
                       label={`${t('habitsHub.ask.did')}: ${title}`}
@@ -205,6 +213,14 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                     date={date}
                     onUndo={isDayEditable(h.madeUp.on, d) ? () => setStore((s) => updatePlan(s, h.planId, (p) => unmarkMadeUp(p, date))) : undefined}
                   />
+                ) : null}
+                {right && answer === 'happened' && !h.madeUp ? (
+                  <View style={styles.block}>
+                    <Text variant="heading" accessibilityRole="header">
+                      {t('habitsHub.peopleRights.owed')}
+                    </Text>
+                    <RightToGive onGive={() => giveRight(right.id, date, d)} />
+                  </View>
                 ) : null}
                 {h.reflection ? (
                   <Answers

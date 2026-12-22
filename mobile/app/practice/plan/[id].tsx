@@ -33,11 +33,10 @@ import {
   graduationReady,
   habitCompletion,
   habitMilestones,
-  clearSlips,
   increase,
+  isPeopleRight,
   isSlipsPlan,
   showsMinimum,
-  logSlips,
   isArchived,
   isCustomPeriodic,
   isPrayerAnchor,
@@ -82,7 +81,7 @@ import { MakeUpAction, useMakeUpOffer } from '@/components/practice/MakeUp';
 import { MonthPanel } from '@/components/practice/PlanHistoryAndSettings';
 import { PlanEditSheet } from '@/components/practice/PlanEditSheet';
 import { TodayPanel } from '@/components/practice/PlanTodayCard';
-import { SlipsTodayRow } from '@/components/practice/habits/TodayRows';
+import { SlipsRow } from '@/components/practice/habits/TodayRows';
 import { ArchiveSheet } from '@/components/practice/habits/HabitActions';
 import { PendingAsks } from '@/components/practice/habits/TodayTab';
 import { ruleWords } from '@/components/practice/habits/PeriodicTab';
@@ -233,7 +232,8 @@ export default function PlanScreen() {
   );
   const archiveInfo = archived ? archiveLine(archiveNote(plan, d)) : null;
   // A periodic act keeps «المتابعة» and «التذكيرات» only — no habit loop, no «العودة بعد انقطاع», no daily questions.
-  const tabs: readonly Tab[] = periodicAct ? ['follow', 'reminders'] : TABS;
+  // People's rights have no «صلّحها» by an amount: what follows a wrong is on «المتابعة» (PeopleRights.tsx).
+  const tabs: readonly Tab[] = periodicAct ? ['follow', 'reminders'] : isPeopleRight(plan) ? TABS.filter((key) => key !== 'return') : TABS;
   const shownTab: Tab = tabs.includes(tab) ? tab : 'follow';
 
   return (
@@ -245,14 +245,16 @@ export default function PlanScreen() {
       <View style={styles.head}>
         <View style={styles.headTop}>
           <View style={styles.grow}>
-            {/* A habit of slips has a target, not an amount: «مرة واحدة» said nothing (round 9, video #66). */}
-            <Text variant="title">
-              {isSlipsPlan(plan)
-                ? (plan.method?.target ?? 0) === 0
-                  ? t('habitsHub.today.slips.targetZero')
-                  : t('habitsHub.today.slips.target', { n: plan.method?.target ?? 0 })
-                : amountLabel(view.required)}
-            </Text>
+            {/* A habit of slips has a target, not an amount: «مرة واحدة» said nothing (round 9, video #66). People's rights have neither. */}
+            {isPeopleRight(plan) ? null : (
+              <Text variant="title">
+                {isSlipsPlan(plan)
+                  ? (plan.method?.target ?? 0) === 0
+                    ? t('habitsHub.today.slips.targetZero')
+                    : t('habitsHub.today.slips.target', { n: plan.method?.target ?? 0 })
+                  : amountLabel(view.required)}
+              </Text>
+            )}
             <View style={styles.headLine}>
               <Text variant="small" tone="muted" style={styles.shrink}>
                 {headLine}
@@ -343,18 +345,7 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
   return (
     <>
       {!archived && isSlipsPlan(plan) ? (
-        <SlipsTodayRow
-          planId={plan.id}
-          title={title}
-          slips={plan.slips?.[d]}
-          target={plan.method?.target ?? 0}
-          canLog
-          last
-          linked={false}
-          makeUp={makeUp}
-          onToggle={() => update((p) => (p.slips?.[d] !== undefined ? clearSlips(p, d) : logSlips(p, d, 0, today())))}
-          onCount={(n) => update((p) => logSlips(p, d, n, today()))}
-        />
+        <SlipsRow plan={plan} title={title} today={d} last linked={false} makeUp={makeUp} />
       ) : !archived ? (
         <TodayPanel
           plan={plan}
@@ -387,9 +378,10 @@ function FollowTab({ plan, title, amountLabel, archived, periodicAct }: TabProps
       )}
 
       <SectionDivider />
-      {periodicAct ? null : (
+      {/* No progress to show (people's rights): the section goes with its title. */}
+      {periodicAct || completion === null ? null : (
       <Section title={t('habitsHub.plan.progress')}>
-        {completion ? <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}</Text> : null}
+        <Text variant="body">{t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}</Text>
         {lines.map((key) => (
           <Text key={key} variant="small" tone="link">
             {t(key)}

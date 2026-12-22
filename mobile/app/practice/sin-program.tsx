@@ -50,6 +50,7 @@ import {
   hasTriggers,
   hopeTextFor,
   isOwnSin,
+  isPeopleRight,
   limitForToday,
   ownSinSlug,
   programCounters,
@@ -787,7 +788,9 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
   const todayLimit = limitForToday(program, d);
   const todayLimitText = todayLimit ? limitLabel(todayLimit) : null;
   const counters = programCounters(program, d);
-  const gradual = entry && program.path === 'gradual' ? pickList(entry.gradualStepsAr, entry.gradualStepsEn, locale) : [];
+  // A sin that wrongs people has no steps down to it and no numbered stage (owner 2026-12-22).
+  const isRight = isPeopleRight(program);
+  const gradual = entry && program.path === 'gradual' && !isRight ? pickList(entry.gradualStepsAr, entry.gradualStepsEn, locale) : [];
   const evidenceProps = { byId: evidenceById, loading: evidenceLoading, error: evidenceError };
   const afterFallIds = common?.afterFall.evidence ?? [];
   const texts = evidenceById ? [...evidenceById.values()] : [];
@@ -828,9 +831,9 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
           <Icon icon={ChevronDown} size={20} tone="link" />
         </Pressable>
         <Text variant="small" tone="muted">
-          {`${program.path === 'gradual' ? t('sinProgram.pathGradual') : t('sinProgram.pathCut')} · ${
-            program.category === 'haqq_ibad' ? t('sinProgram.categoryIbad') : t('sinProgram.categoryAllah')
-          }`}
+          {isRight
+            ? t('sinProgram.categoryIbad')
+            : `${program.path === 'gradual' ? t('sinProgram.pathGradual') : t('sinProgram.pathCut')} · ${t('sinProgram.categoryAllah')}`}
         </Text>
       </View>
 
@@ -923,9 +926,12 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
                 </View>
               </ScrollView>
               <Text variant="eyebrow">
-                {`${t('sinProgram.stage', { n: String(stage.index + 1), total: String(stageKeys.length) })} · ${t('sinProgram.since', {
-                  date: shortDate(stage.since),
-                })}`}
+                {[
+                  isRight ? null : t('sinProgram.stage', { n: String(stage.index + 1), total: String(stageKeys.length) }),
+                  t('sinProgram.since', { date: shortDate(stage.since) }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
               <Text variant="heading" accessibilityRole="header">
                 {pick(stageContent, 'title', locale)}
@@ -954,9 +960,11 @@ function ProgramView({ program, entry, sinName, onSwitch, evidenceById, evidence
                   <Text variant="body">{t(`sinProgram.stages.tasks.${STAGE_TASKS[stage.stage]}`)}</Text>
                 )}
               </NextStep>
-              <Text variant="small" tone="muted">
-                {t('sinProgram.stageHint')}
-              </Text>
+              {isRight ? null : (
+                <Text variant="small" tone="muted">
+                  {t('sinProgram.stageHint')}
+                </Text>
+              )}
             </View>
           ) : null}
 

@@ -138,7 +138,9 @@ export default function AddHabitScreen() {
   // A step the chosen habit does not have (its «الوقت» once a timeless habit is chosen) gives way to the one after «العادة».
   const step = steps.includes(requestedStep) ? requestedStep : (steps[1] ?? 'review');
   const index = steps.indexOf(step);
-  const labelOf = useCallback((s: AddStep) => t(`habitsHub.add.steps.${s}`), [t]);
+  // A habit of not wronging people has no «القدر»: that step says what is due to the one who was wronged.
+  const isRight = habit?.slips?.category === 'haqq_ibad';
+  const labelOf = useCallback((s: AddStep) => t(isRight && s === 'amount' ? 'habitsHub.peopleRights.step' : `habitsHub.add.steps.${s}`), [t, isRight]);
   // Set once the habit is saved: the back-step guard is lifted first, and the screen leaves only after the stacks have
   // seen it lifted. Lifting it changes the native header of this screen and, an effect later, of the practice stack in
   // the root stack; in the same frame as the removal, Android react-native-screens threw («ScreenStackFragment added

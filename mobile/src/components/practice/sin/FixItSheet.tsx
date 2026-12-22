@@ -3,7 +3,7 @@
  * evidence and one tap that marks the day «زللتُ ثم تبتُ»; (2) «أتبع السيئة الحسنة»: «عُد بعمل صالح», one of the catalog's
  * deeds for this sin with its line and الفرقان 70 (owner round 10, practice-core `returnOffer`), kept on the check-in as
  * `returned`, and the minimum of an alternative habit the user already keeps. A sin whose ruling waits for the sheikh has
- * no step 2; (3) the trigger chips; (4) one small limit
+ * no step 2, and one that wronged someone has «ما عليك لصاحب الحق» in its place (`RIGHT_GIVEN`); (3) the trigger chips; (4) one small limit
  * for tomorrow (shown on tomorrow's «تخفَّف» screen). Steps 2–4 write onto today's check-in, so they wait for step 1.
  * LOCAL ONLY: everything stays in the program on this device (and its encrypted vault).
  */
@@ -21,7 +21,9 @@ import {
   limitChoices,
   logForDay,
   resolveLimit,
+  isPeopleRight,
   returnOffer,
+  RIGHT_GIVEN,
   shortestTextId,
   updatePlan,
   type LimitRef,
@@ -36,6 +38,7 @@ import { habitFor } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import type { QuoteDto } from '@/lib/types/api';
 import { DeedChoice, MadeUpLine } from '@/components/practice/MakeUp';
+import { RightToGive } from '@/components/practice/PeopleRights';
 import { GUTTER, radius, space, useStyles, type Theme } from '@/theme';
 import { Button, Icon, Text } from '@/ui';
 import { TriggerChips } from './TriggerChips';
@@ -219,6 +222,16 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, r
                 <Button label={t('sinProgram.fixit.repent')} onPress={() => edit((p) => checkIn(p, today, 'fell_repented'))} />
               )}
             </Step>
+
+            {isPeopleRight(program) ? (
+              <Step n={++n} title={t('habitsHub.peopleRights.owed')} muted={!fell}>
+                {fell && day.returned ? (
+                  <MadeUpLine madeUp={day.returned} date={today} onUndo={() => edit((p) => annotateCheckIn(p, today, { returned: null }))} />
+                ) : fell ? (
+                  <RightToGive onGive={() => edit((p) => annotateCheckIn(p, today, { returned: { on: today, by: RIGHT_GIVEN } }))} />
+                ) : null}
+              </Step>
+            ) : null}
 
             {offer ? (
               <Step n={++n} title={t('sinProgram.fixit.step2')} muted={!fell}>

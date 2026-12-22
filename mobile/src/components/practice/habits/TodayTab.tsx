@@ -31,6 +31,7 @@ import {
   fardAskedOn,
   fardEnabled,
   isPaused,
+  isPeopleRight,
   clearSlips,
   isSlipsPlan,
   logForDay,
@@ -66,6 +67,7 @@ import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import type { AgendaRowModel } from '@/lib/practice/wird';
 import { HabitFixSheet } from '@/components/practice/HabitFixSheet';
 import { MakeUpAction, useMakeUpOffers } from '@/components/practice/MakeUp';
+import { PeopleRightChoice } from '@/components/practice/PeopleRights';
 import { DayState } from '@/components/practice/hub/DayState';
 import { HeartSlotCard, planTitleOf } from '@/components/practice/hub/HeartCards';
 import { DayMessageCard } from '@/components/practice/hub/SelfMessageCards';
@@ -82,7 +84,7 @@ import { DaySheet } from './DaySheet';
 import { FardSection } from './FardSection';
 import { QadaRing } from './QadaRing';
 import { MethodNotices } from './MethodNotices';
-import { SlipCounter, SlipsTodayRow, TodayHabitRow } from './TodayRows';
+import { SlipCounter, SlipsRow, TodayHabitRow } from './TodayRows';
 import { useNow } from './use-now';
 import { WeekStrip } from './WeekStrip';
 
@@ -94,12 +96,15 @@ const makeStyles = (t: Theme) => ({
   title: { flex: 1, minWidth: 0 },
   groups: { gap: space.lg },
   columns: { flexDirection: 'row' as const, gap: space['2xl'], alignItems: 'flex-start' as const },
-  column: { flex: 1, minWidth: 0, gap: space.md },
+  group: { gap: space.md },
+  /** Shares the row's width; in a stack a basis of 0 lets a group's rows run over the next one. */
+  column: { flex: 1, minWidth: 0 },
   band: { gap: 2 },
   bandTitle: { paddingTop: space.sm },
   asks: { gap: space.sm },
   ask: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs },
   askText: { flex: 1 },
+  rightAsk: { gap: space.xs, paddingVertical: space.sm },
   toggle: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -153,7 +158,7 @@ export function TodayTab({ today }: { today: LocalDate }) {
           each kind, so a segment row here repeated them (round 9 د21, ت-12). */}
       <View style={wide ? styles.columns : styles.groups}>
         {groups.map((key) => (
-          <View key={key} style={styles.column}>
+          <View key={key} style={[styles.group, wide && styles.column]}>
             <Text variant="title" accessibilityRole="header">
               {t(`habitsHub.today.groups.${key}`)}
             </Text>
@@ -282,21 +287,25 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
     [store, today, askOptions, only],
   );
   const asks = useMemo(() => pendingAsks(store, today, { ...askOptions, keep: answered }).filter(mine), [store, today, askOptions, answered, mine]);
+  const keepAnswered = useCallback(
+    (planId: string, date: LocalDate) => setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }])),
+    [],
+  );
   const toggle = useCallback(
     (planId: string, date: LocalDate, did: boolean) => {
       setStore((s) => updatePlan(s, planId, (p) => (did ? answerDidIt(s, p, date, todayFn()) : answerDidNot(p, date, todayFn()))));
-      setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
+      keepAnswered(planId, date);
       toast(did ? t('habitsHub.day.didToast') : t('habitsHub.day.didNotToast'));
     },
-    [setStore, t],
+    [setStore, t, keepAnswered],
   );
   /** «منهجية الزلّات»: a past day of a habit of slips is answered by its count (null takes it back). */
   const enterSlips = useCallback(
     (planId: string, date: LocalDate, slips: number | null) => {
       setStore((s) => updatePlan(s, planId, (p) => (slips === null ? clearSlips(p, date) : logSlips(p, date, slips, todayFn()))));
-      setAnswered((rows) => (rows.some((r) => r.planId === planId && r.date === date) ? rows : [...rows, { planId, date }]));
+      keepAnswered(planId, date);
     },
-    [setStore],
+    [setStore, keepAnswered],
   );
   const close = useCallback(() => {
     setIsOpen(false);
@@ -325,6 +334,20 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
               const when = date === yesterday ? t('habitsHub.ask.yesterday') : shortDayTitle(date, names);
               const box = didItBox(dayLogState(store, plan, date, today, planDays), date, today);
               if (box === null) return null;
+              const name = (
+                <Text variant="body" style={isPeopleRight(plan) ? undefined : styles.askText}>
+                  {title}
+                  <Text variant="small" tone="muted">{` · ${when}`}</Text>
+                </Text>
+              );
+              if (isPeopleRight(plan)) {
+                return (
+                  <View key={`${planId}|${date}`} style={styles.rightAsk}>
+                    {name}
+                    <PeopleRightChoice plan={plan} title={`${title} · ${when}`} date={date} today={today} onAnswer={() => keepAnswered(planId, date)} />
+                  </View>
+                );
+              }
               return (
                 <View key={`${planId}|${date}`} style={styles.ask}>
                   {isSlipsPlan(plan) ? (
@@ -343,10 +366,7 @@ export function PendingAsks({ today, planId: only }: { today: LocalDate; planId?
                       onPress={() => toggle(planId, date, box !== true)}
                     />
                   )}
-                  <Text variant="body" style={styles.askText}>
-                    {title}
-                    <Text variant="small" tone="muted">{` · ${when}`}</Text>
-                  </Text>
+                  {name}
                   {isSlipsPlan(plan) ? <SlipCounter slips={plan.slips?.[date]} title={title} onCount={(n) => enterSlips(planId, date, n)} /> : null}
                 </View>
               );
@@ -431,20 +451,7 @@ function HabitsGroup({ today, model }: { today: LocalDate; model: TodayModel }) 
     const hasFix = mendFor.get(row.item.planId) === true;
     const makeUp = plan && offer && !hasFix ? <MakeUpAction plan={plan} offer={offer} title={row.title} today={today} /> : undefined;
     if (plan && isSlipsPlan(plan)) {
-      return (
-        <SlipsTodayRow
-          key={row.key}
-          planId={plan.id}
-          title={row.title}
-          slips={plan.slips?.[today]}
-          target={plan.method?.target ?? 0}
-          canLog
-          last={last}
-          makeUp={makeUp}
-          onToggle={() => setStore((s) => updatePlan(s, plan.id, (p) => (p.slips?.[today] !== undefined ? clearSlips(p, today) : logSlips(p, today, 0, todayFn()))))}
-          onCount={(n) => setStore((s) => updatePlan(s, plan.id, (p) => logSlips(p, today, n, todayFn())))}
-        />
-      );
+      return <SlipsRow key={row.key} plan={plan} title={row.title} today={today} last={last} makeUp={makeUp} />;
     }
     const habitRow = (
       <TodayHabitRow

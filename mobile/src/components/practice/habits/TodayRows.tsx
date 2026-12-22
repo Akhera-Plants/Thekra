@@ -10,12 +10,30 @@ import React, { memo, useCallback } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus } from 'lucide-react-native';
-import { slipsCountKey, type HabitItem, type PlanUnit, type RakahCount } from '@thekra/practice-core';
+import { HeartHandshake, Minus, Plus } from 'lucide-react-native';
+import {
+  clearSlips,
+  isPeopleRight,
+  logSlips,
+  madeUpOn,
+  peopleRightDay,
+  rightToGive,
+  slipsCountKey,
+  unmarkMadeUp,
+  updatePlan,
+  type HabitItem,
+  type LocalDate,
+  type Plan,
+  type PlanUnit,
+  type RakahCount,
+} from '@thekra/practice-core';
 import { hasCounter } from '@/lib/practice/hub-view';
+import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { space, useStyles, type Theme } from '@/theme';
 import { Button, IconButton, Text } from '@/ui';
-import { CheckControl, RowBody, UndoLine, type UndoKind } from '@/components/practice/hub/AgendaRows';
+import { CheckControl, IconLead, RowBody, UndoLine, type UndoKind } from '@/components/practice/hub/AgendaRows';
+import { MadeUpLine } from '@/components/practice/MakeUp';
+import { PeopleRightChoice, RightToGiveAction } from '@/components/practice/PeopleRights';
 
 const makeStyles = (t: Theme) => ({
   row: { paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: t.colors.border },
@@ -26,6 +44,8 @@ const makeStyles = (t: Theme) => ({
   counter: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   count: { fontVariant: ['tabular-nums' as const], minWidth: 36, textAlign: 'center' as const },
   after: { paddingStart: 52, paddingBottom: space.sm },
+  answers: { gap: space.sm, paddingStart: 52, paddingBottom: space.sm },
+  answersAlone: { gap: space.sm },
   under: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: space.sm, paddingStart: 52 },
 });
 
@@ -130,7 +150,7 @@ export function SlipCounter({ slips, title, disabled, onCount }: ISlipCounterPro
   );
 }
 
-export interface ISlipsTodayRowProps {
+interface ISlipsTodayRowProps {
   planId: string;
   title: string;
   /** The row's day count (`Plan.slips[date]`), or undefined while not entered. */
@@ -152,7 +172,7 @@ export interface ISlipsTodayRowProps {
  * «منهجية الزلّات»: a habit of leaving a sin, entered by its count. The circle says «لم أزلّ» (0); «+» adds a slip as it
  * happens, so the evening only confirms. Over the near target the day is a slip day, said nowhere here: no blame on the row.
  */
-export function SlipsTodayRow({ planId, title, slips, target, canLog, last, linked = true, makeUp, onToggle, onCount }: ISlipsTodayRowProps) {
+function SlipsTodayRow({ planId, title, slips, target, canLog, last, linked = true, makeUp, onToggle, onCount }: ISlipsTodayRowProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const open = useCallback(() => router.push(`/practice/plan/${planId}`), [planId]);
@@ -181,6 +201,65 @@ export function SlipsTodayRow({ planId, title, slips, target, canLog, last, link
         <SlipCounter slips={slips} title={title} disabled={!canLog} onCount={onCount} />
       </View>
       {makeUp ? <View style={styles.under}>{makeUp}</View> : null}
+    </View>
+  );
+}
+
+export interface ISlipsRowProps {
+  plan: Plan;
+  title: string;
+  today: LocalDate;
+  last?: boolean;
+  /** Opens the habit's page on a tap (not on that page itself). */
+  linked?: boolean;
+  /** «عُد بعمل صالح» after a slip (MakeUp.tsx); people's rights have their own way back. */
+  makeUp?: React.ReactNode;
+}
+
+/** Today's row of a habit of leaving a sin, written at once: its count, or for people's rights one of two answers. */
+export function SlipsRow({ plan, title, today, last, linked, makeUp }: ISlipsRowProps) {
+  const setStore = usePracticeStore((s) => s.setStore);
+  if (isPeopleRight(plan)) return <PeopleRightTodayRow plan={plan} title={title} today={today} last={last} linked={linked} />;
+  const update = (fn: (p: Plan) => Plan) => setStore((s) => updatePlan(s, plan.id, fn));
+  return (
+    <SlipsTodayRow
+      planId={plan.id}
+      title={title}
+      slips={plan.slips?.[today]}
+      target={plan.method?.target ?? 0}
+      canLog
+      last={last}
+      linked={linked}
+      makeUp={makeUp}
+      onToggle={() => update((p) => (p.slips?.[today] !== undefined ? clearSlips(p, today) : logSlips(p, today, 0, todayFn())))}
+      onCount={(n) => update((p) => logSlips(p, today, n, todayFn()))}
+    />
+  );
+}
+
+/** «سلمتُ منه» or «وقعتُ فيه»; then the right of the last day still owed, or that today's was given. */
+function PeopleRightTodayRow({ plan, title, today, last, linked = true }: Omit<ISlipsRowProps, 'makeUp'>) {
+  const styles = useStyles(makeStyles);
+  const setStore = usePracticeStore((s) => s.setStore);
+  const open = useCallback(() => router.push(`/practice/plan/${plan.id}`), [plan.id]);
+  const settled = peopleRightDay(plan, today) === 'clear';
+  const owed = rightToGive(plan, today);
+  const given = madeUpOn(plan, today);
+  return (
+    <View style={[styles.row, last && styles.last]}>
+      {linked ? (
+        <View style={[styles.line, settled && styles.settled]}>
+          <IconLead icon={HeartHandshake} />
+          <View style={styles.body}>
+            <RowBody title={title} settled={settled} onPress={open} />
+          </View>
+        </View>
+      ) : null}
+      <View style={linked ? styles.answers : styles.answersAlone}>
+        <PeopleRightChoice plan={plan} title={title} date={today} today={today} />
+        {given ? <MadeUpLine madeUp={given} date={today} onUndo={() => setStore((s) => updatePlan(s, plan.id, (p) => unmarkMadeUp(p, today)))} /> : null}
+        {owed ? <RightToGiveAction plan={plan} title={title} date={owed} today={today} /> : null}
+      </View>
     </View>
   );
 }

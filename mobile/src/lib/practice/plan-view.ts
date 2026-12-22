@@ -208,7 +208,7 @@ export function planFromHabit(args: {
       activeDaysPerWeek: 7,
       ...orderedSlots(args.slots),
       createdOn: args.today,
-      method: newMethod(args.today, { current: args.current ?? 0, target: args.target ?? 0 }),
+      method: newMethod(args.today, { current: args.current, target: args.target ?? 0 }),
     });
   }
   const plan = createPlan({
@@ -251,13 +251,15 @@ export interface MethodDraft {
 
 /**
  * «منهجية الزلّات» in «أضف»: `current` and `target` as typed or chosen (null: left as offered). A sin needs its count now,
- * and a target below it; an act of worship's target is the plan's amount, and its count may be «لا أفعلها».
+ * and a target below it; one that wrongs people asks nothing (owner 2026-12-22: never measured by a number); an act of
+ * worship's target is the plan's amount, and its count may be «لا أفعلها».
  */
 export function methodDraft(habit: CatalogHabit | undefined, current: string | null, target: string | null): MethodDraft {
   const worship = isMethodHabit(habit) && !habit?.slips && !habit?.generic && (habit?.ceiling ?? LADDER.at(-1) ?? 1) > 1;
   const whole = (text: string) => (/^\d+$/.test(toWesternDigits(text).trim()) ? Number(toWesternDigits(text).trim()) : undefined);
   const count = current === null ? undefined : whole(current);
   if (!habit?.slips) return { worship, counts: count !== undefined ? { current: count } : {}, shownTarget: '', problem: null };
+  if (habit.slips.category === 'haqq_ibad') return { worship, counts: { target: 0 }, shownTarget: '0', problem: null };
   const near = target === null ? 0 : whole(target);
   const problem = count === undefined || count > MAX_DAY_SLIPS ? 'currentRequired' : count > 0 && (near === undefined || near >= count) ? 'targetBelow' : null;
   return { worship, counts: { current: count ?? 0, target: near ?? 0 }, shownTarget: target ?? '0', problem };

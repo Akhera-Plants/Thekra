@@ -20,6 +20,7 @@ import {
   markMadeUp,
   markReturned,
   reviewDayOf,
+  RIGHT_GIVEN,
   unmarkMadeUp,
   updatePlan,
   type LocalDate,
@@ -181,6 +182,11 @@ export function DeedChoice({ deeds, onDone }: { deeds: readonly CatalogHabit[]; 
   );
 }
 
+function madeUpKey({ by }: MadeUp): string {
+  if (by === undefined) return 'habitsHub.makeUp.laterDone';
+  return by === RIGHT_GIVEN ? 'habitsHub.peopleRights.given' : 'habitsHub.makeUp.substituteDone';
+}
+
 /** A day already answered, in the record: how, when and «تراجع». The deed's name shows for a return. */
 export function MadeUpLine({ madeUp, date, onUndo }: { madeUp: MadeUp; date: LocalDate; onUndo?: () => void }) {
   const { t } = useTranslation();
@@ -193,7 +199,7 @@ export function MadeUpLine({ madeUp, date, onUndo }: { madeUp: MadeUp; date: Loc
   return (
     <View style={styles.made}>
       <View style={styles.madeText}>
-        <Text variant="small">{t(madeUp.by === undefined ? 'habitsHub.makeUp.laterDone' : 'habitsHub.makeUp.substituteDone')}</Text>
+        <Text variant="small">{t(madeUpKey(madeUp))}</Text>
         {details ? (
           <Text variant="small" tone="muted">
             {details}

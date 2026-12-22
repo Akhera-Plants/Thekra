@@ -111,7 +111,9 @@ describe('practice strings', () => {
     expect(i18n.getFixedT('en')('sinProgram.moment.title')).toBe('A moment of striving');
     const all = JSON.stringify(ar);
     expect(all).not.toContain('لحظة ضعف');
-    expect(all).not.toContain('وقعت');
+    // «وقعتُ فيه» is said of people's rights alone (owner's texts, round 10).
+    const { peopleRights: _rights, ...hubRest } = ar.habitsHub;
+    expect(JSON.stringify({ ...ar, habitsHub: hubRest })).not.toContain('وقعت');
     expect(all).not.toContain('على جهازك فقط');
     expect(all).not.toContain('عذر أمس');
     expect(all).not.toContain('الميزان');

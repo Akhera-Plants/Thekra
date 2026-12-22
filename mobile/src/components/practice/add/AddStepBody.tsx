@@ -10,7 +10,9 @@ import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react-native';
 import { anchorLabel, estimatedMinutes, LADDER, isPrayerAnchor, startEbb, timeQuestionFor, weekPeakLoad, type LocalDate, type LocalTime, type Plan } from '@thekra/practice-core';
 import { useDisplayTime } from '@/components/practice/editors';
+import { RulingQuote } from '@/components/practice/sin/PeopleRightsRuling';
 import { StepFrame } from '@/components/practice/steps/StepFrame';
+import { usePracticeCatalog } from '@/lib/api/practice';
 import { pick, type CatalogHabit, type UiLocale } from '@/lib/practice/catalog-types';
 import { weekdaysToRule } from '@/lib/practice/format';
 import { activeDaysFrom, type AddStep, type LoopAnswers } from '@/lib/practice/habits-view';
@@ -100,6 +102,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const show = useDisplayTime();
+  const ruling = usePracticeCatalog(props.locale).data?.sinPrograms.common.peopleRightsRuling;
   const { steps, step, labelOf, habit, locale, amount, floors, draft, on, error } = props;
   const title = pick(habit, 'title', locale);
   // العمل الدوري وعادات أبواب الخير العامة يُذكَّر بها ولا تُعمل في ساعة (الصيام ليس «بعد صلاة»، ولا الإخلاص).
@@ -177,6 +180,14 @@ export function AddStepBody(props: IAddStepBodyProps) {
       </StepFrame>
     );
   }
+  // A habit of not wronging people has no number to ask (owner 2026-12-22): its step says what is due instead.
+  if (step === 'amount' && habit.slips?.category === 'haqq_ibad') {
+    return (
+      <StepFrame {...frame} title={ruling ? pick(ruling, 'title', locale) : title} lead={t('habitsHub.peopleRights.setup')}>
+        {ruling ? <RulingQuote ruling={ruling} /> : null}
+      </StepFrame>
+    );
+  }
   if (step === 'amount' && habit.slips) {
     return (
       <StepFrame {...frame} title={t('habitsHub.add.method.slipsTitle')} nextDisabled={props.method.problem === 'currentRequired'}>
@@ -185,7 +196,7 @@ export function AddStepBody(props: IAddStepBodyProps) {
           current={draft.current ?? ''}
           onCurrent={on.current}
           target={props.method.shownTarget}
-          onTarget={habit.slips.category === 'haqq_ibad' ? undefined : on.target}
+          onTarget={on.target}
           targetError={props.method.problem === 'targetBelow' ? t('habitsHub.add.method.targetBelow') : null}
         />
       </StepFrame>
@@ -246,10 +257,10 @@ export function AddStepBody(props: IAddStepBodyProps) {
   /** «عددك الآن» and, for a sin, «هدفك القريب». */
   function methodRows(): IReviewRow<AddStep>[] {
     const counts = props.method.counts;
+    // A sin that wrongs people has no number at all.
+    if (habit.slips?.category === 'haqq_ibad') return [];
     if (habit.slips) {
       const currentRow: IReviewRow<AddStep> = { label: t('habitsHub.add.method.currentSlips'), value: String(counts.current ?? 0), step: 'amount' };
-      // A sin that wrongs people has no near target to choose (round 9, م1).
-      if (habit.slips.category === 'haqq_ibad') return [currentRow];
       return [currentRow, { label: t('habitsHub.add.method.targetSlips'), value: String(counts.target ?? 0), step: 'amount' }];
     }
     if (!props.method.worship) return [];

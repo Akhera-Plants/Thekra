@@ -2700,6 +2700,15 @@
         "travel": "Safe travels, God willing. Do what you can of your habits; your streak stays unbroken until you return."
       }
     },
+    "peopleRights": {
+      "step": "What is owed",
+      "setup": "What you owe another person is not a matter of numbers: you hold back from it, and if you fall into it you give back what you can.",
+      "clear": "I kept clear of it",
+      "happened": "I fell into it",
+      "owed": "What you owe the person",
+      "give": "I gave back what I could",
+      "given": "You gave back what you could, and we hope Allah accepts your repentance."
+    },
     "makeUp": {
       "later": "Make it up",
       "late": "If you made it up in its time, log it.",
@@ -3089,7 +3098,6 @@
         "targetWorshipHint": "Choose an amount you can keep every day, even if it is small.",
         "slipsTitle": "How often do you slip in it now?",
         "goal": "The goal is to leave it entirely; we start with a near target you can reach.",
-        "goalIbad": "When it wrongs other people, the goal starts on the first day: no slip at all.",
         "slipIs": "A slip here: {{slip}}.",
         "currentSlips": "How many in a day now",
         "actsNotThoughts": "Count what you said or did, not what crossed your mind and you pushed away.",

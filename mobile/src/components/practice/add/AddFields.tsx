@@ -438,8 +438,7 @@ interface ISlipTargetFieldsProps {
   current: string;
   onCurrent: (text: string) => void;
   target: string;
-  /** Absent for a sin that wrongs people: its target is 0 from the first day, and the count is for knowing only. */
-  onTarget?: (text: string) => void;
+  onTarget: (text: string) => void;
   currentError?: string | null;
   targetError?: string | null;
 }
@@ -452,8 +451,7 @@ export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, c
   const { t } = useTranslation();
   return (
     <>
-      {/* A sin that wrongs people has no near target: its goal is none from the first day (round 9, م1). */}
-      <NextStep>{t(onTarget ? 'habitsHub.add.method.goal' : 'habitsHub.add.method.goalIbad')}</NextStep>
+      <NextStep>{t('habitsHub.add.method.goal')}</NextStep>
       <Text>{t('habitsHub.add.method.slipIs', { slip })}</Text>
       <Field
         label={t('habitsHub.add.method.currentSlips')}
@@ -466,19 +464,17 @@ export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, c
         returnKeyType="done"
         maxLength={3}
       />
-      {onTarget ? (
-        <Field
-          label={t('habitsHub.add.method.targetSlips')}
-          hint={t('habitsHub.add.method.targetSlipsHint')}
-          error={targetError}
-          value={target}
-          onChangeText={onTarget}
-          keyboardType="number-pad"
-          inputMode="numeric"
-          returnKeyType="done"
-          maxLength={3}
-        />
-      ) : null}
+      <Field
+        label={t('habitsHub.add.method.targetSlips')}
+        hint={t('habitsHub.add.method.targetSlipsHint')}
+        error={targetError}
+        value={target}
+        onChangeText={onTarget}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        returnKeyType="done"
+        maxLength={3}
+      />
     </>
   );
 }

@@ -2,7 +2,7 @@
  * The «صحّح السجل» stepper: minutes by 5 (by 1 under 5), counts by 1, inside 0..max.
  */
 
-import { addDays, createPlan, emptyStore, logDone, type LocalTime, type Plan } from '@thekra/practice-core';
+import { addDays, createPlan, emptyStore, isPeopleRight, logDone, type LocalTime, type Plan } from '@thekra/practice-core';
 import type { CatalogHabit } from '../lib/practice/catalog-types';
 import { activeDaysFrom } from '../lib/practice/habits-view';
 import { startingSlots } from '../lib/practice/deed-window';
@@ -114,6 +114,16 @@ describe('«منهجية الزلّات» in «أضف»', () => {
     const plan = planFromHabit({ id: 'p', habit: sin, amount: 1, slots: ['21:00'], activeDaysPerWeek: 7, rule: { kind: 'daily' }, today: '2026-12-22', locale: 'ar', current: 4, target: 2 });
     expect(plan.unit).toBe('slips');
     expect(plan.method).toMatchObject({ from: '2026-12-22', runFrom: '2026-12-22', current: 4, target: 2 });
+  });
+
+  it('a sin that wrongs people asks no number, and its plan keeps none', () => {
+    const habit = { ...sin, key: 'deed-hifz-al-lisan', deed: 'hifz-al-lisan', slips: { ar: 'كلمة', en: 'a word', category: 'haqq_ibad' } } as unknown as CatalogHabit;
+    const draft = methodDraft(habit, null, null);
+    expect(draft).toMatchObject({ problem: null, counts: { target: 0 } });
+    const plan = planFromHabit({ id: 'p', habit, amount: 1, slots: ['21:00'], activeDaysPerWeek: 7, rule: { kind: 'daily' }, today: '2026-12-22', locale: 'ar', ...draft.counts });
+    expect(isPeopleRight(plan)).toBe(true);
+    expect(plan.method).toMatchObject({ target: 0 });
+    expect(plan.method?.current).toBeUndefined();
   });
 
   it('an act of worship asks «عددك الآن» and «هدفك», with no problem to block', () => {

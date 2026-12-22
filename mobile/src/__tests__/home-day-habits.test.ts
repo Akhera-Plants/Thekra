@@ -1,5 +1,5 @@
 /** The home's day bar (owner round 10): the daily habits alone, and a count that matches the rows it lists. */
-import { createPlan, emptyStore, logDone, setDayState, setFardTracking, upsertPlan, type Plan } from '@thekra/practice-core';
+import { createPlan, emptyStore, logDone, logSlips, newMethod, setDayState, setFardTracking, upsertPlan, type Plan } from '@thekra/practice-core';
 import type { CatalogHabit } from '../lib/practice/catalog-types';
 import { homeDayHabits } from '../lib/home/day-habits';
 
@@ -16,6 +16,13 @@ const storeOf = (...plans: Plan[]) => plans.reduce((s, p) => upsertPlan(s, p, NO
 const read = (store = emptyStore()) => homeDayHabits(store, TODAY, HABITS, {});
 
 describe('homeDayHabits', () => {
+  it('lists a habit of people’s rights and never counts it', () => {
+    const right = createPlan({ id: 'r', deedSlug: 'adl', title: 'r', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { target: 0 }) }, NOW);
+    const day = read(storeOf(plan('a', 'witr', 'nawafil'), logSlips(right, TODAY, 0, TODAY, NOW)));
+    expect(day.shown.map((p) => p.id)).toEqual(['a', 'r']);
+    expect(day).toMatchObject({ asked: 1, done: 0 });
+  });
+
   it('has nothing to log before the first habit, even with the prayers tracked', () => {
     expect(read(setFardTracking(emptyStore(), true, NOW))).toEqual({ hasHabits: false, shown: [], asked: 0, done: 0 });
   });

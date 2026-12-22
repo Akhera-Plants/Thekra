@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react-native';
-import { addDays, orderedSlots, reflectionOf, slotChoices, validatePlan, type DeedWindow, type Plan } from '@thekra/practice-core';
+import { addDays, isPeopleRight, orderedSlots, peopleRightDay, reflectionOf, slotChoices, validatePlan, type DeedWindow, type Plan } from '@thekra/practice-core';
 import { sortSlots, weekdaysToRule } from '@/lib/practice/format';
 import { MONTH_DAYS, type PlanView } from '@/lib/practice/plan-view';
 import { usePracticeStore } from '@/lib/practice/practice-store';
@@ -59,21 +59,27 @@ export function MonthPanel({ plan, view, today: d }: MonthPanelProps) {
   const store = usePracticeStore((s) => s.store);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const days = Array.from({ length: MONTH_DAYS }, (_, i) => addDays(d, -(MONTH_DAYS - 1 - i)));
+  // People's rights are not measured: their days show and open, with no band and no count.
+  const isRight = isPeopleRight(plan);
   const daysText = t('practice.monthDays', { done: String(view.daysDone), count: view.targetDays });
   return (
     <Section title={t('practice.monthTitle')}>
       {/* The band describes the days, it does not grade them (the principle «وهو شهيد», round 9 د17). */}
-      <Text variant="body">
-        <Text variant="body" weight="medium" tone="link">
-          {t(`practice.band.${view.band}`)}
+      {isRight ? null : (
+        <Text variant="body">
+          <Text variant="body" weight="medium" tone="link">
+            {t(`practice.band.${view.band}`)}
+          </Text>
+          {` · ${daysText}`}
         </Text>
-        {` · ${daysText}`}
-      </Text>
-      <View style={styles.dots} accessibilityLabel={daysText}>
+      )}
+      <View style={styles.dots} accessibilityLabel={isRight ? undefined : daysText}>
         {days.map((day) => {
           const done = (plan.log[day] ?? 0) > 0;
           const written = reflectionOf(store, plan.id, day) !== null;
           const before = day < plan.createdOn;
+          const answer = isRight ? peopleRightDay(plan, day) : null;
+          const doneWords = isRight ? (answer ? t(`habitsHub.peopleRights.${answer}`) : null) : done ? t('habitsHub.day.done') : null;
           return (
             <Pressable
               key={day}
@@ -81,7 +87,7 @@ export function MonthPanel({ plan, view, today: d }: MonthPanelProps) {
               onPress={() => setOpenDay(day)}
               hitSlop={4}
               accessibilityRole="button"
-              accessibilityLabel={[shortDate(day), done ? t('habitsHub.day.done') : null, written ? t('habitsHub.day.written') : null].filter(Boolean).join(' · ')}
+              accessibilityLabel={[shortDate(day), doneWords, written ? t('habitsHub.day.written') : null].filter(Boolean).join(' · ')}
               style={({ pressed }) => [styles.dot, done && styles.dotDone, day === d && styles.dotToday, before && styles.dotBefore, pressed && styles.dotPressed]}
             >
               {written ? <View style={[styles.written, done && styles.writtenOnDone]} /> : null}

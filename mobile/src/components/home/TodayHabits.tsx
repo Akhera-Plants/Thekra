@@ -8,12 +8,13 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react-native';
-import type { LocalDate } from '@thekra/practice-core';
+import { isSlipsPlan, type LocalDate } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { homeDayHabits, type HomeDayHabits } from '@/lib/home/day-habits';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useAgendaActions, useAgendaRows, useDayAgenda, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
+import { SlipsRow } from '@/components/practice/habits/TodayRows';
 import { HabitRow } from '@/components/practice/hub/AgendaRows';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Icon, Text } from '@/ui';
@@ -57,8 +58,11 @@ export function TodayHabits({ today }: { today: LocalDate }) {
         </View>
       ) : null}
       <View>
-        {rows.map((row) =>
-          row.kind === 'habit' && shown.some((p) => p.id === row.item.planId) ? (
+        {rows.map((row) => {
+          const plan = row.kind === 'habit' ? shown.find((p) => p.id === row.item.planId) : undefined;
+          if (row.kind !== 'habit' || !plan) return null;
+          if (isSlipsPlan(plan)) return <SlipsRow key={row.key} plan={plan} title={row.title} today={today} />;
+          return (
             <HabitRow
               key={row.key}
               item={row.item}
@@ -70,8 +74,8 @@ export function TodayHabits({ today }: { today: LocalDate }) {
               onUndo={actions.undo}
               onMinimum={row.canMinimum ? actions.logMinimum : undefined}
             />
-          ) : null,
-        )}
+          );
+        })}
       </View>
       {asked > 0 && done === asked ? (
         <View style={styles.complete}>
