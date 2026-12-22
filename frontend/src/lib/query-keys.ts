@@ -82,6 +82,9 @@ export const queryKeys = {
     browser: ['push', 'browser'] as const,
   },
   session: ['session'] as const,
+  /** Whether links by e-mail are available (the same for everyone). */
+  authConfig: ['auth', 'config'] as const,
+  accountSecurity: (userId: string) => ['me', 'security', userId] as const,
   // ── Admin (Phase 6) ───────────────────────────────────────────────────────
   adminQuotes: {
     all: ['admin', 'quotes'] as const,

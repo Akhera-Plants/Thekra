@@ -8,6 +8,7 @@ import {
   Clock,
   EyeOff,
   Info,
+  KeyRound,
   Languages,
   Mic,
   Palette,
@@ -30,6 +31,7 @@ import { buttonVariants } from '@/components/shared/kit/button/variants';
 import { Switch } from '@/components/shared/kit/switch';
 import { ReciterChoices } from '@/components/shared/quote/RecitationButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useAccountSecurity } from '@/features/auth/hooks/useAccountSecurity';
 import { useSession } from '@/features/auth/hooks/useSession';
 import { useSignInHrefs } from '@/features/practice/hooks/useSignInHref';
 import { VaultPanel } from '@/features/practice/components/VaultPanel';
@@ -115,6 +117,7 @@ export function SettingsView() {
               <li>
                 <AccountSection user={user} />
               </li>
+              <SecurityRow />
               <li>
                 <AccountDataPanel />
               </li>
@@ -185,6 +188,14 @@ function LinkRow({ icon: Icon, label, value, hint, href }: { icon: LucideIcon; l
       </Link>
     </li>
   );
+}
+
+/** «الأمان وكلمة المرور»: says quietly when the address is not confirmed yet (and can be). */
+function SecurityRow() {
+  const t = useTranslations('account.security');
+  const { data } = useAccountSecurity();
+  const isUnverified = data?.emailEnabled === true && !data.emailVerified;
+  return <LinkRow icon={KeyRound} label={t('title')} hint={isUnverified ? t('hintUnverified') : t('hint')} href="/settings/security" />;
 }
 
 /** «أوقات الصلاة» with the city it uses (this browser's choice, in Arabic when its name is known), or that none is set. */

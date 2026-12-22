@@ -47,11 +47,13 @@ export const PAGE_ROUTES = [
   '/favorites',
   '/favorites/reminders',
   '/feelings/[tagSlug]',
+  '/forgot-password',
   '/good-deeds',
   '/good-deeds/[slug]',
   '/hadith/[id]',
   '/invite/[code]',
   '/login',
+  '/not-me',
   '/offline',
   '/practice',
   '/practice/habits',
@@ -68,11 +70,14 @@ export const PAGE_ROUTES = [
   '/quran/[surah]/[ayah]',
   '/reads',
   '/register',
+  '/reset-password',
   '/settings',
   '/settings/notifications',
   '/settings/prayer-times',
+  '/settings/security',
   '/sins',
   '/sins/[slug]',
+  '/verify-email',
 ] as const;
 
 const PAGE_PATTERNS = PAGE_ROUTES.map((route) => new RegExp(`^${route.replace(/\[[^\]]+\]/g, '[^/]+')}/?$`));

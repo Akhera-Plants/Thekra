@@ -3,11 +3,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from '@/lib/zod';
 import { toast } from 'sonner';
-import { CircleAlert } from 'lucide-react';
 
 import { Button } from '@/components/shared/kit/button';
 import { Input } from '@/components/ui/input';
@@ -20,8 +19,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { failureKey } from '@/lib/errors';
+import { useEmailEnabled } from '../hooks/useAccountSecurity';
 import { useLogin } from '../hooks/useLogin';
 import { nextPathFromLocation } from '../next-path';
+import { FormFailure } from './AccountFormParts';
 
 function loginSchema(t: (key: string) => string) {
   return z.object({
@@ -40,6 +41,8 @@ interface LoginFormProps {
 export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const t = useTranslations('auth');
   const tFeedback = useTranslations('feedback');
+  const tForgot = useTranslations('account.forgot');
+  const isEmailEnabled = useEmailEnabled();
   const router = useRouter();
   const { mutateAsync: login, isPending } = useLogin();
 
@@ -121,15 +124,15 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
           )}
         />
 
-        {serverError ? (
-          <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 px-3 py-2.5 text-sm leading-6 text-destructive">
-            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {serverError}
-          </p>
-        ) : null}
+        <FormFailure>{serverError}</FormFailure>
         <Button type="submit" variant="solid" tone="primary" size="md" className="w-full" disabled={isPending}>
           {isPending ? t('signingIn') : t('signIn')}
         </Button>
+        {isEmailEnabled ? (
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center self-center text-sm font-medium underline underline-offset-2">
+            {tForgot('link')}
+          </Link>
+        ) : null}
       </form>
     </Form>
   );
