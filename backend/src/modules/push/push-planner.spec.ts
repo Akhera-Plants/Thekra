@@ -173,9 +173,9 @@ describe('planPushes', () => {
     const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, eveningNudge: true };
     const nudges = run(store([plan()]), { prefs, locale: 'en' });
     expect(nudges.map((p) => [p.key, p.fireAt.toISOString(), p.body])).toEqual([
-      ['evening:2026-10-29', '2026-10-29T18:00:00.000Z', 'Little is left of your day; one minute keeps your streak'],
+      ['evening:2026-10-29', '2026-10-29T18:00:00.000Z', 'Little is left of your day; note what you did'],
       ['friday:2026-10-30', '2026-10-30T14:00:00.000Z', 'Two minutes with yourself: what you kept this week, and one step for the next'],
-      ['evening:2026-10-30', '2026-10-30T18:00:00.000Z', 'Little is left of your day; one minute keeps your streak'],
+      ['evening:2026-10-30', '2026-10-30T18:00:00.000Z', 'Little is left of your day; note what you did'],
     ]);
     expect(JSON.stringify(nudges)).not.toMatch(/my own title/);
     // The weekly review opens «محاسبة النفس» on its week; its day is the account's synced setting, not the browser's.

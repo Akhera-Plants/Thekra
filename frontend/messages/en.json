@@ -69,7 +69,7 @@
     "pageTitle": "About Thekra",
     "lead": "Verses of the Quran and authentic hadith, each with its source and grade, then a step that helps you do good.",
     "doorsLead": "Choose a gateway, then a topic, and read the verses and hadith on it. A good deed's page starts a habit; a sin's page starts \"Lighten\".",
-    "habitsLead": "Start a small habit and keep at it. \"Today\" holds what your day asks of your habits and ties of kinship, \"Periodic acts\" what comes on its days, and \"Self-review\" and \"My record\" look back on what has passed.",
+    "habitsLead": "Start a small habit and keep at it. \"All\" holds what your day asks of your habits and ties of kinship, \"Periodic acts\" what comes on its days, and \"Self-review\" and \"My record\" look back on what has passed.",
     "habitsCta": "Open My habits",
     "momentBody": "For the hour when your self pulls hard: open it to find one thing to do right now, and close it whenever you like.",
     "privacyTitle": "Your privacy",
@@ -235,15 +235,15 @@
       "export": "Export my data",
       "exportNote": "A file with everything stored in your account. The «Lighten» program stays encrypted in it.",
       "delete": "Delete my account",
-      "deleteNote": "The copy of your data on this device is kept.",
+      "deleteNote": "The account’s data on this device is deleted with it.",
       "deleteTitle": "Delete your account for good?",
-      "deleteBody": "Your account and everything stored in it on the server is deleted: habits, kinship, settings, favorites and the encrypted program. The copy on this device is kept. Enter your password to confirm.",
+      "deleteBody": "Your account and everything stored in it on the server is deleted: habits, kinship, settings, favorites and the encrypted program, and what is on this device goes with it. Enter your password to confirm.",
       "password": "Password",
       "passwordRequired": "Enter your password.",
       "wrongPassword": "The password is not correct.",
       "cancel": "Cancel",
       "deleteConfirm": "Delete the account",
-      "deleted": "Your account is deleted. Your data stays on this device.",
+      "deleted": "Your account and everything in it are deleted.",
       "dangerZone": "Delete zone",
       "exportAction": "Export"
     },
@@ -1520,7 +1520,7 @@
         "chooseOne": "Choose at least one habit.",
         "outside": "This deed’s time: {range}. Choose a time inside it."
       },
-      "added": "«{title}» is in your habits; you will find it under «Today».",
+      "added": "«{title}» is in your habits; you will find it under «All».",
       "freeMinutesQuestion": "How many minutes can you free up in your day after your obligations and roles? (optional)",
       "strategy": "A strategy",
       "days": "The days",
@@ -2506,7 +2506,7 @@
           "reward": {
             "label": "Reward",
             "question": "What makes it worth repeating?",
-            "example": "Example: calm, and I log it in «Today»."
+            "example": "Example: calm, and I log it in «All»."
           },
           "obstacle": {
             "label": "Obstacle",
@@ -2692,7 +2692,7 @@
       "intentionSwitch": "Today's intention every morning",
       "intentionOn": "Today's intention shows every morning until noon.",
       "intentionOff": "Today's intention is off.",
-      "intentionUntil": "Write it until noon; it shows under «Today».",
+      "intentionUntil": "Write it until noon; it shows under «All».",
       "intentionHint": "A small pledge each morning for today's practice. Turn it on if you wish.",
       "intentionWrite": "Write your intention",
       "eveningTitle": "Evening review",
@@ -2701,10 +2701,10 @@
       "startNow": "Start now",
       "weeklyTitle": "Weekly review",
       "weeklyDone": "You reviewed this week.",
-      "weeklyDay": "It shows under «Today» on {day}.",
+      "weeklyDay": "It shows under «All» on {day}.",
       "weeklyOff": "The weekly review is off. Pick its day to bring it back.",
       "pickDay": "Pick the day",
-      "pickDayHint": "The weekly review's day: your week starts on it in «Today», and its reminder comes.",
+      "pickDayHint": "The weekly review's day: your week starts on it in «All», and its reminder comes.",
       "noWeekly": "No weekly review",
       "save": "Save",
       "daySaved": "The review is now on {day}.",
@@ -2765,6 +2765,7 @@
       "commitmentTitle": "Your commitment to each habit",
       "commitmentLead": "The share of asked days you did it, over the last 30 days. Days marked “Sudden demands” count in full.",
       "fardLead": "Last {days} days: {within} within their time, {early} of them at the start of their time, and {qada} made up.",
+      "fardFullDays": "{count, plural, one {One day with all five prayers on time} other {{n} days with all five prayers on time}}",
       "fardCountNote": "The number under each prayer: how often you prayed it within its time; the filled part of the line is how often at its start.",
       "tabsLabel": "My record sections",
       "tabs": {
@@ -2935,7 +2936,7 @@
       "reminder": {
         "label": "Reminder for this habit",
         "onHint": "It reaches you at its times while notifications are on in this browser.",
-        "offHint": "No reminder for it; it stays in “Today” as it is.",
+        "offHint": "No reminder for it; it stays in “All” as it is.",
         "allOff": "All habit reminders are off now.",
         "openSettings": "Open Notifications"
       }
@@ -3725,7 +3726,7 @@
     "privacy": {
       "menu": "Privacy and hiding",
       "title": "Privacy and hiding",
-      "noCode": "Your program is on this device only and shows in “Habits”. Set a privacy code to keep it in your account, locked and hidden.",
+      "noCode": "Your program is on this device only and shows in “My habits”. Set a privacy code to keep it in your account, locked and hidden.",
       "withCode": "Your programs are kept in your account, locked with your code.",
       "saveCode": "Save the code",
       "saved": "Your program is kept in your account, locked, and hidden in “Habits”.",

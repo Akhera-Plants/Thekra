@@ -306,10 +306,10 @@
     "exportData": "Export my data",
     "exportFailed": "Could not export the data.",
     "deleteAccount": "Delete account",
-    "deleteAccountBody": "Your account and what is stored for it on the server are deleted for good. The data on this device stays as it is.",
+    "deleteAccountBody": "Your account and what is stored for it on the server are deleted for good, and what is on this device goes with it.",
     "passwordPlaceholder": "Password",
     "deleteConfirm": "Delete my account",
-    "deleted": "Your account was deleted. The data on this device stays as it is.",
+    "deleted": "Your account and everything in it are deleted.",
     "deleteFailed": "Could not delete the account.",
     "wrongPassword": "Wrong password.",
     "syncLast": "last sync {{time}}",
@@ -516,7 +516,7 @@
       "sinHeartBody": "A sound heart needs two things: close the doors to the sin, and fill your time with good deeds so it holds firm against temptation.",
       "channelName": "Reminders",
       "wirdTitle": "Today's practice",
-      "eveningBody": "Little is left of your day; one minute keeps your streak",
+      "eveningBody": "Little is left of your day; note what you did",
       "fridayTitle": "Self-review",
       "fridayBody": "Two minutes with yourself: what you kept this week, and one step for the next",
       "digestBody_one": "You have 1 act today",
@@ -908,7 +908,7 @@
         "heartNoteLabel": "A line about your heart",
         "heartNotePlaceholder": "A line about how you are, if you like",
         "messageLabel": "Write a message to yourself",
-        "messageFull": "Your messages are full ({{max}}). Delete one under «Habits» to write a new one.",
+        "messageFull": "Your messages are full ({{max}}). Delete one under «My habits» to write a new one.",
         "missed_one": "Not done on 1 day",
         "missed_other": "Not done on {{count}} days"
       },
@@ -1434,7 +1434,7 @@
     "privacySheet": {
       "menu": "Privacy and hiding",
       "title": "Privacy and hiding",
-      "noCode": "Your program is on this device only and shows in “Habits”. Set a privacy code to keep it in your account, locked and hidden.",
+      "noCode": "Your program is on this device only and shows in “My habits”. Set a privacy code to keep it in your account, locked and hidden.",
       "withCode": "Your programs are kept in your account, locked with your code.",
       "saveCode": "Save the code",
       "saved": "Your program is kept in your account, locked, and hidden in “Habits”.",
@@ -2766,7 +2766,7 @@
       "action": "Archive",
       "menuHint": "Leaves Today and the three habits",
       "confirmTitle": "Archive “{{habit}}”?",
-      "confirmBody": "It leaves “Today” and does not count toward your three habits; its history stays in My record. After more than {{days}} days in the archive, its progress starts again when you bring it back.",
+      "confirmBody": "It leaves “All” and does not count toward your three habits; its history stays in “My record”. After more than {{days}} days in the archive, its progress starts again when you bring it back.",
       "full": "The archive is full ({{max}}). Delete one from it first.",
       "doneToast": "“{{habit}}” archived",
       "since": "since {{date}}",
@@ -3006,7 +3006,7 @@
       "reminder": {
         "label": "Reminder for this habit",
         "onHint": "It reaches you at its times on this device.",
-        "offHint": "No reminder for it; it stays in “Today” as it is.",
+        "offHint": "No reminder for it; it stays in “All” as it is.",
         "allOff": "All habit reminders are off now. Turn them on in Notifications below."
       },
       "editHabit": "Edit habit"
