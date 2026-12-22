@@ -20,6 +20,9 @@ import type { SurahSummaryDto } from './entities/surah-summary.entity.js';
 
 const SURAHS_CACHE_TTL_MS = 60_000;
 
+/** Ayahs in the longest surah (al-Baqarah). */
+const MAX_AYAH_NUMBER = 286;
+
 @Injectable()
 export class QuranService {
   private surahsCache: {
@@ -219,6 +222,10 @@ export class QuranService {
         code: 'INVALID_AYAH_NUMBER',
         message: 'Ayah number must be a positive integer',
       });
+    }
+    // The longest surah has 286 ayahs; a bigger number cannot exist and would overflow Prisma's Int (W1-10).
+    if (ayahNumber > MAX_AYAH_NUMBER) {
+      throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND', message: 'Ayah not found' });
     }
 
     const locale = query.lang ?? 'ar';
