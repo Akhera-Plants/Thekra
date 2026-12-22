@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { QuoteType } from '@/lib/types/enums';
 import { ArabicText } from '../ArabicText';
-import { stripOuterQuotes } from '@/lib/texts/quote-text';
+import { spaceAfterColon, stripOuterQuotes } from '@/lib/texts/quote-text';
 
 interface QuoteBodyProps {
   quote: {
@@ -47,7 +47,7 @@ export function QuoteBody({ quote, size = 'xl', className, children }: QuoteBody
           className,
         )}
       >
-        {stripOuterQuotes(english)}
+        {stripOuterQuotes(spaceAfterColon(english))}
         {children}
       </blockquote>
     );
