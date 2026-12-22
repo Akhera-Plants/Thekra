@@ -67,14 +67,14 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto, @Req() req: Record<string, unknown>) {
-    const attempt = this.loginAttempts.keyOf(dto.email, this.clientIp.resolve(req));
-    this.loginAttempts.assertOpen(attempt);
+    const clientIp = this.clientIp.resolve(req);
+    this.loginAttempts.assertOpen(dto.email, clientIp);
     try {
       const result = await this.authService.login(dto);
-      this.loginAttempts.clear(attempt);
+      this.loginAttempts.recordSuccess(dto.email, clientIp);
       return { data: result };
     } catch (error) {
-      if (error instanceof UnauthorizedException) this.loginAttempts.recordFailure(attempt);
+      if (error instanceof UnauthorizedException) this.loginAttempts.recordFailure(dto.email, clientIp);
       throw error;
     }
   }

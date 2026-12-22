@@ -1,33 +1,75 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 
-/** Wrong passwords for one email from one address before sign-in pauses there, and for how long. */
-export const LOGIN_FAILURE_LIMIT = 10;
-export const LOGIN_FAILURE_WINDOW_MS = 15 * 60_000;
+interface FailureRule {
+  /** Wrong passwords within `windowMs` before sign-in pauses for `blockMs`. */
+  limit: number;
+  windowMs: number;
+  blockMs: number;
+}
+
+/** One email from one address: strict, as a guesser on one address is plainly one person. */
+export const PER_ADDRESS_RULE: FailureRule = { limit: 10, windowMs: 15 * 60_000, blockMs: 15 * 60_000 };
+/** One email from any address: high limit and a short pause, so guessing spread over many addresses slows to about
+ * one try per 5 minutes without locking the member out for long. */
+export const PER_EMAIL_RULE: FailureRule = { limit: 50, windowMs: 60 * 60_000, blockMs: 5 * 60_000 };
 const MAX_TRACKED = 10_000;
 
+interface Entry {
+  count: number;
+  resetAt: number;
+  blockedUntil: number;
+}
+
+/** Failed attempts under one rule, kept in this instance's memory like the rate limiter (أ-12). */
+class FailureCounter {
+  private readonly entries = new Map<string, Entry>();
+
+  constructor(private readonly rule: FailureRule) {}
+
+  isBlocked(key: string, now: number): boolean {
+    const entry = this.entries.get(key);
+    if (entry && entry.resetAt <= now && entry.blockedUntil <= now) this.entries.delete(key);
+    return (entry?.blockedUntil ?? 0) > now;
+  }
+
+  fail(key: string, now: number): void {
+    let entry = this.entries.get(key);
+    if (!entry || entry.resetAt <= now) {
+      this.makeRoom(now);
+      entry = { count: 0, resetAt: now + this.rule.windowMs, blockedUntil: entry?.blockedUntil ?? 0 };
+      this.entries.set(key, entry);
+    }
+    entry.count += 1;
+    if (entry.count >= this.rule.limit) entry.blockedUntil = now + this.rule.blockMs;
+  }
+
+  clear(key: string): void {
+    this.entries.delete(key);
+  }
+
+  private makeRoom(now: number): void {
+    if (this.entries.size < MAX_TRACKED) return;
+    for (const [key, entry] of this.entries) if (entry.resetAt <= now && entry.blockedUntil <= now) this.entries.delete(key);
+    if (this.entries.size >= MAX_TRACKED) this.entries.delete(this.entries.keys().next().value!);
+  }
+}
+
 /**
- * Second sign-in limit, on top of 5 a minute per address: wrong passwords per email AND address. Only failures
- * count and a success clears them, so wrong attempts from someone else's address never lock the member out of
- * their own account (round 9, W1-1). Kept in this instance's memory, like the rate limiter (أ-12).
+ * Second sign-in limit, on top of 5 requests a minute per address (round 9, W1-1). Only wrong passwords count and a
+ * successful sign-in clears both counts. The trade-off: a count per email alone let anyone lock a member out with ten
+ * wrong passwords, and a count per email and address alone let guessing spread over many addresses run freely. So the
+ * strict count is per email and address (someone else's address never locks the member out), and a much looser count
+ * per email only slows guessing from many addresses with short pauses. No CAPTCHA: it would add a dependency.
  */
 @Injectable()
 export class LoginAttempts {
-  private readonly failures = new Map<string, { count: number; resetAt: number }>();
+  private readonly perAddress = new FailureCounter(PER_ADDRESS_RULE);
+  private readonly perEmail = new FailureCounter(PER_EMAIL_RULE);
 
-  keyOf(email: unknown, clientIp: string): string {
-    const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
-    return `${normalized}|${clientIp}`;
-  }
-
-  /** Throws 429 while this email has had too many wrong passwords from this address. */
-  assertOpen(key: string, now = Date.now()): void {
-    const entry = this.failures.get(key);
-    if (!entry) return;
-    if (entry.resetAt <= now) {
-      this.failures.delete(key);
-      return;
-    }
-    if (entry.count >= LOGIN_FAILURE_LIMIT) {
+  /** Throws 429 while this email is paused, from this address or from everywhere. */
+  assertOpen(email: unknown, clientIp: string, now = Date.now()): void {
+    const keys = keysOf(email, clientIp);
+    if (this.perAddress.isBlocked(keys.address, now) || this.perEmail.isBlocked(keys.email, now)) {
       throw new HttpException(
         { code: 'RATE_LIMIT_EXCEEDED', message: 'Too many wrong passwords; try again later.' },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -35,22 +77,20 @@ export class LoginAttempts {
     }
   }
 
-  recordFailure(key: string, now = Date.now()): void {
-    const entry = this.failures.get(key);
-    if (entry && entry.resetAt > now) {
-      entry.count += 1;
-      return;
-    }
-    if (this.failures.size >= MAX_TRACKED) this.forgetExpired(now);
-    if (this.failures.size >= MAX_TRACKED) this.failures.delete(this.failures.keys().next().value!);
-    this.failures.set(key, { count: 1, resetAt: now + LOGIN_FAILURE_WINDOW_MS });
+  recordFailure(email: unknown, clientIp: string, now = Date.now()): void {
+    const keys = keysOf(email, clientIp);
+    this.perAddress.fail(keys.address, now);
+    this.perEmail.fail(keys.email, now);
   }
 
-  clear(key: string): void {
-    this.failures.delete(key);
+  recordSuccess(email: unknown, clientIp: string): void {
+    const keys = keysOf(email, clientIp);
+    this.perAddress.clear(keys.address);
+    this.perEmail.clear(keys.email);
   }
+}
 
-  private forgetExpired(now: number): void {
-    for (const [key, entry] of this.failures) if (entry.resetAt <= now) this.failures.delete(key);
-  }
+function keysOf(email: unknown, clientIp: string): { address: string; email: string } {
+  const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  return { address: `${normalized}|${clientIp}`, email: normalized };
 }

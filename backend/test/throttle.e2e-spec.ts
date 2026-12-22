@@ -8,7 +8,7 @@
  *
  * W1-1 (round 9): the site's /api/auth/* handlers reach the API from one Vercel function, so they pass the
  * visitor's IP in X-Thekra-Client-IP with AUTH_PROXY_SECRET. The limiter trusts that header only with the
- * right secret, and wrong passwords pause sign-in per email and address (LoginAttempts).
+ * right secret. Wrong passwords pause sign-in per email and address (strict) and per email (loose): LoginAttempts.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -91,6 +91,15 @@ describe('Rate limiting (e2e)', () => {
     } finally {
       process.env['THROTTLE_IN_TEST'] = 'true';
     }
+  });
+
+  it('guessing one email from many addresses pauses after 50 wrong passwords', async () => {
+    const server = app.getHttpServer();
+    const email = `spread-${randomUUID()}@thekra.test`;
+    for (let i = 0; i < 50; i++) {
+      await request(server).post('/v1/auth/login').set(fromVisitor(`100.65.0.${i + 1}`)).send({ email, password: 'wrong-password' }).expect(401);
+    }
+    await request(server).post('/v1/auth/login').set(fromVisitor('100.65.1.1')).send({ email, password: 'wrong-password' }).expect(429);
   });
 
   it('POST /v1/quotes/:id/reports → 429 after 5 reports per minute', async () => {
