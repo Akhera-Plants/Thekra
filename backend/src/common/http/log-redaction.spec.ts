@@ -1,5 +1,10 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Writable } from 'node:stream';
+import { pinoHttp } from 'pino-http';
 import { describe, expect, it } from 'vitest';
-import { redactRequestLog } from './log-redaction.js';
+import { PROXY_SECRET_HEADER } from '../guards/client-ip-throttler.guard.js';
+import { LOG_REDACT_PATHS, redactRequestLog } from './log-redaction.js';
 
 describe('redactRequestLog', () => {
   it('writes the beta-notes device key as [redacted] in url and query', () => {
@@ -13,5 +18,39 @@ describe('redactRequestLog', () => {
 
   it('leaves other urls as they are', () => {
     expect(redactRequestLog({ url: '/v1/sins?page=2' }).url).toBe('/v1/sins?page=2');
+  });
+});
+
+describe('LOG_REDACT_PATHS', () => {
+  it('keeps the authorization and the proxy secret headers out of the request log', async () => {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk: Buffer, _enc, done) {
+        lines.push(chunk.toString());
+        done();
+      },
+    });
+    const logger = pinoHttp({ redact: LOG_REDACT_PATHS, serializers: { req: redactRequestLog } }, stream);
+    const server = createServer((req, res) => {
+      logger(req, res);
+      res.end('ok');
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    const res = await fetch(`http://127.0.0.1:${port}/v1/auth/login`, {
+      headers: {
+        connection: 'close',
+        authorization: 'Bearer access-secret',
+        [PROXY_SECRET_HEADER]: 'proxy-secret-value',
+        'x-thekra-client-ip': '203.0.113.9',
+      },
+    });
+    await res.text();
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    const log = lines.join('');
+    expect(log).toContain('203.0.113.9');
+    expect(log).not.toContain('proxy-secret-value');
+    expect(log).not.toContain('access-secret');
   });
 });
