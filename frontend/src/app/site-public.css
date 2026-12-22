@@ -202,3 +202,5 @@
 [dir=rtl] .edge-fade{--fade-dir:left}
 /* Beta notes on: room under the page for the floating «ملاحظة» button (round 9, ر14). */
 html[data-beta-notes] body{padding-bottom:4.5rem}
+/* On a phone, a sentence to read is 16px; only short labels stay smaller (round 9, و19). */
+@media(max-width:650px){.site-public :is(.page-lead,.about-fact__line,.next-step p,.empty-state p,.page-footnote,.section-side-heading p,.sources-heading p),main :is(p,figcaption,dd).text-sm,main span.text-sm:is(.leading-6,.leading-7){font-size:1rem}}

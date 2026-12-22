@@ -481,7 +481,7 @@ function ReflectionForm({ plan, date, context }: { plan: Plan; date: string; con
         <Field id={ids.hard} label={t('hard')} value={hard} onChange={setHard} rows={2} />
       </div>
       <Field id={ids.note} label={t('note')} value={note} onChange={setNote} rows={3} />
-      <p className="text-xs text-muted-foreground">{t('optional')}</p>
+      <p className="text-sm text-muted-foreground">{t('optional')}</p>
       <Button type="submit" variant="outline" tone="primary" className="self-start" disabled={!changed}>
         {t('save')}
       </Button>
@@ -609,8 +609,9 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
           {t('doneDays', { count: doneDays, n: formatDigits(doneDays), total: formatDigits(days.length) })}
         </p>
       </div>
-      {/* Round 7 (C4): a day opens what was logged and written on it; a day with words carries a small dot. */}
-      <ol className="grid grid-cols-10 gap-1.5 sm:max-w-md sm:grid-cols-15" aria-label={heading}>
+      {/* Round 7 (C4): a day opens what was logged and written on it; a day with words carries a small dot. A week per
+          row on a phone, so each day is a 44px target (round 9, و18). */}
+      <ol className="grid grid-cols-7 gap-1 sm:max-w-md sm:grid-cols-15 sm:gap-1.5" aria-label={heading}>
         {days.map((day) => {
           const written = reflectionOf(context.snapshot.store, plan.id, day.date) !== null;
           const label = `${formatGregorian(day.date, locale, true)}: ${t(`level.${day.level}`)}${written ? ` · ${t('written')}` : ''}`;
