@@ -8,9 +8,10 @@
  * `storage.ts` drops programs for this reason.
  *
  * Owner decision (2026-12-22, replacing 2026-10-28, roadmap §4.1): the target is leaving the sin, for both categories,
- * and a member who says leaving at once is very hard may take the gradual path, a sin against people's rights too (its
- * page shows an-Nawawi's words on returning rights, so the category stays). Owner, round 8: the program helps with not going back to the sin only, never with
- * returning rights, so both categories walk the same stages; the ruling on returning rights shows once, when it is added.
+ * and a member who says leaving at once is very hard may take the gradual path. A sin against people's rights has no
+ * path by steps, no count and no number (owner, same day; `plan.ts` `isPeopleRight`): after a fall the member gives what
+ * he can of the right, beside an-Nawawi's fourth condition. Owner, round 8: both categories walk the same stages, and the
+ * ruling on returning rights shows once, when the program is added.
  *
  * Wording rule: no streaks, no counters of falls, no failure words. A fall leads to the «خربانة؟ صلّحها» content.
  * «منهجية الزلّات» (owner 2026-12-21): a program is a daily sin habit too. The two states of «زللتُ» are its slip days,
@@ -436,7 +437,8 @@ export function startProgram(input: StartProgramInput, now: IsoTime = nowIso()):
     sinSlug: input.sinSlug,
     ...(ownName !== null ? { ownName } : {}),
     category: input.category,
-    path: pathFor(input.hardToLeaveAtOnce),
+    // People's rights are not left by steps (owner, 2026-12-22): the member gives what he can of the right.
+    path: input.category === 'haqq_ibad' ? 'cut' : pathFor(input.hardToLeaveAtOnce),
     startedOn: input.startedOn,
     checkIns: [],
     updatedAt: now,

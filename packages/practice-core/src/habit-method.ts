@@ -356,7 +356,7 @@ function spread(lo: number, hi: number): number[] {
 
 /** The numbers a middle step may take (1 up to one below what the member does now), or null when there is none. */
 export function stepRange(plan: Plan): { min: number; max: number } | null {
-  if (!isSlipsPlan(plan)) return null;
+  if (!isSlipsPlan(plan) || isPeopleRight(plan)) return null;
   const max = Math.max(plan.method?.current ?? 0, ...Object.values(plan.slips ?? {})) - 1;
   return max >= 1 ? { min: 1, max } : null;
 }
@@ -375,7 +375,7 @@ export interface StepStatus {
 
 /** The middle step a sin habit is on, or null while its target is 0. */
 export function stepStatus(plan: Plan, today: LocalDate, config: MethodConfig = methodConfig()): StepStatus | null {
-  const target = isSlipsPlan(plan) ? (plan.method?.target ?? 0) : 0;
+  const target = isSlipsPlan(plan) && !isPeopleRight(plan) ? (plan.method?.target ?? 0) : 0;
   if (target === 0) return null;
   const until = plan.method?.stepUntil ?? null;
   const daysLeft = until === null ? null : Math.max(0, diffDays(today, until) + 1);
@@ -399,6 +399,7 @@ function withTarget(m: HabitMethod, target: number, today: LocalDate, days?: num
 export function setStep(plan: Plan, target: number, today: LocalDate, days?: number, now: IsoTime = nowIso()): Plan {
   const m = plan.method;
   if (!m || !isSlipsPlan(plan)) throw new RangeError('Not a slips plan');
+  if (isPeopleRight(plan)) throw new RangeError("People's rights have no step");
   const max = Math.max(stepRange(plan)?.max ?? 0, m.target ?? 0);
   if (!Number.isInteger(target) || target < 0 || target > max) throw new RangeError('The step must be a whole number below what the member does now');
   return { ...plan, method: withTarget(m, target, today, days), updatedAt: now };
@@ -406,6 +407,7 @@ export function setStep(plan: Plan, target: number, today: LocalDate, days?: num
 
 /** What a relapse offers: lower amounts for an act of worship, a middle step for a sin (above the present target). */
 export function relapseChoices(plan: Plan, config: MethodConfig = methodConfig()): number[] {
+  if (isPeopleRight(plan)) return [];
   if (isSlipsPlan(plan)) {
     const target = plan.method?.target ?? 0;
     const current = plan.method?.current ?? target;

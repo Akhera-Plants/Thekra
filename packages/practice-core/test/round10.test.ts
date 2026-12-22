@@ -123,7 +123,7 @@ describe('the reason of a «مانع شرعي» day stays on the device', () => 
 describe('the target of every sin is 0; the middle step is the member\'s own', () => {
   const sin = (current: number): Plan =>
     createPlan(
-      { id: 's', deedSlug: 'hifz-al-lisan', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current, target: 0 }) },
+      { id: 's', deedSlug: 'sidq', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current, target: 0 }) },
       NOW,
     );
 

@@ -46,6 +46,7 @@ import {
   presence,
   programCounters,
   programRunStatus,
+  relapseChoices,
   restorePlanInStore,
   returnOffer,
   RIGHT_GIVEN,
@@ -53,8 +54,11 @@ import {
   runStatus,
   serializeStore,
   setMethodConfig,
+  setStep,
   shareSuggestion,
   startProgram,
+  stepRange,
+  stepStatus,
   unloggedDays,
   unmarkMadeUp,
   validatePlan,
@@ -260,6 +264,18 @@ describe('no number is given for it', () => {
     // Nothing measured: nothing raises the limit.
     expect(limits(store(right(), { ...right(), id: 'r2' }, { ...right(), id: 'r3' }), TODAY).sin).toMatchObject({ max: 3, full: true });
     expect(limits(store({ ...right(), createdOn: '2025-01-01' }), TODAY).sin.count).toBe(0);
+  });
+});
+
+describe('no middle step', () => {
+  it('is offered or taken, and one stored before is not read', () => {
+    const old = { ...right({ target: 3 }), method: { ...newMethod(START, { current: 6, target: 3 }), stepUntil: TODAY } };
+    expect(validatePlan(old)).toBe(null);
+    expect(stepRange(old)).toBe(null);
+    expect(stepStatus(old, TODAY)).toBe(null);
+    expect(relapseChoices(old)).toEqual([]);
+    expect(() => setStep(old, 2, TODAY, undefined, NOW)).toThrow(RangeError);
+    expect(startProgram({ sinSlug: 'ghibah', category: 'haqq_ibad', hardToLeaveAtOnce: true, startedOn: START }, NOW).path).toBe('cut');
   });
 });
 

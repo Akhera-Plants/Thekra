@@ -36,11 +36,12 @@ function withCheckIns(p: SinProgram, from: string, days: number[]): SinProgram {
 }
 
 describe('paths (owner decision 2026-12-22)', () => {
-  it('is gradual only when the member says leaving at once is very hard, for both categories', () => {
+  it('is gradual only when the member says leaving at once is very hard, and never for people\'s rights', () => {
     expect(pathFor(true)).toBe('gradual');
     expect(pathFor(false)).toBe('cut');
-    const p = startProgram({ sinSlug: 'ghiba', category: 'haqq_ibad', hardToLeaveAtOnce: true, startedOn: START });
-    expect(p).toMatchObject({ path: 'gradual', category: 'haqq_ibad' });
+    const p = startProgram({ sinSlug: 'ghiba', category: 'haqq_allah', hardToLeaveAtOnce: true, startedOn: START });
+    expect(p).toMatchObject({ path: 'gradual', category: 'haqq_allah' });
+    expect(startProgram({ sinSlug: 'ghiba', category: 'haqq_ibad', hardToLeaveAtOnce: true, startedOn: START }).path).toBe('cut');
     expect(validateProgram(p)).toBeNull();
   });
 
