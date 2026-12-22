@@ -699,13 +699,14 @@ export function isFastingPlan(plan: Pick<Plan, 'deedSlug'>): boolean {
  * wrong date is worse than none; any other rule that cannot be evaluated counts as due.
  */
 export function isPlanDueOn(plan: Plan, date: LocalDate, fallback?: Rule, opts?: RuleOptions): boolean {
-  if (isFastingPlan(plan) && isForbiddenFastingDay(date, opts?.hijriOffset ?? 0)) return false;
   const rule = plan.rule ?? fallback;
-  if (!rule) return true;
   try {
+    if (isFastingPlan(plan) && isForbiddenFastingDay(date, opts?.hijriOffset ?? 0)) return false;
+    if (!rule) return true;
     return isDue(rule, date, opts);
   } catch {
-    return !isHijriRule(rule);
+    // A bad Hijri offset (checked when settings are read, so rare) must not break the whole list.
+    return rule === undefined || !isHijriRule(rule);
   }
 }
 

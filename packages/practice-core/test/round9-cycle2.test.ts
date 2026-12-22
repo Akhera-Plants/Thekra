@@ -10,6 +10,7 @@ import {
   createPlan,
   emptyStore,
   isDailyPlan,
+  isPlanDueOn,
   localChanges,
   logDone,
   MAX_SYNCED_EXCUSED_DAYS,
@@ -121,5 +122,13 @@ describe('ر2 of the UI review: the slips line against the target', () => {
     expect(slipsCountKey(3, 3)).toBe('count');
     expect(slipsCountKey(5, 2)).toBe('countOver');
     expect(slipsCountKey(3, 0)).toBe('countZero');
+  });
+});
+
+describe('ر11: a bad Hijri offset does not throw for a fast', () => {
+  it('answers instead of throwing', () => {
+    const fast = habit('f', '2026-12-01', { deedSlug: 'siyam', unit: 'times', amount: 1 });
+    expect(isPlanDueOn(fast, '2026-12-21', undefined, { hijriOffset: 9 })).toBe(true);
+    expect(isPlanDueOn(fast, '2026-12-21', { kind: 'weekdays', days: [1] }, { hijriOffset: 9 })).toBe(true);
   });
 });
