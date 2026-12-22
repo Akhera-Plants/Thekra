@@ -206,6 +206,7 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
           variant="underline"
           size="hugged"
           className="min-w-0"
+          fadeEdges
           listClassName="mb-6 w-full gap-0 overflow-x-auto [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden [&>button]:px-2 sm:[&>button]:px-3"
           items={TABS.map((key) => ({ value: key, label: t(`tabs.${key}`) }))}
         >

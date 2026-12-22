@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { ClipboardCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/shared/kit/button';
+import { useEdgeFade } from '@/hooks/use-edge-fade';
 import { Link, usePathname } from '@/i18n/navigation';
-import { cn, hiddenEnds } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { HABITS_TABS, habitsTabOf, REVIEW_HREF } from './habits-tabs';
 
 /**
@@ -18,33 +19,13 @@ export function HabitsTabBar() {
   const t = useTranslations('practice.tabs');
   const current = habitsTabOf(usePathname());
   const rowRef = useRef<HTMLUListElement>(null);
-  // A hidden end fades out, so a phone shows there is more to scroll to (round 9, و20).
-  useEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    const mark = () => {
-      const ends = hiddenEnds(row);
-      row.style.setProperty('--fade-start', ends.start ? '2.5rem' : '0px');
-      row.style.setProperty('--fade-end', ends.end ? '2.5rem' : '0px');
-    };
-    mark();
-    row.addEventListener('scroll', mark, { passive: true });
-    const observer = new ResizeObserver(mark);
-    observer.observe(row);
-    return () => {
-      row.removeEventListener('scroll', mark);
-      observer.disconnect();
-    };
-  }, []);
+  useEdgeFade(rowRef);
   return (
     <nav aria-label={t('label')} className="w-full border-b border-border" data-tour="tabs">
       <ul
         ref={rowRef}
         className={cn(
-          '-mb-px flex w-full gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden',
-          '[--fade-end:0px] [--fade-start:0px]',
-          '[mask-image:linear-gradient(to_var(--fade-dir),transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)]',
-          '[--fade-dir:right] rtl:[--fade-dir:left]',
+          'edge-fade -mb-px flex w-full gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden',
         )}
       >
         {HABITS_TABS.map((tab) => {

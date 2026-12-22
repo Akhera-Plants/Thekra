@@ -194,3 +194,6 @@
 @media(max-width:359px){.header-start{gap:4px}.site-public .header-auth .auth-button{padding-inline:10px}}
 @media(max-width:419px){.drawer-prefs{display:flex}.site-header .main-nav>:is([data-locale-switch],.theme-toggle){display:none}}
 @media(max-width:650px){.site-public .footer-links{gap:0}.site-public :is(.footer-links,.breadcrumbs) a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding-block:0}.site-public .brand{min-height:44px}.site-public .featured-reminder .icon-button{width:44px;height:44px}}
+/* A row that scrolls sideways fades out at its hidden end (`useEdgeFade` sets the two lengths; round 9, و20 and ر8). */
+.edge-fade{--fade-start:0px;--fade-end:0px;--fade-dir:right;mask-image:linear-gradient(to var(--fade-dir),transparent,black var(--fade-start),black calc(100% - var(--fade-end)),transparent)}
+[dir=rtl] .edge-fade{--fade-dir:left}
