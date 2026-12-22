@@ -19,7 +19,7 @@ import { QuoteSources, QuoteTypeChip } from './QuoteTypeChip';
 import { QuoteBody } from './QuoteBody';
 import { FavoriteButton } from './FavoriteButton';
 import { QuoteMoreMenu } from './QuoteMoreMenu';
-import { RecitationButton, RecitationReciter } from './RecitationButton';
+import { VerseRecitation } from './RecitationButton';
 import { Button } from '@/components/shared/kit/button';
 import { ShareButton } from '../share/ShareButton';
 import { useQuoteSharePayload } from '../share/useQuoteSharePayload';
@@ -289,44 +289,6 @@ export function QuoteCard({
               ) : null}
             </div>
 
-            {/* A verse: «الأنعام | 6:121» only — «القرآن الكريم» adds nothing beside «آية قرآنية» (B8). */}
-            {isQuran && quote.quran && (surahName || (quote.quran.surahNumber && quote.quran.ayahNumber)) ? (
-              <span
-                className={cn(
-                  'inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full',
-                  'border border-border/70 bg-background/80 px-2.5 py-1 text-[0.8125rem] text-foreground md:text-[0.875rem]',
-                  arabic && 'font-arabic-ui',
-                )}
-              >
-                {surahName ? (
-                  <span
-                    dir={arabic ? 'rtl' : undefined}
-                    lang={arabic ? 'ar' : 'en'}
-                    className="min-w-0 truncate"
-                  >
-                    {surahName}
-                  </span>
-                ) : null}
-                {quote.quran.surahNumber && quote.quran.ayahNumber ? (
-                  <>
-                    <span
-                      aria-hidden
-                      className="h-3 w-px shrink-0 bg-border"
-                    />
-                    {/* Deliberate dir="ltr": «2:255» must read surah:ayah in both locales. */}
-                    <bdi
-                      dir="ltr"
-                      className="tabular-nums text-muted-foreground"
-                    >
-                      <FormattedNumber value={quote.quran.surahNumber} />
-                      :
-                      <FormattedNumber value={quote.quran.ayahNumber} />
-                    </bdi>
-                  </>
-                ) : null}
-              </span>
-            ) : null}
-
             {isHadith && (narrator || (isAthar && quote.atharSpeakerAr) || isWeak) ? (
               <div className="flex min-w-0 flex-col items-start gap-1.5">
                 {narrator ? (
@@ -384,11 +346,8 @@ export function QuoteCard({
           </div>
 
           {showFavorite || shareable ? (
-            // Card actions, one 44px icon each: listen (verses), share, save, «⋯» (report, W-04).
+            // Card actions, one 44px icon each: share, save, «⋯» (report, W-04).
             <div className="-me-2 -mt-1 flex shrink-0 items-center">
-              {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-                <RecitationButton surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} />
-              ) : null}
               {shareable ? (
                 <ShareButton
                   payload={sharePayload}
@@ -410,8 +369,47 @@ export function QuoteCard({
               {isHadith ? <QuoteMoreMenu quoteId={quote.id} /> : null}
             </div>
           ) : null}
-          {isQuran && quote.quran?.surahNumber && quote.quran.ayahNumber ? (
-            <RecitationReciter surah={quote.quran.surahNumber} ayah={quote.quran.ayahNumber} className="mt-1 basis-full" />
+          {/* A verse: «الأنعام | 6:121» only — «القرآن الكريم» adds nothing beside «آية قرآنية» (B8) — then its listen button
+              and «تغيير القارئ» beside it. On the narrowest phones the two take their own line, so the listen button
+              keeps its place when the second appears. */}
+          {isQuran && quote.quran && (surahName || (quote.quran.surahNumber && quote.quran.ayahNumber)) ? (
+            <div className="mt-2 flex basis-full flex-wrap items-center gap-x-2 gap-y-1.5">
+              <span
+                className={cn(
+                  'inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full',
+                  'border border-border/70 bg-background/80 px-2.5 py-1 text-[0.8125rem] text-foreground md:text-[0.875rem]',
+                  arabic && 'font-arabic-ui',
+                )}
+              >
+                {surahName ? (
+                  <span
+                    dir={arabic ? 'rtl' : undefined}
+                    lang={arabic ? 'ar' : 'en'}
+                    className="min-w-0 truncate"
+                  >
+                    {surahName}
+                  </span>
+                ) : null}
+                {quote.quran.surahNumber && quote.quran.ayahNumber ? (
+                  <>
+                    <span
+                      aria-hidden
+                      className="h-3 w-px shrink-0 bg-border"
+                    />
+                    {/* Deliberate dir="ltr": «2:255» must read surah:ayah in both locales. */}
+                    <bdi
+                      dir="ltr"
+                      className="tabular-nums text-muted-foreground"
+                    >
+                      <FormattedNumber value={quote.quran.surahNumber} />
+                      :
+                      <FormattedNumber value={quote.quran.ayahNumber} />
+                    </bdi>
+                  </>
+                ) : null}
+              </span>
+              <VerseRecitation quote={quote} className="max-[359px]:basis-full" />
+            </div>
           ) : null}
         </header>
 

@@ -1,5 +1,5 @@
 import { collapsedText, spokenLabel, stripOuterQuotes, verseSourceLine } from '@/lib/quote-text';
-import { ayahAudioUrl } from '@/lib/audio/recitation';
+import { ayahAudioUrl, isVerseKey, recitationKey } from '@/lib/audio/recitation';
 
 describe('stripOuterQuotes (A-04)', () => {
   it('removes guillemets that wrap the whole text', () => {
@@ -68,5 +68,14 @@ describe('spokenLabel (round 9 ت-23)', () => {
     expect(spokenLabel(['الطاعات', 'أبواب الخير.', 'ادخل'], '، ')).toBe('الطاعات، أبواب الخير، ادخل');
     expect(spokenLabel(['حال يومي', 'حال يومي'], '، ')).toBe('حال يومي');
     expect(spokenLabel(['اللحظات', null, '3'], '، ')).toBe('اللحظات، 3');
+  });
+});
+
+describe('isVerseKey', () => {
+  it('knows a verse on its card and as a preview in another reciter, and no other verse', () => {
+    expect(isVerseKey(recitationKey(2, 255), 2, 255)).toBe(true);
+    expect(isVerseKey(recitationKey(2, 255, 'sudais'), 2, 255)).toBe(true);
+    expect(isVerseKey(recitationKey(12, 255), 2, 255)).toBe(false);
+    expect(isVerseKey(null, 2, 255)).toBe(false);
   });
 });

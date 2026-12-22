@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Check, Loader2, Pause, Play } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { RECITERS, reciterOf, setReciter, type Reciter } from '@thekra/practice-core';
+import { RECITERS, reciterOf, recitersChosenFirst, setReciter, type Reciter } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { recitationUrl } from '@/lib/quran/recitation';
@@ -26,6 +26,23 @@ const player: { audio: HTMLAudioElement | null; src: string | null; state: PlayS
   state: 'idle',
   listeners: new Set(),
 };
+
+/** Buttons on the page per file: the card's own button and its reciter's row in the list share one. */
+const mounted = new Map<string, number>();
+
+/** Counts a button in; the last one of a file to leave stops its sound. */
+function holdSource(src: string) {
+  mounted.set(src, (mounted.get(src) ?? 0) + 1);
+  return () => {
+    const left = (mounted.get(src) ?? 1) - 1;
+    if (left > 0) {
+      mounted.set(src, left);
+      return;
+    }
+    mounted.delete(src);
+    if (player.src === src && player.audio && !player.audio.paused) player.audio.pause();
+  };
+}
 
 function emit(state: PlayState) {
   player.state = state;
@@ -82,16 +99,16 @@ function useVerseState(src: string | null): PlayState {
   );
 }
 
-/** Whether the page's player holds this verse (playing, paused, failed or just finished). */
-function useIsLastPlayed(src: string | null): boolean {
+/** Whether the page's player holds this verse in any reciter's voice (playing, paused, failed or just finished). */
+function useIsLastPlayed(surah: number, ayah: number): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => Boolean(src) && player.src === src,
+    () => player.src !== null && RECITERS.some((reciter) => recitationUrl(surah, ayah, reciter.key) === player.src),
     () => false,
   );
 }
 
-/** The reciter key a verse plays in: the given one (the settings' preview), else the member's (settings, synced). */
+/** The reciter key a verse plays in: the given one (a preview in the list), else the member's (settings, synced). */
 function usePlayingReciter(chosen?: string): string | null {
   // The default reciter until the device store is read.
   const stored = usePracticeStore()?.store.settings.reciter ?? null;
@@ -102,7 +119,7 @@ function usePlayingReciter(chosen?: string): string | null {
  * Play / pause the recitation of one verse (F-03 a) in the member's chosen reciter (round 6). A toggle button with a changing name («استمع إلى الآية» /
  * «أوقف التلاوة»), 44px like every icon action of the card. A failed load says so in a polite live region.
  */
-export function RecitationButton({
+function RecitationButton({
   surah,
   ayah,
   reciter: chosen,
@@ -111,9 +128,9 @@ export function RecitationButton({
 }: {
   surah: number;
   ayah: number;
-  /** A reciter key to play instead of the member's (the settings' preview). */
+  /** A reciter key to play instead of the member's (a preview in the list). */
   reciter?: string;
-  /** The play name, when it is not «استمع إلى الآية» (the settings' preview). */
+  /** The play name, when it is not «استمع إلى الآية» (a preview in the list). */
   label?: string;
   className?: string;
 }) {
@@ -124,13 +141,8 @@ export function RecitationButton({
   // The failure is said once in the live region; a new press clears it (the state leaves 'error').
   const announce = state === 'error' ? t('failed') : '';
 
-  // Leaving the page (unmount of the last card of this verse) stops its sound.
-  useEffect(
-    () => () => {
-      if (src && player.src === src && player.audio && !player.audio.paused) player.audio.pause();
-    },
-    [src],
-  );
+  // Leaving the page (unmount of the last button of this file) stops its sound.
+  useEffect(() => (src ? holdSource(src) : undefined), [src]);
 
   const toggle = useCallback(() => {
     if (src) toggleSource(src);
@@ -162,23 +174,30 @@ export function RecitationButton({
   );
 }
 
-/** The ayah each reciter plays as a preview (al-Fatiha 1:2). */
-const PREVIEW = { surah: 1, ayah: 2 } as const;
+interface VerseRef {
+  surah: number;
+  ayah: number;
+}
+
+/** The ayah each reciter plays as a preview where no verse is at hand (the settings): al-Fatiha 1:2. */
+const PREVIEW: VerseRef = { surah: 1, ayah: 2 };
 
 /**
- * The reciters as a radio list, each with a one-ayah preview beside its name (the settings' «القارئ» and the verse
- * card's «تغيير»). Choosing saves at once (synced with the settings) and says so in a toast.
+ * The reciters as a radio list, the chosen one first, each with a preview beside its name: the card's own verse
+ * (`verse`), or al-Fatiha 1:2 in the settings. Choosing saves at once (synced with the settings) and says so in a toast.
  */
-export function ReciterChoices({ onChosen }: { onChosen?: (reciter: Reciter) => void }) {
+export function ReciterChoices({ verse = PREVIEW, onChosen }: { verse?: VerseRef; onChosen?: (reciter: Reciter) => void }) {
   const t = useTranslations('settings.reciter');
   const english = useLocale() === 'en';
   const chosen = reciterOf(usePracticeStore()?.store.settings.reciter);
+  // Ordered once, when the list opens: choosing another moves the mark, not the rows under the finger.
+  const [reciters] = useState(() => recitersChosenFirst(chosen.key));
   const name = (r: Reciter) => (english ? r.en : r.ar);
   return (
     <>
       <p className="px-2 pt-1 pb-2 text-sm leading-6 text-muted-foreground">{t('hint')}</p>
       <div role="radiogroup" aria-label={t('label')} className="flex max-h-[min(26rem,calc(var(--radix-popover-content-available-height,60vh)-5rem))] flex-col overflow-y-auto overscroll-contain">
-        {RECITERS.map((reciter) => {
+        {reciters.map((reciter) => {
           const on = reciter.key === chosen.key;
           return (
             <div key={reciter.key} className="flex items-center gap-1">
@@ -198,7 +217,7 @@ export function ReciterChoices({ onChosen }: { onChosen?: (reciter: Reciter) => 
                 <Check aria-hidden className={cn('size-4 shrink-0', !on && 'invisible')} />
                 <span className="truncate">{name(reciter)}</span>
               </button>
-              <RecitationButton surah={PREVIEW.surah} ayah={PREVIEW.ayah} reciter={reciter.key} label={t('preview', { name: name(reciter) })} />
+              <RecitationButton surah={verse.surah} ayah={verse.ayah} reciter={reciter.key} label={t('preview', { name: name(reciter) })} />
             </div>
           );
         })}
@@ -208,60 +227,51 @@ export function ReciterChoices({ onChosen }: { onChosen?: (reciter: Reciter) => 
 }
 
 /**
- * The reciter's name, quiet under the card's actions once this verse is played (beta notes, 2026-12), with «تغيير»
- * beside it: the list of reciters opens right there, and the one chosen recites this verse. It stays after a short
- * verse ends, so there is time to change; it leaves when another verse plays. Nothing before the first play.
+ * «تغيير القارئ», beside the play button once this verse is played (owner, 2026-12-22): the list of reciters opens right
+ * there, and the one chosen recites this verse. It stays after a short verse ends, so there is time to change; it
+ * leaves when another verse plays.
  */
-export function RecitationReciter({ surah, ayah, className }: { surah: number; ayah: number; className?: string }) {
+function ChangeReciterButton({ surah, ayah }: VerseRef) {
   const t = useTranslations('quote.recitation');
-  const english = useLocale() === 'en';
-  const reciter = usePlayingReciter();
-  const isLastPlayed = useIsLastPlayed(recitationUrl(surah, ayah, reciter));
-  // A preview in the list takes the player: the line stays while the list is open.
+  const isLastPlayed = useIsLastPlayed(surah, ayah);
   const [open, setOpen] = useState(false);
   const handleChosen = useCallback(
     (chosen: Reciter) => {
       setOpen(false);
       const src = recitationUrl(surah, ayah, chosen.key);
-      if (src && player.src !== src) toggleSource(src);
+      if (src && !(player.src === src && (player.state === 'playing' || player.state === 'loading'))) toggleSource(src);
     },
     [surah, ayah],
   );
   if (!isLastPlayed && !open) return null;
-  const { ar, en } = reciterOf(reciter);
   return (
-    <p className={cn('flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-muted-foreground', className)}>
-      <span>{t('reciter', { name: english ? en : ar })}</span>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('changeLabel')}
-            className="-my-2 inline-flex min-h-11 items-center rounded-lg border border-border px-3 font-medium text-primary-text hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {t('change')}
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" collisionPadding={16} className="w-[min(22rem,calc(100vw-2rem))] p-2">
-          <ReciterChoices onChosen={handleChosen} />
-        </PopoverContent>
-      </Popover>
-    </p>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm">
+          {t('change')}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" collisionPadding={16} className="w-[min(22rem,calc(100vw-2rem))] p-2">
+        <ReciterChoices verse={{ surah, ayah }} onChosen={handleChosen} />
+      </PopoverContent>
+    </Popover>
   );
 }
 
 /**
- * A verse shown outside its card (the verse page, «ورد اليوم»'s lines, «مما ورد في هذا العمل»): its listen button and,
- * once it plays, the reciter with «تغيير» beside it (round 8, V1). Nothing for a hadith or any other text.
+ * A verse's listen button and, once it plays, «تغيير القارئ» right beside it: on the verse card, the verse page, «ورد
+ * اليوم»'s lines and «مما ورد في هذا العمل». Nothing for a hadith or any other text.
  */
 export function VerseRecitation({ quote, className }: { quote: QuoteDto; className?: string }) {
+  const arabic = useLocale() === 'ar';
   const surah = quote.type === QuoteType.QURAN_VERSE ? quote.quran?.surahNumber : null;
   const ayah = quote.quran?.ayahNumber;
   if (!surah || !ayah) return null;
   return (
-    <div className={cn('-ms-2 flex flex-wrap items-center gap-x-1', className)}>
+    // The wrapper sets the face: the site's `button { font: inherit }` outranks a class on the button itself.
+    <div className={cn('flex items-center gap-2 text-sm font-medium', arabic && 'font-arabic-ui', className)}>
       <RecitationButton surah={surah} ayah={ayah} />
-      <RecitationReciter surah={surah} ayah={ayah} />
+      <ChangeReciterButton surah={surah} ayah={ayah} />
     </div>
   );
 }

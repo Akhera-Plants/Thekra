@@ -66,6 +66,7 @@ import {
   RETIRED_RECITER_KEYS,
   DEFAULT_RECITER,
   chosenReciter,
+  recitersChosenFirst,
   reflectionOf,
   removeSelfMessage,
   requiredOn,
@@ -509,6 +510,14 @@ describe('read / unread texts and reciters (round 6 §8)', () => {
     s = applyServerChanges(s, { serverTime: at(9), settings: null, plans: [], logs: [], relatives: [], contacts: [], reads: [{ quoteId: Q, read: true, clientUpdatedAt: at(2) }] });
     expect(isRead(s, Q)).toBe(false);
     expect(() => markRead(s, 'not-a-uuid')).toThrow();
+  });
+
+  it('reciters: the chosen one opens the list, the rest keep their order (owner, 2026-12-22)', () => {
+    const keys = recitersChosenFirst('sudais').map((r) => r.key);
+    expect(keys[0]).toBe('sudais');
+    expect(keys.slice(1)).toEqual(RECITER_KEYS.filter((key) => key !== 'sudais'));
+    // Absent, unknown or retired: the default reciter, first as in the list itself.
+    for (const key of [undefined, 'nobody', 'alafasy']) expect(recitersChosenFirst(key).map((r) => r.key)).toEqual(RECITER_KEYS);
   });
 
   it('reciters: one constant of EveryAyah folders; the choice syncs with the settings', () => {

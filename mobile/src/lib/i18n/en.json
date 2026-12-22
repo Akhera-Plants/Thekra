@@ -2286,9 +2286,7 @@
   },
   "audio": {
     "play": "Listen to the verse, recited by {{reciter}}",
-    "reciting": "Recited by {{reciter}}",
-    "change": "Change",
-    "changeLabel": "Change the reciter",
+    "change": "Change the reciter",
     "pause": "Pause the recitation",
     "error": "The recitation could not play now. Try again"
   },

@@ -128,11 +128,9 @@ describe('practice strings', () => {
     expect(i18n.getFixedT('ar')('myReminders.count', { n: 2, max: 20 })).toBe('2 من 20');
   });
 
-  it('names the reciter while a verse plays, in both languages', () => {
-    expect(i18n.getFixedT('ar')('audio.reciting', { reciter: 'سعد الغامدي' })).toBe('بصوت سعد الغامدي');
-    expect(i18n.getFixedT('en')('audio.reciting', { reciter: 'Saad Al-Ghamdi' })).toBe('Recited by Saad Al-Ghamdi');
-    expect(i18n.getFixedT('ar')('audio.change')).toBe('تغيير');
-    expect(i18n.getFixedT('en')('audio.changeLabel')).toBe('Change the reciter');
+  it('names the button that changes the reciter, in both languages', () => {
+    expect(i18n.getFixedT('ar')('audio.change')).toBe('تغيير القارئ');
+    expect(i18n.getFixedT('en')('audio.change')).toBe('Change the reciter');
   });
 
   it('gives every Arabic counted string all six plural forms', () => {
