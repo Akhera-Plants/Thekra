@@ -535,8 +535,11 @@ push() {
   local backup
   backup="$BACKUP_DIR/neon-$(date -u +%Y%m%dT%H%M%SZ).dump"
   log "Backup of the target before the restore → $backup"
-  mkdir -p "$BACKUP_DIR"
-  dump_neon "$backup" || die "Could not back up the target. Nothing was changed."
+  # The dump holds members' emails, password hashes and the encrypted vaults: the owner alone may read it.
+  mkdir -p -m 700 "$BACKUP_DIR"
+  chmod 700 "$BACKUP_DIR"
+  (umask 077 && dump_neon "$backup") || die "Could not back up the target. Nothing was changed."
+  chmod 600 "$backup"
   ok "backup $(human_size "$(wc -c < "$backup" | tr -d ' ')")"
 
   # One transaction: on any error Neon keeps what it had. pg_restore orders the

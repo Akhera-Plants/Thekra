@@ -123,7 +123,8 @@ Before it touches anything, `push` refuses when:
 The URL is never printed: only `host/database` is shown.
 
 Before the restore, `push` saves a `pg_dump` of the target to `~/thekra-backups/neon-<UTC time>.dump`; if that
-fails, nothing is changed.
+fails, nothing is changed. The folder is `700` and the file `600`: the dump holds members' emails, password hashes and
+encrypted vaults.
 
 The restore runs as `pg_restore --clean --if-exists --no-owner --no-acl --single-transaction
 --exit-on-error`. One transaction means any error leaves Neon as it was. pg_restore follows
