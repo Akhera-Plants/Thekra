@@ -21,6 +21,10 @@ describe('isMalformedTextPath (و26)', () => {
     expect(isMalformedTextPath('/quran/x/1')).toBe(true);
     expect(isMalformedTextPath('/hadith/999999999')).toBe(true);
   });
+  it('answers a broken escape with true instead of throwing (cycle 2, ر12)', () => {
+    expect(isMalformedTextPath('/hadith/%E0%A4%A')).toBe(true);
+    expect(isMalformedTextPath('/en/hadith/%')).toBe(true);
+  });
   it('leaves real addresses and other pages alone', () => {
     expect(isMalformedTextPath('/quran/2/255')).toBe(false);
     expect(isMalformedTextPath('/en/hadith/0b6f7f9e-1c1a-4c2e-9a51-3b8c2a1d4e5f')).toBe(false);

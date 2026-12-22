@@ -26,6 +26,7 @@ export function isMalformedTextPath(pathname: string): boolean {
   const verse = VERSE_PATH.exec(pathname);
   if (verse) return !isVerseAddress(Number(verse[1]), Number(verse[2]));
   const hadith = HADITH_PATH.exec(pathname);
-  if (hadith) return !isTextId(decodeURIComponent(hadith[1] ?? ''));
+  // A UUID has no `%`: an escaped id is malformed as it stands, and decoding it could throw (`%E0%A4%A`).
+  if (hadith) return !isTextId(hadith[1] ?? '');
   return false;
 }
