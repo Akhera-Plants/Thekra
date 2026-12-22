@@ -112,7 +112,6 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
             title={title}
             subtitle={runLine}
             flowers={bed.flowers}
-            bigFlowers={bed.bigFlowers}
             slipDays={bed.slipDays}
             kind={flowerKind(bed.planId)}
             {...shared}
@@ -171,9 +170,6 @@ function habitBedKey(bed: HabitBed): string {
   return bed.run ? `${bed.planId}:${bed.run.from}` : bed.planId;
 }
 
-/** A season's extra («منهجية الزلّات») draws its flower this much bigger, grown from the same foot. */
-const BIG_FLOWER = 1.2;
-
 /** A slip day's mark: a short low dash where its flower would stand. */
 function slipMark(x: number, y: number, plot: FlowerPlot): string {
   const foot = y + plot.height - 3;
@@ -186,8 +182,6 @@ interface BedProps {
   /** «عدّ سابق…» / «عدّ جديد» when a relapse split the habit into rows. */
   subtitle?: string;
   flowers: readonly LocalDate[];
-  /** Flowers of a season's extra, drawn bigger (also in `flowers`). */
-  bigFlowers?: readonly LocalDate[];
   /** «يوم زلّة»: a small mark in its place among the days, no flower. */
   slipDays?: readonly LocalDate[];
   kind: number;
@@ -197,7 +191,7 @@ interface BedProps {
 }
 
 /** One bed: its name and count, then its flowers on a ground line, drawn as one SVG and pressed as one button. */
-function Bed({ bedKey, title, subtitle, flowers, bigFlowers = NO_DAYS, slipDays = NO_DAYS, kind, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, subtitle, flowers, slipDays = NO_DAYS, kind, picked, onPick, children }: BedProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { colors, rtl } = useTheme();
@@ -212,18 +206,13 @@ function Bed({ bedKey, title, subtitle, flowers, bigFlowers = NO_DAYS, slipDays 
   const countWords = [flowerWords, slipWords].filter(Boolean).join(' · ');
   const paths = useMemo(() => {
     const slips = new Set(slipDays);
-    const big = new Set(bigFlowers);
     const spots = plot.spots.filter((s) => s.date !== chosen?.date);
     const drawn = spots
       .filter((s) => !slips.has(s.date))
-      .map((s) =>
-        big.has(s.date)
-          ? flowerPaths(kind, s.x - (plot.width * (BIG_FLOWER - 1)) / 2, s.y - plot.height * (BIG_FLOWER - 1), plot.scale * BIG_FLOWER)
-          : flowerPaths(kind, s.x, s.y, plot.scale),
-      );
+      .map((s) => flowerPaths(kind, s.x, s.y, plot.scale));
     const marks = spots.filter((s) => slips.has(s.date)).map((s) => slipMark(s.x, s.y, plot));
     return { outline: drawn.map((p) => p.outline).join(''), heart: drawn.map((p) => p.heart).join(''), slips: marks.join('') };
-  }, [plot, kind, chosen?.date, slipDays, bigFlowers]);
+  }, [plot, kind, chosen?.date, slipDays]);
   const chosenSpot = chosen ? plot.spots.find((s) => s.date === chosen.date) : undefined;
   const handlePress = (event: GestureResponderEvent) => {
     const date = flowerAt(plot, event.nativeEvent.locationX, event.nativeEvent.locationY);

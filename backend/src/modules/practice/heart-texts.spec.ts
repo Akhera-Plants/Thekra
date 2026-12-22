@@ -46,7 +46,7 @@ describe('heart-texts.yaml — the real reviewer file', () => {
 });
 
 describe('heart-texts.yaml — «لحظة مجاهدة»', () => {
-  const stories = 'stories:\n  qatil-al-mia:\n  marad-safar:\n  fasila:\n  ghusn-shawk:\n';
+  const stories = 'stories:\n  qatil-al-mia:\n  marad-safar:\n  fasila:\n  ghusn-shawk:\n  ghiras-janna:\n';
   const a = '0d77e977-f40b-473b-8b14-42b5fb82951a';
   const b = '93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2';
   const c = 'a32fdd52-2bf3-4cce-9d3e-fb8cde0f8bd0';
@@ -87,13 +87,13 @@ describe('heart-texts.yaml — «لحظة مجاهدة»', () => {
 });
 
 describe('heart-texts.yaml — validation', () => {
-  const stories = 'stories:\n  qatil-al-mia:\n  marad-safar:\n  fasila:\n  ghusn-shawk:\n';
+  const stories = 'stories:\n  qatil-al-mia:\n  marad-safar:\n  fasila:\n  ghusn-shawk:\n  ghiras-janna:\n';
   const id = '0d77e977-f40b-473b-8b14-42b5fb82951a';
 
   it('accepts curated topic and branch keys with up to two ids', () => {
     const file = buildHeartTexts(`review: x\nmizan:\n  siyam: [${id}]\n  branch-7: [${id}, 93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2]\n${stories}`);
     expect(file.mizan).toEqual({ siyam: [id], 'branch-7': [id, '93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2'] });
-    expect(Object.values(file.stories)).toEqual([null, null, null, null]);
+    expect(Object.values(file.stories)).toEqual([null, null, null, null, null]);
   });
 
   it('rejects unknown topics, branch numbers out of range, bad or too many ids', () => {

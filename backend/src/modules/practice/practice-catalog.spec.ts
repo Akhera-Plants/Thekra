@@ -258,7 +258,7 @@ describe('practice catalog — the real reviewer files', () => {
       expect(branches.length).toBeGreaterThan(0);
       for (const n of branches) expect(n >= 1 && n <= 77, `${deed} ${n}`).toBe(true);
     }
-    expect(Object.keys(stories).sort()).toEqual(['fasila', 'ghusn-shawk', 'marad-safar', 'qatil-al-mia']);
+    expect(Object.keys(stories).sort()).toEqual(['fasila', 'ghiras-janna', 'ghusn-shawk', 'marad-safar', 'qatil-al-mia']);
   });
 
   it('carries the «لحظة مجاهدة» lists (heart-texts.yaml)', () => {

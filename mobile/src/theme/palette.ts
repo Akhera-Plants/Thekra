@@ -56,7 +56,7 @@ export interface Palette {
   primarySoft: string;
   /** Pathway-card flourish and quiet decoration. */
   flourish: string;
-  /** Stroke of the line drawings (the garden's plants): #41816D in both themes, as the site's ornaments. */
+  /** Stroke of the line drawings: #41816D in both themes, as the site's ornaments. */
   decor: string;
   /** The plant drawn on the filled pathway card (`--pathway-flourish`, the same in both themes). */
   pathwayFlourish: string;

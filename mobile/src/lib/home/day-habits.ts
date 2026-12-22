@@ -3,9 +3,9 @@
  * periodic acts in their tab, so the home's count never includes a row it does not show.
  */
 
-import { isBarredOnDay, isCustomPeriodic, isExcused, isPaused, planAsksOn, type LocalDate, type Plan, type PlanDayOptions, type Store } from '@thekra/practice-core';
+import { isBarredOnDay, isExcused, isPaused, planAsksOn, type LocalDate, type Plan, type PlanDayOptions, type Store } from '@thekra/practice-core';
 import type { CatalogHabit } from '../practice/catalog-types';
-import { habitFor } from '../practice/reminders';
+import { isPeriodicPlan } from '../practice/reminders';
 
 export interface HomeDayHabits {
   /** A daily habit outside the archive exists. */
@@ -18,7 +18,7 @@ export interface HomeDayHabits {
 }
 
 export function homeDayHabits(store: Store, today: LocalDate, habits: readonly CatalogHabit[], planDays: PlanDayOptions): HomeDayHabits {
-  const daily = store.plans.filter((p) => !isPaused(p) && !isCustomPeriodic(p) && habitFor(p, habits)?.kind !== 'periodic');
+  const daily = store.plans.filter((p) => !isPaused(p) && !isPeriodicPlan(p, habits));
   const shown = daily.filter((p) => planAsksOn(p, today, planDays) && !isBarredOnDay(store, p, today));
   return {
     hasHabits: daily.length > 0,

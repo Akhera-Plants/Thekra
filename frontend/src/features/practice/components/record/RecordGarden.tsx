@@ -49,8 +49,6 @@ const ID_PREFIX = 'garden-flower-';
 const PICKED_FLOWER_CLASS = 'motion-safe:animate-garden-bloom [--flower-fill:color-mix(in_oklch,var(--primary-text)_45%,transparent)]';
 /** The drawing is 24×28: 0.84× on a phone, so a full month takes two lines, and 1.25× from `sm` up, one line. */
 const FLOWER_CLASS = 'h-[1.47rem] w-[1.26rem] sm:h-[2.1875rem] sm:w-[1.875rem]';
-/** «منهجية الزلّات»: a season's extra (Ramadan…) is a bigger flower. */
-const BIG_FLOWER_CLASS = 'h-[1.96rem] w-[1.68rem] sm:h-[2.9rem] sm:w-[2.5rem]';
 
 /**
  * The flower nearest a pointer tap, when the tap falls within a flower's width of it: a tap between two petals still
@@ -76,7 +74,7 @@ function noteDate(date: string, locale: 'ar' | 'en'): string {
 }
 
 /**
- * «سجلّي › بستاني» (owner request 2026-12-19): the month's beds, one per habit, a flower for each day it was done with any
+ * «سجلّي › بستان العادات» (owner request 2026-12-19): the month's beds, one per habit, a flower for each day it was done with any
  * amount, in the order of its days;
  * then «تخفَّف» behind its usual cover (CoveredGate), a flower for each day the sin was left. A missed day draws nothing.
  * A tap on a flower lifts it and opens a short note under its bed: the flower's day and what was planted in the month.
@@ -161,7 +159,7 @@ function HabitGardenBed({ bed, plan, context, ...shared }: BedShared & { bed: Ha
       : undefined;
   const slip = picked !== null && bed.slipDays?.includes(picked.date);
   return (
-    <Bed bedKey={key} title={words.title} titleLang={words.titleLang} subtitle={runLine} flowers={bed.flowers} bigFlowers={bed.bigFlowers} slipDays={bed.slipDays} kind={flowerKind(bed.planId)} {...shared}>
+    <Bed bedKey={key} title={words.title} titleLang={words.titleLang} subtitle={runLine} flowers={bed.flowers} slipDays={bed.slipDays} kind={flowerKind(bed.planId)} {...shared}>
       {picked ? (
         <GardenNote
           line={t.rich(slip ? 'note.slip' : 'note.habit', { title: words.title, date: noteDate(picked.date, locale), bdi: (chunks) => <bdi lang={words.titleLang}>{chunks}</bdi> })}
@@ -237,8 +235,6 @@ interface BedProps extends BedShared {
   /** Under the title: which count of the habit this row is («منهجية الزلّات»). */
   subtitle?: string;
   flowers: readonly string[];
-  /** Flowers of a season's extra, drawn bigger. */
-  bigFlowers?: readonly string[];
   /** «يوم زلّة»: no flower and no break, a small mark in its place. */
   slipDays?: readonly string[];
   kind: number;
@@ -249,7 +245,7 @@ interface BedProps extends BedShared {
  * One bed: its name and count, then its flowers on a ground line. The whole bed is one button (one stop for the keyboard
  * and the screen reader, a large target); a pointer tap picks the flower under it, the keyboard the latest flower.
  */
-function Bed({ bedKey, title, titleLang, subtitle, flowers, bigFlowers = [], slipDays = [], kind, picked, onPick, children }: BedProps) {
+function Bed({ bedKey, title, titleLang, subtitle, flowers, slipDays = [], kind, picked, onPick, children }: BedProps) {
   const t = useTranslations('practice.recordTab.garden');
   const count = flowers.length;
   const flowerWords = count > 0 ? t('flowers', { count, n: formatDigits(count) }) : '';
@@ -270,7 +266,7 @@ function Bed({ bedKey, title, titleLang, subtitle, flowers, bigFlowers = [], sli
       key={chosen?.date === date ? `${date}-${chosen.tap}` : date}
       data-date={date}
       aria-hidden
-      className={cn('origin-bottom overflow-visible', FLOWER_CLASS, bigFlowers.includes(date) && BIG_FLOWER_CLASS, chosen?.date === date && PICKED_FLOWER_CLASS)}
+      className={cn('origin-bottom overflow-visible', FLOWER_CLASS, chosen?.date === date && PICKED_FLOWER_CLASS)}
     >
       <use href={`#${ID_PREFIX}${kind}`} />
     </svg>

@@ -32,7 +32,7 @@ import { BottomSheet } from '@/ui';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { Button, ForwardChevron, Icon, Text } from '@/ui';
+import { Button, ForwardChevron, Icon, SectionHeader, Text } from '@/ui';
 import { BookMarked, HeartHandshake, Info, Sparkles } from 'lucide-react-native';
 import { planTitleOf } from './HeartCards';
 
@@ -194,9 +194,10 @@ export function StoryLine({ moment }: { moment: StoryMoment }) {
 
 /**
  * The story of a moment in full, for a sheet that already names the moment (the heart card's «عملك المعتاد يُكتب لك»):
- * the text, its grade and source, and «اقرأ الشرح». Nothing while the id is not filled or the text cannot be read.
+ * the text, its grade and source, and «اقرأ الشرح». `title` names it where no sheet does. Nothing while the id is not
+ * filled or the text cannot be read.
  */
-export function StoryBody({ moment, onLeave }: { moment: StoryMoment; onLeave?: () => void }) {
+export function StoryBody({ moment, title, onLeave }: { moment: StoryMoment; title?: string; onLeave?: () => void }) {
   const { t } = useTranslation();
   const locale = useUiLocale();
   const styles = useStyles(makeStyles);
@@ -208,6 +209,7 @@ export function StoryBody({ moment, onLeave }: { moment: StoryMoment; onLeave?: 
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
   return (
     <>
+      {title ? <SectionHeader title={title} size="heading" /> : null}
       <QuoteTextBlock quote={quote} />
       <Button
         icon={BookMarked}

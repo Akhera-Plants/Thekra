@@ -107,6 +107,8 @@ export const STORY_MOMENTS = {
   lateStart: 'fasila',
   /** A small-deed nudge: the branch of thorns («غصن شوك»). */
   smallDeed: 'ghusn-shawk',
+  /** Under the flowers of «بستان العادات»: the planting of Paradise, which the hadith says is dhikr. */
+  garden: 'ghiras-janna',
 } as const;
 
 export type StoryMoment = keyof typeof STORY_MOMENTS;

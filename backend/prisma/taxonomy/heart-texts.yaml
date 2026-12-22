@@ -29,6 +29,8 @@ stories:
   fasila: 5fbf67d4-c118-4029-87af-4f6381ce86e6 # checked: 2026-11-01 production Quote, grade SAHIH, provider hadeethenc.com
   # A small-deed nudge: the man who removed a thorny branch from the road (al-Bukhari 652, Muslim 1914).
   ghusn-shawk: dc1006ed-41d7-48f0-ba1a-f39a1067d56c # checked: 2026-11-01 production Quote, grade SAHIH, provider sahihayn
+  # Under «بستان العادات»: the planting of Paradise is dhikr (al-Tirmidhi 3462, in al-Adhkar). It is never said of a flower.
+  ghiras-janna: 7b8229e0-f1b6-4745-ba07-cf8563a4af74 # checked: 2026-12-22 working copy Quote, grade HASAN (موسوعة الأحاديث النبوية), provider book:nawawi-adhkar
 
 # «لحظة مجاهدة» (formerly «لحظة ضعف», owner 2026-11-01): served in the practice catalog as `mujahada`. The client reads
 # every text by id. No verse for after a fall here («قل يا عبادي الذين أسرفوا» belongs to «خربانة؟ صلّحها»): these are for

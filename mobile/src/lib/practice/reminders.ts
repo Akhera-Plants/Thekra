@@ -15,6 +15,7 @@
  */
 
 import {
+  isCustomPeriodic,
   DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_REVIEW_DAY,
   isPlanDueOn,
@@ -124,6 +125,11 @@ export const FARD_EARLY_ROUTE = '/habits?tab=prayers';
 export function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly CatalogHabit[]): CatalogHabit | undefined {
   const key = plan.habitKey ?? plan.id;
   return habits.find((h) => h.key === key);
+}
+
+/** A periodic act (the member's own, or a catalog one), not a daily habit. */
+export function isPeriodicPlan(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly CatalogHabit[]): boolean {
+  return isCustomPeriodic(plan) || habitFor(plan, habits)?.kind === 'periodic';
 }
 
 /** The reminder rule of a plan: its own `rule` (synced), else the catalog default, else daily. */

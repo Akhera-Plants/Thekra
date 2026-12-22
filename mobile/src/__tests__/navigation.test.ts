@@ -43,6 +43,10 @@ describe('names and places follow the navigation map', () => {
       expect(lookup(en, item.labelKey)).toBe(f!.en);
       expect(item.path).toBe(f!.app);
     }
+    // «بستان العادات» is a tab of «سجلّي» and nowhere else (owner round 10): the tab carries the map's name.
+    expect(lookup(ar, 'habitsHub.record.gardenTab')).toBe(navName('garden', 'ar'));
+    expect(lookup(en, 'habitsHub.record.gardenTab')).toBe(navName('garden', 'en'));
+    expect(navFeature('garden')).toMatchObject({ parent: 'record', app: '/habits?tab=record', web: '/practice/record' });
     // The settings group heading is the map's «الإعدادات».
     const settings = MORE_MENU.find((g) => g.key === 'settings')!;
     expect(lookup(ar, settings.titleKey)).toBe(navName('settings', 'ar'));
@@ -50,12 +54,11 @@ describe('names and places follow the navigation map', () => {
   });
 
   it('lists the plan’s groups in order, each screen once, the settings rows last', () => {
-    // Round 6 (practice-core APP_MORE): the web «المزيد» + «بستان العادات», then the settings rows; no «تصفّح النصوص», no people page.
+    // Round 6 (practice-core APP_MORE): the web «المزيد», then the settings rows; no «تصفّح النصوص», no people page, no garden (round 10).
     expect(items.map((i) => i.key)).toEqual([
       'strategies',
       'saved',
       'circles',
-      'garden',
       'account',
       'privacy',
       'notifications',

@@ -2,7 +2,8 @@
  * «سجلّي» as a garden (owner request, 2026-12-19): every habit kept on a day is a flower, and every day held in a
  * «تخفَّف» program is a flower too. Pure: it reads the store and returns, per bed, the days that flowered.
  *
- * - A habit flowers on a day logged with any amount (`dayLogState` done or partial: «أي قدر يُحسب»).
+ * - A habit flowers on a day logged with any amount (`dayLogState` done or partial: «أي قدر يُحسب»). Every flower has
+ *   one size: doing more than is asked never draws a bigger one («أدومها وإن قلّ», owner round 10).
  * - A program flowers on a day marked «ثبتّ» or «ضعفت ولم أقع»: both are days the sin was left. A day of «زلّت قدمي
  *   ثم تبت» and a day without a check-in add nothing, and nothing marks them (no failure mark, roadmap wording rule).
  * - Periodic acts stay out, as in the week table (they are reminders, not habits).
@@ -24,8 +25,6 @@ export interface HabitBed {
   planId: string;
   /** The flowered days, ascending. */
   flowers: LocalDate[];
-  /** «منهجية الزلّات»: flowers of a season's extra, drawn bigger (also in {@link flowers}). */
-  bigFlowers?: LocalDate[];
   /** «منهجية الزلّات»: «يوم زلّة» days: no flower and no break, a small mark. */
   slipDays?: LocalDate[];
   /**
@@ -119,7 +118,6 @@ function methodBeds(store: Pick<Store, 'settings'>, plan: Plan, days: readonly L
       kind: 'habit',
       planId: plan.id,
       flowers: verdicts.filter(([, v]) => FLOWER_DAYS.includes(v)).map(([d]) => d),
-      bigFlowers: verdicts.filter(([, v]) => v === 'extra').map(([d]) => d),
       slipDays: verdicts.filter(([, v]) => v === 'slip').map(([d]) => d),
       run: { from: seg.from, to: seg.to, performed: seg.performed, archived: seg.archived },
     });

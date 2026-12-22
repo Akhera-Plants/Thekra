@@ -12,6 +12,7 @@ import {
   limitBlock,
   limits,
   logDone,
+  startSeason,
   logSlips,
   mergeLogs,
   methodConfig,
@@ -254,6 +255,14 @@ describe('limits', () => {
 });
 
 describe('garden', () => {
+  it('draws one flower for a day, whether it did the amount or a season\'s extra («أدومها وإن قلّ»)', () => {
+    const p = startSeason(logDays(worship(), START, 1, 4), 20, '2026-10-30', NOW);
+    const beds = gardenBeds(store([logDone(p, '2026-10-02', 20)]), START, '2026-10-02', '2026-10-02');
+    expect(beds).toHaveLength(1);
+    expect(beds[0]?.flowers).toEqual([START, '2026-10-02']);
+    expect(Object.keys(beds[0] ?? {}).sort()).toEqual(['flowers', 'kind', 'planId', 'run', 'slipDays']);
+  });
+
   it('marks slip days, flowers an excused day, and starts a new row after a relapse', () => {
     let s = store([logDays(worship(), START, 3, 4)]);
     s = setDayState(s, '2026-10-04', 'sick', '2026-10-04', NOW);

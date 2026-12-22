@@ -71,6 +71,7 @@ export const NAV_FEATURES: readonly NavFeature[] = [
   { key: 'periodic', ar: 'الأعمال الدورية', en: 'Periodic acts', web: '/practice/periodic', app: '/habits?tab=periodic', group: 'habits', parent: 'habits' },
   { key: 'review', ar: 'محاسبة النفس', en: 'Self-review', web: '/practice/review', app: '/habits?tab=review', group: 'habits', parent: 'habits' },
   { key: 'record', ar: 'سجلّي', en: 'My record', web: '/practice/record', app: '/habits?tab=record', group: 'habits', parent: 'habits' },
+  { key: 'garden', ar: 'بستان العادات', en: 'Habit garden', web: '/practice/record', app: '/habits?tab=record', group: 'habits', parent: 'record' },
   { key: 'habit', ar: 'صفحة العادة', en: 'Habit page', web: '/practice/habits/[id]', app: '/practice/plan/[id]', group: 'habits', parent: 'my-habits' },
   { key: 'add', ar: 'أضف', en: 'Add', web: null, app: '/practice/add', group: 'habits', parent: 'habits' },
   { key: 'fard', ar: 'الفرائض', en: 'Obligatory prayers', web: '/practice/prayers', app: '/habits?tab=prayers', group: 'habits', parent: 'today' },
@@ -91,7 +92,6 @@ export const NAV_FEATURES: readonly NavFeature[] = [
   { key: 'saved-texts', ar: 'النصوص', en: 'Texts', web: '/favorites', app: '/favorites?tab=texts', group: 'members', parent: 'saved' },
   { key: 'my-reminders', ar: 'تذكيراتي', en: 'My reminders', web: '/favorites/reminders', app: '/favorites?tab=reminders', group: 'members', parent: 'saved' },
   { key: 'circles', ar: 'صحبة', en: 'Companions', web: null, app: '/circles', group: 'members' },
-  { key: 'garden', ar: 'بستان العادات', en: 'Habit garden', web: null, app: '/garden', group: 'members' },
   { key: 'more', ar: 'المزيد', en: 'More', web: null, app: '/more', group: 'members' },
 
   // ── الإعدادات (web: only in the account menu; app: the last group of «المزيد») ──
@@ -126,11 +126,11 @@ export const SIGN_OUT = { ar: 'تسجيل الخروج', en: 'Sign out' } as con
 export const APP_TABS: readonly string[] = ['home', 'habits', 'more'];
 
 /**
- * The app's «المزيد» (round 6 §1): the web «المزيد» (+ «بستان العادات», app only, §10; renamed in round 7, C7), then the settings rows.
- * No «تصفّح النصوص», no people page.
+ * The app's «المزيد» (round 6 §1): the web «المزيد», then the settings rows. No «تصفّح النصوص», no people page, and no
+ * «بستان العادات» (owner round 10: it lives in «سجلّي» only).
  */
 export const APP_MORE: { readonly mine: readonly string[]; readonly settings: readonly string[] } = {
-  mine: ['strategies', 'saved', 'circles', 'garden'],
+  mine: ['strategies', 'saved', 'circles'],
   settings: ['account', 'privacy', 'notifications', 'prayer-times', 'appearance', 'about'],
 };
 
@@ -313,7 +313,14 @@ export const GLOSSARY: readonly GlossaryTerm[] = [
     ar: 'سجلّي',
     en: 'My record',
     avoidAr: [],
-    note: 'The month calendar with occasion marks and commitment.',
+    note: 'What the days hold: «بستان العادات» first, then the week table and the month calendar.',
+  },
+  {
+    key: 'garden',
+    ar: 'بستان العادات',
+    en: 'Habit garden',
+    avoidAr: ['بستاني', 'الحصيلة'],
+    note: 'Owner, round 10: the first tab of «سجلّي» and nowhere else: one flower, always of one size, for each day a habit was done, with the numbers that were «حصيلة» under it. Never say that a flower is a tree in Paradise: the hadiths of its planting are about dhikr.',
   },
   {
     key: 'lighten',

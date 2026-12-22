@@ -1455,7 +1455,7 @@
         "window": "Slip days were many in the last thirty days; let's start a new count that suits you.",
         "open": "Start a new count",
         "title": "A new count in {title}",
-        "lead": "No penalty in this. Your past days stay in your garden, and a new count starts today.",
+        "lead": "No penalty in this. Your past days stay in “My record”, and a new count starts today.",
         "reason": "What made it heavy for you?",
         "reasons": {
           "busy": "I was busy",
@@ -2206,6 +2206,7 @@
       "heavyDay": "Your usual deed is written for you",
       "lateStart": "It is not too late",
       "smallDeed": "A small deed, a great reward",
+      "garden": "The planting of Paradise in the hadith",
       "readSharh": "Read the explanation",
       "more": "About «{title}»"
     },
@@ -2438,13 +2439,6 @@
       "offsetsHint": "If your mosque's times differ a little, add or remove minutes per prayer.",
       "saveOffsets": "Save the adjustment",
       "offsetsSaved": "Adjustment saved."
-    },
-    "programs": {
-      "title": "Lighten a sin",
-      "empty": "No Lighten program yet.",
-      "start": "Start a program",
-      "checkIn": "Check in today",
-      "open": "Open the program"
     },
     "window": {
       "range": "From {from} to {to}",
@@ -2762,15 +2756,14 @@
       "weekly": "Every week:",
       "commitmentTitle": "Your commitment to each habit",
       "commitmentLead": "The share of asked days you did it, over the last 30 days. Days marked “Sudden demands” count in full.",
-      "fardLead": "Last {days} days: {within} within their time, {early} of them at the start of their time, and {qada} made up.",
+      "fardLead": "Last {days} days: {within} within their time{early, plural, =0 {} other {, {earlyN} of them at the start of their time}}{qada, plural, =0 {} other {, and {qadaN} made up}}.",
       "fardFullDays": "{count, plural, one {One day with all five prayers on time} other {{n} days with all five prayers on time}}",
       "fardCountNote": "The number under each prayer: how often you prayed it within its time; the filled part of the line is how often at its start.",
       "tabsLabel": "My record sections",
       "tabs": {
-        "tally": "Summary",
+        "garden": "Habit garden",
         "week": "Week",
-        "month": "Month",
-        "garden": "My garden"
+        "month": "Month"
       },
       "weekTitle": "This week's log",
       "weekLead": "From your review day. Tap a day to see its details.",
@@ -2784,10 +2777,9 @@
       "futureDay": "This day has not come yet.",
       "commitmentEmpty": "Your commitment to each habit shows here a few days after you start.",
       "completionLine": "{n}% of the way until the habit takes root",
-      "qadaTitle": "Making up missed prayers",
-      "qadaRing": "{done} of {total} made up",
-      "qadaLine": "{done} of {total} made up.",
       "garden": {
+        "empty": "You have not added a habit yet. Add one, and each day you do it has a flower here.",
+        "add": "Add a habit",
         "hope": "This is what you have planted, day after day. May God grant you many times its harvest in Paradise.",
         "monthLead": "Each habit you did on a day is a flower, in the order of its days. Tap a flower to see it.",
         "monthEmpty": "No habit this month.",
@@ -3768,7 +3760,7 @@
     "steps": {
       "tabs": {
         "title": "Sections of My habits",
-        "body": "“All” gathers your day in one place, each kind has its own tab, and “My record” keeps what has passed."
+        "body": "“All” gathers your day in one place, each kind has its own tab, and “My record” keeps what has passed, with the “Habit garden” in it."
       },
       "week": {
         "title": "This week",
