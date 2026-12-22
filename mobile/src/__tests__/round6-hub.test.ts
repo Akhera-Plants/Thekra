@@ -27,9 +27,7 @@ import {
   byBand,
   dayPartOf,
   dayStateLineKey,
-  DEFAULT_TODAY_GROUP,
   dueWords,
-  groupBadgeCount,
   HABITS_TABS,
   hasCounter,
   milestoneLines,
@@ -81,20 +79,13 @@ describe('«عاداتي» tabs', () => {
 });
 
 describe('«اليوم»', () => {
-  it('opens on the habits group, with the three groups reachable from one row', () => {
+  it('shows the three groups in the owner\'s order, with no segment row repeating the tabs (round 9 د21)', () => {
     expect([...TODAY_GROUPS]).toEqual(['fard', 'habits', 'periodic']);
-    expect(DEFAULT_TODAY_GROUP).toBe('habits');
   });
 
   it('«حصيلتي» says one number when the month and all time agree (round 9 ت-21)', () => {
     expect(tallyParts(12, 12)).toEqual([{ key: 'practice.tally.total', amount: 12 }]);
     expect(tallyParts(4, 12).map((p) => p.key)).toEqual(['practice.tally.month', 'practice.tally.total']);
-  });
-
-  it('shows no «0» on a group badge (round 9 ت-6)', () => {
-    expect(groupBadgeCount(0)).toBeUndefined();
-    expect(groupBadgeCount(undefined)).toBeUndefined();
-    expect(groupBadgeCount(2)).toBe(2);
   });
 
   it('bands habits by their first reminder: a prayer anchor, or the clock', () => {

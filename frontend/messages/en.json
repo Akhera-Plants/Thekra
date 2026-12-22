@@ -3088,7 +3088,6 @@
       }
     },
     "todayTab": {
-      "groupsLabel": "Today's sections",
       "groups": {
         "fard": "Prayers",
         "habits": "Habits",

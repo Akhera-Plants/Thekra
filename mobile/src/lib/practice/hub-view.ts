@@ -105,11 +105,9 @@ export function parseLayoutHabitsTab(raw: unknown): LayoutHabitsTab {
 
 // ── «اليوم»: groups and bands ──────────────────────────────────────────────────────────────────────────────────
 
-/** The groups of «اليوم», chosen by a badge row on phones (no scrolling to reach one), side by side when wide. */
+/** The groups of «الكل», in order: one after the other on a phone, side by side when wide (round 9 د21). */
 export const TODAY_GROUPS = ['fard', 'habits', 'periodic'] as const;
 export type TodayGroup = (typeof TODAY_GROUPS)[number];
-/** The group a phone opens on. */
-export const DEFAULT_TODAY_GROUP: TodayGroup = 'habits';
 /** From this window width the three groups show side by side (tablets, the web build on a wide screen). */
 export const SIDE_BY_SIDE_WIDTH = 900;
 
@@ -134,11 +132,6 @@ export function dayPartOf(plan: Pick<Plan, 'slots' | 'slotAnchors'>, prayer?: Pr
   if (!anchor && first < (prayer ?? DEFAULT_PRAYER_TIMES).fajr) return 'end';
   if (first < '12:00') return 'start';
   return first < '18:00' ? 'during' : 'end';
-}
-
-/** The number on a group's badge: what is left to do, and no badge at zero (a «0» says nothing; round 9 ت-6). */
-export function groupBadgeCount(left: number | undefined): number | undefined {
-  return left ? left : undefined;
 }
 
 /**

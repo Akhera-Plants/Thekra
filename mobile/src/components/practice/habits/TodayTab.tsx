@@ -29,8 +29,6 @@ import {
   didItBox,
   FARD_LABELS,
   fardEnabled,
-  fardOn,
-  FARD_PRAYERS,
   isPaused,
   clearSlips,
   isSlipsPlan,
@@ -55,7 +53,7 @@ import { usePracticeCatalog } from '@/lib/api/practice';
 import { safeHijri, shortDayTitle } from '@/lib/practice/calendar-grid';
 import { nowTime } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
-import { byBand, dayPartOf, dayStateLightenKey, groupBadgeCount, dayStateLineKey, DEFAULT_TODAY_GROUP, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
+import { byBand, dayPartOf, dayStateLightenKey, dayStateLineKey, SIDE_BY_SIDE_WIDTH, TODAY_GROUPS, type TodayGroup } from '@/lib/practice/hub-view';
 import { currentPrayerLookup } from '@/lib/practice/prayer';
 import { isSilentAct } from '@/lib/practice/reminder-interval';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
@@ -72,7 +70,7 @@ import { CheckControl, OccasionRow, ProgramRow } from '@/components/practice/hub
 import { TodayList } from '@/components/practice/hub/TodayList';
 import { AfterLog } from '@/components/practice/log-moment/AfterLog';
 import { radius, space, useStyles, type Theme } from '@/theme';
-import { BottomSheet, Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, SegmentTabs, Text, TextLink, toast } from '@/ui';
+import { BottomSheet, Button, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, Text, TextLink, toast } from '@/ui';
 import { TourTarget } from '@/components/tour/TourTarget';
 import { useTourStore } from '@/lib/tour/tour-store';
 import { WidgetIntroLine } from '@/widget/WidgetIntro';
@@ -120,7 +118,6 @@ export function TodayTab({ today }: { today: LocalDate }) {
   const { width } = useWindowDimensions();
   const wide = width >= SIDE_BY_SIDE_WIDTH;
   const store = usePracticeStore((s) => s.store);
-  const [group, setGroup] = useState<TodayGroup>(DEFAULT_TODAY_GROUP);
   const [openDay, setOpenDay] = useState<LocalDate | null>(null);
   const day = dayStateOn(store, today);
   const lineKey = dayStateLineKey(day);
@@ -128,12 +125,6 @@ export function TodayTab({ today }: { today: LocalDate }) {
   const model = useTodayModel(today);
   const startTour = useTourStore((s) => s.start);
 
-  const counts: Record<TodayGroup, number | undefined> = {
-    fard: groupBadgeCount(fardEnabled(store) ? FARD_PRAYERS.filter((p) => fardOn(store, today)[p] === null).length : undefined),
-    habits: groupBadgeCount(model.habitRows.filter((r) => r.kind === 'habit' && !r.item.complete).length),
-    periodic: groupBadgeCount(model.periodicRows.length),
-  };
-  const items = TODAY_GROUPS.map((key) => ({ key, label: t(`habitsHub.today.groups.${key}`), count: counts[key] }));
   const groupView = (key: TodayGroup) =>
     key === 'fard' ? <FardGroup today={today} /> : key === 'habits' ? <HabitsGroup today={today} model={model} /> : <PeriodicGroup today={today} model={model} />;
 
@@ -152,23 +143,18 @@ export function TodayTab({ today }: { today: LocalDate }) {
         <DayMessageCard today={today} />
         <MethodNotices today={today} />
       </View>
-      {wide ? (
-        <View style={styles.columns}>
-          {TODAY_GROUPS.map((key) => (
-            <View key={key} style={styles.column}>
-              <Text variant="title" accessibilityRole="header">
-                {t(`habitsHub.today.groups.${key}`)}
-              </Text>
-              {groupView(key)}
-            </View>
-          ))}
-        </View>
-      ) : (
-        <View style={styles.groups}>
-          <SegmentTabs items={items} value={group} onChange={setGroup} />
-          {groupView(group)}
-        </View>
-      )}
+      {/* Every group on screen, side by side when wide and one after the other on a phone: the tabs above already name
+          each kind, so a segment row here repeated them (round 9 د21, ت-12). */}
+      <View style={wide ? styles.columns : styles.groups}>
+        {TODAY_GROUPS.map((key) => (
+          <View key={key} style={styles.column}>
+            <Text variant="title" accessibilityRole="header">
+              {t(`habitsHub.today.groups.${key}`)}
+            </Text>
+            {groupView(key)}
+          </View>
+        ))}
+      </View>
 
       <HeartSlotCard today={today} />
       {store.plans.length > 0 ? <MoreForToday today={today} /> : null}
