@@ -139,6 +139,7 @@ export class PracticeSyncService {
     const request = parseSyncRequest(body);
     const response = await this.prisma.$transaction(
       async (tx) => {
+        await this.lockUser(tx, userId);
         await this.assertUser(tx, userId);
         const plans = await this.resolvePlans(tx, userId, request);
         const relatives = await this.resolveRelatives(tx, userId, request);
@@ -176,6 +177,14 @@ export class PracticeSyncService {
     // An empty sync (the periodic check) changes no reminder; the daily refill carries them over midnight.
     if (changed) await this.push.replanUser(userId);
     return response;
+  }
+
+  /**
+   * One sync per account at a time (round 9, W1-13): the limits are counted after the writes, so two parallel requests
+   * (a double tap, two devices) would each see only their own new rows and pass together. Released at commit.
+   */
+  private async lockUser(tx: Tx, userId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
   }
 
   private async assertUser(tx: Tx, userId: string): Promise<void> {

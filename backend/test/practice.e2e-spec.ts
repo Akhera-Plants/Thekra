@@ -365,6 +365,35 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     await sync(other.auth, { since: null, changes: { plans: plans.slice(0, 50) } }).expect(200);
   });
 
+  it('W1-13: two parallel syncs of 26 plans each cannot pass the 50-plan limit together', async () => {
+    const { auth } = await register();
+    const batch = (prefix: string) =>
+      Array.from({ length: 26 }, (_, i) => ({ ...PLAN, id: `${prefix}-4444-4444-8444-${String(i).padStart(12, '0')}` }));
+    const results = await Promise.all([
+      sync(auth, { since: null, changes: { plans: batch('55555555') } }),
+      sync(auth, { since: null, changes: { plans: batch('66666666') } }),
+    ]);
+    expect(results.map((res) => res.status).sort()).toEqual([200, 422]);
+    expect((await request(server()).get('/v1/me/practice').set(auth).expect(200)).body.data.plans).toHaveLength(26);
+  });
+
+  it('W1-11: a device clock in 2099 does not win against a later edit', async () => {
+    const { auth } = await register();
+    const id = 'abcdefab-1111-4111-8111-000000000011';
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id, title: 'from 2099', clientUpdatedAt: '2099-01-01T00:00:00.000Z' }] } }).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id, title: 'correct', clientUpdatedAt: new Date().toISOString() }] } }).expect(200);
+    const plans = (await request(server()).get('/v1/me/practice').set(auth).expect(200)).body.data.plans as { id: string; title: string }[];
+    expect(plans.find((plan) => plan.id === id)?.title).toBe('correct');
+  });
+
+  it('W1-12: a log dated 2099 is refused', async () => {
+    const { auth } = await register();
+    const id = 'abcdefab-1111-4111-8111-000000000012';
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id }] } }).expect(200);
+    await sync(auth, { since: null, changes: { logs: [{ planId: id, date: '2099-01-01', amount: 1 }] } }).expect(400);
+  });
+
   it('stores the sin vault opaquely with an optimistic version', async () => {
     const { auth } = await register();
     const none = await request(server()).get('/v1/me/sin-vault').set(auth).expect(200);

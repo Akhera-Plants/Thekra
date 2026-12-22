@@ -89,6 +89,25 @@ function errorOf(fn: () => unknown): { status: number; body: { code: string; det
 const parse = (changes: Record<string, unknown>, since: string | null = null) => parseSyncRequest({ since, changes });
 
 describe('parseSyncRequest', () => {
+  it('W1-11: cuts a timestamp more than a day ahead of the request to the request time', () => {
+    const request = parseSyncRequest(
+      { since: null, changes: { plans: [{ ...PLAN, clientUpdatedAt: '2099-01-01T00:00:00.000Z' }], logs: [{ planId: PLAN_ID, date: '2026-10-28', amount: 0, correctedAt: '2099-01-01T00:00:00.000Z' }] } },
+      NOW,
+    );
+    expect(request.plans[0]).toMatchObject({ kind: 'live', plan: { clientUpdatedAt: NOW.toISOString() } });
+    expect(request.logs[0]!.correctedAt).toBe(NOW.toISOString());
+    const soon = parseSyncRequest({ since: null, changes: { plans: [{ ...PLAN, clientUpdatedAt: '2026-10-29T12:00:00.000Z' }] } }, NOW);
+    expect(soon.plans[0]).toMatchObject({ plan: { clientUpdatedAt: '2026-10-29T12:00:00.000Z' } });
+  });
+
+  it('W1-12: refuses a log after tomorrow (UTC) and a plan started before 2020', () => {
+    const future = errorOf(() => parseSyncRequest({ since: null, changes: { logs: [{ planId: PLAN_ID, date: '2099-01-01', amount: 1 }] } }, NOW));
+    expect(future.status).toBe(400);
+    expect(parseSyncRequest({ since: null, changes: { logs: [{ planId: PLAN_ID, date: '2026-10-29', amount: 1 }] } }, NOW).logs).toHaveLength(1);
+    const ancient = errorOf(() => parse({ plans: [{ ...PLAN, createdOn: '2019-12-31', amountChangedOn: '2019-12-31' }] }));
+    expect(ancient.status).toBe(400);
+  });
+
   it('accepts the contract shapes and drops unknown fields', () => {
     const request = parse(
       {
@@ -164,11 +183,11 @@ describe('parseSyncRequest', () => {
 
   it('keeps values exactly as sent (client times, names, fractional amounts)', () => {
     const request = parse({
-      plans: [{ ...PLAN, amount: 2.5, clientUpdatedAt: '2030-01-01T00:00:00.000Z' }],
+      plans: [{ ...PLAN, amount: 2.5, clientUpdatedAt: '2026-10-28T11:22:33.444Z' }],
       relatives: [{ ...RELATIVE, name: ' خالتي ' }],
       logs: [{ planId: PLAN_ID, date: '2026-10-28', amount: 0.5 }],
     });
-    expect(request.plans[0]).toMatchObject({ plan: { amount: 2.5, clientUpdatedAt: '2030-01-01T00:00:00.000Z' } });
+    expect(request.plans[0]).toMatchObject({ plan: { amount: 2.5, clientUpdatedAt: '2026-10-28T11:22:33.444Z' } });
     expect(request.relatives[0]).toMatchObject({ relative: { name: ' خالتي ' } });
     expect(request.logs[0]?.amount).toBe(0.5);
   });
@@ -651,10 +670,10 @@ describe('round 8: «قضاء الصيام» (R7)', () => {
 
     it('keeps the stored method when an older client sends the plan without it', () => {
       const stored = { ...PLAN, method: METHOD } as PlanWire;
-      const old = parse({ plans: [{ ...OLD_PLAN, clientUpdatedAt: '2026-12-23T10:00:00.000Z' }] }).plans[0] as PlanChange;
+      const old = parse({ plans: [{ ...OLD_PLAN, clientUpdatedAt: '2026-12-21T10:00:00.000Z' }] }).plans[0] as PlanChange;
       const kept = keepStoredMethod(old, stored) as Extract<PlanChange, { kind: 'live' }>;
       expect(kept.plan.method).toEqual(METHOD);
-      expect(kept.plan.clientUpdatedAt).toBe('2026-12-23T10:00:00.000Z');
+      expect(kept.plan.clientUpdatedAt).toBe('2026-12-21T10:00:00.000Z');
       const fresh = parse({ plans: [{ ...PLAN, method: { ...METHOD, target: 1 } }] }).plans[0] as PlanChange;
       expect((keepStoredMethod(fresh, stored) as Extract<PlanChange, { kind: 'live' }>).plan.method).toMatchObject({ target: 1 });
     });

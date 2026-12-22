@@ -95,6 +95,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_AMOUNT = 100_000;
+const EARLIEST_CREATED_ON = '2020-01-01';
 const MAX_REMINDER_TIMES = 12;
 const MAX_TITLE = 200;
 const MAX_SLUG = 100;
@@ -320,12 +321,22 @@ export function containsProgramsKey(value: unknown): boolean {
   return false;
 }
 
-/** An ISO 8601 UTC timestamp (`…Z`), normalised to milliseconds (`toISOString`). */
+/** How far ahead of the server a device clock may run before its timestamps are taken as the server's time. */
+const CLOCK_SKEW_MS = 86_400_000;
+/** The request's time, set by parseSyncRequest (parsing is synchronous): timestamps past it + CLOCK_SKEW_MS are cut. */
+let requestNow = new Date();
+
+/**
+ * An ISO 8601 UTC timestamp (`…Z`), normalised to milliseconds (`toISOString`). A device whose clock runs far ahead
+ * (2099) would otherwise win «the latest wins» against every later edit for ever (round 9, W1-11), so a time more
+ * than a day after the request is replaced by the request's time.
+ */
 function timestamp(value: unknown, field: string): string {
   if (typeof value !== 'string' || !ISO_UTC.test(value) || Number.isNaN(Date.parse(value))) {
     throw new ItemError(`${field} must be an ISO 8601 UTC timestamp`);
   }
-  return new Date(value).toISOString();
+  const at = new Date(value);
+  return at.getTime() > requestNow.getTime() + CLOCK_SKEW_MS ? requestNow.toISOString() : at.toISOString();
 }
 
 function optionalTimestamp(value: unknown, field: string): string | null {
@@ -486,6 +497,8 @@ function parsePlan(raw: unknown): PlanChange {
     amountChangedOn: string;
   };
   if (!isAmount(plan.amount)) throw new ItemError(`amount must be a number above 0 and at most ${MAX_AMOUNT}`);
+  // No plan predates the app; a far-past start would make every count since then meaningless (round 9, W1-12).
+  if (plan.createdOn < EARLIEST_CREATED_ON) throw new ItemError(`createdOn must not be before ${EARLIEST_CREATED_ON}`);
   if (ceiling !== null && !isAmount(ceiling)) throw new ItemError(`ceiling must be null or a number above 0 and at most ${MAX_AMOUNT}`);
   if (plan.title.length > MAX_TITLE) throw new ItemError(`title must be at most ${MAX_TITLE} characters`);
   if (plan.deedSlug.length > MAX_SLUG || !SLUG.test(plan.deedSlug)) throw new ItemError('deedSlug must be a kebab-case slug');
@@ -567,9 +580,13 @@ function parseRelative(raw: unknown): RelativeChange {
   };
 }
 
-/** A day's log. A corrected day (`correctedAt`) may be 0: the user undid «تمّ». */
-function parseLog(raw: unknown): LogWire {
+/**
+ * A day's log. A corrected day (`correctedAt`) may be 0: the user undid «تمّ». Like a «الفرائض» mark, the day may not
+ * be later than tomorrow in UTC (round 9, W1-12).
+ */
+function parseLog(raw: unknown, latestDay: string): LogWire {
   if (!isRecord(raw)) throw new ItemError('log must be an object');
+  if (isValidDate(raw['date']) && raw['date'] > latestDay) throw new ItemError('date must not be in the future');
   const correctedAt = optionalTimestamp(raw['correctedAt'], 'correctedAt');
   const amount = raw['amount'];
   if (!isAmount(amount) && !(correctedAt !== null && amount === 0)) {
@@ -800,6 +817,7 @@ const changeId = (change: PlanChange | RelativeChange) =>
  * same rules as against the database.
  */
 export function parseSyncRequest(body: unknown, now: Date = new Date()): SyncRequest {
+  requestNow = now;
   if (containsProgramsKey(body)) {
     throw new BadRequestException({
       code: 'PRACTICE_PROGRAMS_NOT_ALLOWED',
@@ -853,7 +871,7 @@ export function parseSyncRequest(body: unknown, now: Date = new Date()): SyncReq
       wins(planVersion(kept), planVersion(next)) ? next : kept,
     ),
     logs: dedupe(
-      parseEach(raw.logs, 'logs', parseLog),
+      parseEach(raw.logs, 'logs', (item) => parseLog(item, tomorrow)),
       (log) => `${log.planId}|${log.date}`,
       preferLog,
     ),
