@@ -139,12 +139,14 @@ describe('practice catalog — the real reviewer files', () => {
   it('catalog review (owner 2026-12-22): every habit has a track; chapters point to habits; no time means no window', () => {
     expect(habits.every((h) => h.track !== undefined)).toBe(true);
     const chapters = habits.filter((h) => h.track === 'chapter');
-    // The 23 chapters of the review, and «محاسبة النفس» sent to «محاسبة المساء».
-    expect(chapters).toHaveLength(24);
-    expect(chapters.map((h) => h.deed)).toEqual(expect.arrayContaining(['mahabbat-allah', 'sunna', 'husn-khuluq', 'muhasaba']));
+    // The 23 chapters of the review, «محاسبة النفس» sent to «محاسبة المساء», and the four states of the heart (round 9).
+    expect(chapters).toHaveLength(28);
+    expect(chapters.map((h) => h.deed)).toEqual(
+      expect.arrayContaining(['mahabbat-allah', 'sunna', 'husn-khuluq', 'muhasaba', 'ikhlas', 'muraqaba', 'tawakkul', 'khawf-raja']),
+    );
     expect(habits.find((h) => h.deed === 'mahabbat-allah')?.see).toEqual(['deed-salat-ala-nabi', 'adhkar-sabah-masa']);
     expect(habits.find((h) => h.deed === 'muhasaba')?.see).toEqual(['evening-review']);
-    expect(habits.filter((h) => h.track === 'heart')).toHaveLength(14);
+    expect(habits.filter((h) => h.track === 'heart')).toHaveLength(10);
     for (const h of habits.filter((x) => x.track === 'counted' || x.track === 'heart')) {
       expect(h.window, h.key).toBeUndefined();
       expect(h.defaultSlots, h.key).toEqual(['21:00']);

@@ -566,11 +566,11 @@ topicSlips:
 # `HabitTrack`). `timed`: a daily act tied to a prayer. `counted`: counted with no time (the acts that happen when their
 # cause does are here until their rhythm is decided). `heart`: a deed of the heart or the tongue, its shown acts counted
 # in the evening, never its thoughts; no hour and no prayer. The four states of the heart (ikhlas, muraqaba, tawakkul,
-# khawf-raja) stay habits until the owner decides whether they are chapters.
+# khawf-raja) are chapters, not habits (owner 2026-12-22, round 9).
 topicTracks:
   timed: [dua, salat-fi-jamaah]
   counted: [salat-ala-nabi, tawba, nasiha, amr-maruf, ikram-dayf, afw, samaha, qada-hawaij, imatat-adha, nashr-ilm, nashr-khayr-raqami]
-  heart: [ikhlas, sabr, muraqaba, tawakkul, khawf-raja, shukr, tawadu, salamat-sadr, kaff-al-ghadab, adab-salah, sidq, hifz-al-lisan, tathabbut, satr-muslim]
+  heart: [sabr, shukr, tawadu, salamat-sadr, kaff-al-ghadab, adab-salah, sidq, hifz-al-lisan, tathabbut, satr-muslim]
 
 # A whole chapter of good, not a habit: never offered to add; its page keeps its texts and points to these habits
 # (`evening-review`: «محاسبة المساء»). A chapter with no pointer lists nothing. From the review's chapter table.
@@ -599,6 +599,10 @@ chapters:
   adab-masjid: []
   adab-majlis: []
   muhasaba: [evening-review]
+  ikhlas: []
+  muraqaba: []
+  tawakkul: []
+  khawf-raja: []
 
 # A generated habit measured otherwise than «مرة» (owner 2026-12-22): صلاة الجماعة in prayers, one to five, reminded
 # before the prayer; الصلاة على النبي ﷺ and الاستغفار by count (the member enters his number).
