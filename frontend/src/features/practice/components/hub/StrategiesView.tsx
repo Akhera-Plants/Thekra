@@ -87,7 +87,7 @@ export function StrategiesView() {
       <section aria-labelledby="strategy-loop-title" className="strategy-hero">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-sm text-muted-foreground">{t('loopKicker')}</p>
-          <h2 id="strategy-loop-title" className="text-2xl font-medium md:text-[28px]">
+          <h2 id="strategy-loop-title" className="text-2xl font-medium md:text-[1.75rem]">
             {t('loopTitle')}
           </h2>
           <p className="text-sm leading-7 text-muted-foreground">{t('loopLead')}</p>
@@ -190,7 +190,7 @@ function StrategyItem({
           className="shrink-0 text-muted-foreground aria-pressed:text-primary-text"
           onClick={onReminder}
         >
-          <span aria-hidden className="text-[13px]">
+          <span aria-hidden className="text-[0.8125rem]">
             {t('remindShort')}
           </span>
         </Button>

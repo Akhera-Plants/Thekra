@@ -70,7 +70,7 @@ export function StudyReading({ rows, hideCaption }: { rows: ExplanationRow[]; hi
                 className={
                   arabic
                     ? 'max-w-reading font-arabic-ui text-base leading-[1.9]'
-                    : 'max-w-reading font-english text-[16.5px] leading-[1.75] md:text-[17px]'
+                    : 'max-w-reading font-english text-[1.0312rem] leading-[1.75] md:text-[1.0625rem]'
                 }
               >
                 {renderExplanationText(shown)}

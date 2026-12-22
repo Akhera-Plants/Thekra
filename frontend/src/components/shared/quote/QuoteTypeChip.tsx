@@ -28,7 +28,7 @@ export function QuoteTypeChip({ label, Icon, muted = false, toggleLabel, childre
   const t = useTranslations('quote');
   const arabic = useLocale() === 'ar';
   const chip = cn(
-    'inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium md:text-[14px]',
+    'inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.8125rem] font-medium md:text-[0.875rem]',
     muted ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary-text',
     arabic && 'font-arabic-ui',
   );
@@ -100,7 +100,7 @@ export function QuoteSources({ lines, children }: QuoteSourcesProps) {
             // The panel is the box: the books are rows in it, parted from an athar's note above them by a hairline.
             'divide-y divide-border/60',
             children && 'border-t border-border/60',
-            'text-[13px] leading-relaxed text-foreground md:text-[14px]',
+            'text-[0.8125rem] leading-relaxed text-foreground md:text-[0.875rem]',
             arabic && 'font-arabic-ui',
           )}
         >

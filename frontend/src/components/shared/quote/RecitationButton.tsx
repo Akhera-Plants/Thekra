@@ -193,7 +193,7 @@ export function ReciterChoices({ onChosen }: { onChosen?: (reciter: Reciter) => 
                   }
                   onChosen?.(reciter);
                 }}
-                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start text-[15px] hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-checked:font-medium aria-checked:text-primary-text"
+                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-start text-[0.9375rem] hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-checked:font-medium aria-checked:text-primary-text"
               >
                 <Check aria-hidden className={cn('size-4 shrink-0', !on && 'invisible')} />
                 <span className="truncate">{name(reciter)}</span>
@@ -230,7 +230,7 @@ export function RecitationReciter({ surah, ayah, className }: { surah: number; a
   if (!isLastPlayed && !open) return null;
   const { ar, en } = reciterOf(reciter);
   return (
-    <p className={cn('flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground', className)}>
+    <p className={cn('flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-muted-foreground', className)}>
       <span>{t('reciter', { name: english ? en : ar })}</span>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>

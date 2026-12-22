@@ -190,7 +190,7 @@ function MoreMenu({ current, onAppNote }: MenuProps) {
           <DropdownMenuItem
             key={entry.key}
             asChild={entry.href !== null}
-            className="min-h-11 px-2.5 text-[15px]"
+            className="min-h-11 px-2.5 text-[0.9375rem]"
             onSelect={entry.href === null ? onAppNote : undefined}
           >
             {entry.href !== null ? (
@@ -213,7 +213,7 @@ function MoreMenu({ current, onAppNote }: MenuProps) {
         <DropdownMenuCheckboxItem
           checked={isNotesMode}
           onCheckedChange={setBetaNotesEnabled}
-          className="min-h-11 gap-2 px-2.5 text-[15px]"
+          className="min-h-11 gap-2 px-2.5 text-[0.9375rem]"
         >
           <MessageSquareText aria-hidden className="size-4 text-muted-foreground" />
           {tNav('betaNotesMode')}

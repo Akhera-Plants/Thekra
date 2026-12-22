@@ -339,7 +339,7 @@ export function ReminderReader({
     >
       <div className="flex min-w-0 flex-col gap-3">
         {heading ? (
-          <h2 id={`${listId}-heading`} className="font-arabic-display text-[24px] font-semibold leading-snug md:text-[28px]">
+          <h2 id={`${listId}-heading`} className="font-arabic-display text-[1.5rem] font-semibold leading-snug md:text-[1.75rem]">
             {heading}
           </h2>
         ) : null}
@@ -407,7 +407,7 @@ export function ReminderReader({
       >
         {highlight && readHighlight.length > 0 ? (
           <section aria-labelledby={`${listId}-mizan`} className="flex flex-col gap-3">
-            <SectionHeading id={`${listId}-mizan`} className="font-arabic-display text-[20px] font-semibold md:text-[22px]">
+            <SectionHeading id={`${listId}-mizan`} className="font-arabic-display text-[1.25rem] font-semibold md:text-[1.375rem]">
               {highlight.title}
             </SectionHeading>
             {highlight.lead ? <p className="-mt-1 text-sm leading-7 text-muted-foreground">{highlight.lead}</p> : null}
@@ -421,7 +421,7 @@ export function ReminderReader({
         {readSections.map((section) => (
           <section key={section.heading || 'texts'} className="flex flex-col gap-8 md:gap-9">
             {section.heading ? (
-              <SectionHeading className="font-arabic-display text-[20px] font-semibold md:text-[22px]">
+              <SectionHeading className="font-arabic-display text-[1.25rem] font-semibold md:text-[1.375rem]">
                 {section.heading}
               </SectionHeading>
             ) : null}

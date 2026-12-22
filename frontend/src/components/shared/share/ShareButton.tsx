@@ -240,7 +240,7 @@ export function ShareButton({
   // Links are built only while the menu is open (client only, after a user action).
   const url = open ? urlNow() : '';
   const intents = open ? shareIntents(payload, url) : null;
-  const itemClass = 'min-h-10 gap-2.5 px-2.5 text-[15px]';
+  const itemClass = 'min-h-10 gap-2.5 px-2.5 text-[0.9375rem]';
 
   return (
     <>

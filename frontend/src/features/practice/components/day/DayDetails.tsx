@@ -228,7 +228,7 @@ export function ReflectionLines({ reflection, sin = false }: { reflection: Pick<
     <dl className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       {items.map((item) => (
         <div key={item.key} className="flex flex-col gap-1 px-4 py-3">
-          <dt className="text-[13px] leading-6 text-muted-foreground">{item.label}</dt>
+          <dt className="text-[0.8125rem] leading-6 text-muted-foreground">{item.label}</dt>
           <dd className="text-base leading-7 break-words whitespace-pre-line">{item.text}</dd>
         </div>
       ))}

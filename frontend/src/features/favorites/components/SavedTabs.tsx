@@ -36,7 +36,7 @@ export function SavedTabs({ initial }: { initial: SavedTab }) {
       value={tab}
       onValueChange={choose}
       variant="underline"
-      className="gap-8 [&_[data-slot=tabs-trigger]]:min-h-12 [&_[data-slot=tabs-trigger]]:text-[15px]"
+      className="gap-8 [&_[data-slot=tabs-trigger]]:min-h-12 [&_[data-slot=tabs-trigger]]:text-[0.9375rem]"
     >
       <SegmentTabsContent value="texts">
         <FavoritesList />

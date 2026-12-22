@@ -208,7 +208,7 @@ export function NotificationsSettings() {
           onValueChange={(value) => setTab(value as NotifyTab)}
           variant="underline"
           size="filled"
-          className="[&_[data-slot=tabs-list]]:justify-start [&_[data-slot=tabs-list]]:overflow-x-auto [&_[data-slot=tabs-list]]:overscroll-x-contain [&_[data-slot=tabs-list]]:[scrollbar-width:none] [&_[data-slot=tabs-trigger]]:min-h-12 [&_[data-slot=tabs-trigger]]:min-w-fit [&_[data-slot=tabs-trigger]]:flex-none [&_[data-slot=tabs-trigger]]:text-[15px]"
+          className="[&_[data-slot=tabs-list]]:justify-start [&_[data-slot=tabs-list]]:overflow-x-auto [&_[data-slot=tabs-list]]:overscroll-x-contain [&_[data-slot=tabs-list]]:[scrollbar-width:none] [&_[data-slot=tabs-trigger]]:min-h-12 [&_[data-slot=tabs-trigger]]:min-w-fit [&_[data-slot=tabs-trigger]]:flex-none [&_[data-slot=tabs-trigger]]:text-[0.9375rem]"
         >
           <SegmentTabsContent value="habits" className="pt-6">
             <Group id="notify-habits" title={t('tabs.habits')}>

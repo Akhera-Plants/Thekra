@@ -293,7 +293,7 @@ export function QuoteCard({
               <span
                 className={cn(
                   'inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full',
-                  'border border-border/70 bg-background/80 px-2.5 py-1 text-[13px] text-foreground md:text-[14px]',
+                  'border border-border/70 bg-background/80 px-2.5 py-1 text-[0.8125rem] text-foreground md:text-[0.875rem]',
                   arabic && 'font-arabic-ui',
                 )}
               >
@@ -333,7 +333,7 @@ export function QuoteCard({
                     dir={arabic ? 'rtl' : undefined}
                     lang={arabic ? 'ar' : undefined}
                     className={cn(
-                      'text-[13px] text-muted-foreground md:text-[14px]',
+                      'text-[0.8125rem] text-muted-foreground md:text-[0.875rem]',
                       arabic && 'font-arabic-ui',
                     )}
                   >
@@ -346,7 +346,7 @@ export function QuoteCard({
                     dir="rtl"
                     lang="ar"
                     className={cn(
-                      'text-[13px] text-muted-foreground md:text-[14px]',
+                      'text-[0.8125rem] text-muted-foreground md:text-[0.875rem]',
                       'font-arabic-ui',
                     )}
                   >
@@ -358,7 +358,7 @@ export function QuoteCard({
                 {quote.isAthar && quote.atharSpeakerAr && !arabic ? (
                   // English frame; the speaker has no English name yet, so the Arabic proper name
                   // stays isolated and marked inside the English line.
-                  <p lang="en" className="text-[13px] text-muted-foreground md:text-[14px]">
+                  <p lang="en" className="text-[0.8125rem] text-muted-foreground md:text-[0.875rem]">
                     {quote.atharAttributionKind === 'NARRATED' ? 'Narrated by ' : '— '}
                     <bdi lang="ar" dir="rtl" className="font-arabic-ui">
                       {quote.atharSpeakerAr}
@@ -366,7 +366,7 @@ export function QuoteCard({
                   </p>
                 ) : null}
                 {isWeak ? (
-                  <p role="note" className="text-[13px] text-muted-foreground">
+                  <p role="note" className="text-[0.8125rem] text-muted-foreground">
                     {t('weakNotice')}
                   </p>
                 ) : null}
@@ -374,7 +374,7 @@ export function QuoteCard({
             ) : null}
 
             {!isQuran && !isHadith ? (
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-[0.8125rem] text-muted-foreground">
                 {quietSource
                   ?? visibleArabic(quote.book?.bookTitle, arabic)
                   ?? typeLabel}
