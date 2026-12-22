@@ -50,6 +50,18 @@ export const STORE_VERSION = 2;
  */
 export const MAX_EXCUSED_DAYS = 366;
 /**
+ * Most excused days (and «حال يومي» days) that travel in sync, the newest: the app builds before round 9 refuse a
+ * settings record with more than 60 `dayStates` (and keep only 60 excused days), so the whole record (the Hijri offset,
+ * the reminder times) would stop reaching them. A device keeps its older days locally (`applyServerChanges` does not
+ * drop them); a new device gets the newest 60. Raise it once no tester runs an older build.
+ */
+export const MAX_SYNCED_EXCUSED_DAYS = 60;
+
+/** The newest {@link MAX_SYNCED_EXCUSED_DAYS} of an ascending list: what travels in sync. */
+export function syncedDays<T>(list: readonly T[]): T[] {
+  return list.slice(Math.max(0, list.length - MAX_SYNCED_EXCUSED_DAYS));
+}
+/**
  * An excused day can be set this many days back (today included). Older ones are dropped on the next toggle, unless a
  * habit's running count still reads them ({@link excuseKeepFrom}).
  */

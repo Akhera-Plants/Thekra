@@ -61,6 +61,8 @@ import {
 import type { Rule } from './rules.js';
 import {
   cleanExcusedDays,
+  MAX_SYNCED_EXCUSED_DAYS,
+  syncedDays,
   contactId,
   planFields,
   relativeFields,
@@ -308,10 +310,11 @@ export function settingsContent(s: {
     reminderTimes: s.reminderTimes ?? [],
     freeMinutesPerDay: s.freeMinutesPerDay ?? null,
   };
-  if (s.excusedDays && s.excusedDays.length > 0) out.excusedDays = s.excusedDays;
+  // Only what travels (MAX_SYNCED_EXCUSED_DAYS): a device's older days stay out of the version, so it still acks.
+  if (s.excusedDays && s.excusedDays.length > 0) out.excusedDays = syncedDays(s.excusedDays);
   if (s.homeSections && s.homeSections.length > 0) out.homeSections = cloneHomeSections(s.homeSections);
   if (s.fardTracking === true) out.fardTracking = true;
-  if (s.dayStates && s.dayStates.length > 0) out.dayStates = cloneDayStates(s.dayStates);
+  if (s.dayStates && s.dayStates.length > 0) out.dayStates = cloneDayStates(syncedDays(s.dayStates));
   if (s.qada) out.qada = cloneQadaPlan(s.qada);
   if (s.lightenCovered === false) out.lightenCovered = false;
   if (s.reciter) out.reciter = s.reciter;
@@ -399,10 +402,10 @@ export function localChanges(store: Store, opts: LocalChangesOptions = {}): Sync
       hijriOffset: s.hijriOffset,
       reminderTimes: [...(s.reminderTimes ?? [])],
       freeMinutesPerDay: s.freeMinutesPerDay ?? null,
-      excusedDays: [...(s.excusedDays ?? [])],
+      excusedDays: syncedDays(s.excusedDays ?? []),
       homeSections: s.homeSections ? cloneHomeSections(s.homeSections) : null,
       fardTracking: s.fardTracking === true,
-      dayStates: s.dayStates && s.dayStates.length > 0 ? cloneDayStates(s.dayStates) : null,
+      dayStates: s.dayStates && s.dayStates.length > 0 ? cloneDayStates(syncedDays(s.dayStates)) : null,
       qada: s.qada ? cloneQadaPlan(s.qada) : null,
       lightenCovered: s.lightenCovered !== false,
       reciter: s.reciter ?? null,
@@ -591,6 +594,25 @@ function wireVersion(w: Record<string, unknown>, content: string): Version | nul
  * `serverTime`. Accepts the `data` object or the whole `{ data }` envelope. Invalid items are skipped; a response
  * without a valid `serverTime` throws a TypeError and changes nothing.
  */
+/**
+ * `incoming` settings with the days `local` holds before the ones that travelled (MAX_SYNCED_EXCUSED_DAYS): a full
+ * synced list means older days may exist, and they are this device's to keep. A shorter list is the whole list.
+ */
+function keepOlderDays(incoming: Settings, local: Settings): Settings {
+  const out = { ...incoming };
+  const days = incoming.excusedDays ?? [];
+  if (days.length >= MAX_SYNCED_EXCUSED_DAYS) {
+    const first = days[0] as LocalDate;
+    out.excusedDays = cleanExcusedDays([...(local.excusedDays ?? []).filter((d) => d < first), ...days]);
+  }
+  const states = incoming.dayStates ?? [];
+  if (states.length >= MAX_SYNCED_EXCUSED_DAYS) {
+    const first = (states[0] as DayStateEntry).date;
+    out.dayStates = parseDayStates([...(local.dayStates ?? []).filter((e) => e.date < first), ...states]);
+  }
+  return out;
+}
+
 export function applyServerChanges(store: Store, response: SyncResponse | { data: SyncResponse } | unknown): Store {
   const body = isRecord(response) && isRecord(response.data) ? response.data : response;
   if (!isRecord(body) || !isIsoTime(body.serverTime)) throw new TypeError('Invalid sync response: serverTime missing');
@@ -660,7 +682,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (isWeekday(reviewDay) && reviewDay !== DEFAULT_REVIEW_DAY) incoming.reviewDay = reviewDay;
       if (fasting) incoming.fastingQada = fasting;
       const vIn = settingsVersion(incoming);
-      if (compareVersions(settingsVersion(settings), vIn) < 0) settings = incoming;
+      if (compareVersions(settingsVersion(settings), vIn) < 0) settings = keepOlderDays(incoming, settings);
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);
     }
   }

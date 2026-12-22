@@ -674,6 +674,16 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: { ...record, done: 11 }, clientUpdatedAt: T(40) } } }).expect(400);
   });
 
+  it('cycle 2 (ر4): at most the newest 60 excused and «حال يومي» days are kept and served, what older apps accept', async () => {
+    const { auth } = await register();
+    const dates = Array.from({ length: 100 }, (_, i) => new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10));
+    const states = dates.map((date) => ({ date, state: 'travel' }));
+    const base = { hijriOffset: 0, reminderTimes: [] };
+    const res = await sync(auth, { since: null, changes: { settings: { ...base, excusedDays: dates, dayStates: states, clientUpdatedAt: T(10) } } }).expect(200);
+    expect(res.body.data.settings.excusedDays).toEqual(dates.slice(40));
+    expect(res.body.data.settings.dayStates).toEqual(states.slice(40));
+  });
+
   it('export carries practice data and the vault ciphertext; DELETE /auth/me cascades all of it', async () => {
     const { email, password, userId, auth, refreshToken } = await register();
     await sync(auth, {

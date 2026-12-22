@@ -40,6 +40,7 @@ import {
   MAX_EXCUSED_DAYS,
   PEOPLE_CIRCLES,
   settingsContent,
+  syncedDays,
   cloneHabitLoop,
   cloneHabitMethod,
   logEntry,
@@ -405,11 +406,12 @@ function parseSettings(raw: unknown): SettingsChange {
     hijriOffset,
     reminderTimes: [...reminderTimes],
     freeMinutesPerDay,
-    excusedDays: [...(excusedDays as string[])],
+    // Only the newest MAX_SYNCED_EXCUSED_DAYS are kept and served: older app builds refuse more (cycle 2, ر4).
+    excusedDays: syncedDays(excusedDays as string[]),
     // Known fields only, in the canonical order; a retired key (round 6: «نص اليوم») is dropped.
     homeSections: rawHome === null ? null : parseHomeSections(rawHome),
     fardTracking,
-    dayStates: dayStates.length > 0 ? cloneDayStates(dayStates) : null,
+    dayStates: dayStates.length > 0 ? cloneDayStates(syncedDays(dayStates)) : null,
     qada: rawQada === null ? null : parseQadaPlan(rawQada),
     lightenCovered,
     reciter: reciter as string | null,
@@ -1054,7 +1056,7 @@ export async function readPracticeChanges(
           hijriOffset: settings.hijriOffset,
           reminderTimes: settings.reminderTimes,
           freeMinutesPerDay: settings.freeMinutesPerDay,
-          excusedDays: settings.excusedDays,
+          excusedDays: syncedDays(settings.excusedDays),
           homeSections: homeSectionsOf(settings.homeSections),
           fardTracking: settings.fardTracking,
           dayStates: dayStatesOf(settings.dayStates),
@@ -1100,7 +1102,7 @@ export async function readPracticeChanges(
 /** A stored `dayStates` value in the canonical field order; null for none or bad data. */
 export function dayStatesOf(value: unknown): DayStateEntry[] | null {
   if (value === null || value === undefined || validateDayStates(value) !== null) return null;
-  const list = parseDayStates(value);
+  const list = syncedDays(parseDayStates(value));
   return list.length > 0 ? cloneDayStates(list) : null;
 }
 

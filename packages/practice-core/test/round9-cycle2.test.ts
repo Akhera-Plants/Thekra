@@ -5,15 +5,19 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   adoptMethod,
+  applyServerChanges,
   commitmentRates,
   createPlan,
   emptyStore,
   isDailyPlan,
+  localChanges,
   logDone,
+  MAX_SYNCED_EXCUSED_DAYS,
   planScheduleIn,
   planStatusIn,
   setDayState,
   status,
+  type DayStateEntry,
   type Plan,
   type Rule,
   type Store,
@@ -69,5 +73,43 @@ describe('ر3: a catalog habit of three days a week takes no method (S10, م18)'
     expect(isDailyPlan(duha, { kind: 'daily' })).toBe(false);
     expect(adoptMethod(duha, '2026-12-21', { kind: 'daily' }).method).toBeUndefined();
     expect(adoptMethod(habit('q', '2026-12-01'), '2026-12-21', { kind: 'daily' }).method).toBeDefined();
+  });
+});
+
+describe('ر4: excused days that travel stay within what older app builds accept (60)', () => {
+  const days = Array.from({ length: 80 }, (_, i) => addDays('2026-09-01', i));
+  const states: DayStateEntry[] = days.map((date) => ({ date, state: 'travel' }));
+  const local: Store = { ...emptyStore(), settings: { hijriOffset: 1, excusedDays: days, dayStates: states, updatedAt: NOW } };
+  const sent = localChanges(local).settings;
+  const echo = (over: Record<string, unknown> = {}) => ({
+    serverTime: NOW,
+    settings: { ...sent, ...over },
+    plans: [],
+    logs: [],
+    relatives: [],
+    contacts: [],
+  });
+
+  it('sends the newest 60 of each list', () => {
+    expect(MAX_SYNCED_EXCUSED_DAYS).toBe(60);
+    expect(sent?.excusedDays).toEqual(days.slice(20));
+    expect(sent?.dayStates).toEqual(states.slice(20));
+  });
+
+  it('acks the echo and keeps the older days on this device', () => {
+    const after = applyServerChanges(local, echo());
+    expect(after.sync.acked['settings']).toBeDefined();
+    expect(localChanges(after).settings).toBeUndefined();
+    expect(after.settings.excusedDays).toHaveLength(80);
+  });
+
+  it('keeps the older days under a newer full list, and takes a shorter list as the whole list', () => {
+    const later = '2026-12-22T09:00:00.000Z';
+    const full = applyServerChanges(local, echo({ clientUpdatedAt: later, hijriOffset: 0 }));
+    expect(full.settings.hijriOffset).toBe(0);
+    expect(full.settings.dayStates).toHaveLength(80);
+    const short = applyServerChanges(local, echo({ clientUpdatedAt: later, excusedDays: days.slice(70), dayStates: states.slice(70) }));
+    expect(short.settings.excusedDays).toEqual(days.slice(70));
+    expect(short.settings.dayStates).toEqual(states.slice(70));
   });
 });
