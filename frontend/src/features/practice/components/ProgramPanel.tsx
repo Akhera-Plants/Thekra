@@ -169,7 +169,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
             onClick={onSwitch}
             aria-haspopup="dialog"
             aria-label={t('switchLabel', { name: shownName })}
-            className="touch-44 flex max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex min-h-11 max-w-full items-center gap-2 self-start rounded-lg border border-border px-3 text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="min-w-0">{shownName}</span>
             <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />

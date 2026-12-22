@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Signpost } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { markTourSeen, useTourSeen } from '../tour-seen';
 import { TourSteps } from './TourSteps';
 
@@ -41,7 +43,7 @@ export function HabitsTour() {
 
   return (
     <>
-      <button type="button" onClick={handleReplay} className="text-link inline-flex min-h-11 items-center gap-2 self-start text-sm">
+      <button type="button" onClick={handleReplay} className={cn(buttonVariants({ variant: 'outline' }), 'min-h-11 gap-2 self-start px-3 text-primary-text')}>
         <Signpost className="size-4" aria-hidden />
         {t('replay')}
       </button>
