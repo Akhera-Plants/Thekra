@@ -2868,6 +2868,7 @@
       "removeTitle": "Remove «{title}»?",
       "removed": "«{title}» removed.",
       "lastDays": "The last {n} days",
+      "sinceStart": "Since it began",
       "doneDays": "{count, plural, =0 {Nothing logged yet; every amount counts} one {Done on 1 day of {total}} other {Done on {n} days of {total}}}",
       "level": {
         "full": "Done",

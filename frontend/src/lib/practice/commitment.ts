@@ -7,6 +7,7 @@
 import {
   addDays,
   adherence,
+  diffDays,
   type LocalDate,
   type Plan,
 } from '@thekra/practice-core';
@@ -31,4 +32,12 @@ export function weeklyCommitment(plan: Plan, today: LocalDate, heavyDays: readon
     bars.push({ from, to, ratio: to < plan.createdOn ? null : adherence(plan, from, to, heavyDays) });
   }
   return bars;
+}
+
+/**
+ * The chart has something to say once one whole week has passed since the habit began; before that its bars would all
+ * be «قبل أن تبدأ» or one partial 0% (round 9, و11), so the habit page leaves it out.
+ */
+export function hasFullWeek(plan: Pick<Plan, 'createdOn'>, today: LocalDate): boolean {
+  return diffDays(plan.createdOn, today) >= 6;
 }

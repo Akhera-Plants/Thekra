@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlan, logForDay, type Plan } from '@thekra/practice-core';
-import { weeklyCommitment } from './commitment';
+import { hasFullWeek, weeklyCommitment } from './commitment';
 
 const TODAY = '2026-11-02';
 
@@ -36,5 +36,13 @@ describe('commitment', () => {
     expect(weeklyCommitment(p, TODAY, heavy)[7]?.ratio).toBeCloseTo(5 / 7);
     // A heavy day that was also logged counts once.
     expect(weeklyCommitment(p, TODAY, lastDays(2))[7]?.ratio).toBeCloseTo(3 / 7);
+  });
+});
+
+describe('hasFullWeek (و11)', () => {
+  it('waits for the first whole week of the habit', () => {
+    expect(hasFullWeek(plan('a', TODAY), TODAY)).toBe(false);
+    expect(hasFullWeek(plan('b', '2026-10-28'), TODAY)).toBe(false);
+    expect(hasFullWeek(plan('c', '2026-10-27'), TODAY)).toBe(true);
   });
 });

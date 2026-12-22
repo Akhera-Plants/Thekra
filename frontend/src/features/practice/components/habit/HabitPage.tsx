@@ -6,7 +6,6 @@ import { Archive, ArchiveRestore, Ellipsis, Minus, PencilLine, Plus, Sprout, Tra
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  addDays,
   baseAmount,
   canIncrease,
   correctLog,
@@ -41,7 +40,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
-import { planWeekdays } from '@/lib/practice/days';
+import { hasFullWeek } from '@/lib/practice/commitment';
+import { daysSince, planWeekdays } from '@/lib/practice/days';
 import { updateStore } from '@/lib/practice/local-store';
 import { habitOf, MONTH_DAYS } from '@/lib/practice/plans';
 import type { PracticeHabit } from '@/lib/types/practice';
@@ -409,10 +409,14 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
         {!archived && nextAmount !== null && nextAmount > plan.amount ? <IncreaseOffer plan={plan} context={context} next={nextAmount} /> : null}
       </section>
 
-      <SectionDivider />
-      <section aria-label={t('commitment')} className="flex flex-col gap-3">
-        <CommitmentChart plan={plan} store={snapshot.store} today={today} label={t('commitment')} />
-      </section>
+      {hasFullWeek(plan, today) ? (
+        <>
+          <SectionDivider />
+          <section aria-label={t('commitment')} className="flex flex-col gap-3">
+            <CommitmentChart plan={plan} store={snapshot.store} today={today} label={t('commitment')} />
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -568,36 +572,33 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
   const t = useTranslations('practice.habitPage');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const days = useMemo(() => {
-    const out: { date: string; level: 'full' | 'some' | 'none' | 'off' | 'before' }[] = [];
-    for (let i = MONTH_DAYS - 1; i >= 0; i--) {
-      const date = addDays(today, -i);
+    // From the habit's first day only: a new habit has no marks «قبل بدايتها» (round 9, و11).
+    return daysSince(plan.createdOn, today, MONTH_DAYS).map((date) => {
       const done = plan.log[date] ?? 0;
-      const level =
-        date < plan.createdOn
-          ? 'before'
-          : done > 0
-            ? done >= requiredOnDay(context.snapshot.store, plan, date)
-              ? 'full'
-              : 'some'
-            : planAsksOn(plan, date, context.planDays)
-              ? 'none'
-              : 'off';
-      out.push({ date, level });
-    }
-    return out;
+      const level: 'full' | 'some' | 'none' | 'off' =
+        done > 0
+          ? done >= requiredOnDay(context.snapshot.store, plan, date)
+            ? 'full'
+            : 'some'
+          : planAsksOn(plan, date, context.planDays)
+            ? 'none'
+            : 'off';
+      return { date, level };
+    });
   }, [plan, today, context.planDays, context.snapshot.store]);
   const doneDays = days.filter((d) => d.level === 'full' || d.level === 'some').length;
+  const heading = days.length < MONTH_DAYS ? t('sinceStart') : t('lastDays', { n: formatDigits(MONTH_DAYS) });
   const [openDay, setOpenDay] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-3 pt-2">
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-base font-medium">{t('lastDays', { n: formatDigits(MONTH_DAYS) })}</h3>
+        <h3 className="text-base font-medium">{heading}</h3>
         <p className="text-sm leading-7 text-muted-foreground">
-          {t('doneDays', { count: doneDays, n: formatDigits(doneDays), total: formatDigits(MONTH_DAYS) })}
+          {t('doneDays', { count: doneDays, n: formatDigits(doneDays), total: formatDigits(days.length) })}
         </p>
       </div>
       {/* Round 7 (C4): a day opens what was logged and written on it; a day with words carries a small dot. */}
-      <ol className="grid grid-cols-10 gap-1.5 sm:max-w-md sm:grid-cols-15" aria-label={t('lastDays', { n: formatDigits(MONTH_DAYS) })}>
+      <ol className="grid grid-cols-10 gap-1.5 sm:max-w-md sm:grid-cols-15" aria-label={heading}>
         {days.map((day) => {
           const written = reflectionOf(context.snapshot.store, plan.id, day.date) !== null;
           const label = `${formatGregorian(day.date, locale, true)}: ${t(`level.${day.level}`)}${written ? ` · ${t('written')}` : ''}`;
@@ -607,7 +608,6 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
                 type="button"
                 title={formatGregorian(day.date, locale, true)}
                 aria-label={label}
-                disabled={day.level === 'before'}
                 onClick={() => setOpenDay(day.date)}
                 className={cn(
                   'relative size-full rounded-md border transition-transform duration-150 enabled:hover:scale-110 motion-reduce:transition-none',
@@ -616,7 +616,6 @@ function LastDays({ plan, today, context }: { plan: Plan; today: string; context
                   day.level === 'some' && 'border-primary bg-[linear-gradient(to_top,var(--primary)_50%,transparent_50%)]',
                   day.level === 'none' && 'border-border bg-transparent',
                   day.level === 'off' && 'border-transparent bg-muted',
-                  day.level === 'before' && 'cursor-default border-dashed border-border bg-transparent opacity-50',
                   day.date === today && 'ring-2 ring-ring ring-offset-1 ring-offset-background',
                 )}
               >
