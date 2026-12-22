@@ -25,7 +25,6 @@ import {
   isHijriSupported,
   hasOwnTime,
   MAX_HABIT_MINUTES,
-  minimumOf,
   normalize,
   nextStep,
   planScheduleIn,
@@ -318,11 +317,6 @@ export function eachPlan(s: Store, change: (p: Plan) => Plan | null): Store {
     const next = change(p);
     return next ? updatePlan(acc, p.id, () => next) : acc;
   }, s);
-}
-
-/** «القدر الأدنى» says something only when it is below the habit's amount: «ركعتان · القدر الأدنى: ركعتان» repeats it (round 9 ت-18). */
-export function showsMinimum(plan: Plan): boolean {
-  return minimumOf(plan) < baseAmount(plan);
 }
 
 /**

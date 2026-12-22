@@ -36,6 +36,7 @@ import {
   clearSlips,
   increase,
   isSlipsPlan,
+  showsMinimum,
   logSlips,
   isArchived,
   isCustomPeriodic,
@@ -68,7 +69,7 @@ import { ruleToWeekdays } from '@/lib/practice/format';
 import { mendState, showsMend } from '@/lib/practice/habits-view';
 import { archiveLine, milestoneLines, restoreToastKey } from '@/lib/practice/hub-view';
 import { habitLoopInput } from '@/lib/practice/loops';
-import { planView, showsMinimum } from '@/lib/practice/plan-view';
+import { planView } from '@/lib/practice/plan-view';
 import { muted } from '@/lib/practice/prefs';
 import { newPracticeId, today, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor, planRule } from '@/lib/practice/reminders';
@@ -176,7 +177,7 @@ export default function PlanScreen() {
   // A periodic act is a reminder, not a commitment (C-10 / C-17): no minimum. Round 7 (C3): the minimum is shown here,
   // in the head, and edited from «تعديل العادة» only.
   // No «القدر الأدنى» equal to the amount itself (round 9 ت-18), nor its «؟».
-  const showMinimum = !periodicAct && !isSlipsPlan(plan) && showsMinimum(plan);
+  const showMinimum = !periodicAct && showsMinimum(plan);
   const headLine = showMinimum ? [schedule, t('habitsHub.minimum.headLine', { amount: amountLabel(minimumOf(plan)) })].filter(Boolean).join(' · ') : schedule;
 
   function update(fn: (p: Plan) => Plan) {

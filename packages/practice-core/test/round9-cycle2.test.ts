@@ -21,6 +21,7 @@ import {
   DEFAULT_NOTIFICATION_PREFS,
   DEFAULT_PRAYER_TIMES,
   setFard,
+  showsMinimum,
   type PrayerTimes,
   MAX_SYNCED_EXCUSED_DAYS,
   planScheduleIn,
@@ -225,5 +226,19 @@ describe('ر5: a device whose clock runs ahead takes the server\'s copy and stop
     const local = store(p);
     const older = { serverTime: NOW, plans: (localChanges(local).plans ?? []).map((w) => ({ ...w, clientUpdatedAt: NOW, title: 'old' })) };
     expect(applyServerChanges(local, older).plans[0]?.title).toBe(p.title);
+  });
+});
+
+describe('ر3 (الواجهة): «القدر الأدنى» shows only below the amount, never on a sin habit', () => {
+  const duha = (amount: number, minimum?: number) => ({ ...habit('d', '2026-12-01', { amount }), ...(minimum !== undefined ? { minimum } : {}) });
+  it('is one rule for the site and the app', () => {
+    expect(showsMinimum(duha(1))).toBe(false);
+    expect(showsMinimum(duha(2, 2))).toBe(false);
+    expect(showsMinimum(duha(4, 1))).toBe(true);
+    const sinHabit = createPlan(
+      { id: 's', deedSlug: 'hifz-al-lisan', title: 's', unit: 'slips', amount: 1, activeDaysPerWeek: 7, slots: ['21:00'], createdOn: '2026-12-01', method: newMethod('2026-12-01', { current: 4, target: 1 }) },
+      NOW,
+    );
+    expect(showsMinimum({ ...sinHabit, amount: 4, minimum: 1 })).toBe(false);
   });
 });

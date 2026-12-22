@@ -61,6 +61,15 @@ export function isSlipsPlan(plan: Pick<Plan, 'unit'>): boolean {
 }
 
 /**
+ * «القدر الأدنى» in the habit's head: only below the habit's amount («ركعتان · القدر الأدنى: ركعتان» repeats it,
+ * round 9 ت-18), never on a sin habit. A periodic act (a reminder, no minimum) is left out by the caller, which knows
+ * the catalog. One rule for the site and the app (cycle 2, ر3).
+ */
+export function showsMinimum(plan: Plan): boolean {
+  return !isSlipsPlan(plan) && minimumOf(plan) < baseAmount(plan);
+}
+
+/**
  * The line that says a day's slips (more than 0) against the near target, the same key on the web and the app:
  * `count` within the target («اليوم: 2 من 3 أو أقل»), `countOver` above it, `countZero` for a target of 0, which has
  * no «من 0» (owner rule: no zero without meaning).

@@ -17,8 +17,10 @@ import {
   logForDay,
   logMinimum,
   makeUpOffer,
+  isCustomPeriodic,
   minimumOf,
   minimumToLog,
+  showsMinimum,
   missedDayBefore,
   nextStep,
   planAsksOn,
@@ -114,6 +116,8 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
   const daysLine =
     days === null ? null : days.length === 7 ? t('everyDay') : days.map((d) => tDays(`d${d}`)).join(locale === 'ar' ? '، ' : ', ');
   const restoreMessages = { kept: t('restoredKept'), reset: t('restoredReset') };
+  // A periodic act is a reminder, with no minimum; nor a minimum equal to the amount (core `showsMinimum`, cycle 2 ر3).
+  const showMinimum = !archived && !isCustomPeriodic(plan) && habit?.kind !== 'periodic' && showsMinimum(plan);
 
   return (
     <div className="flex flex-col gap-8">
@@ -134,13 +138,13 @@ function HabitView({ plan, habit, context }: { plan: Plan; habit: PracticeHabit 
           <p className="text-sm leading-7 text-muted-foreground">
             {archived
               ? t('archivedSince', { date: formatGregorian(plan.pausedOn as string, locale) })
-              : [daysLine, t('minimumLine', { amount: words.amount(minimumOf(plan)) })].filter(Boolean).join(' · ')}
+              : [daysLine, showMinimum ? t('minimumLine', { amount: words.amount(minimumOf(plan)) }) : null].filter(Boolean).join(' · ')}
             {/* «القدر الأدنى» stands here without its meaning: «؟» opens it, inline after the line (owner 2026-12-19). */}
-            {archived ? null : (
+            {showMinimum ? (
               <InfoTip label={t('minimumHelpLabel')} className="-my-1.5 ms-0.5 align-middle">
                 {t('minimumLead')}
               </InfoTip>
-            )}
+            ) : null}
           </p>
         </div>
         <div className="flex items-center gap-2">
