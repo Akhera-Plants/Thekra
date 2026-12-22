@@ -1,21 +1,19 @@
 /**
  * The plan screen's today card, after the website's PlanCard: «المطلوب اليوم», «أتممتها» and «+1» as one ButtonPair,
- * a typed partial amount (whole numbers, practice-core `logDone`; partial amounts add up), and «صحّح السجل» (a week back, steppers for the day and the amount; practice-core `correctLog` on save).
+ * a typed partial amount (whole numbers, practice-core `logDone`; partial amounts add up), and «صحّح السجل» (the days practice-core `isDayEditable` lets in, steppers for the day and the amount; practice-core `correctLog` on save).
  */
 
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, ChevronRight, Minus, PencilLine, Plus } from 'lucide-react-native';
-import { addDays, type Plan, type RakahCount } from '@thekra/practice-core';
+import { addDays, isDayEditable, type Plan, type RakahCount } from '@thekra/practice-core';
 import { useShortDate } from '@/lib/practice/use-habits-hub';
 import { parseLogAmount } from '@/lib/practice/format';
 import { fixLogStep, logsInParts, type PlanView } from '@/lib/practice/plan-view';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { Button, ButtonPair, Card, ErrorText, Field, Icon, IconButton, NextStep, Text } from '@/ui';
 
-/** «صحّح السجل» reaches this many days back (today included). */
-const FIX_DAYS = 7;
 const FIX_MAX = 1000;
 
 const makeStyles = (t: Theme) => ({
@@ -170,7 +168,7 @@ interface FixPanelProps {
   onCancel: () => void;
 }
 
-/** «صحّح السجل»: a forgotten or wrong day, up to a week back and never before the plan started. Zero clears it. */
+/** «صحّح السجل»: a forgotten or wrong day, as far back as `isDayEditable` allows and never before the plan started. Zero clears it. */
 export function FixPanel({ plan, today: d, amountLabel, onSave, onCancel }: FixPanelProps) {
   const shortDate = useShortDate();
   const { t } = useTranslation();
@@ -179,7 +177,8 @@ export function FixPanel({ plan, today: d, amountLabel, onSave, onCancel }: FixP
   const [back, setBack] = useState(0);
   const [amount, setAmount] = useState(plan.log[d] ?? 0);
   const date = addDays(d, -back);
-  const canGoBack = back < FIX_DAYS - 1 && addDays(d, -(back + 1)) >= plan.createdOn;
+  const dayBefore = addDays(date, -1);
+  const canGoBack = isDayEditable(dayBefore, d) && dayBefore >= plan.createdOn;
   const dayLabel = back === 0 ? t('practice.plan.fixToday') : back === 1 ? t('practice.plan.fixYesterday') : shortDate(date);
 
   function moveDay(step: number) {

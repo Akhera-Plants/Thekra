@@ -16,7 +16,7 @@ import {
   type DayPresence,
   type Store,
 } from '@thekra/practice-core';
-import { canLogOn, finishedDay, firstHabitDay, isDayComplete, occasionDates, presenceMark, presenceWindowDays } from '../lib/practice/hub';
+import { finishedDay, firstHabitDay, isDayComplete, occasionDates, presenceMark, presenceWindowDays } from '../lib/practice/hub';
 
 const T = '2026-10-28T10:00:00.000Z';
 const day = (over: Partial<DayPresence>): DayPresence => ({ date: '2026-10-28', asked: true, present: false, share: 0, ...over });
@@ -40,15 +40,6 @@ describe('presenceMark', () => {
   it('a day that asked nothing is empty unless something was done', () => {
     expect(presenceMark(day({ asked: false, share: 1 }))).toBe('none');
     expect(presenceMark(day({ asked: false, share: 1, present: true }))).toBe('full');
-  });
-});
-
-describe('canLogOn', () => {
-  it('allows today and the 6 days before, never the future', () => {
-    expect(canLogOn('2026-10-29', '2026-10-29')).toBe(true);
-    expect(canLogOn('2026-10-23', '2026-10-29')).toBe(true);
-    expect(canLogOn('2026-10-22', '2026-10-29')).toBe(false);
-    expect(canLogOn('2026-10-30', '2026-10-29')).toBe(false);
   });
 });
 

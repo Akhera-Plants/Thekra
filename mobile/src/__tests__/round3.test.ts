@@ -8,15 +8,18 @@
 import {
   addHabitLoop,
   addSinLoop,
+  commitmentRates,
   createPlan,
   limitBlock,
   logDone,
+  meanCommitment,
+  planCommitment,
+  setDayState,
   emptyStore,
   removeSinLoop,
-  startEbb,
   startProgram,
-  toggleExcusedDay,
   updateHabitLoop,
+  usualDeedDue,
   type LimitBlock,
   type Plan,
   type Store,
@@ -36,7 +39,6 @@ import {
 } from '../lib/practice/loops';
 import { isTasbihRound, minimumRows, mujahadaPassage, tasbihReward } from '../lib/practice/mujahada';
 import { limitMessage } from '../lib/practice/limit-message';
-import { commitmentRates, meanCommitment, planCommitment, showUsualDeed, usualDeedShown } from '../lib/practice/commitment';
 import ar from '../lib/i18n/ar.json';
 import en from '../lib/i18n/en.json';
 
@@ -181,26 +183,18 @@ describe('commitment (items 8 and 9)', () => {
     expect(meanCommitment([])).toBeNull();
   });
 
-  it('shows «عملك المعتاد يُكتب لك» only the day after an excuse, and only above 60%', () => {
-    expect(usualDeedShown(true, 0.61)).toBe(true);
-    expect(usualDeedShown(true, 0.6)).toBe(false);
-    expect(usualDeedShown(false, 0.95)).toBe(false);
-    expect(usualDeedShown(true, null)).toBe(false);
-
+  it('shows «عملك المعتاد يُكتب لك» only the day after illness or travel, and only above the share', () => {
     const kept = withLog(plan('a', '2026-09-01'), days(1, 30));
-    let store: Store = { ...emptyStore(), plans: [kept] };
+    const on = (p: Plan, state: Parameters<typeof setDayState>[2]) => setDayState({ ...emptyStore(), plans: [p] }, '2026-11-02', state, '2026-11-02', NOW);
     // Not on the day the excuse is tapped.
-    store = toggleExcusedDay(store, '2026-11-02', '2026-11-02');
-    expect(showUsualDeed(store, '2026-11-02')).toBe(false);
+    expect(usualDeedDue(on(kept, 'sick'), '2026-11-02')).toBe(false);
     // The next day, with a high commitment before it.
-    expect(showUsualDeed(store, '2026-11-03')).toBe(true);
+    expect(usualDeedDue(on(kept, 'sick'), '2026-11-03')).toBe(true);
     // A low commitment: not shown.
     const thin = withLog(plan('a', '2026-09-01'), days(1, 5));
-    const low = toggleExcusedDay({ ...emptyStore(), plans: [thin] }, '2026-11-02', '2026-11-02');
-    expect(showUsualDeed(low, '2026-11-03')).toBe(false);
-    // «يومي ثقيل» yesterday counts as an excuse.
-    const heavy: Store = { ...emptyStore(), plans: [startEbb(kept, '2026-11-02', NOW)] };
-    expect(showUsualDeed(heavy, '2026-11-03')).toBe(true);
+    expect(usualDeedDue(on(thin, 'travel'), '2026-11-03')).toBe(false);
+    // The hadith names illness and travel only: a busy day is no excuse of its kind.
+    expect(usualDeedDue(on(kept, 'busy'), '2026-11-03')).toBe(false);
   });
 });
 

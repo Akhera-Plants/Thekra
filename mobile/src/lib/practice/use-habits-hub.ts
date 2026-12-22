@@ -315,7 +315,6 @@ export function useAgendaActions(date: LocalDate) {
       }
       before.current.set(key, item.done);
       noteReturn(item);
-      // «قضاء»: today, and yesterday until noon, log plainly; an older day is saved but does not count for the streak.
       const amount = item.missedYesterday && item.done === 0 && item.minimum ? item.minimum : item.remaining;
       apply((s) => updatePlan(s, item.planId, (p) => logForDay(p, date, amount, today())), true);
       setLastLog({ kind: 'habit', planId: item.planId, date, before: item.done, cleared: false });

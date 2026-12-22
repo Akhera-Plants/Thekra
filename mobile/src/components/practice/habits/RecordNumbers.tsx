@@ -9,9 +9,8 @@ import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { methodConfig, FARD_LABELS, fardEnabled, fardStats, habitCompletion, type LocalDate, type Plan } from '@thekra/practice-core';
+import { commitmentRates, methodConfig, FARD_LABELS, fardEnabled, fardStats, habitCompletion, type LocalDate, type Plan } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { commitmentRates } from '@/lib/practice/commitment';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { isPeriodicPlan } from '@/lib/practice/reminders';
 import { usePlanDays, useStreak } from '@/lib/practice/use-habits-hub';
@@ -132,7 +131,7 @@ function CommitmentList({ today }: { today: LocalDate }) {
 function CommitmentRow({ plan, title, percent, today }: { plan: Plan; title: string; percent: number; today: LocalDate }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
-  const rooted = habitCompletion(plan, today).percent;
+  const rooted = habitCompletion(plan, today)?.percent ?? 0;
   const rootedLine = rooted > 0 ? t('record.commitment.rooted', { percent: rooted }) : null;
   return (
     <Pressable
