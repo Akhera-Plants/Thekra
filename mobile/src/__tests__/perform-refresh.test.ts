@@ -94,15 +94,35 @@ describe('performRefresh', () => {
     );
   });
 
-  it('clears tokens when the refresh request fails', async () => {
+  const httpError = (status: number, code?: string) =>
+    Object.assign(new Error(`HTTP ${status}`), {
+      isAxiosError: true,
+      response: { status, data: code ? { error: { code } } : {} },
+    });
+
+  it('clears the refresh token when the API rejects it (401, or 400 INVALID_REFRESH_TOKEN)', async () => {
     setAccessToken('stale-access');
-    mockedPost.mockRejectedValueOnce(new Error('network'));
+    mockedPost.mockRejectedValueOnce(httpError(401, 'INVALID_REFRESH_TOKEN'));
 
     const token = await performRefresh();
 
     expect(token).toBeNull();
     expect(getAccessToken()).toBeNull();
     expect(mockedDeleteItem).toHaveBeenCalledWith(SECURE_STORE_REFRESH_KEY);
+
+    mockedPost.mockRejectedValueOnce(httpError(400, 'INVALID_REFRESH_TOKEN'));
+    await performRefresh();
+    expect(mockedDeleteItem).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the refresh token on a 429, a 5xx, a timeout or no network (cycle 2, ر15)', async () => {
+    for (const error of [httpError(429), httpError(500), httpError(400, 'VALIDATION_ERROR'), new Error('network')]) {
+      setAccessToken('stale-access');
+      mockedPost.mockRejectedValueOnce(error);
+      expect(await performRefresh()).toBeNull();
+      expect(getAccessToken()).toBeNull();
+    }
+    expect(mockedDeleteItem).not.toHaveBeenCalled();
   });
 
   it('returns null without calling the API when no refresh token is stored', async () => {
