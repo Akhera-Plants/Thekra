@@ -60,13 +60,14 @@ export function isSlipsPlan(plan: Pick<Plan, 'unit'>): boolean {
 }
 
 /**
- * True for a habit asked every day: a `slips` plan, a plan whose rule (its own, else the catalog's) is daily, or a plan
- * with no rule at all that is kept all seven days of the week (an old habit of three days with no rule is not daily).
+ * True for a habit asked every day: a `slips` plan, or a plan whose rule (its own, else the catalog's) is daily or
+ * absent and that is kept all seven days of the week. A daily rule with fewer active days (الضحى three days a week)
+ * is not daily: the method would make its four other days slips (م18).
  */
 export function isDailyPlan(plan: Plan, fallback?: Rule): boolean {
   if (isSlipsPlan(plan)) return true;
   const rule = plan.rule ?? fallback;
-  return rule === undefined ? plan.activeDaysPerWeek === 7 : rule.kind === 'daily';
+  return (rule === undefined || rule.kind === 'daily') && plan.activeDaysPerWeek === 7;
 }
 
 /** The method of a habit created on `createdOn` (the wizard's answers: the count now and, for a sin, the near target). */

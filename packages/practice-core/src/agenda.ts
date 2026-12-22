@@ -19,8 +19,11 @@ import {
   isPlanDueOn,
   FASTING_DEED,
   minimumOf,
+  status,
   type AdherenceBand,
   type Plan,
+  type PlanStatus,
+  type PlanStatusOptions,
 } from './plan.js';
 import { isExcused } from './storage.js';
 import { isBarredOnDay, requiredOnDay } from './day-state.js';
@@ -98,6 +101,27 @@ export type PlanDayOptions = Pick<AgendaOptions, 'hijriOffset' | 'defaultRuleOf'
 export function planAsksOn(plan: Plan, date: LocalDate, opts: PlanDayOptions = {}): boolean {
   if (date < plan.createdOn || isPausedOn(plan, date)) return false;
   return isPlanDueOn(plan, date, opts.defaultRuleOf?.(plan), { hijriOffset: opts.hijriOffset ?? 0 });
+}
+
+/**
+ * Everything beyond the plan itself that decides its asked days for `status`, `adherence` and `targetDaysIn`: the
+ * catalog habit's default rule (a catalog habit keeps no rule of its own), the Hijri offset (the store's when `opts`
+ * gives none) and the member's excused days. The web and the app pass this, never the plan alone, so a Friday habit or
+ * a week of travel is never read as a relapse (round 9, cycle 2).
+ */
+export function planScheduleIn(store: Pick<Store, 'settings'>, plan: Plan, opts: PlanDayOptions = {}): PlanStatusOptions {
+  const out: PlanStatusOptions = {
+    hijriOffset: opts.hijriOffset ?? store.settings.hijriOffset ?? 0,
+    isExcused: (date) => isExcused(store, date),
+  };
+  const fallback = opts.defaultRuleOf?.(plan);
+  if (fallback) out.fallback = fallback;
+  return out;
+}
+
+/** practice-core `status` with {@link planScheduleIn}: the old seven-asked-days relapse of a habit with no method. */
+export function planStatusIn(store: Pick<Store, 'settings'>, plan: Plan, today: LocalDate, opts: PlanDayOptions = {}): PlanStatus {
+  return status(plan, today, planScheduleIn(store, plan, opts));
 }
 
 /**
@@ -256,7 +280,7 @@ export function monthSummary(store: Store, today: LocalDate, days = 30, opts: Pl
   const presentDays = presence(store, from, today, opts).filter((d) => d.present).length;
   const plans = store.plans.filter((p) => p.createdOn <= today && !isPaused(p));
   if (plans.length === 0) return { presentDays, adherence: null, band: null };
-  const mean = plans.reduce((sum, p) => sum + adherence(p, from, today), 0) / plans.length;
+  const mean = plans.reduce((sum, p) => sum + adherence(p, from, today, [], planScheduleIn(store, p, opts)), 0) / plans.length;
   const youngest = Math.min(...plans.map((p) => diffDays(p.createdOn, today)));
   return { presentDays, adherence: mean, band: adherenceBand(mean, youngest) };
 }

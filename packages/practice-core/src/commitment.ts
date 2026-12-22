@@ -19,7 +19,8 @@
  */
 import { addDays } from './dates.js';
 import { heavyDaysIn } from './day-state.js';
-import { adherence, isPaused, type Plan } from './plan.js';
+import { adherence, isPaused, type Plan, type PlanDueOptions } from './plan.js';
+import { planScheduleIn, type PlanDayOptions } from './agenda.js';
 import { isExcused, type Store } from './storage.js';
 import { withCustomPeriodic } from './periodic.js';
 import type { LocalDate } from './dates.js';
@@ -36,7 +37,7 @@ export interface CommitmentRate {
   percent: number;
 }
 
-export interface CommitmentOptions {
+export interface CommitmentOptions extends PlanDayOptions {
   /** True for a periodic act (a reminder, not a habit): left out. */
   isPeriodicAct?: (plan: Plan) => boolean;
   days?: number;
@@ -44,12 +45,19 @@ export interface CommitmentOptions {
 
 /**
  * The rate of one plan over the `days` full days before `today` (null when the plan started today or later).
- * `heavyDays` count as done ({@link commitmentRates} passes `heavyDaysIn`).
+ * `heavyDays` count as done ({@link commitmentRates} passes `heavyDaysIn`); `schedule` names the days the plan asks
+ * ({@link commitmentRates} passes `planScheduleIn`: the catalog rule and the Hijri offset).
  */
-export function planCommitment(plan: Plan, today: LocalDate, days = COMMITMENT_DAYS, heavyDays: readonly LocalDate[] = []): number | null {
+export function planCommitment(
+  plan: Plan,
+  today: LocalDate,
+  days = COMMITMENT_DAYS,
+  heavyDays: readonly LocalDate[] = [],
+  schedule: PlanDueOptions = {},
+): number | null {
   const to = addDays(today, -1);
   if (plan.createdOn > to) return null;
-  return adherence(plan, addDays(today, -days), to, heavyDays);
+  return adherence(plan, addDays(today, -days), to, heavyDays, schedule);
 }
 
 /** Each live habit's rate, in the store's order, heavy days counted as done. Paused habits and periodic acts are left out. */
@@ -59,7 +67,7 @@ export function commitmentRates(store: Pick<Store, 'plans' | 'settings'>, today:
   const rows: CommitmentRate[] = [];
   for (const plan of store.plans) {
     if (isPaused(plan) || withCustomPeriodic(opts.isPeriodicAct)(plan)) continue;
-    const rate = planCommitment(plan, today, days, heavy);
+    const rate = planCommitment(plan, today, days, heavy, planScheduleIn(store, plan, opts));
     if (rate === null) continue;
     rows.push({ planId: plan.id, rate, percent: Math.round(rate * 100) });
   }
