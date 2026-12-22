@@ -218,8 +218,10 @@ export function useStackScreenOptions() {
       headerBackButtonDisplayMode: 'minimal' as const,
       // iOS reads the back item by this title even when only the chevron shows: «رجوع», not the system's «Back» (A-19).
       headerBackTitle: back,
-      // The web's header button names itself «Go back» in English and is 30×30: our own 48×48 «رجوع» there.
-      ...(Platform.OS === 'web'
+      // The web's header button names itself «Go back» in English and is 30×30, and Android's toolbar reads its arrow as
+      // «Navigate up» in the system language, with no prop to rename it (round 9 ت-22): our own 48×48 «رجوع» on both.
+      // iOS keeps the system item, which reads `headerBackTitle`.
+      ...(Platform.OS === 'web' || Platform.OS === 'android'
         ? { headerLeft: ({ canGoBack }: { canGoBack?: boolean }) => (canGoBack ? <BackButton label={back} /> : null) }
         : null),
       headerShadowVisible: false,
@@ -231,7 +233,7 @@ export function useStackScreenOptions() {
   );
 }
 
-/** The header's Back on the web: a 48×48 target named in the UI language (A-09, A-19). */
+/** The header's Back on the web and Android: a 48×48 target named in the UI language (A-09, A-19; round 9 ت-22). */
 function BackButton({ label }: { label: string }) {
   const { rtl } = useTheme();
   return <IconButton icon={rtl ? ArrowRight : ArrowLeft} label={label} tone="default" onPress={() => router.back()} bordered={false} />;
