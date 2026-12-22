@@ -284,6 +284,15 @@ function nextDaySlots(plan: Plan, habit: Parameters<typeof isTimeless>[0] | unde
   return out;
 }
 
+/**
+ * The planned days with yesterday first: a reminder of yesterday that rings after midnight (a late isha, «بعد العشاء»
+ * at 00:20) is still to come when the plan is made between midnight and its time (cycle 2, ر13). Callers keep only
+ * entries that ring today or later.
+ */
+function withYesterday(today: LocalDate, dates: readonly LocalDate[]): LocalDate[] {
+  return [addDays(today, -1), ...dates];
+}
+
 function habitEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
   const { store, today, now, dayOptions = {} } = input;
   const out: PlannedNotification[] = [];
@@ -295,17 +304,17 @@ function habitEntries(input: NotificationPlanInput, dates: readonly LocalDate[])
     if (act !== null && mutedActs.has(act)) continue;
     const habit = input.habitOf?.(plan);
     const periodic = isPeriodicPlan(plan, input.habitOf ? { ...dayOptions, isPeriodicAct: (p) => input.habitOf?.(p)?.track === 'periodic' } : dayOptions);
-    for (const date of dates) {
+    for (const date of withYesterday(today, dates)) {
       if (isExcused(store, date) || !planAsksOn(plan, date, dayOptions)) continue;
       const prayer = input.prayerTimesOn?.(date);
       let slots = habitSlots(plan, habit, input.prefs.eveningTime, prayer);
       if (periodic) slots = slots.slice(0, 1);
-      if (date === today && isDayAnswered(plan, today)) continue;
+      if (date <= today && isDayAnswered(plan, date)) continue;
       const nextDay = nextDaySlots(plan, habit, slots, prayer);
       for (const time of slots) {
         // An evening anchor of a late isha rings after midnight: on the next calendar day (round 9, م14).
         const ringOn = nextDay.has(time) ? addDays(date, 1) : date;
-        if (ringOn === today && time <= now) continue;
+        if (ringOn < today || (ringOn === today && time <= now)) continue;
         if (isQuietTime(time) && !quietExempt(plan, time, input.defaultSlotsOf)) continue;
         out.push({ kind: 'habit', key: `habit:${plan.id}:${ringOn}:${time}`, date: ringOn, time, planId: plan.id });
       }
@@ -412,15 +421,15 @@ function fardEarlyEntries(input: NotificationPlanInput, dates: readonly LocalDat
   const { store, today, now } = input;
   if (!fardEnabled(store)) return [];
   const out: PlannedNotification[] = [];
-  for (const date of dates) {
+  for (const date of withYesterday(today, dates)) {
     const times = input.prayerTimesOn?.(date);
     if (times === undefined || isExcused(store, date)) continue;
-    const marked = date === today ? fardOn(store, today) : null;
+    const marked = date <= today ? fardOn(store, date) : null;
     for (const prayer of FARD_PRAYERS) {
       const time = times[prayer];
       // A late isha (00:20) of a day rings on the next calendar day (round 9, م14).
       const ringOn = prayerRingsNextDay(prayer, times) ? addDays(date, 1) : date;
-      if ((ringOn === today && time <= now) || (date === today && marked?.[prayer] != null)) continue;
+      if (ringOn < today || (ringOn === today && time <= now) || marked?.[prayer] != null) continue;
       if (!missesEarly(store, prayer, date)) continue;
       out.push({ kind: 'fardEarly', key: `fardEarly:${ringOn}:${prayer}`, date: ringOn, time, prayer });
     }

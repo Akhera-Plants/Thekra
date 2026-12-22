@@ -18,6 +18,9 @@ import {
   parseStore,
   serializeStore,
   DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_PRAYER_TIMES,
+  setFard,
+  type PrayerTimes,
   MAX_SYNCED_EXCUSED_DAYS,
   planScheduleIn,
   planStatusIn,
@@ -169,5 +172,27 @@ describe('ر10: a habit begun on a device clock at 1970 is kept, on the earliest
       ['k', '2026-12-01'],
       ['old', '2020-01-01'],
     ]);
+  });
+});
+
+describe('ر13: a reminder of yesterday that rings after midnight survives a plan made at 00:10', () => {
+  const late: PrayerTimes = { ...DEFAULT_PRAYER_TIMES, isha: '23:55' };
+  const later: PrayerTimes = { ...DEFAULT_PRAYER_TIMES, isha: '00:20' };
+  const today = '2026-06-21';
+
+  it('keeps yesterday\'s «بعد العشاء» at 00:15 and the isha of 00:20', () => {
+    const p = habit('w', '2026-06-01', { slots: ['21:00'], slotAnchors: ['after-isha'] });
+    const habits = notificationPlan({ store: store(p), prefs: DEFAULT_NOTIFICATION_PREFS, today, now: '00:10', days: 1, prayerTimesOn: () => late }).filter((e) => e.kind === 'habit');
+    expect(habits.map((e) => [e.date, e.time])).toEqual([
+      ['2026-06-21', '00:15'],
+      ['2026-06-22', '00:15'],
+    ]);
+    const done = logDone(p, '2026-06-20', 4);
+    const afterDone = notificationPlan({ store: store(done), prefs: DEFAULT_NOTIFICATION_PREFS, today, now: '00:10', days: 1, prayerTimesOn: () => late });
+    expect(afterDone.filter((e) => e.kind === 'habit').map((e) => e.date)).toEqual(['2026-06-22']);
+    let s: Store = { ...store(), settings: { ...emptyStore().settings, fardTracking: true } };
+    for (const date of ['2026-06-17', '2026-06-18', '2026-06-19']) s = setFard(s, { date, prayer: 'isha', status: 'onTime', today: '2026-06-20' }, NOW);
+    const fard = notificationPlan({ store: s, prefs: DEFAULT_NOTIFICATION_PREFS, today, now: '00:10', days: 1, prayerTimesOn: () => later, kinds: ['fardEarly'] });
+    expect(fard.map((e) => [e.prayer, e.date, e.time])).toContainEqual(['isha', '2026-06-21', '00:20']);
   });
 });
