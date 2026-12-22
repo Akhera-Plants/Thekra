@@ -12,7 +12,7 @@ import {
   parseHiddenExplanations,
   sharhKey,
   tafsirKey,
-  withoutNextSurahIntro,
+  readableAshur,
 } from './hidden-explanations.js';
 import { QuoteReaderService } from './quote-reader.service.js';
 import { QuotesService } from './quotes.service.js';
@@ -107,17 +107,25 @@ describe('served explanations', () => {
   });
 });
 
-describe('withoutNextSurahIntro', () => {
+describe('readableAshur', () => {
   const row = (text: string, sourceId: string = ASHUR) => ({ sourceId, ayahKey: '16:128', text });
 
   it('cuts the printer’s line that comes before the heading too', () => {
     const text = 'آخر الكلام. حقوق الطبع محفوظة 1420 ه- 2000 م الطبعة الأولى بسم الله الرحمن الرحيم ## | 17- سورة الإسراء سميت';
-    expect(withoutNextSurahIntro(row(text))).toBe('آخر الكلام.');
+    expect(readableAshur(row(text))).toBe('آخر الكلام.');
   });
 
   it('leaves a heading that is not the next surah, and other sources', () => {
-    const text = 'كلام ## | 3- سورة آل عمران كلام';
-    expect(withoutNextSurahIntro(row(text))).toBe(text);
-    expect(withoutNextSurahIntro(row('كلام ## | 17- سورة الإسراء', SADI))).toContain('الإسراء');
+    expect(readableAshur(row('كلام ## | 3- سورة آل عمران كلام'))).toBe('كلام 3- سورة آل عمران كلام');
+    expect(readableAshur(row('كلام ## | 17- سورة الإسراء', SADI))).toContain('الإسراء');
+  });
+
+  it('drops the page mark with the numbers of the next passage, and keeps a verse number of the author’s own', () => {
+    const at = (ayahKey: string, text: string) => readableAshur({ sourceId: ASHUR, ayahKey, text });
+    expect(at('2:9', 'كالذي لا حس له. [10] ## |')).toBe('كالذي لا حس له.');
+    expect(at('9:90', 'عذاب جهنم. [91- 93] ## |')).toBe('عذاب جهنم.');
+    expect(at('4:171', 'وكيلا في هذه السورة. [172، 173] ## |')).toBe('وكيلا في هذه السورة.');
+    expect(at('16:20-21', 'في سورة الأعراف [187] ## |')).toBe('في سورة الأعراف [187]');
+    expect(at('9:47', 'لظلم عظيم [لقمان: 13] . ## |')).toBe('لظلم عظيم [لقمان: 13] .');
   });
 });

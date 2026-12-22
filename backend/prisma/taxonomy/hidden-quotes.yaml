@@ -14,6 +14,7 @@
 #         lecture-wording          the lecturer's own wording; the full original text is shown instead (owner, 2026-12-22)
 #         lecture-no-original      the lecturer's own wording, and we hold no published original of it
 #                                  (matching: docs/research/anas-sheikh-akrim/link-to-originals.py)
+#         grade-of-another         its grade was taken from the entry of another hadith (explanations audit, 2026-12-22)
 # decision: (empty)  hidden, not reviewed yet
 #           SHOW     reviewed: the stored text stands, show it again
 #           HIDE     reviewed: keep it hidden
@@ -524,3 +525,8 @@ texts:
   - { id: 214b1f99-d7bc-416f-9dfb-ab69a723dd83, ref: "jiran-imra-atan", reason: lecture-no-original, decision: HIDE }
   - { id: 6e2da80a-430c-4ed6-9dfa-b4ced893421d, ref: "matin-awghil", reason: lecture-no-original, decision: HIDE }
   - { id: 09208c21-3e22-4c97-8564-8f297e404f66, ref: "tabassum-sadaqa", reason: lecture-no-original, decision: HIDE }
+  # أُخذ حكمها من مادة حديث آخر في الموسوعة، ونصّ الأولين منها مبتور أيضًا، فتُخفى حتى تُراجَع
+  - { id: b6c4bc3f-cb82-4fdc-9d1c-5d5388fd3bf7, ref: "رياض الصالحين 1498", reason: grade-of-another, decision:  }
+  - { id: 62672868-9e5a-4520-851c-811d3cbc9c6b, ref: "المرض والكفارات 31", reason: grade-of-another, decision:  }
+  - { id: 6d665ba5-e04f-47c0-a5a6-dd5468da0557, ref: "اصطناع المعروف 130", reason: grade-of-another, decision:  }
+  - { id: 8469e6c0-d440-4091-ae44-1e8870b413fe, ref: "اصطناع المعروف 135", reason: grade-of-another, decision:  }

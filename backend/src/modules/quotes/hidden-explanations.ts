@@ -100,15 +100,24 @@ export function isHiddenExplanation(
 const NEXT_SURAH_HEADING =
   /(?:حقوق الطبع محفوظة[^#]{0,80})?(?:بسم الله الرحمن الرحيم\s*)?##\s*[|$]?\s*(\d+)\s*-\s*سورة/g;
 
+/** «[10] ## |» at the end of a passage: the printed numbers of the passage after it, then the edition's page mark. */
+const NEXT_AYAH_MARK = /\[(\d+)(?:\s*[-،]\s*\d+)?\]\s*(?=##)/g;
+const PAGE_MARK = /\s*##\s*[|$]*\s*/g;
+
 /**
- * The stored passages of Ibn Ashur that close a surah run on into the introduction of the next one (113 rows; the
- * importer now cuts there too). The introduction belongs to no verse of this surah, so it is cut when served.
+ * Ibn Ashur as the reader sees it, without what the digital copy left in his text. The passages that close a surah run
+ * on into the introduction of the next one (113 rows), which belongs to no verse of this surah, so it is cut; and the
+ * page marks (2,430 rows) go. The importer applies it too, so the stored text of a new import is clean.
  */
-export function withoutNextSurahIntro(row: { sourceId: string; ayahKey: string | null; text: string }): string {
+export function readableAshur(row: { sourceId: string; ayahKey: string | null; text: string }): string {
   if (row.sourceId !== TAFSIR_SOURCE_IDS['ibn-ashur'] || !row.ayahKey) return row.text;
-  const nextSurah = Number(row.ayahKey.split(':')[0]) + 1;
-  for (const heading of row.text.matchAll(NEXT_SURAH_HEADING)) {
-    if (Number(heading[1]) === nextSurah) return row.text.slice(0, heading.index).trimEnd();
-  }
-  return row.text;
+  const [surah, ayahs = ''] = row.ayahKey.split(':');
+  const nextSurah = Number(surah) + 1;
+  const nextAyah = Number(ayahs.split('-').at(-1)) + 1;
+  const intro = [...row.text.matchAll(NEXT_SURAH_HEADING)].find((heading) => Number(heading[1]) === nextSurah);
+  return row.text
+    .slice(0, intro?.index)
+    .replace(NEXT_AYAH_MARK, (mark, first: string) => (Number(first) === nextAyah ? '' : mark))
+    .replace(PAGE_MARK, ' ')
+    .trim();
 }

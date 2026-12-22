@@ -29,7 +29,7 @@ import {
 } from '../../common/mappers/quote.mapper.js';
 import { findIdsByNormalizedArabic, findIdsByNormalizedArabicOrdered } from '../../common/text/arabic-search.js';
 import { parsePrintedReference, utcDayNumber } from '../../common/text/printed-reference.js';
-import { isHiddenExplanation, withoutNextSurahIntro } from './hidden-explanations.js';
+import { isHiddenExplanation, readableAshur } from './hidden-explanations.js';
 import { unfeaturableTextIds } from './text-review.js';
 import { autoLinkExclusion } from '../classification/public-taxonomy.js';
 import { GradePolicy } from '../hadith/grade-policy.js';
@@ -1308,7 +1308,7 @@ export class QuotesService {
 
     return {
       quote: { id: quote.id, type: quote.type },
-      rows: covering.map((row) => ({ ...row, text: withoutNextSurahIntro(row) })),
+      rows: covering.map((row) => ({ ...row, text: readableAshur(row) })),
     };
   }
 }
