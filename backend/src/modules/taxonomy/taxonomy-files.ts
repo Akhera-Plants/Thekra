@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 /**
  * The reviewer files under prisma/taxonomy/ that the API reads at runtime
- * (topic pairs, topic themes, the text review list, the hidden-quotes list, the weak hadith of the virtues, and the practice catalog:
+ * (topic pairs, topic themes, the text review list, the hidden-quotes and hidden-explanations lists, the weak hadith of the virtues, and the practice catalog:
  * deed schedules, sin programs and make-ups, the «الميزان» / stories ids, the Names of Allah, and the home
  * «في لحظات مثل هذه» seed, served while the HomeMoment table is empty).
  *
@@ -23,6 +23,7 @@ export const TAXONOMY_FILES = [
   'topic-themes.yaml',
   'text-review.yaml',
   'hidden-quotes.yaml',
+  'hidden-explanations.yaml',
   'weak-fadail.yaml',
   'deed-schedules.yaml',
   'sin-programs.yaml',
