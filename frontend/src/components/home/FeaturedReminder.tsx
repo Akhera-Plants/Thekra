@@ -44,14 +44,7 @@ export function FeaturedReminder({ quote }: FeaturedReminderProps) {
   const tFav = useTranslations('favorites');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { ids } = useFavoriteQuoteIds();
-  const { toggle, isPending } = useToggleFavorite({
-    labels: {
-      added: tFav('added'),
-      removed: tFav('removed'),
-      error: tFav('error'),
-      authRequired: tFav('authRequired'),
-    },
-  });
+  const { toggle, isPending } = useToggleFavorite();
 
   const scripture = quote.type === QuoteType.HADITH || quote.type === QuoteType.QURAN_VERSE;
   const english = locale === 'en' && scripture ? (quote.translation?.text ?? null) : null;

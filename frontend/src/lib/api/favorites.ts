@@ -9,8 +9,7 @@
  */
 
 import { apiDelete, apiGet, apiPost } from '@/lib/api-client';
-import type { PageMeta } from '@/lib/types/api';
-import type { QuoteDto } from '@/lib/types/api';
+import { ApiError, type PageMeta, type QuoteDto } from '@/lib/types/api';
 
 export interface FavoritesQuery {
   page?: number;
@@ -50,10 +49,22 @@ export async function getFavoriteQuoteIds(): Promise<string[]> {
   return data;
 }
 
+/** Saving a text already saved (another tab, a double click) leaves it saved: 409 `ALREADY_FAVORITED` is success (و7). */
 export async function addFavorite(quoteId: string): Promise<void> {
-  await apiPost('/favorites', { quoteId });
+  try {
+    await apiPost('/favorites', { quoteId });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'ALREADY_FAVORITED') return;
+    throw error;
+  }
 }
 
+/** Removing a text no longer saved leaves it removed: 404 is success. */
 export async function removeFavorite(quoteId: string): Promise<void> {
-  await apiDelete(`/favorites/${quoteId}`);
+  try {
+    await apiDelete(`/favorites/${quoteId}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return;
+    throw error;
+  }
 }
