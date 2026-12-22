@@ -2,6 +2,7 @@ import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NotificationTextsModule } from '../notification-texts/notification-texts.module.js';
 import { MePushController } from './me-push.controller.js';
+import { PracticeMethodService } from '../practice/practice-method.service.js';
 import { PushController } from './push.controller.js';
 import { PUSH_CONFIG } from './push.constants.js';
 import { PUSH_VARIABLES, readPushConfig, type PushConfig } from './push-config.js';
@@ -40,6 +41,7 @@ import {
     { provide: PushScheduler, inject: [PUSH_CONFIG], useFactory: (c: PushConfig) => new QstashScheduler(c) },
     { provide: DeliveryVerifier, inject: [PUSH_CONFIG], useFactory: (c: PushConfig) => new QstashVerifier(c) },
     { provide: PushSender, inject: [PUSH_CONFIG], useFactory: (c: PushConfig) => new WebPushSender(c) },
+    PracticeMethodService,
     PushService,
   ],
   exports: [PushService],

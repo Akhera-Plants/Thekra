@@ -53,12 +53,9 @@ export type HabitMakeUp = MakeUpRule & {
   suggested?: true;
 };
 
-/** Days a member's own habit may be made up in: to the end of the next day. */
-export const DEFAULT_MAKE_UP_DAYS = 1;
-
 /** The rule of a plan without one in the catalog (a habit the member wrote himself, an older catalog). */
 export function defaultMakeUpRule(plan: Pick<Plan, 'habitKey'>): MakeUpRule {
-  return { kind: 'later', until: plan.habitKey === CUSTOM_PERIODIC_KEY ? { event: 'before-next-due' } : { days: DEFAULT_MAKE_UP_DAYS } };
+  return { kind: 'later', until: plan.habitKey === CUSTOM_PERIODIC_KEY ? { event: 'before-next-due' } : { days: methodConfig().makeUpDays } };
 }
 
 export interface LocalMoment {

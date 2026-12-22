@@ -9,9 +9,9 @@ import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { FARD_LABELS, fardEnabled, fardStats, habitCompletion, type LocalDate, type Plan } from '@thekra/practice-core';
+import { methodConfig, FARD_LABELS, fardEnabled, fardStats, habitCompletion, type LocalDate, type Plan } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { COMMITMENT_DAYS, commitmentRates } from '@/lib/practice/commitment';
+import { commitmentRates } from '@/lib/practice/commitment';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { isPeriodicPlan } from '@/lib/practice/reminders';
 import { usePlanDays, useStreak } from '@/lib/practice/use-habits-hub';
@@ -112,7 +112,7 @@ function CommitmentList({ today }: { today: LocalDate }) {
     [store, today, habits, planDays],
   );
   return (
-    <Section title={t('record.commitment.title')} lead={t('record.commitment.lead', { days: COMMITMENT_DAYS })}>
+    <Section title={t('record.commitment.title')} lead={t('record.commitment.lead', { days: methodConfig().commitmentDays })}>
       {rates.length === 0 ? (
         <Text variant="small" tone="muted">
           {t('record.commitment.empty')}

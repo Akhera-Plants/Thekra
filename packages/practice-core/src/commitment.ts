@@ -3,14 +3,14 @@
  * clients in round 5 so the web and the app decide the same way (F-35 a, A-01 a). Pure.
  *
  * - «نسبة الالتزام» per habit: the share of the habit's asked days with anything logged over the
- *   {@link COMMITMENT_DAYS} full days before a day (that day is still open, so it is left out): `adherence`. A heavy
+ *   `commitmentDays` full days before a day (that day is still open, so it is left out): `adherence`. A heavy
  *   day («انشغالات طارئة», or an old «يومي ثقيل»; `heavyDaysIn`) counts as done even without a log (owner, 2026-12-19,
  *   after beta notes); an excused day («عذر»: sick, travel) does not change. A habit younger than the window
  *   counts from its first day; a habit started that day has no rate yet. Graduation and «زِد خطوة» keep plain
  *   `adherence`: neither shows a number on screen.
  * - «عملك المعتاد يُكتب لك» (the hadith on sickness and travel): never right after «عذر» is tapped. It is due the day
  *   after a day of illness or travel only (round 9: not after a legal bar nor a busy day), and only when the member's
- *   mean commitment over the {@link COMMITMENT_DAYS} days before that day is above {@link USUAL_DEED_THRESHOLD} (60%).
+ *   mean commitment over the `commitmentDays` days before that day is above `usualDeedShare`.
  *
  * The two clients had drifted before the move: the app measured the 30 days before the excused day and counted a
  * heavy day when any habit was lightened; the web measured the 30 days before today (the excused day included) and
@@ -21,13 +21,10 @@ import { addDays } from './dates.js';
 import { heavyDaysIn } from './day-state.js';
 import { adherence, isPaused, type Plan, type PlanDueOptions } from './plan.js';
 import { planScheduleIn, type PlanDayOptions } from './agenda.js';
+import { methodConfig } from './method-config.js';
 import type { Store } from './storage.js';
 import { withCustomPeriodic } from './periodic.js';
 import type { LocalDate } from './dates.js';
-
-export const COMMITMENT_DAYS = 30;
-/** «عملك المعتاد يُكتب لك» needs a commitment above this share. */
-export const USUAL_DEED_THRESHOLD = 0.6;
 
 export interface CommitmentRate {
   planId: string;
@@ -51,7 +48,7 @@ export interface CommitmentOptions extends PlanDayOptions {
 export function planCommitment(
   plan: Plan,
   today: LocalDate,
-  days = COMMITMENT_DAYS,
+  days = methodConfig().commitmentDays,
   heavyDays: readonly LocalDate[] = [],
   schedule: PlanDueOptions = {},
 ): number | null {
@@ -62,7 +59,7 @@ export function planCommitment(
 
 /** Each live habit's rate, in the store's order, heavy days counted as done. Paused habits and periodic acts are left out. */
 export function commitmentRates(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate, opts: CommitmentOptions = {}): CommitmentRate[] {
-  const days = opts.days ?? COMMITMENT_DAYS;
+  const days = opts.days ?? methodConfig().commitmentDays;
   const heavy = heavyDaysIn(store, addDays(today, -days), addDays(today, -1));
   const rows: CommitmentRate[] = [];
   for (const plan of store.plans) {
@@ -94,10 +91,10 @@ export function excuseOfYesterday(store: Pick<Store, 'plans' | 'settings'>, toda
 
 /**
  * «عملك المعتاد يُكتب لك» is due today: yesterday was a day of illness or travel ({@link excuseOfYesterday}) and the
- * habits' mean commitment over the {@link COMMITMENT_DAYS} days before yesterday is above {@link USUAL_DEED_THRESHOLD}.
+ * habits' mean commitment over the `commitmentDays` days before yesterday is above `usualDeedShare`.
  */
 export function usualDeedDue(store: Pick<Store, 'plans' | 'settings'>, today: LocalDate, opts: CommitmentOptions = {}): boolean {
   if (excuseOfYesterday(store, today) === null) return false;
   const rate = meanCommitment(commitmentRates(store, addDays(today, -1), opts));
-  return rate !== null && rate > USUAL_DEED_THRESHOLD;
+  return rate !== null && rate > methodConfig().usualDeedShare;
 }

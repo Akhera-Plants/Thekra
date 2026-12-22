@@ -4,6 +4,7 @@
  * for the page and builds the reminder calendar file.
  */
 import {
+  methodConfig,
   orderedSlots,
   planSlotTimes,
   slotChoices,
@@ -21,7 +22,6 @@ import {
   restartRun,
   diffDays,
   eachDay,
-  HOLD_DAYS,
   isHijriSupported,
   isEbbOn,
   isPlanDueOn,
@@ -217,7 +217,7 @@ export function planToday(plan: Plan, today: LocalDate, nowMinutes: number, sche
     nextSlot: isDueToday ? (upcoming[0] ?? null) : null,
     canIncrease: canIncrease(plan, today),
     increaseTo,
-    holdUntil: addDays(plan.amountChangedOn, HOLD_DAYS),
+    holdUntil: addDays(plan.amountChangedOn, methodConfig().holdDays),
     isRelapse,
     relapseTo: isRelapse && suggestion < base ? suggestion : null,
     band: adherenceBand(ratio, ageDays),

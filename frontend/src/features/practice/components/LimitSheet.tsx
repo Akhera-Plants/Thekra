@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ARCHIVE_MAX,
-  ARCHIVE_RESET_DAYS,
   canArchive,
   establishPlan,
   firstMilestone,
@@ -139,7 +138,7 @@ export function LimitSheet({ kind, open, onOpenChange, limits, store, habits, to
         ) : (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm leading-7 text-muted-foreground">
-              {room ? t('pickPause', { days: formatDigits(ARCHIVE_RESET_DAYS) }) : t('pickDelete', { max: formatDigits(ARCHIVE_MAX) })}
+              {room ? t('pickPause', { days: formatDigits(methodConfig().archiveResetDays) }) : t('pickDelete', { max: formatDigits(ARCHIVE_MAX) })}
             </legend>
             {candidates.map((plan) => (
               <label key={plan.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 hover:bg-muted">

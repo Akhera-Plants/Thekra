@@ -406,7 +406,7 @@ export interface AdminUserDto {
   lastLoginAt: string | null;
 }
 
-/** GET /admin/practice-method: the numbers of «منهجية الزلّات» in force, and practice-core's defaults beside them. */
+/** GET /admin/practice-method: the numbers of the method in force, and practice-core's defaults beside them. */
 export interface PracticeMethodAdminDto {
   config: MethodConfig;
   defaults: MethodConfig;

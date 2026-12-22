@@ -292,7 +292,7 @@ export function runPerformed(plan: Plan, today: LocalDate): number {
 }
 
 /** The milestone to announce now: reached within the last `days` days and not held by an open day. */
-export function milestoneNews(status: RunStatus | null, today: LocalDate, days = 7): number | null {
+export function milestoneNews(status: RunStatus | null, today: LocalDate, days = methodConfig().newsDays): number | null {
   const ms = status?.milestone;
   if (!ms || ms.reached === null || ms.reachedOn === null || ms.held) return null;
   return diffDays(ms.reachedOn, today) < days ? ms.reached : null;

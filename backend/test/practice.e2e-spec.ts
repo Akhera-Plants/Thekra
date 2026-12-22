@@ -5,13 +5,13 @@
  */
 
 import { INestApplication } from '@nestjs/common';
-import { MAX_EXCUSED_DAYS } from '@thekra/practice-core';
+import { DEFAULT_METHOD_CONFIG, MAX_EXCUSED_DAYS } from '@thekra/practice-core';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { QF_MAWDU, QF_OCR, QF_OCR_VERIFIED, QF_UNGRADED, seedTestFixtures } from './fixtures/seed-test-fixtures.js';
 import { truncateAll } from './helpers/reset-db.js';
-import { closeTestApp, createTestApp } from './helpers/test-app.js';
+import { adminAuthHeaders, closeTestApp, createTestApp, userAuthHeaders } from './helpers/test-app.js';
 
 const SEED_VERSE = '00000000-0000-4000-8000-000000000001'; // Al-Hujurat 49:12
 const UNKNOWN = '00000000-0000-4000-8000-00000000dead';
@@ -692,6 +692,26 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect((await send({ amount: 2, correctedAt: T(50) })).madeUp).toEqual({ on: '2026-10-28' });
     expect(await send({ amount: 2, correctedAt: T(55), madeUp: null })).not.toHaveProperty('madeUp');
     expect(await send({ correctedAt: T(59) })).toMatchObject({ amount: 0 });
+  });
+
+  it('round 10: only the admin reaches the numbers of the method; everyone reads what is in force', async () => {
+    const path = '/v1/admin/practice-method';
+    const inForce = async () => (await request(server()).get('/v1/practice/method').expect(200)).body.data;
+    const config = { ...DEFAULT_METHOD_CONFIG, usualDeedShare: 0.7, graceDays: 5 };
+    const user = await userAuthHeaders(app);
+    await request(server()).get(path).expect(401);
+    await request(server()).patch(path).send({ config }).expect(401);
+    await request(server()).get(path).set(user).expect(403);
+    await request(server()).patch(path).set(user).send({ config }).expect(403);
+    expect(await inForce()).toEqual({ ...DEFAULT_METHOD_CONFIG });
+
+    const admin = await adminAuthHeaders(app);
+    const refused = await request(server()).patch(path).set(admin).send({ config: { ...config, usualDeedShare: 1.2 } }).expect(400);
+    expect(refused.body.error.code).toBe('PRACTICE_METHOD_INVALID');
+    expect(await inForce()).toEqual({ ...DEFAULT_METHOD_CONFIG });
+    await request(server()).patch(path).set(admin).send({ config }).expect(200);
+    expect(await inForce()).toEqual(config);
+    await prisma.practiceMethodSettings.deleteMany();
   });
 
   it('round 8: «قضاء الصيام» syncs with the settings; an older app that omits it keeps it', async () => {

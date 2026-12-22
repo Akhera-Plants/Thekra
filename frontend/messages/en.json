@@ -660,18 +660,26 @@
   },
   "admin": {
     "practiceMethod": {
-      "title": "Slips method numbers",
+      "title": "Method numbers",
       "description": "Every number here reaches the site and the app without a new release. They are checked together on save.",
       "loading": "Loading…",
       "loadError": "Could not load the numbers.",
       "default": "Default: {value}",
+      "range": "{min} to {max}. Default: {value}",
       "save": "Save",
       "useDefaults": "Fill with defaults",
       "saved": "The numbers were saved.",
       "saveError": "Not saved; some numbers do not fit together.",
       "errors": {
-        "whole": "Enter a whole number.",
+        "whole": "Enter a whole number from {min} to {max}.",
         "milestones": "Enter the days separated by commas, like 30, 70, 90."
+      },
+      "sections": {
+        "slips": "Milestones and slips",
+        "limits": "How many habits, and the archive",
+        "makeUp": "Making up what was missed",
+        "words": "The commitment rate and what is said of it",
+        "older": "Habits begun before this method"
       },
       "fields": {
         "milestones": "Milestones (performed days)",
@@ -686,7 +694,26 @@
         "sinLimit": "Sins at once",
         "sinLimitRaised": "Sins once all reach the first milestone",
         "reduceMin": "Smallest cut offered after a relapse (%)",
-        "reduceMax": "Largest cut offered after a relapse (%)"
+        "reduceMax": "Largest cut offered after a relapse (%)",
+        "makeUpDays": "Days to make up a missed habit the member wrote",
+        "makeUpOfferDays": "Days a good deed stays offered after two missed days in a row",
+        "commitmentDays": "Days the commitment rate is counted over",
+        "usualDeedShare": "Commitment above which “your usual deed is written for you” shows after illness or travel (%)",
+        "excellentShare": "Share of a month that reads as most of your days (%)",
+        "goodShare": "Share of a month that reads as some of your days (%)",
+        "earlyGoodShare": "The same share for a habit in its first days (%)",
+        "earlyDays": "How many days count as a habit’s first days",
+        "newsDays": "Days a milestone’s congratulations stay shown",
+        "archiveResetDays": "Days in the archive after which a habit starts again",
+        "habitSettleDays": "Days after which a habit no longer counts in the limit",
+        "holdDays": "Days an amount is held before an increase is offered",
+        "increaseShare": "Share of those days kept for an increase to be offered (%)",
+        "hardestShare": "Share of those first days kept to pass the hardest days (%)",
+        "relapseDays": "Days in a row with nothing logged before a smaller amount is offered",
+        "relapseShare": "The smaller amount offered, as a share of the current one (%)",
+        "graduationDays": "Age at which a habit is offered as established (days)",
+        "graduationShare": "Share kept for a habit to be offered as established (%)",
+        "graduationWindowDays": "Last days that share is counted over"
       }
     },
     "circleReports": {

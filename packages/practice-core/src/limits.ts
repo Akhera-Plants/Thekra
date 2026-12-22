@@ -3,7 +3,7 @@
  * app and the extension:
  *
  * - **Habits («غِراس», طاعات): at most 3 young habits at a time.** A habit is young until it has been kept
- *   {@link HABIT_SETTLE_DAYS} (90) days: days since `createdOn`, minus the days of its pause. A live, unpaused habit
+ *   `habitSettleDays` (90) days: days since `createdOn`, minus the days of its pause. A live, unpaused habit
  *   that is not a periodic act counts while it is young, whether or not it was marked «راسخة»; once it has been kept
  *   90 days it no longer counts, so the member may add another. Equivalently: the cap is 3 + the number of habits kept
  *   90 days or more. Pausing a habit takes it out of the count (its history stays).
@@ -39,8 +39,6 @@ export type LimitKind = 'sapling' | 'periodic' | 'program' | 'sin';
  * `methodConfig()` and may rise (owner 2026-12-21, see {@link limits}).
  */
 export const LIMITS: Readonly<Record<LimitKind, number>> = { sapling: 3, periodic: 8, program: 3, sin: 3 };
-/** A habit kept this many days (pauses excluded) no longer counts toward {@link LIMITS}.sapling. */
-export const HABIT_SETTLE_DAYS = 90;
 
 export interface LimitOptions {
   /** True for a plan made from a periodic template (catalog `kind: periodic`). Default: none. */
@@ -97,17 +95,17 @@ export function keptDays(plan: Plan, today: LocalDate): number {
 
 /**
  * True once the habit no longer counts toward the limit: a method habit («منهجية الزلّات») past its last milestone in
- * performed days, any other habit kept {@link HABIT_SETTLE_DAYS} days.
+ * performed days, any other habit kept `habitSettleDays` days.
  */
 export function isSettledHabit(plan: Plan, today: LocalDate): boolean {
   if (plan.method) return runPerformed(plan, today) >= lastMilestone();
-  return keptDays(plan, today) >= HABIT_SETTLE_DAYS;
+  return keptDays(plan, today) >= methodConfig().habitSettleDays;
 }
 
 /** The day a habit stops counting if it is kept every day from now (not paused). */
 export function habitSettlesOn(plan: Plan, today: LocalDate): LocalDate {
   if (plan.method) return addDays(today, Math.max(0, lastMilestone() - runPerformed(plan, today)));
-  return addDays(today, Math.max(0, HABIT_SETTLE_DAYS - keptDays(plan, today)));
+  return addDays(today, Math.max(0, methodConfig().habitSettleDays - keptDays(plan, today)));
 }
 
 /** The day a method habit reaches the first milestone if performed every day from now. */

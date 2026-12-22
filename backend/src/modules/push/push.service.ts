@@ -8,11 +8,12 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { applyServerChanges, emptyStore, parseNotificationPrefs, parseResolvedAnchorTimes, type Store } from '@thekra/practice-core';
+import { applyServerChanges, emptyStore, parseNotificationPrefs, parseResolvedAnchorTimes, setMethodConfig, type Store } from '@thekra/practice-core';
 import type { Prisma, PushSubscription } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationTextsService } from '../notification-texts/notification-texts.service.js';
 import { practiceCatalog } from '../practice/practice-catalog.js';
+import { PracticeMethodService } from '../practice/practice-method.service.js';
 import { readPracticeChanges } from '../practice/practice-sync.js';
 import { open, seal, sealKey } from './payload-seal.js';
 import { PUSH_CONFIG } from './push.constants.js';
@@ -126,6 +127,7 @@ export class PushService {
     private readonly verifier: DeliveryVerifier,
     private readonly sender: PushSender,
     private readonly notificationTexts: NotificationTextsService,
+    private readonly method: PracticeMethodService,
   ) {
     this.key = config.enabled ? sealKey(config.vapid.privateKey) : null;
   }
@@ -284,6 +286,9 @@ export class PushService {
    * what is new, forgets what has fired. Returns how many are scheduled after it.
    */
   private async replan(sub: PushSubscription, store: Store, now: Date): Promise<number> {
+    const copy = await this.notificationTexts.publicCopy();
+    // The desk's numbers (`graceDays` decides when «يوم لم تسجّله» rings), as the apps read them.
+    setMethodConfig((await this.method.current()).config);
     const planned = planPushes({
       store,
       habits: practiceCatalog().habits,
@@ -292,7 +297,7 @@ export class PushService {
       locale: sub.locale === 'en' ? 'en' : 'ar',
       prefs: parseNotificationPrefs(sub.prefs ?? null),
       anchorTimes: parseResolvedAnchorTimes((sub.prefs as { anchorTimes?: unknown } | null)?.anchorTimes),
-      copy: await this.notificationTexts.publicCopy(),
+      copy,
       now,
     });
     const wanted = new Map(planned.map((item) => [item.key, item]));

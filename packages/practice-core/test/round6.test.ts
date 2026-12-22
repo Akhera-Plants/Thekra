@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_METHOD_CONFIG,
   activePeriodicActs,
   addDays,
   addSelfMessage,
@@ -10,7 +11,6 @@ import {
   APP_TABS,
   applyServerChanges,
   ARCHIVE_MAX,
-  ARCHIVE_RESET_DAYS,
   archiveNote,
   archivePlan,
   avoidedWordsIn,
@@ -195,11 +195,11 @@ describe('archive = pause (round 6 §2)', () => {
 
   it('restoring within 3 days keeps the progress; after more than 3 days it starts again (history kept)', () => {
     const p = plan('a', { amount: 15, startAmount: 5, amountChangedOn: '2026-10-01', log: everyDay('2026-09-01', '2026-11-01'), pausedOn: '2026-11-02' });
-    const keep = restorePlan(p, addDays('2026-11-02', ARCHIVE_RESET_DAYS), NOW);
+    const keep = restorePlan(p, addDays('2026-11-02', DEFAULT_METHOD_CONFIG.archiveResetDays), NOW);
     expect(keep.reset).toBe(false);
     expect(keep.plan.amount).toBe(15);
     expect(keep.plan.restartedOn).toBeUndefined();
-    const reset = restorePlan(p, addDays('2026-11-02', ARCHIVE_RESET_DAYS + 1), NOW);
+    const reset = restorePlan(p, addDays('2026-11-02', DEFAULT_METHOD_CONFIG.archiveResetDays + 1), NOW);
     expect(reset.reset).toBe(true);
     expect(reset.plan).toMatchObject({ amount: 5, amountChangedOn: '2026-11-06', restartedOn: '2026-11-06', resumedOn: '2026-11-06' });
     expect(Object.keys(reset.plan.log).length).toBe(Object.keys(p.log).length);

@@ -11,6 +11,7 @@
  * Wording rules for the clients: calm, no guilt, no points or comparisons; a pledge is the user's own word to himself,
  * never «عقوبة». Pure; inputs are never mutated.
  */
+import { methodConfig } from './method-config.js';
 import {
   addDays,
   DEFAULT_REVIEW_DAY,
@@ -205,8 +206,6 @@ export interface MakeUpDeed {
 
 /** Make-up choices kept on the device (the newest win). */
 export const MAX_MAKE_UPS = 60;
-/** The offer stays open this many days after its trigger day (then the next run of misses makes a new one). */
-export const MAKE_UP_OFFER_DAYS = 3;
 
 export interface HeartData {
   v: typeof HEART_VERSION;
@@ -916,7 +915,7 @@ export function makeUpOf(data: Pick<HeartData, 'makeUps'>, planId: string, on: L
 
 /**
  * «أتبع السيئة الحسنة: اختر عملًا واحدًا اليوم»: due when the habit was missed two asked days in a row
- * ({@link missedTwiceOn} since the plan's first day) and the trigger day is at most {@link MAKE_UP_OFFER_DAYS} days ago.
+ * ({@link missedTwiceOn} since the plan's first day) and the trigger day is at most `makeUpOfferDays` days ago.
  * Null otherwise. With `heart`, `chosen` tells whether a deed was already picked for this trigger.
  */
 export function makeUpOffer(
@@ -926,7 +925,7 @@ export function makeUpOffer(
   opts: PlanDayOptions & { heart?: Pick<HeartData, 'makeUps'> } = {},
 ): MakeUpOffer | null {
   const on = missedTwiceOn(store, plan, plan.createdOn, today, opts);
-  if (!on || diffDays(on, today) > MAKE_UP_OFFER_DAYS) return null;
+  if (!on || diffDays(on, today) > methodConfig().makeUpOfferDays) return null;
   return { planId: plan.id, on, actions: PLEDGE_ACTIONS, chosen: opts.heart ? makeUpOf(opts.heart, plan.id, on) : null };
 }
 

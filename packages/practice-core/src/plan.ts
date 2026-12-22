@@ -40,7 +40,7 @@ import {
 } from './dates.js';
 import { isDue, isForbiddenFastingDay, isHijriRule, validateRule, type Rule, type RuleOptions } from './rules.js';
 import { isPrayerAnchor, resolveAnchor, windowBounds, DEFAULT_ANCHOR_TIMES, type DeedWindow, type PrayerAnchor, type PrayerTimes } from './prayer.js';
-import { firstMilestone, lastMilestone } from './method-config.js';
+import { firstMilestone, lastMilestone, methodConfig } from './method-config.js';
 
 /**
  * `slips` (owner 2026-12-21, «منهجية الزلّات»): a daily habit of leaving a sin (الصدق counts lies): the member enters
@@ -121,7 +121,7 @@ export interface Plan {
    */
   startAmount?: number;
   /**
-   * Round 6: the day the habit's progress started again after more than {@link ARCHIVE_RESET_DAYS} days in the archive.
+   * Round 6: the day the habit's progress started again after more than `archiveResetDays` days in the archive.
    * Kept days, the per-habit streak, completion and milestones count from here; the log before it stays (history).
    */
   restartedOn?: LocalDate;
@@ -365,16 +365,8 @@ export function removeHabitLoop(plan: Plan, id: string, now: IsoTime = nowIso())
 
 /** The only amounts a plan climbs through. Used for minutes and for count/times units alike. */
 export const LADDER: readonly number[] = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 45, 60];
-/** Days the amount must stay unchanged before an increase («شهرًا أو شهرين»: the minimum, one month). */
-export const HOLD_DAYS = 28;
-/** Adherence needed over the last {@link HOLD_DAYS} days before an increase. */
-export const INCREASE_ADHERENCE = 0.75;
 /** During an ebb the plan asks for this much (or less when the plan amount is already smaller). */
 export const EBB_AMOUNT = 2;
-/** The plan's first days, where 40% adherence still counts as "good". */
-export const EARLY_DAYS = 60;
-/** Days without anything done before the plan is in relapse. */
-export const RELAPSE_DAYS = 7;
 /** The most minutes one unit of a habit may take ({@link Plan.unitMinutes}). */
 export const MAX_UNIT_MINUTES = 600;
 /**
@@ -422,13 +414,6 @@ export function adjacentFreeChoice(minutes: number, direction: 1 | -1): number {
   if (direction === 1) return FREE_MINUTE_CHOICES.find((choice) => choice > minutes) ?? max;
   return [...FREE_MINUTE_CHOICES].reverse().find((choice) => choice < minutes) ?? min;
 }
-
-/** A sapling may become «راسخة» from this age on (days since `createdOn`). */
-export const GRADUATION_MIN_DAYS = 66;
-/** The window, in full days before today, whose adherence decides graduation. */
-export const GRADUATION_WINDOW_DAYS = 30;
-/** Adherence over {@link GRADUATION_WINDOW_DAYS} needed to offer graduation. */
-export const GRADUATION_ADHERENCE = 0.7;
 
 /**
  * How a prayer habit counts its unit in rak'ahs: `pairs` (Duha, the night prayer: one unit is two rak'ahs, so the
@@ -515,7 +500,7 @@ export function nextStep(amount: number): number | null {
 
 /** The largest ladder value ≤ 40% of `amount` (a 60% cut, inside the lecture's 50–80%), at least 1. */
 export function relapseSuggestion(amount: number): number {
-  const target = amount * 0.4;
+  const target = amount * methodConfig().relapseShare;
   let best = LADDER[0] ?? 1;
   for (const v of LADDER) if (v <= target) best = v;
   return best;
@@ -953,14 +938,15 @@ export type AdherenceBand = 'excellent' | 'good' | 'gentle';
 
 /** Words for the user. There is deliberately no failure band. */
 export function adherenceBand(ratio: number, planAgeDays: number): AdherenceBand {
-  if (ratio >= 0.75) return 'excellent';
-  if (ratio >= 0.5) return 'good';
-  if (planAgeDays < EARLY_DAYS && ratio >= 0.4) return 'good';
+  const { excellentShare, goodShare, earlyGoodShare, earlyDays } = methodConfig();
+  if (ratio >= excellentShare) return 'excellent';
+  if (ratio >= goodShare) return 'good';
+  if (planAgeDays < earlyDays && ratio >= earlyGoodShare) return 'good';
   return 'gentle';
 }
 
 /**
- * True only when the amount has been held for {@link HOLD_DAYS}, adherence over the last {@link HOLD_DAYS} full
+ * True only when the amount has been held for `holdDays`, adherence over the last `holdDays` full
  * days (today excluded, it is still in progress) is ≥ 75%, no ebb today and no season, and the plan is below its
  * ceiling and the top of the ladder.
  */
@@ -974,10 +960,11 @@ export function canIncrease(plan: Plan, today: LocalDate): boolean {
     const since = maxDate(plan.method.runFrom, plan.amountChangedOn);
     return performedDays(plan, since, addDays(today, -1)) >= firstMilestone();
   }
-  if (diffDays(plan.amountChangedOn, today) < HOLD_DAYS) return false;
+  const { holdDays, increaseShare } = methodConfig();
+  if (diffDays(plan.amountChangedOn, today) < holdDays) return false;
   if (plan.ceiling !== undefined && plan.amount >= plan.ceiling) return false;
   if (nextStep(plan.amount) === null) return false;
-  return adherence(plan, addDays(today, -HOLD_DAYS), addDays(today, -1)) >= INCREASE_ADHERENCE;
+  return adherence(plan, addDays(today, -holdDays), addDays(today, -1)) >= increaseShare;
 }
 
 /** One ladder step up (capped at the ceiling). Throws when {@link canIncrease} is false. */
@@ -1011,21 +998,22 @@ export interface PlanStatusOptions extends PlanDueOptions {
 }
 
 /**
- * 'relapse' when the plan is older than {@link RELAPSE_DAYS} days and nothing was logged over its last
- * {@link RELAPSE_DAYS} asked days (today included): days it asks ({@link isPlanDueOn}), counted from its progress start
+ * 'relapse' when the plan is older than `relapseDays` days and nothing was logged over its last
+ * `relapseDays` asked days (today included): days it asks ({@link isPlanDueOn}), counted from its progress start
  * and its last return from the archive, archived and excused days left out. Always 'ok' while archived, for a young or
  * just restored habit, and for a habit of one day a week in its first weeks.
  */
 export function status(plan: Plan, today: LocalDate, opts: PlanStatusOptions = {}): PlanStatus {
   if (isPaused(plan)) return 'ok';
   const start = plan.resumedOn !== undefined ? maxDate(progressStart(plan), plan.resumedOn) : progressStart(plan);
-  if (diffDays(start, today) <= RELAPSE_DAYS) return 'ok';
+  const { relapseDays } = methodConfig();
+  if (diffDays(start, today) <= relapseDays) return 'ok';
   let asked = 0;
-  for (let d = today; d >= start && asked < RELAPSE_DAYS && diffDays(d, today) < STATUS_HORIZON_DAYS; d = addDays(d, -1)) {
+  for (let d = today; d >= start && asked < relapseDays && diffDays(d, today) < STATUS_HORIZON_DAYS; d = addDays(d, -1)) {
     if ((plan.log[d] ?? 0) > 0) return 'ok';
     if (!isPausedOn(plan, d) && !opts.isExcused?.(d) && isPlanDueOn(plan, d, opts.fallback, { hijriOffset: opts.hijriOffset ?? 0 })) asked++;
   }
-  return asked < RELAPSE_DAYS ? 'ok' : 'relapse';
+  return asked < relapseDays ? 'ok' : 'relapse';
 }
 
 export function startEbb(plan: Plan, since: LocalDate, now: IsoTime = nowIso()): Plan {
@@ -1181,16 +1169,17 @@ export function isEstablished(plan: Plan): boolean {
 
 /**
  * True when a sapling may be offered «رسخت هذه العادة»: not established, not paused, at least
- * {@link GRADUATION_MIN_DAYS} old and adherence over the last {@link GRADUATION_WINDOW_DAYS} full days (today
- * excluded) ≥ {@link GRADUATION_ADHERENCE}. Only an offer: {@link establishPlan} is the user's choice.
+ * `graduationDays` old and adherence over the last `graduationWindowDays` full days (today
+ * excluded) ≥ `graduationShare`. Only an offer: {@link establishPlan} is the user's choice.
  */
 export function graduationReady(plan: Plan, today: LocalDate): boolean {
   if (!isValidDate(today)) throw new RangeError('Invalid today');
   if (isEstablished(plan) || isPaused(plan)) return false;
   // «منهجية الزلّات» (round 9, م7): a method habit is offered «رسخت» from its milestones only, past the last one.
   if (plan.method) return performedDays(plan, plan.method.runFrom, today) >= lastMilestone();
-  if (diffDays(progressStart(plan), today) < GRADUATION_MIN_DAYS) return false;
-  return adherence(plan, addDays(today, -GRADUATION_WINDOW_DAYS), addDays(today, -1)) >= GRADUATION_ADHERENCE;
+  const { graduationDays, graduationShare, graduationWindowDays } = methodConfig();
+  if (diffDays(progressStart(plan), today) < graduationDays) return false;
+  return adherence(plan, addDays(today, -graduationWindowDays), addDays(today, -1)) >= graduationShare;
 }
 
 /** Moves a habit to «عادات راسخة» on `today`. */
@@ -1300,7 +1289,7 @@ export function progressStart(plan: Pick<Plan, 'createdOn' | 'restartedOn'>): Lo
 }
 
 /**
- * Starts the habit's progress again on `today` (round 6, a restore after more than {@link ARCHIVE_RESET_DAYS} days
+ * Starts the habit's progress again on `today` (round 6, a restore after more than `archiveResetDays` days
  * archived): the amount goes back to {@link startAmountOf} (a season and «راسخة» end), the hold restarts, and
  * `restartedOn = today`. The log is kept. Does not resume a paused plan (see `archive.ts` `restorePlan`).
  */
@@ -1314,9 +1303,6 @@ export function restartProgress(plan: Plan, today: LocalDate, now: IsoTime = now
   assertPlan(copy);
   return copy;
 }
-
-/** Days in the archive after which a restore starts the habit's progress again (round 6, «الأرشيف»). */
-export const ARCHIVE_RESET_DAYS = 3;
 
 /**
  * «تعديل العادة» (round 7, C3/C5): a lower everyday amount and «القدر الأدنى» saved together, in the order the rules
