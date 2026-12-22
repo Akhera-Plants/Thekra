@@ -222,6 +222,29 @@ export async function apiGet<T>(
   return { data: envelope.data, meta: envelope.meta };
 }
 
+/** The catalogues ask at most this many pages (100 rows each): far above any list today. */
+const MAX_LIST_PAGES = 20;
+
+/**
+ * Every page of a paged catalogue list (round 9 ت-27: the sins list stopped at 100 with no word of it), following
+ * `meta.hasNext`, at most {@link MAX_LIST_PAGES} requests. Returns the rows together and the last page's meta.
+ */
+export async function apiGetAllPages<T>(
+  path: string,
+  params: Record<string, unknown> = {},
+  client: AxiosInstance = apiClient,
+): Promise<{ data: T[]; meta?: PageMeta }> {
+  const rows: T[] = [];
+  let meta: PageMeta | undefined;
+  for (let page = 1; page <= MAX_LIST_PAGES; page += 1) {
+    const result = await apiGet<T[]>(path, { params: { ...params, page } }, client);
+    rows.push(...result.data);
+    meta = result.meta;
+    if (!meta?.hasNext) break;
+  }
+  return { data: rows, meta };
+}
+
 export async function apiPost<T>(
   path: string,
   body?: unknown,
