@@ -7,6 +7,7 @@ import {
   adoptMethod,
   applyServerChanges,
   commitmentRates,
+  correctLog,
   createPlan,
   emptyStore,
   isDailyPlan,
@@ -194,5 +195,35 @@ describe('ر13: a reminder of yesterday that rings after midnight survives a pla
     for (const date of ['2026-06-17', '2026-06-18', '2026-06-19']) s = setFard(s, { date, prayer: 'isha', status: 'onTime', today: '2026-06-20' }, NOW);
     const fard = notificationPlan({ store: s, prefs: DEFAULT_NOTIFICATION_PREFS, today, now: '00:10', days: 1, prayerTimesOn: () => later, kinds: ['fardEarly'] });
     expect(fard.map((e) => [e.prayer, e.date, e.time])).toContainEqual(['isha', '2026-06-21', '00:20']);
+  });
+});
+
+describe('ر5: a device whose clock runs ahead takes the server\'s copy and stops sending it', () => {
+  const FUTURE = '2099-01-01T00:00:00.000Z';
+  const echo = (s: Store) => {
+    const sent = localChanges(s);
+    return {
+      serverTime: NOW,
+      plans: (sent.plans ?? []).map((p) => ({ ...p, clientUpdatedAt: NOW })),
+      logs: (sent.logs ?? []).map((l) => (l.correctedAt ? { ...l, correctedAt: NOW } : l)),
+    };
+  };
+
+  it('acknowledges a plan and a corrected day stored at the server\'s time', () => {
+    const p = correctLog(createPlan({ ...habit('a', '2026-12-01'), slots: ['06:00'] }, FUTURE), '2026-12-21', 2, FUTURE);
+    const local = store(p);
+    expect(localChanges(local).plans).toHaveLength(1);
+    expect(localChanges(local).logs).toHaveLength(1);
+    const after = applyServerChanges(local, echo(local));
+    expect(localChanges(after).plans ?? []).toEqual([]);
+    expect(localChanges(after).logs ?? []).toEqual([]);
+    expect(after.plans[0]?.updatedAt).toBe(NOW);
+  });
+
+  it('still keeps a later local edit inside the allowed skew', () => {
+    const p = createPlan({ ...habit('b', '2026-12-01'), slots: ['06:00'] }, '2026-12-22T09:00:00.000Z');
+    const local = store(p);
+    const older = { serverTime: NOW, plans: (localChanges(local).plans ?? []).map((w) => ({ ...w, clientUpdatedAt: NOW, title: 'old' })) };
+    expect(applyServerChanges(local, older).plans[0]?.title).toBe(p.title);
   });
 });

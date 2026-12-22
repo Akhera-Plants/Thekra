@@ -41,6 +41,7 @@ import {
   PEOPLE_CIRCLES,
   settingsContent,
   syncedDays,
+  CLOCK_SKEW_MS,
   cloneHabitLoop,
   cloneHabitMethod,
   logEntry,
@@ -322,26 +323,21 @@ export function containsProgramsKey(value: unknown): boolean {
   return false;
 }
 
-/** How far ahead of the server a device clock may run before its timestamps are taken as the server's time. */
-const CLOCK_SKEW_MS = 86_400_000;
-/** The request's time, set by parseSyncRequest (parsing is synchronous): timestamps past it + CLOCK_SKEW_MS are cut. */
-let requestNow = new Date();
-
 /**
  * An ISO 8601 UTC timestamp (`…Z`), normalised to milliseconds (`toISOString`). A device whose clock runs far ahead
  * (2099) would otherwise win «the latest wins» against every later edit for ever (round 9, W1-11), so a time more
  * than a day after the request is replaced by the request's time.
  */
-function timestamp(value: unknown, field: string): string {
+function timestamp(value: unknown, field: string, now: Date): string {
   if (typeof value !== 'string' || !ISO_UTC.test(value) || Number.isNaN(Date.parse(value))) {
     throw new ItemError(`${field} must be an ISO 8601 UTC timestamp`);
   }
   const at = new Date(value);
-  return at.getTime() > requestNow.getTime() + CLOCK_SKEW_MS ? requestNow.toISOString() : at.toISOString();
+  return at.getTime() > now.getTime() + CLOCK_SKEW_MS ? now.toISOString() : at.toISOString();
 }
 
-function optionalTimestamp(value: unknown, field: string): string | null {
-  return value === null || value === undefined ? null : timestamp(value, field);
+function optionalTimestamp(value: unknown, field: string, now: Date): string | null {
+  return value === null || value === undefined ? null : timestamp(value, field, now);
 }
 
 function uuid(value: unknown, field: string): string {
@@ -362,7 +358,7 @@ function check(error: string | null): void {
   if (error) throw new ItemError(error);
 }
 
-function parseSettings(raw: unknown): SettingsChange {
+function parseSettings(raw: unknown, now: Date): SettingsChange {
   if (!isRecord(raw)) throw new ItemError('settings must be an object');
   const reminderTimes = raw['reminderTimes'] ?? [];
   if (!Array.isArray(reminderTimes) || reminderTimes.length > MAX_REMINDER_TIMES || !reminderTimes.every(isValidTime)) {
@@ -418,7 +414,7 @@ function parseSettings(raw: unknown): SettingsChange {
     // Friday is stored as null, as practice-core keeps it (absent).
     reviewDay: reviewDay === DEFAULT_REVIEW_DAY ? null : reviewDay,
     ...(rawFasting === undefined ? {} : { fastingQada: rawFasting === null ? null : parseFastingQada(rawFasting) }),
-    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt'),
+    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now),
   };
 }
 
@@ -430,11 +426,11 @@ function parseSeason(raw: unknown): SeasonWire | null {
   return { amount: raw['amount'], until: date(raw['until'], 'season.until'), previous: raw['previous'] };
 }
 
-function parsePlan(raw: unknown): PlanChange {
+function parsePlan(raw: unknown, now: Date): PlanChange {
   if (!isRecord(raw)) throw new ItemError('plan must be an object');
   const id = uuid(raw['id'], 'id');
-  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt');
-  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt');
+  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now);
+  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt', now);
   if (deletedAt) return { kind: 'tombstone', id, clientUpdatedAt, deletedAt };
 
   const ceiling = raw['ceiling'] ?? null;
@@ -544,11 +540,11 @@ function parsePlan(raw: unknown): PlanChange {
   };
 }
 
-function parseRelative(raw: unknown): RelativeChange {
+function parseRelative(raw: unknown, now: Date): RelativeChange {
   if (!isRecord(raw)) throw new ItemError('relative must be an object');
   const id = uuid(raw['id'], 'id');
-  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt');
-  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt');
+  const clientUpdatedAt = timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now);
+  const deletedAt = optionalTimestamp(raw['deletedAt'], 'deletedAt', now);
   if (deletedAt) return { kind: 'tombstone', id, clientUpdatedAt, deletedAt };
 
   const lastContactedOn = optionalDate(raw['lastContactedOn'], 'lastContactedOn');
@@ -586,10 +582,10 @@ function parseRelative(raw: unknown): RelativeChange {
  * A day's log. A corrected day (`correctedAt`) may be 0: the user undid «تمّ». Like a «الفرائض» mark, the day may not
  * be later than tomorrow in UTC (round 9, W1-12).
  */
-function parseLog(raw: unknown, latestDay: string): LogWire {
+function parseLog(raw: unknown, latestDay: string, now: Date): LogWire {
   if (!isRecord(raw)) throw new ItemError('log must be an object');
   if (isValidDate(raw['date']) && raw['date'] > latestDay) throw new ItemError('date must not be in the future');
-  const correctedAt = optionalTimestamp(raw['correctedAt'], 'correctedAt');
+  const correctedAt = optionalTimestamp(raw['correctedAt'], 'correctedAt', now);
   const amount = raw['amount'];
   if (!isAmount(amount) && !(correctedAt !== null && amount === 0)) {
     throw new ItemError(`amount must be a number above 0 (0 only with correctedAt) and at most ${MAX_AMOUNT}`);
@@ -616,18 +612,18 @@ function parseContact(raw: unknown): ContactWire {
  * A «الفرائض» mark. The day may not be later than tomorrow in UTC (a device east of UTC is already a day ahead);
  * a mark is never set for a day that has not come.
  */
-function parseFard(raw: unknown, latestDay: string): FardWire {
+function parseFard(raw: unknown, latestDay: string, now: Date): FardWire {
   if (!isRecord(raw)) throw new ItemError('fard must be an object');
   const day = date(raw['date'], 'date');
   if (day > latestDay) throw new ItemError('date must not be in the future');
   if (!isFardPrayer(raw['prayer'])) throw new ItemError('prayer must be one of fajr, dhuhr, asr, maghrib, isha');
   const status = raw['status'] ?? null;
   if (status !== null && !isFardStatus(status)) throw new ItemError('status must be early, onTime, qada or null');
-  return { date: day, prayer: raw['prayer'], status, clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
+  return { date: day, prayer: raw['prayer'], status, clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now) };
 }
 
 /** A habit reflection (round 6). The day may not be later than tomorrow in UTC. Answers ≤ 300 characters, stored as sent. */
-function parseReflection(raw: unknown, latestDay: string): ReflectionWire {
+function parseReflection(raw: unknown, latestDay: string, now: Date): ReflectionWire {
   if (!isRecord(raw)) throw new ItemError('reflection must be an object');
   const day = date(raw['date'], 'date');
   if (day > latestDay) throw new ItemError('date must not be in the future');
@@ -642,26 +638,26 @@ function parseReflection(raw: unknown, latestDay: string): ReflectionWire {
     helped: text('helped'),
     hard: text('hard'),
     note: text('note'),
-    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt'),
+    clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now),
   };
 }
 
 /** One «قضاء الفوائت» day count (round 6). The day may not be later than tomorrow in UTC. */
-function parseQadaLog(raw: unknown, latestDay: string): QadaLogWire {
+function parseQadaLog(raw: unknown, latestDay: string, now: Date): QadaLogWire {
   if (!isRecord(raw)) throw new ItemError('qadaLog must be an object');
   const day = date(raw['date'], 'date');
   if (day > latestDay) throw new ItemError('date must not be in the future');
   if (!isQadaKey(raw['prayer'])) throw new ItemError('prayer must be one of fajr, dhuhr, asr, maghrib, isha, any');
   if (!isInt(raw['count'], 0, QADA_DAY_MAX)) throw new ItemError(`count must be an integer 0…${QADA_DAY_MAX}`);
-  return { date: day, prayer: raw['prayer'], count: raw['count'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
+  return { date: day, prayer: raw['prayer'], count: raw['count'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now) };
 }
 
 /** One read mark (round 6): a Quote id (UUID, stored lower-case) and true/false. */
-function parseRead(raw: unknown): ReadWire {
+function parseRead(raw: unknown, now: Date): ReadWire {
   if (!isRecord(raw)) throw new ItemError('read must be an object');
   if (!isQuoteId(raw['quoteId'])) throw new ItemError('quoteId must be a UUID');
   if (typeof raw['read'] !== 'boolean') throw new ItemError('read must be true or false');
-  return { quoteId: raw['quoteId'].toLowerCase(), read: raw['read'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt') };
+  return { quoteId: raw['quoteId'].toLowerCase(), read: raw['read'], clientUpdatedAt: timestamp(raw['clientUpdatedAt'], 'clientUpdatedAt', now) };
 }
 
 /** practice-core `Reflection` of a wire reflection (for `compareReflections`). */
@@ -819,7 +815,6 @@ const changeId = (change: PlanChange | RelativeChange) =>
  * same rules as against the database.
  */
 export function parseSyncRequest(body: unknown, now: Date = new Date()): SyncRequest {
-  requestNow = now;
   if (containsProgramsKey(body)) {
     throw new BadRequestException({
       code: 'PRACTICE_PROGRAMS_NOT_ALLOWED',
@@ -864,40 +859,40 @@ export function parseSyncRequest(body: unknown, now: Date = new Date()): SyncReq
       message: `A sync request may carry at most ${MAX_SYNC_ITEMS} items; send the rest in another request`,
     });
   }
-  const [settings] = settingsRaw === null ? [null] : parseEach([settingsRaw], 'settings', parseSettings);
+  const [settings] = settingsRaw === null ? [null] : parseEach([settingsRaw], 'settings', (item) => parseSettings(item, now));
   const tomorrow = new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10);
   return {
     since,
     settings: settings ?? null,
-    plans: dedupe(parseEach(raw.plans, 'plans', parsePlan), changeId, (kept, next) =>
+    plans: dedupe(parseEach(raw.plans, 'plans', (item) => parsePlan(item, now)), changeId, (kept, next) =>
       wins(planVersion(kept), planVersion(next)) ? next : kept,
     ),
     logs: dedupe(
-      parseEach(raw.logs, 'logs', (item) => parseLog(item, tomorrow)),
+      parseEach(raw.logs, 'logs', (item) => parseLog(item, tomorrow, now)),
       (log) => `${log.planId}|${log.date}`,
       preferLog,
     ),
-    relatives: dedupe(parseEach(raw.relatives, 'relatives', parseRelative), changeId, (kept, next) =>
+    relatives: dedupe(parseEach(raw.relatives, 'relatives', (item) => parseRelative(item, now)), changeId, (kept, next) =>
       wins(relativeVersion(kept), relativeVersion(next)) ? next : kept,
     ),
     contacts: dedupe(parseEach(raw.contacts, 'contacts', parseContact), (contact) => `${contact.relativeId}|${contact.date}`),
     fard: dedupe(
-      parseEach(raw.fard, 'fard', (item) => parseFard(item, new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10))),
+      parseEach(raw.fard, 'fard', (item) => parseFard(item, tomorrow, now)),
       (mark) => `${mark.date}|${mark.prayer}`,
       (kept, next) => (fardWins(kept, next) ? next : kept),
     ),
     reflections: dedupe(
-      parseEach(raw.reflections, 'reflections', (item) => parseReflection(item, tomorrow)),
+      parseEach(raw.reflections, 'reflections', (item) => parseReflection(item, tomorrow, now)),
       (r) => `${r.planId}|${r.date}`,
       (kept, next) => (reflectionWins(kept, next) ? next : kept),
     ),
     qadaLogs: dedupe(
-      parseEach(raw.qadaLogs, 'qadaLogs', (item) => parseQadaLog(item, tomorrow)),
+      parseEach(raw.qadaLogs, 'qadaLogs', (item) => parseQadaLog(item, tomorrow, now)),
       (l) => `${l.date}|${l.prayer}`,
       (kept, next) => (qadaLogWins(kept, next) ? next : kept),
     ),
     reads: dedupe(
-      parseEach(raw.reads, 'reads', parseRead),
+      parseEach(raw.reads, 'reads', (item) => parseRead(item, now)),
       (m) => m.quoteId,
       (kept, next) => (readWins(kept, next) ? next : kept),
     ),

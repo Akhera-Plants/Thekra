@@ -240,6 +240,13 @@ export interface Version {
 }
 
 /**
+ * How far ahead of the server a device clock may run. The server stores a later `clientUpdatedAt` or `correctedAt` as
+ * its own time; the device that sent it then takes the server's copy (`applyServerChanges`), or it would win against
+ * that copy, stay unacknowledged and be sent again at every sync, beating the other devices each time (cycle 2, ر5).
+ */
+export const CLOCK_SKEW_MS = 86_400_000;
+
+/**
  * Orders two versions of the same record: > 0 when `a` wins, < 0 when `b` wins, 0 when identical.
  * Later time wins; at equal times a tombstone wins; then the larger canonical JSON. Commutative and total, so
  * every replica (and the server) picks the same winner whatever the order of arrival.
@@ -617,6 +624,10 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
   const body = isRecord(response) && isRecord(response.data) ? response.data : response;
   if (!isRecord(body) || !isIsoTime(body.serverTime)) throw new TypeError('Invalid sync response: serverTime missing');
   const serverTime = body.serverTime;
+  const latestTrusted = isoMillis(serverTime) + CLOCK_SKEW_MS;
+  /** A local version stamped past the server's clock loses to the server's copy (see {@link CLOCK_SKEW_MS}). */
+  const loses = (local: Version | null, incoming: Version) => local === null || local.time > latestTrusted || compareVersions(local, incoming) < 0;
+  const aheadOfServer = (time: IsoTime | undefined) => time !== undefined && isoMillis(time) > latestTrusted;
 
   const acked: Record<string, string> = { ...store.sync.acked };
   const plans = new Map(store.plans.map((p) => [p.id, p]));
@@ -682,7 +693,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
       if (isWeekday(reviewDay) && reviewDay !== DEFAULT_REVIEW_DAY) incoming.reviewDay = reviewDay;
       if (fasting) incoming.fastingQada = fasting;
       const vIn = settingsVersion(incoming);
-      if (compareVersions(settingsVersion(settings), vIn) < 0) settings = keepOlderDays(incoming, settings);
+      if (loses(settingsVersion(settings), vIn)) settings = keepOlderDays(incoming, settings);
       if (versionKey(settingsVersion(settings)) === versionKey(vIn)) acked.settings = versionKey(vIn);
     }
   }
@@ -699,7 +710,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const vIn = wireVersion(item, incomingPlan ? JSON.stringify(planFields(incomingPlan)) : '');
     if (!vIn || (!vIn.deleted && !incomingPlan)) continue;
     const vLocal = local ? planVersion(local) : tomb ? tombVersion(tomb) : null;
-    if (vLocal === null || compareVersions(vLocal, vIn) < 0) {
+    if (loses(vLocal, vIn)) {
       if (vIn.deleted) {
         plans.delete(id);
         setTomb('plan', id, item.clientUpdatedAt as IsoTime, keptLog);
@@ -725,7 +736,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const vIn = wireVersion(item, incomingRel ? JSON.stringify(relativeFields(incomingRel)) : '');
     if (!vIn || (!vIn.deleted && !incomingRel)) continue;
     const vLocal = local ? relativeVersion(local) : tomb ? tombVersion(tomb) : null;
-    if (vLocal === null || compareVersions(vLocal, vIn) < 0) {
+    if (loses(vLocal, vIn)) {
       if (vIn.deleted) {
         relatives.delete(id);
         setTomb('relative', id, item.clientUpdatedAt as IsoTime);
@@ -755,7 +766,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const holder = plan ?? (tomb ? { log: tomb.log ?? {}, logCorrectedAt: tomb.logCorrectedAt, slips: tomb.slips } : undefined);
     if (!holder) continue;
     const local = item.date in holder.log ? logEntry(holder.log[item.date] as number, holder.logCorrectedAt?.[item.date], holder.slips?.[item.date]) : undefined;
-    const merged = mergeLogEntry(local, incoming);
+    const merged = aheadOfServer(local?.correctedAt) ? incoming : mergeLogEntry(local, incoming);
     if (merged !== local) {
       const corrected = { ...holder.logCorrectedAt };
       if (merged.correctedAt !== undefined) corrected[item.date] = merged.correctedAt;
@@ -810,7 +821,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const incoming: FardMark = { date: item.date, prayer: item.prayer, status: item.status as FardStatus | null, updatedAt: item.clientUpdatedAt };
     const key = fardKey(incoming.date, incoming.prayer);
     const local = fardMarks.get(key);
-    if (!local || compareFardMarks(local, incoming) < 0) fardMarks.set(key, incoming);
+    if (!local || aheadOfServer(local.updatedAt) || compareFardMarks(local, incoming) < 0) fardMarks.set(key, incoming);
     const after = fardMarks.get(key) as FardMark;
     if (fardVersion(after) === fardVersion(incoming)) acked[fardAckKey(incoming.date, incoming.prayer)] = fardVersion(incoming);
   }
@@ -826,7 +837,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const clean = cloneReflection(incoming);
     const key = reflectionKey(clean.planId, clean.date);
     const local = reflections.get(key);
-    if (!local || compareReflections(local, clean) < 0) reflections.set(key, clean);
+    if (!local || aheadOfServer(local.updatedAt) || compareReflections(local, clean) < 0) reflections.set(key, clean);
     if (reflectionVersion(reflections.get(key) as Reflection) === reflectionVersion(clean)) acked[reflectionAckKey(clean.planId, clean.date)] = reflectionVersion(clean);
   }
   const qadaLogs = new Map((store.qadaLogs ?? []).map((l) => [qadaLogKey(l.date, l.prayer), l]));
@@ -836,7 +847,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     const incoming: QadaLog = { date: item.date, prayer: item.prayer, count: item.count, updatedAt: item.clientUpdatedAt };
     const key = qadaLogKey(incoming.date, incoming.prayer);
     const local = qadaLogs.get(key);
-    if (!local || compareQadaLogs(local, incoming) < 0) qadaLogs.set(key, incoming);
+    if (!local || aheadOfServer(local.updatedAt) || compareQadaLogs(local, incoming) < 0) qadaLogs.set(key, incoming);
     if (qadaVersion(qadaLogs.get(key) as QadaLog) === qadaVersion(incoming)) acked[qadaAckKey(incoming.date, incoming.prayer)] = qadaVersion(incoming);
   }
   const reads = new Map((store.reads ?? []).map((m) => [m.quoteId, m]));
@@ -844,7 +855,7 @@ export function applyServerChanges(store: Store, response: SyncResponse | { data
     if (!isRecord(item) || !isQuoteId(item.quoteId) || typeof item.read !== 'boolean' || !isIsoTime(item.clientUpdatedAt)) continue;
     const incoming: ReadMark = { quoteId: item.quoteId.toLowerCase(), read: item.read, updatedAt: item.clientUpdatedAt };
     const local = reads.get(incoming.quoteId);
-    if (!local || compareReadMarks(local, incoming) < 0) reads.set(incoming.quoteId, incoming);
+    if (!local || aheadOfServer(local.updatedAt) || compareReadMarks(local, incoming) < 0) reads.set(incoming.quoteId, incoming);
     if (readVersion(reads.get(incoming.quoteId) as ReadMark) === readVersion(incoming)) acked[readAckKey(incoming.quoteId)] = readVersion(incoming);
   }
 
