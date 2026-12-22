@@ -56,7 +56,7 @@ class MemoryStorage {
 }
 
 function installWindow(storage: MemoryStorage): void {
-  (globalThis as { window?: unknown }).window = { localStorage: storage, addEventListener() {}, removeEventListener() {} };
+  (globalThis as { window?: unknown }).window = { localStorage: storage, sessionStorage: storage, addEventListener() {}, removeEventListener() {} };
 }
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));

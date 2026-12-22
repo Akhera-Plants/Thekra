@@ -43,7 +43,11 @@ export const PREFS_KEY = 'thekra.practice.prefs.v1';
  * `STORE_KEY` never carries them (owner round 8, Q1).
  */
 export const SIN_KEY = 'thekra.practice.sin.v1';
-/** A sin slug handed from a sin page to «تخفَّف» without putting it in the URL. Read once, then removed. */
+/**
+ * A sin slug handed from a sin page to «تخفَّف» without putting it in the URL. Read once, then removed. It lives in
+ * `sessionStorage` (round 9, أ-19): a hand-off a guest never completed must not stay on a shared device after the tab
+ * closes. Older versions kept it in `localStorage`, so that copy is removed too.
+ */
 export const PENDING_PROGRAM_KEY = 'thekra.practice.pending-program';
 /** «قضاء الصيام» as an older version kept it, in this browser only: adopted into the synced settings on load. */
 export const LEGACY_FASTING_QADA_KEY = 'thekra.practice.fasting-qada.v1';
@@ -129,16 +133,19 @@ export interface PracticeSnapshot {
 
 const MAX_FREE_MINUTES = 24 * 60;
 
-function storage(): Storage | null {
+type TStorageArea = 'local' | 'session';
+
+function storage(area: TStorageArea = 'local'): Storage | null {
   try {
-    return typeof window === 'undefined' ? null : window.localStorage;
+    if (typeof window === 'undefined') return null;
+    return area === 'session' ? window.sessionStorage : window.localStorage;
   } catch {
     return null;
   }
 }
 
-function readItem(key: string): string | null | undefined {
-  const s = storage();
+function readItem(key: string, area?: TStorageArea): string | null | undefined {
+  const s = storage(area);
   if (!s) return undefined;
   try {
     return s.getItem(key);
@@ -147,8 +154,8 @@ function readItem(key: string): string | null | undefined {
   }
 }
 
-function writeItem(key: string, value: string | null): boolean {
-  const s = storage();
+function writeItem(key: string, value: string | null, area?: TStorageArea): boolean {
+  const s = storage(area);
   if (!s) return false;
   try {
     if (value === null) s.removeItem(key);
@@ -412,7 +419,7 @@ export function wipeSinPrograms(): void {
   generation += 1;
   plainPending = false;
   sinLocked = false;
-  writeItem(PENDING_PROGRAM_KEY, null);
+  clearPendingProgram();
   writeItem(SIN_KEY, null);
   pendingForSession = null;
   pendingOwnSinName = null;
@@ -431,7 +438,7 @@ export async function wipeLocalPractice(): Promise<void> {
   generation += 1;
   plainPending = false;
   sinLocked = false;
-  writeItem(PENDING_PROGRAM_KEY, null);
+  clearPendingProgram();
   writeItem(SIN_KEY, null);
   writeItem(STORE_KEY, null);
   writeItem(LEGACY_FASTING_QADA_KEY, null);
@@ -448,16 +455,21 @@ export async function wipeLocalPractice(): Promise<void> {
   await forgetDeviceKey();
 }
 
+function clearPendingProgram(): void {
+  writeItem(PENDING_PROGRAM_KEY, null, 'session');
+  writeItem(PENDING_PROGRAM_KEY, null);
+}
+
 export function setPendingProgram(slug: string): void {
-  writeItem(PENDING_PROGRAM_KEY, slug);
+  writeItem(PENDING_PROGRAM_KEY, slug, 'session');
   // A new hand-off within the same app session must be read again.
   pendingForSession = undefined;
 }
 
 /** Reads and removes the pending program slug (a one-time hand-off). */
 export function takePendingProgram(): string | null {
-  const value = readItem(PENDING_PROGRAM_KEY);
-  if (value) writeItem(PENDING_PROGRAM_KEY, null);
+  const value = readItem(PENDING_PROGRAM_KEY, 'session');
+  clearPendingProgram();
   return value ?? null;
 }
 

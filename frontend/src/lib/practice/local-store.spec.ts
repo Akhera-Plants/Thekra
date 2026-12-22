@@ -32,11 +32,15 @@ class MemoryStorage {
   }
 }
 
-function installWindow(storage: unknown): void {
+function installWindow(storage: unknown, session: unknown = new MemoryStorage()): void {
   (globalThis as { window?: unknown }).window = {
     get localStorage() {
       if (storage === 'throw') throw new Error('SecurityError');
       return storage;
+    },
+    get sessionStorage() {
+      if (storage === 'throw') throw new Error('SecurityError');
+      return session;
     },
     addEventListener() {},
     removeEventListener() {},
@@ -86,6 +90,25 @@ describe('practice local store', () => {
     setPendingProgram('ghadab');
     expect(takePendingProgram()).toBe('ghadab');
     expect(takePendingProgram()).toBeNull();
+  });
+
+  it('keeps the pending program for this tab only, never in localStorage (أ-19)', () => {
+    const local = new MemoryStorage();
+    const session = new MemoryStorage();
+    installWindow(local, session);
+    setPendingProgram('ghibah');
+    expect(local.getItem(PENDING_PROGRAM_KEY)).toBeNull();
+    expect(session.getItem(PENDING_PROGRAM_KEY)).toBe('ghibah');
+    expect(takePendingProgram()).toBe('ghibah');
+    expect(session.getItem(PENDING_PROGRAM_KEY)).toBeNull();
+  });
+
+  it('removes a pending program an older version left in localStorage', () => {
+    const local = new MemoryStorage();
+    local.setItem(PENDING_PROGRAM_KEY, 'ghibah');
+    installWindow(local);
+    takePendingProgram();
+    expect(local.getItem(PENDING_PROGRAM_KEY)).toBeNull();
   });
 
   it('drops unknown or invalid preference fields and hands over the old free-minutes value', () => {
