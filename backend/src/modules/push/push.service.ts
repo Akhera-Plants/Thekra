@@ -261,7 +261,7 @@ export class PushService {
     return this.sender.send(to, payload, PUSH_TTL_SECONDS);
   }
 
-    private browserOf(sub: PushSubscription): BrowserSubscription {
+  private browserOf(sub: PushSubscription): BrowserSubscription {
     return { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } };
   }
 

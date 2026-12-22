@@ -33,6 +33,7 @@ import {
   isPausedOn,
   isPerformedDay,
   minimumOf,
+  performedDays,
   MAX_DAY_SLIPS,
   MAX_METHOD_RUNS,
   RELAPSE_REASONS,
@@ -278,11 +279,7 @@ function isPerformedFor(plan: Plan, date: LocalDate, day: MethodDay): boolean {
 
 /** Performed days of the current run up to `today` (no store needed: an excused day is never performed). */
 export function runPerformed(plan: Plan, today: LocalDate): number {
-  const m = plan.method;
-  if (!m) return 0;
-  let n = 0;
-  for (const d of Object.keys(plan.log)) if (d >= m.runFrom && d <= today && !isPausedOn(plan, d) && isPerformedDay(plan, d)) n++;
-  return n;
+  return plan.method ? performedDays(plan, plan.method.runFrom, today) : 0;
 }
 
 /** The milestone to announce now: reached within the last `days` days and not held by an open day. */
