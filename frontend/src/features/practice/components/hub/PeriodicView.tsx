@@ -138,9 +138,11 @@ function PeriodicBody({ context }: { context: WirdContext }) {
             ))}
           </ul>
         )}
-        <p className="text-sm text-muted-foreground">
-          {t('count', { n: formatDigits(planLimits.periodic.count), max: formatDigits(planLimits.periodic.max) })}
-        </p>
+        {planLimits.periodic.count > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {t('count', { n: formatDigits(planLimits.periodic.count), max: formatDigits(planLimits.periodic.max) })}
+          </p>
+        ) : null}
       </section>
 
       <AddActDialog

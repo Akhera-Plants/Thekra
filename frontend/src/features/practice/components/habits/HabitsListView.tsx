@@ -103,8 +103,7 @@ function HabitsBody({ context }: { context: WirdContext }) {
           </h2>
           <p className="text-sm leading-7 text-muted-foreground">
             {t('limitLine', { max: formatDigits(LIMITS.sapling) })}
-            {' · '}
-            {t('count', { n: formatDigits(plans.length) })}
+            {plans.length > 0 ? ` · ${t('count', { n: formatDigits(plans.length) })}` : null}
           </p>
         </TitleRow>
         <GraduationOffers context={context} />
@@ -137,9 +136,11 @@ function HabitsBody({ context }: { context: WirdContext }) {
           <h2 id="archive-title" className="text-xl font-medium">
             {t('archiveTitle')}
           </h2>
-          <p className="text-sm leading-7 text-muted-foreground">
-            {t('archiveLead', { max: formatDigits(ARCHIVE_MAX), n: formatDigits(archived.length) })}
-          </p>
+          {archived.length > 0 ? (
+            <p className="text-sm leading-7 text-muted-foreground">
+              {t('archiveLead', { max: formatDigits(ARCHIVE_MAX), n: formatDigits(archived.length) })}
+            </p>
+          ) : null}
         </div>
         {archived.length === 0 ? (
           <p className="text-sm leading-7 text-muted-foreground">{t('archiveEmpty')}</p>

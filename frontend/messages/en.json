@@ -2844,7 +2844,8 @@
       "removed": "«{name}» removed.",
       "saved": "Saved.",
       "above": "{count, plural, one {One of this list is in «This week» above.} other {{n} of this list are in «This week» above.}}",
-      "listsToggle": "The lists: relatives, parents, neighbours, friends ({n})"
+      "listsToggle": "The lists: relatives, parents, neighbours, friends ({n})",
+      "listsToggleEmpty": "The lists: relatives, parents, neighbours, friends"
     },
     "habitPage": {
       "missingTitle": "We couldn't find this habit",
