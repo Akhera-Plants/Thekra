@@ -221,6 +221,15 @@ export class EnvironmentVariables {
   @IsString()
   TRUST_PROXY?: string;
 
+  /**
+   * Shared with the site (same value in its Vercel project). Its `/api/auth/*` route handlers send it with
+   * the visitor's IP, and the rate limiter uses that IP only when the secret matches (ClientIpThrottlerGuard).
+   * Unset: the header is ignored and every sign-in through the site shares the function's IP.
+   */
+  @IsOptional()
+  @IsString()
+  AUTH_PROXY_SECRET?: string;
+
   // ── Web push (docs/plan/2026-10-web-push.md) ──────────────────────────────
   // All optional: web push is on only when every one below is set (push-config.ts). The QStash and cron
   // variables are temporary, for Vercel Hobby: docs/deploy/MIGRATION_OFF_VERCEL.md.

@@ -40,6 +40,7 @@ Node: set **Node.js 24.x** (matches root `engines`) in each project’s Settings
 | Name | Value |
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Production API origin, **no** trailing slash: `https://thekra.vercel.app` |
+| `AUTH_PROXY_SECRET` | Same value as on the API project (below). Server-only: never prefix it with `NEXT_PUBLIC_`. |
 
 ### Backend (`thekra-api`)
 
@@ -50,6 +51,7 @@ Node: set **Node.js 24.x** (matches root `engines`) in each project’s Settings
 | `JWT_ACCESS_SECRET` | Long random secret (required in production) |
 | `JWT_REFRESH_SECRET` | Different long random secret |
 | `CORS_ORIGINS` | Browser origins allowed to call the API, comma-separated — paste the value below |
+| `AUTH_PROXY_SECRET` | Long random secret, the same on both projects (`openssl rand -hex 32`). The site's `/api/auth/*` handlers send it with the visitor's IP, and the API's sign-in limits count per visitor only when it matches. Without it every sign-in through the site shares one limit (5 a minute), so one person can block sign-in for everyone. |
 | `NODE_ENV` | `production` |
 | `PORT` | Optional; Vercel sets this |
 

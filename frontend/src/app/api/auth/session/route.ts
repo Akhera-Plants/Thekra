@@ -14,6 +14,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { mapAuthUser } from '@/lib/api/map-auth-user';
+import { clientIpHeaders } from '../client-ip-headers';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const COOKIE_NAME = 'refresh_token';
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
   try {
     backendRes = await fetch(`${API_URL}/v1/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...clientIpHeaders(request) },
       body: JSON.stringify({ email, password }),
     });
   } catch {
@@ -126,6 +127,7 @@ export async function DELETE(request: Request) {
         headers: {
           'Content-Type': 'application/json',
           Authorization: authorization,
+          ...clientIpHeaders(request),
         },
       });
     } catch {

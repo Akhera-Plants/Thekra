@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser, type JwtPayload } from '../../common/decorators/current-user.decorator.js';
+import { ThrottleByAccount } from '../../common/guards/client-ip-throttler.guard.js';
 import { PRIVATE_CACHE_HEADER } from '../../common/http/public-cache.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AccountService } from './account.service.js';
@@ -23,7 +24,8 @@ import { RegisterDto } from './dto/register.dto.js';
 
 /**
  * 5 requests per minute per IP on /auth/* (password guessing, sign-up spam).
- * Enforced by the global ThrottlerGuard (APP_GUARD in AppModule).
+ * Enforced by the global ClientIpThrottlerGuard (APP_GUARD in AppModule), which
+ * keys on the visitor's IP even when the site's route handlers make the call.
  */
 export const AUTH_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 
@@ -59,6 +61,7 @@ export class AuthController {
   /** #20 POST /v1/auth/login */
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @ThrottleByAccount()
   async login(@Body() dto: LoginDto) {
     const result = await this.authService.login(dto);
     return { data: result };

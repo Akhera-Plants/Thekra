@@ -2,11 +2,17 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
 import type { IncomingMessage } from 'node:http';
 import { validateEnv } from './config/env.validation.js';
+import {
+  ACCOUNT_THROTTLE,
+  ClientIpThrottlerGuard,
+  accountTracker,
+  isAccountThrottled,
+} from './common/guards/client-ip-throttler.guard.js';
 import { HealthModule } from './health/health.module.js';
 import { ClassificationModule } from './modules/classification/classification.module.js';
 import { GoodDeedsModule } from './modules/good-deeds/good-deeds.module.js';
@@ -49,8 +55,10 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
       cache: true,
       validate: validateEnv,
     }),
-    // Global default 120 req/min per client IP, enforced by the APP_GUARD below.
-    // Stricter @Throttle() overrides sit on /auth/* and the public mistake report.
+    // Global default 120 req/min per client IP, enforced by the APP_GUARD below
+    // (the site's auth route handlers pass the visitor's IP: ClientIpThrottlerGuard).
+    // Stricter @Throttle() overrides sit on /auth/* and the public mistake report;
+    // sign-in also has a per-email limit (@ThrottleByAccount).
     // Under NODE_ENV=test throttling is skipped (suites log in far more often
     // than a real client) unless a spec opts in with THROTTLE_IN_TEST=true.
     // It is never skipped in development or production.
@@ -58,9 +66,17 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const isTest = config.get<string>('NODE_ENV') === 'test';
+        const skipInTest = () => isTest && process.env['THROTTLE_IN_TEST'] !== 'true';
         return {
-          throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
-          skipIf: () => isTest && process.env['THROTTLE_IN_TEST'] !== 'true',
+          throttlers: [
+            { name: 'default', ttl: 60_000, limit: 120 },
+            {
+              ...ACCOUNT_THROTTLE,
+              skipIf: (context) => skipInTest() || !isAccountThrottled(context),
+              getTracker: accountTracker,
+            },
+          ],
+          skipIf: skipInTest,
         };
       },
     }),
@@ -141,6 +157,6 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
     // Global search: texts, good deeds, sins and topics (GET /v1/search)
     SearchModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: ClientIpThrottlerGuard }],
 })
 export class AppModule {}

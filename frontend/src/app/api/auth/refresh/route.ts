@@ -15,10 +15,19 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { fetchAuthMeFromBackend } from '@/lib/api/fetch-auth-me';
 import { mapAuthUser } from '@/lib/api/map-auth-user';
+import { clientIpHeaders } from '../client-ip-headers';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 const COOKIE_NAME = 'refresh_token';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+
+/**
+ * Only a refresh token the API rejects ends the session. A 429 (too many page loads in a minute), a 5xx or
+ * an unreachable API is passing, so the cookie stays and the next page load signs the member back in.
+ */
+function isRejectedRefresh(status: number, code: string | undefined): boolean {
+  return status === 401 || (status === 400 && code === 'INVALID_REFRESH_TOKEN');
+}
 
 function refreshCookieOptions(secure: boolean) {
   return {
@@ -39,11 +48,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ data: null }, { status: 200 });
   }
 
+  const forwardHeaders = clientIpHeaders(request);
   let backendRes: Response;
   try {
     backendRes = await fetch(`${API_URL}/v1/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...forwardHeaders },
       body: JSON.stringify({ refreshToken }),
     });
   } catch {
@@ -53,15 +63,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const data = await backendRes.json() as {
+  const data = (await backendRes.json().catch(() => ({}))) as {
     data?: { accessToken?: string; refreshToken?: string; user?: unknown };
     error?: { message?: string; code?: string };
   };
 
   if (!backendRes.ok) {
-    // Revoke the stale cookie
-    const cs = await cookies();
-    cs.set({ ...refreshCookieOptions(false), value: '', maxAge: 0 });
+    if (isRejectedRefresh(backendRes.status, data.error?.code)) {
+      const cs = await cookies();
+      cs.set({ ...refreshCookieOptions(false), value: '', maxAge: 0 });
+    }
 
     return NextResponse.json(
       { error: data.error ?? { message: 'Refresh failed' } },
@@ -89,7 +100,7 @@ export async function POST(request: Request) {
   }
 
   const meRaw =
-    userFromRefresh ?? (await fetchAuthMeFromBackend(accessToken));
+    userFromRefresh ?? (await fetchAuthMeFromBackend(accessToken, forwardHeaders));
   const mappedUser = mapAuthUser(meRaw);
   if (!mappedUser) {
     return NextResponse.json(

@@ -138,6 +138,8 @@ jobs:
       ADMIN_API_KEY: test-admin-key
       VARIETY_SCORE_FLOOR: '70'
       SYNC_ENABLED: 'false'
+      # Shared by the site's /api/auth/* handlers and the API's rate limiter (ClientIpThrottlerGuard).
+      AUTH_PROXY_SECRET: ci-auth-proxy-secret
       BETA_NOTES_OPEN: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -267,6 +269,7 @@ jobs:
           ADMIN_API_KEY: ci-build-admin-key
           JWT_ACCESS_SECRET: ci-build-access-secret
           JWT_REFRESH_SECRET: ci-build-refresh-secret
+          AUTH_PROXY_SECRET: ci-auth-proxy-secret
           VARIETY_SCORE_FLOOR: '70'
           SYNC_ENABLED: 'false'
           BETA_NOTES_OPEN: 'true'
@@ -281,6 +284,7 @@ jobs:
       - run: pnpm --filter frontend build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001
+          AUTH_PROXY_SECRET: ci-auth-proxy-secret
 
   packages-check:
     runs-on: ubuntu-latest
