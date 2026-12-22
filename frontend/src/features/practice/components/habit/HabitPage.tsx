@@ -25,6 +25,7 @@ import {
   nextStep,
   planAsksOn,
   planStatusIn,
+  rakahsOf,
   reflectionOf,
   relapseSuggestionFor,
   requiredOnDay,
@@ -295,11 +296,14 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
   const tToday = useTranslations('practice.today');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { today, snapshot, habits, planDays } = context;
-  const words = usePlanWords(plan, habitOf(plan, habits));
+  const habit = habitOf(plan, habits);
+  const words = usePlanWords(plan, habit);
   const dateId = useId();
   const days = editableDays(plan, today);
   const [date, setDate] = useState(today);
   const done = plan.log[date] ?? 0;
+  // A prayer counted in rak'ahs: the logged units read in rak'ahs too, «2 / ركعتان» and not «1 / ركعتان» (round 9, ر12).
+  const doneShown = habit?.rakah ? rakahsOf(done, habit.rakah) : done;
   const required = requiredOnDay(snapshot.store, plan, date);
   const step = plan.unit === 'minutes' ? 5 : 1;
   const completion = habitCompletion(plan, today);
@@ -350,7 +354,7 @@ function FollowTab({ plan, context }: { plan: Plan; context: WirdContext }) {
                 onClick={() => changePlan(plan.id, (p) => correctLog(p, date, Math.max(0, (p.log[date] ?? 0) - step)))}
               />
               <p className="flex items-baseline gap-1.5" aria-live="polite">
-                <span className="text-3xl font-medium tabular-nums">{formatDigits(done)}</span>
+                <span className="text-3xl font-medium tabular-nums">{formatDigits(doneShown)}</span>
                 <span className="text-sm text-muted-foreground">/ {words.amount(required)}</span>
               </p>
               <Button
