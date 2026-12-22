@@ -92,7 +92,8 @@ Auth: `(auth)/login`, `(auth)/register`
   (`requireAuthentication`, practice-core `serializeVaultKey`), so the fingerprint / face opens «تخفَّف»
   (`SinProgramGuard`); without biometrics or on a new device the code is asked. Every change autosaves (debounced; 409 →
   merge and save again; offline → pending, retried on refresh). Sign-out clears the kept key and the device copy.
-  «نسيت الرمز؟ ابدأ من جديد» deletes the vault. Screenshots are never blocked (expo-screen-capture is no longer used).
+  «نسيت الرمز؟ ابدأ من جديد» deletes the vault. Its screens cannot be captured, and do not show in the recent apps, unless «السماح بتصوير شاشات
+  تخفَّف» is on (off by default, on the device only; `src/lib/practice/use-sin-screen-shield.ts`).
 - «تخفَّف» screen: tabs «اليوم · المراحل · حلقة المعصية · دفتري»; «لحظة مجاهدة» (route `practice/moment`): the timer,
   «افعل واحدة الآن» first («سبّح الآن»: the tasbih counter with the ×10…×700 arithmetic and its hadith by id; «وردٌ
   أقصر»: «سجّل القليل» per habit and the sitting nafl prayer), rotating verses on patience (catalog `mujahada`).

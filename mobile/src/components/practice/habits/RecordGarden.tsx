@@ -21,6 +21,8 @@ import { flowerAt, plotFlowers, type FlowerPlot } from '@/lib/practice/record-ga
 import { habitFor } from '@/lib/practice/reminders';
 import { useDateNames, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
+import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
+import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
@@ -70,6 +72,8 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
   );
   const habitBeds = beds.filter((b): b is HabitBed => b.kind === 'habit');
   const programBeds = beds.filter((b): b is ProgramBed => b.kind === 'program');
+  const showsPrograms = revealed && programBeds.length > 0;
+  useSinScreenShield(showsPrograms);
   const programCount = new Set(programBeds.map((b) => b.index)).size;
   const [picked, setPicked] = useState<Picked | null>(null);
   const [named, setNamed] = useState<string | null>(null);
@@ -161,6 +165,7 @@ export function RecordGarden({ from, to, today, current, empty }: { from: LocalD
             );
           })
         : null}
+      {showsPrograms ? <SinCaptureNote /> : null}
     </View>
   );
 }

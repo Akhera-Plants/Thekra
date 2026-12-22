@@ -18,7 +18,9 @@ import { Check, ListChecks, LockKeyhole, LockKeyholeOpen, Plus } from 'lucide-re
 import { OWN_SIN_NAME_MAX, cleanOwnSinName, isActiveProgram } from '@thekra/practice-core';
 import { isSignedIn, openSignIn, usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { setPendingOwnSin, setPendingProgram, usePracticeStore } from '@/lib/practice/practice-store';
+import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
 import { isVaultUnlocked, useVaultState } from '@/lib/practice/vault-runner';
+import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { BottomSheet, Button, ButtonPair, Field, Notice, Text } from '@/ui';
 
 const PROGRAM_PATH = '/practice/sin-program';
@@ -27,6 +29,20 @@ const PROGRAM_PATH = '/practice/sin-program';
 function openProgramPage() {
   if (isSignedIn()) router.push(PROGRAM_PATH);
   else openSignIn(PROGRAM_PATH);
+}
+
+/** The member runs a program for this sin (one on a copy linked to an account is never hinted at without its sign-in). */
+function useIsSinInPlan(sin: string): boolean {
+  const isProgramShown = usePracticeAccess() === 'open';
+  const hasProgram = usePracticeStore((s) => s.store.programs.some((p) => p.sinSlug === sin && isActiveProgram(p)));
+  return isProgramShown && hasProgram;
+}
+
+/** The page of a sin in the member's plan says so on its title line, so it is not captured, like the «تخفَّف» screens. */
+export function SinInPlanCapture({ sin }: { sin: string }) {
+  const isInPlan = useIsSinInPlan(sin);
+  useSinScreenShield(isInPlan);
+  return isInPlan ? <SinCaptureNote /> : null;
 }
 
 /**
@@ -38,10 +54,7 @@ function openProgramPage() {
  */
 export function SinProgramStart({ sin }: { sin: string }) {
   const { t } = useTranslation();
-  // A program on a copy linked to an account is never hinted at without its sign-in.
-  const isProgramShown = usePracticeAccess() === 'open';
-  const hasProgram = usePracticeStore((s) => s.store.programs.some((p) => p.sinSlug === sin && isActiveProgram(p)));
-  const isActive = isProgramShown && hasProgram;
+  const isActive = useIsSinInPlan(sin);
   const status = useVaultState((s) => s.status);
   const unlocked = isVaultUnlocked() || status === 'unlocked';
   const [asking, setAsking] = useState(false);

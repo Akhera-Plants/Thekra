@@ -20,6 +20,7 @@ import { useAuthStore } from '@/lib/stores/auth-store';
 import { switchDirectionIfNeeded, type SupportedLocale } from '@/lib/i18n';
 import { setApiLocale } from '@/lib/api-client';
 import { space, useStyles, useTheme, useThemePreference, type Theme, type ThemePreference } from '@/theme';
+import { SinCaptureSwitch } from '@/components/practice/sin/SinCapture';
 import { VaultSignInNote, VaultStatusCard } from '@/components/practice/VaultCard';
 import { ReciterSheet } from '@/components/VerseAudioButton';
 import { FreeMinutesField } from '@/components/practice/add/FreeMinutesField';
@@ -102,7 +103,7 @@ export function PrivacySection() {
     <>
       {/* «تخفَّف» is always kept encrypted in the account and opened with the fingerprint: one status line here. */}
       {userId ? <VaultStatusCard /> : <VaultSignInNote />}
-      {userId ? <LightenCoverRow /> : null}
+      {userId ? <LightenPrivacyRows /> : null}
       <SettingsGroup>
         {userId ? (
           <ListRow
@@ -236,8 +237,9 @@ export function FreeTimeRow() {
 /**
  * «إخفاء برامج التخفّف» (round 6 §2, C-02e): «تخفَّف» programs show in «العادات» as covered rows by default (the device
  * lock or the privacy code opens them). Turning this off shows them uncovered; the encryption does not change.
+ * Under it «السماح بتصوير شاشات تخفَّف» (owner round 10), kept on this device only.
  */
-function LightenCoverRow() {
+function LightenPrivacyRows() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const covered = usePracticeStore((s) => isLightenCovered(s.store));
@@ -253,6 +255,7 @@ function LightenCoverRow() {
           toast(t('settings.lightenCovered.saved'));
         }}
       />
+      <SinCaptureSwitch />
     </View>
   );
 }

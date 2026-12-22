@@ -19,7 +19,7 @@ import { buildTopicSections, kabiraReferenceLine } from '@/lib/topics';
 import type { SinQuotesMeta, TopicGroup } from '@/lib/types/api';
 import { SinRank } from '@/lib/types/enums';
 import { TopicQuoteList, useLastDefined, useTopicQuoteParams } from '@/components/TopicQuoteList';
-import { SinProgramStart } from '@/components/practice/TopicPracticeLinks';
+import { SinInPlanCapture, SinProgramStart } from '@/components/practice/TopicPracticeLinks';
 import { TopicBranchLinks } from '@/components/TopicTemplate';
 import { useTheme } from '@/theme';
 import { ListRow, Section, Text } from '@/ui';
@@ -79,6 +79,7 @@ export default function RemindersScreen() {
       meta={
         sin ? (
           <>
+            <SinInPlanCapture sin={sin.slug} />
             {isKabira && detail.data ? (
               <Text variant="small" tone="muted">
                 {/* The reference is stored in Arabic: the English view shows the rank alone. */}

@@ -1905,6 +1905,14 @@
     "unlock": "Open",
     "lock": "Lock"
   },
+  "sinCapture": {
+    "label": "Allow capturing the “Lighten” screens",
+    "hint": "While this is off, these screens cannot be captured, and they are hidden from the recent apps.",
+    "allowed": "Capturing the “Lighten” screens is allowed.",
+    "blocked": "Capturing the “Lighten” screens is blocked.",
+    "note": "This screen cannot be captured, to protect your privacy. You can allow it in Settings.",
+    "open": "Settings"
+  },
   "record": {
     "title": "My habits",
     "current": "Current streak",

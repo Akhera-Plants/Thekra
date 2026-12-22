@@ -1,7 +1,7 @@
 /**
  * App-only practice preferences, stored next to the practice-core Store (AsyncStorage
  * `thekra.practice.prefs.v1`). Never synced: reminder switches and times («التنبيهات»: practice-core `NotificationPrefs`), the «فروضي وأدواري» roles, the
- * sin-program lock and «إظهار التاريخ الهجري».
+ * sin-program lock, «السماح بتصوير شاشات تخفَّف» and «إظهار التاريخ الهجري».
  * The reminder rule of a plan now lives on the plan (`plan.rule`, synced) and the free minutes in the Store
  * settings (`settings.freeMinutesPerDay`, synced), «قضاء الصيام» in `settings.fastingQada` (synced; an older build's device copy waits in
  * `deviceFastingQada` for the member's choice); `legacyPrefs` reads the old fields once to migrate them.
@@ -74,6 +74,8 @@ export interface PracticePrefs {
   rememberVaultKey: boolean;
   /** Unused since 2026-11-01 («تخفَّف» always opens with the fingerprint / face); parsed for older prefs. */
   sinLock: boolean;
+  /** «السماح بتصوير شاشات تخفَّف» (owner round 10): off = no capture there, and nothing of them in the recent apps. */
+  sinScreenCapture: boolean;
   /** «شعبة الأسبوع» on «ورد اليوم»: only for a member who chose to study the branches of faith. Off by default. */
   weekBranch: boolean;
   /** «إظهار التاريخ الهجري»: the Hijri date next to the Gregorian one on «ورد اليوم» and «سجلّي». Off by default. */
@@ -145,6 +147,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   roles: [],
   rememberVaultKey: false,
   sinLock: false,
+  sinScreenCapture: false,
   weekBranch: false,
   showHijri: false,
   occasionReminders: DEFAULT_NOTIFICATION_PREFS.occasions,
@@ -204,6 +207,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     fridayTime: time('fridayTime'),
     rememberVaultKey: bool('rememberVaultKey'),
     sinLock: bool('sinLock'),
+    sinScreenCapture: bool('sinScreenCapture'),
     weekBranch: bool('weekBranch'),
     showHijri: bool('showHijri'),
     occasionReminders: bool('occasionReminders'),

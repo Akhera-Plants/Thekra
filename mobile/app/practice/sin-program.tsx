@@ -107,6 +107,7 @@ import { EvidenceList } from '@/components/practice/EvidenceList';
 import { SinProgramGuard, useLockProgram } from '@/components/practice/SinProgramGuard';
 import { FixItSheet, useLimitLabel } from '@/components/practice/sin/FixItSheet';
 import { ProgramMethodNotice } from '@/components/practice/sin/ProgramMethodNotice';
+import { SinCaptureNote, SinCaptureSwitch } from '@/components/practice/sin/SinCapture';
 import { TriggerChips } from '@/components/practice/sin/TriggerChips';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { PeopleRightsRuling } from '@/components/practice/sin/PeopleRightsRuling';
@@ -392,6 +393,7 @@ function SinProgramContent() {
           onClose={closeChooser}
           onFreed={() => setChoosing(false)}
         />
+        <SinCaptureNote />
       </Screen>
     </KeyboardAvoidingView>
   );
@@ -414,7 +416,8 @@ function DeviceOnlyLine({ onOpen }: { onOpen: () => void }) {
 /**
  * «الخصوصية والإخفاء» of «تخفَّف» (owner round 7, C6: «تعديل لاحقًا إني أخفيها من مكان صحيح جوا العادة نفسها»): without
  * a code, the code form (it seals the programs into the account; they are then covered in «العادات» and «سجلّي», the
- * default); with a code, the covering switch (the same setting as in «الإعدادات»), here where the program is.
+ * default); with a code, the covering switch; then «السماح بتصوير شاشات تخفَّف» (both the same settings as in «الإعدادات»),
+ * here where the program is.
  */
 function ProgramPrivacySheet({
   visible,
@@ -448,6 +451,7 @@ function ProgramPrivacySheet({
           }}
         />
       )}
+      <SinCaptureSwitch />
     </BottomSheet>
   );
 }

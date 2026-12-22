@@ -43,6 +43,8 @@ import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-stor
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
 import { useDateNames, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
+import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
+import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { CheckControl } from '@/components/practice/hub/AgendaRows';
 import { HeartSheetView, planTitleOf } from '@/components/practice/hub/HeartCards';
@@ -94,8 +96,12 @@ export function DaySheet({ date, onClose, planId }: { date: LocalDate | null; on
   const names = useDateNames();
   const [shown, setShown] = useState<LocalDate | null>(date);
   if (date && date !== shown) setShown(date);
+  // The day of a member with programs opens with capture already blocked: Android fixes it for a sheet when it opens, and
+  // the names appear later, inside it.
+  const { hasPrograms } = useProgramReveal();
+  const isShieldReady = useSinScreenShield(date !== null && planId === undefined && hasPrograms);
   return (
-    <BottomSheet visible={date !== null} title={shown ? shortDayTitle(shown, names) : t('habitsHub.day.title')} onClose={onClose}>
+    <BottomSheet visible={date !== null && isShieldReady} title={shown ? shortDayTitle(shown, names) : t('habitsHub.day.title')} onClose={onClose}>
       {shown ? <DayBody date={shown} onClose={onClose} planId={planId} /> : null}
     </BottomSheet>
   );
@@ -260,7 +266,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
         </>
       ) : null}
 
-      {single ? null : <ProgramsOfDay date={date} />}
+      {single ? null : <ProgramsOfDay date={date} onClose={onClose} />}
 
       {/* The week's review once its day has come; inside the running week, today's evening review. */}
       <HeartSheetView sheet={weekly ? (weekOf <= d ? 'weekly' : 'evening') : null} today={d} weekOf={weekOf <= d ? weekOf : null} onClose={() => setWeekly(false)} />
@@ -333,7 +339,7 @@ function SlipBlock({ path, title, onOpen }: { path: SlipPath; title: string; onO
 }
 
 /** «تخفّف» on that day: a covered line until the device lock; then each program's check-in and answers. */
-function ProgramsOfDay({ date }: { date: LocalDate }) {
+function ProgramsOfDay({ date, onClose }: { date: LocalDate; onClose: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const programs = usePracticeStore((s) => s.store.programs);
@@ -386,6 +392,7 @@ function ProgramsOfDay({ date }: { date: LocalDate }) {
             </View>
           ))
         )}
+        {days.length > 0 ? <SinCaptureNote onLeave={onClose} /> : null}
       </View>
     </>
   );

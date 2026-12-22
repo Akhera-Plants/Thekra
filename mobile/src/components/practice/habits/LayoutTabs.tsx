@@ -18,6 +18,8 @@ import { Sparkles } from 'lucide-react-native';
 import { habitListRows, type LocalDate } from '@thekra/practice-core';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
+import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
+import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { space, useStyles, type Theme } from '@/theme';
 import { Button, SectionHeader, Text, TextLink } from '@/ui';
 import { LightenRow } from './HabitsListTab';
@@ -57,6 +59,8 @@ export function TawbaTab() {
       }).filter((r) => r.kind === 'lighten'),
     [store, reveal.hasPrograms, reveal.noCode],
   );
+  const showsSinName = rows.some((r) => r.kind === 'lighten' && !r.covered && r.program !== null);
+  useSinScreenShield(showsSinName);
 
   if (rows.length === 0) {
     return (
@@ -87,6 +91,7 @@ export function TawbaTab() {
           {t('homeLayout.tawba.covered')}
         </Text>
       ) : null}
+      {showsSinName ? <SinCaptureNote /> : null}
     </View>
   );
 }
