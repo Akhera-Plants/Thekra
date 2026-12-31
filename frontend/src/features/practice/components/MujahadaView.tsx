@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { BookOpen, Check, HandHeart, ListChecks, Repeat, Sprout, Timer, Waves } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  activePrograms,
+  runningPrograms,
   isLightenCovered,
   formatCountdown,
   momentProgram,
@@ -123,7 +123,7 @@ export function MujahadaView({ verse }: MujahadaViewProps) {
 
   const { today, snapshot } = context;
   const progress = startedAt === null ? null : urgeProgress(startedAt, Math.max(now, startedAt));
-  const running = activePrograms(snapshot.store.programs);
+  const running = runningPrograms(snapshot.store.programs);
   const fallback = momentProgram(snapshot.store.programs, source, today);
   // No hand-off and several programs: the member says which one (the program in focus is the default).
   const asksWhich = (source === undefined || source === null) && running.length > 1;

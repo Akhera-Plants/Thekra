@@ -379,11 +379,11 @@
   },
   "home": {
     "sinEntryLabel": "Lighten a sin",
-    "sinEntryDescription": "Read about sins and their cure, then start \"Lighten\" from its page.",
+    "sinEntryDescription": "Read what is said about a sin and its cure, then start a program that helps you leave it.",
     "deedEntryLabel": "Help me do a good deed",
-    "deedEntryDescription": "Read about the virtue of good deeds, then start a habit from its page.",
+    "deedEntryDescription": "Read what is said about the virtue of a good deed, then make it a habit you keep.",
     "branchEntryLabel": "The Branches of Faith",
-    "branchEntryDescription": "Meanings that build the heart and the deed.",
+    "branchEntryDescription": "The branches of faith, and what the Quran and Sunnah say about each.",
     "todayHeading": "A chosen reminder",
     "verseCitation": "{surah} {chapter}:{ayah}",
     "eyebrow": "A reminder for every step",
@@ -395,7 +395,7 @@
     "branchOverline": "Reading at ease",
     "branchCta": "Begin reading",
     "momentsHeading": "In moments like these",
-    "momentsLead": "From your day, to what helps you.",
+    "momentsLead": "Situations you meet in your day, each with texts that help you through it.",
     "readFull": "Read the full text",
     "quranSource": "The Noble Quran",
     "hadithSource": "The Prophetic Sunnah",
@@ -403,7 +403,7 @@
     "hideWholeText": "Fold the text",
     "wholeTextLabel": "The whole text",
     "sourcesHeading": "Reminders you can source",
-    "sourcesLead": "From the Book of Allah, authentic Sunnah, and the words of the scholars.",
+    "sourcesLead": "Every text here is attributed to its source: the Book of Allah, the books of Sunnah, and the words of the scholars.",
     "sourcesAria": "Text sources"
   },
   "sinRank": {
@@ -1470,8 +1470,8 @@
     }
   },
   "footer": {
-    "blurbLine1": "From the Quran and Sunnah,",
-    "blurbLine2": "to a step that helps you do good.",
+    "blurbLine1": "Verses and hadith you read with their sources,",
+    "blurbLine2": "then begin acting on them in your day.",
     "pathsHeading": "Gateways of good",
     "aboutHeading": "About the project",
     "methodology": "Content methodology",
@@ -3557,6 +3557,13 @@
     "tabsLabel": "Occasions sections"
   },
   "leaveSin": {
+    "atRisk": {
+      "label": "If you need help now",
+      "alone": "If you are having thoughts of harming yourself, you are not alone.",
+      "talk": "Talk to someone you trust now, or call your country's emergency services.",
+      "link": "Find a helpline in your country",
+      "newTab": "(opens in a new tab)"
+    },
     "title": "Lighten",
     "genericTitle": "A reminder from Thekra",
     "lead": "Successive stages, a step for each week.",

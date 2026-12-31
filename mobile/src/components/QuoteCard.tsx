@@ -35,6 +35,7 @@ import { WeakHadithNote } from './WeakHadithNote';
 import { GradeBadge } from './GradeBadge';
 import { VerseRecitation } from './VerseAudioButton';
 import { collapsedText, stripOuterQuotes } from '@/lib/quote-text';
+import { QuotedVerseText } from '@/components/QuotedVerseText';
 import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { atharSpeakerLine, collectorReferences, gradeCitationLine, type QuoteShareLabels } from '@/lib/share/quote-share';
@@ -172,6 +173,7 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
   const variant = isQuran ? 'quran' : 'reading';
   // Cut between words (round 9 ت-4): a verse ends on a whole word with no ellipsis, a hadith on a whole word and «…».
   const shownText = (isCollapsed && collapsedText(measuredLines, COLLAPSED_LINES, isQuran)) || text;
+  const verseMarked = isQuran ? shownText : <QuotedVerseText text={shownText} quotedVerses={quote.quotedVerses} />;
 
   const body = (
     <>
@@ -185,12 +187,12 @@ export function QuoteCard({ quote, isFavorite = false, onToggleFavorite, shareab
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          {text}
+          {verseMarked}
         </Text>
       ) : null}
       {/* Alignment follows the text itself (Arabic starts on the right in either app direction). */}
       <Text variant={variant} textBreakStrategy="highQuality" numberOfLines={isCollapsed ? COLLAPSED_LINES : undefined}>
-        {shownText}
+        {verseMarked}
       </Text>
       {translation && !isCollapsed ? <Text variant="body">{translation}</Text> : null}
     </>

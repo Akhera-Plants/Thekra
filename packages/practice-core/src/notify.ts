@@ -45,8 +45,8 @@ import { addDays, isValidTime, timeToMinutes, weekday, type LocalDate, type Loca
 import { isHiddenOn, planAsksOn, type PlanDayOptions } from './agenda.js';
 import { requiredOnDay } from './day-state.js';
 import { circleOf, isRelativeOpen, nextDue, SICK_VISIT_EVERY_DAYS } from './kinship.js';
-import { isDayAnswered, isPaused, isTimeless, reminderSlots, type CatalogTrackInfo, type Plan, type PlanUnit } from './plan.js';
-import { activePrograms } from './sin-program.js';
+import { isDayAnswered, isPaused, isTimeless, reminderSlots, requiredOn, type CatalogTrackInfo, type Plan, type PlanUnit } from './plan.js';
+import { runningPrograms } from './sin-program.js';
 import { isExcused, type Store } from './storage.js';
 import { isPeriodicPlan } from './wird.js';
 import { cleanStrategyKeys, strategyByKey, strategyOfWeek, STRATEGY_WEEKDAY } from './strategies.js';
@@ -402,7 +402,7 @@ function fridayEntries(input: NotificationPlanInput, dates: readonly LocalDate[]
 
 function privateEntries(input: NotificationPlanInput, dates: readonly LocalDate[]): PlannedNotification[] {
   const { store, prefs, today, now } = input;
-  const programs = activePrograms(store.programs);
+  const programs = runningPrograms(store.programs);
   if (programs.length === 0) return [];
   const checkedInToday = programs.some((p) => p.checkIns.some((c) => c.date === today));
   const time = prefs.privateTime;

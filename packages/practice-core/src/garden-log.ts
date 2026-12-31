@@ -17,7 +17,7 @@ import type { PlanDayOptions } from './agenda.js';
 import { withCustomPeriodic } from './periodic.js';
 import { isPeopleRight, type Plan } from './plan.js';
 import { methodDay, planAsRun, programDay, programRunPerformed, runPerformed, type MethodDay } from './habit-method.js';
-import { activePrograms, type CheckInValue, type SinProgram } from './sin-program.js';
+import { runningPrograms, type CheckInValue, type SinProgram } from './sin-program.js';
 import type { Store } from './storage.js';
 
 export interface HabitBed {
@@ -92,7 +92,7 @@ export function gardenBeds(
     if (states.every((s) => HIDDEN_STATES.includes(s))) continue;
     habits.push({ kind: 'habit', planId: plan.id, flowers: days.filter((_, i) => isHabitFlower(states[i] as DayLogState)) });
   }
-  const programs: GardenBed[] = activePrograms(store.programs)
+  const programs: GardenBed[] = runningPrograms(store.programs)
     .filter((p) => p.startedOn <= to)
     .flatMap((p, index) => programBeds(p, index, from, minDate(to, today), today));
   return [...habits, ...programs];
