@@ -23,7 +23,8 @@ Shell (not secret), read by the configs' ERB:
 `POSTGRES_PASSWORD`. `DATABASE_URL` and `DIRECT_URL` are both
 `postgresql://thekra:<POSTGRES_PASSWORD>@thekra-api-db:5432/thekra` (the accessory's name on Kamal's network). Copy
 the JWT values from the old deploy when they can be read: new JWT secrets sign everyone out once. Set by the config
-itself: `PORT`, `TRUST_PROXY=1` (kamal-proxy is the one hop) and `CORS_ORIGINS` (the site's host).
+itself: `PORT`, `TRUST_PROXY=1` (kamal-proxy is the one hop), `ATHAR_PUBLIC_ENABLED=true` and `CORS_ORIGINS` (the
+site's host).
 
 ## Commands
 
