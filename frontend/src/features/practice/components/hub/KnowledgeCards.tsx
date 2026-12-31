@@ -128,7 +128,7 @@ export function shortSource(quote: QuoteDto, english: boolean): string {
  * A moment in the flow (owner round 4: never a full text card there): one quiet line with an info button; the text, its
  * source and «اقرأ الشرح» open in a popover.
  */
-function StoryNote({ label, quote }: { label: string; quote: QuoteDto }) {
+export function StoryNote({ label, quote }: { label: string; quote: QuoteDto }) {
   const t = useTranslations('practice.story');
   const english = useLocale() === 'en';
   return (

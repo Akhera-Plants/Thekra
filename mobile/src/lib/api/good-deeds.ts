@@ -1,5 +1,5 @@
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import { apiGet } from '../api-client';
+import { apiGet, apiGetAllPages } from '../api-client';
 import { queryKeys } from '../query-keys';
 import type {
   GoodDeedDto,
@@ -11,8 +11,9 @@ import type {
 
 // ── Fetchers ──────────────────────────────────────────────────────────────────
 
+/** The whole good-deeds catalogue, every page (round 9 ت-27). */
 export async function fetchGoodDeeds(params: GoodDeedsQuery = {}) {
-  return apiGet<GoodDeedDto[]>('/good-deeds', { params });
+  return apiGetAllPages<GoodDeedDto>('/good-deeds', { ...params });
 }
 
 export async function fetchGoodDeed(slug: string, lang?: string) {

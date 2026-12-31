@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mapQuoteToDto, REVIEWED_CONTEXT_BATCH, type QuoteRowForDto } from './quote.mapper.js';
+import { shownWeakFadail } from '../../modules/hadith/weak-fadail.js';
 
 function row(overrides: Partial<Record<string, unknown>> = {}): QuoteRowForDto {
   return {
@@ -121,5 +122,33 @@ describe('mapQuoteToDto: AUTO_SAHIHAYN text', () => {
   it('falls back to matnAr, then textAr, without a reference', () => {
     const bare = row({ gradeSource: 'AUTO_SAHIHAYN', matnAr: 'متن', matches: [] });
     expect(mapQuoteToDto(bare, 'ar').textAr).toBe('متن');
+  });
+});
+
+describe('mapQuoteToDto: weak hadith of the virtues', () => {
+  const [entry] = shownWeakFadail().values();
+  const stored = {
+    id: entry!.id,
+    apiProvider: 'book:adhkar',
+    grade: 'UNGRADED',
+    gradeSource: 'AUTHORITY_LEGACY',
+    gradeAuthority: null,
+    gradeReference: null,
+    textAr: 'وروينا في كتاب الترمذي بإسناد ضعيف عن أنس، قال: " لأن أجلس مع قوم " (2) .',
+    matnAr: '" لأن أجلس مع قوم " (2) .',
+  };
+
+  it('carries the grade, who gave it and where, and the whole wording of its book', () => {
+    const dto = mapQuoteToDto(row(stored), 'ar');
+    expect(dto.hadith?.grade).toBe('DAIF');
+    expect(dto.citation.gradeAuthority).toBe(entry!.grader);
+    expect(dto.citation.gradeReference).toBe(entry!.ref);
+    expect(dto.textAr).toBe('وروينا في كتاب الترمذي بإسناد ضعيف عن أنس، قال: " لأن أجلس مع قوم ".');
+  });
+
+  it('leaves every other ungraded row as stored', () => {
+    const dto = mapQuoteToDto(row({ ...stored, id: 'q2' }), 'ar');
+    expect(dto.hadith?.grade).toBe('UNGRADED');
+    expect(dto.citation.gradeAuthority).toBeNull();
   });
 });

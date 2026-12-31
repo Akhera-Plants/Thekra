@@ -44,7 +44,7 @@ import { appliesToHabit, applySuggestion, quoted, strategyTarget } from '@/lib/p
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { ConsistencyCard, HabitLoopCard, SinStepsCard } from '@/components/practice/hub/KnowledgeCards';
 import { EasyDeeds } from '@/components/practice/mujahada/EasyDeeds';
-import { space, useStyles, type Theme } from '@/theme';
+import { radius, space, useStyles, type Theme } from '@/theme';
 import {
   BottomSheet,
   Button,
@@ -72,7 +72,7 @@ const makeStyles = (t: Theme) => ({
   head: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: space.sm },
   headText: { flex: 1, minWidth: 0, gap: space.xs },
   remind: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, minHeight: 44, paddingHorizontal: space.xs },
-  disclosure: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const },
+  disclosure: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const, paddingHorizontal: space.md, borderRadius: radius.control, borderWidth: 1, borderColor: t.colors.controlBorder, backgroundColor: t.colors.card },
   pressed: { opacity: 0.7 },
   body: { gap: space.md, paddingTop: space.xs },
   action: { flexDirection: 'row' as const, paddingTop: space.xs },
@@ -256,7 +256,7 @@ function ApplyFlow({ strategy, onClose }: { strategy: Strategy | null; onClose: 
   const [text, setText] = useState('');
   // Habits only (a periodic act has no loop).
   const choices = useMemo(
-    () => plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule })),
+    () => plans.filter((p) => !isArchived(p) && periodicActKeyOf(p) === null && !isPeriodicPlan(p, { isPeriodicAct: (plan) => habitFor(plan, habits)?.kind === 'periodic' })),
     [plans, habits],
   );
   const unitFallback = { minutes: t('practice.units.minutes'), count: t('practice.units.count'), times: t('practice.units.times') };

@@ -1,8 +1,8 @@
 /**
  * Topic helpers after the website's topic pages.
  *
- * `topicMeta`: the small line under a row of the sins / good-deeds catalogue (website `TopicCatalog`): the domain,
- * «كبيرة», «معاصر»; a topic with none of them shows its number of texts instead.
+ * `topicMeta`: the small line under a row of the sins / good-deeds catalogue (website `TopicCatalog`): the domain (when
+ * the list is not grouped by it), the number of texts, then «كبيرة» and «معاصر».
  *
  * `buildTopicSections`: the reading sections of a topic page, after the website's sin and good-deed pages (frontend
  * `app/[locale]/sins/[slug]/page.tsx`, `useTopicReader`): the topic's own texts, then its companion (the paired
@@ -28,16 +28,36 @@ export interface TopicMetaEntry {
 
 type Translate = (key: string, options?: { count?: number }) => string;
 
+/**
+ * A stored kabira reference without its number when the book's heading already says it: «الكبائر للذهبي، الكبيرة رقم 4
+ * — الكبيرة الرابعة في ترك الصلاة» → «الكبائر للذهبي، الكبيرة الرابعة في ترك الصلاة» (round 9 د23). A reference with no
+ * heading keeps its number.
+ */
+export function kabiraReferenceLine(reference: string): string {
+  return reference.replace(/الكبيرة رقم \d+ — (?=الكبيرة)/, '');
+}
+
 /** `omitDomain`: the row already sits under its domain's heading (the grouped list). */
 export function topicMeta(entry: TopicMetaEntry, t: Translate, omitDomain = false): string | undefined {
   const parts: string[] = [];
   if (!omitDomain && (TOPIC_DOMAIN_KEYS as readonly string[]).includes(entry.domainKey ?? '')) {
     parts.push(t(`topicMeta.domains.${entry.domainKey}`));
   }
+  // Every row carries its number of texts, so the line reads the same kind on each row of a list (round 9 ت-21);
+  // «كبيرة» and «معاصر» follow it.
+  if (entry.quoteCount > 0) parts.push(t('topicMeta.texts', { count: entry.quoteCount }));
   if (entry.rank === SinRank.KABIRA) parts.push(t('topicMeta.kabira'));
   if (entry.isContemporary) parts.push(t('topicMeta.contemporary'));
-  if (parts.length > 0) return parts.join(' · ');
-  return entry.quoteCount > 0 ? t('topicMeta.texts', { count: entry.quoteCount }) : undefined;
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
+
+/**
+ * Whether a topic page shows its type tabs (round 9 ت-5). Counts that cover nothing (a contemporary topic's texts come
+ * from derived topics) do not prove the page empty, so the tabs stay once its texts load; a chosen type keeps them as
+ * the way back to «الكل». A page with no texts at all (an empty branch) shows no empty tabs over its empty message.
+ */
+export function showsTypeTabs(page: { tabCount: number; countsKnown: boolean; hasTexts: boolean; filtered: boolean }): boolean {
+  return page.tabCount > 1 && (page.countsKnown || page.hasTexts || page.filtered);
 }
 
 /**

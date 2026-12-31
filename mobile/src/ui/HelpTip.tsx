@@ -15,7 +15,7 @@ export function HelpTip({ label, title, children }: { label: string; title: stri
   const handleClose = useCallback(() => setIsOpen(false), []);
   return (
     <>
-      <IconButton icon={CircleHelp} label={label} onPress={handleOpen} />
+      <IconButton icon={CircleHelp} label={label} onPress={handleOpen} bordered={false} />
       <BottomSheet visible={isOpen} title={title} onClose={handleClose}>
         <Text variant="body">{children}</Text>
       </BottomSheet>

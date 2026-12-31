@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AtSign, Check, Copy, Globe, ImageDown, ImageUp, Link2, MessageCircle, Send, Share2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { Button } from '@/components/shared/kit/button';
 import {
   DropdownMenu,
@@ -68,7 +69,7 @@ function useCanShareFiles(): boolean {
   );
 }
 
-/** Touch-first device: the menu keeps only the two choices, text or image, both through the system sheet. */
+/** Touch-first device: the menu keeps only the text and the image, without the sites and the link. */
 function useCoarsePointer(): boolean {
   return useSyncExternalStore(
     subscribeCoarsePointer,
@@ -85,8 +86,8 @@ type ImageState = 'pending' | 'fits' | 'too-long' | 'error';
 
 /**
  * Share action for one public text. The menu opens on the two choices first (owner round 7: «as text or as image»):
- * the text through the system sheet (or copied, where there is none) and the image through the sheet (or downloaded).
- * Touch devices with the sheet stop there; elsewhere WhatsApp, Telegram, X, Facebook and copy link follow. The image
+ * the text through the system sheet (or copied, where there is none) and the image, shared through the sheet where it
+ * takes files, or downloaded (owner, 2026-12-22). Touch devices with the sheet stop there; elsewhere WhatsApp, Telegram, X, Facebook and copy link follow. The image
  * choice shows unless the whole text is known not to fit the image at a readable size.
  */
 export function ShareButton({
@@ -192,38 +193,44 @@ export function ShareButton({
     [announce, t],
   );
 
+  /** The PNG, or null once the failure has been said. */
+  const readyImage = useCallback(async (): Promise<Blob | null> => {
+    try {
+      return await imageBlob();
+    } catch {
+      toast.error(t('imageFailed'));
+      return null;
+    }
+  }, [imageBlob, t]);
+
   const saveImage = useCallback((blob: Blob) => {
     const href = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = href;
-      anchor.download = `${fileName}.png`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+    const anchor = document.createElement('a');
+    anchor.href = href;
+    anchor.download = `${fileName}.png`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
     setTimeout(() => URL.revokeObjectURL(href), 1000);
-    announce(t('imageSaved'), true);
-  }, [announce, fileName, t]);
+    toast.success(t('imageSaved'));
+  }, [fileName, t]);
 
-  /** The image through the system sheet where it takes files, else downloaded; a refused sheet downloads too. */
+  const downloadImage = useCallback(async () => {
+    const blob = await readyImage();
+    if (blob) saveImage(blob);
+  }, [readyImage, saveImage]);
+
+  /** The image through the system sheet; a refused sheet downloads it instead. */
   const shareImage = useCallback(async () => {
-    let blob: Blob;
-    try {
-      blob = await imageBlob();
-    } catch {
-      announce(t('imageFailed'));
-      return;
-    }
-    if (!canShareFiles) {
-      saveImage(blob);
-      return;
-    }
+    const blob = await readyImage();
+    if (!blob) return;
     try {
       await navigator.share({ files: [new File([blob], `${fileName}.png`, { type: 'image/png' })], title: payload.title });
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       saveImage(blob);
     }
-  }, [announce, canShareFiles, fileName, imageBlob, payload.title, saveImage, t]);
+  }, [fileName, payload.title, readyImage, saveImage]);
 
   const onOpenChange = useCallback(
     (next: boolean) => {
@@ -240,7 +247,7 @@ export function ShareButton({
   // Links are built only while the menu is open (client only, after a user action).
   const url = open ? urlNow() : '';
   const intents = open ? shareIntents(payload, url) : null;
-  const itemClass = 'min-h-10 gap-2.5 px-2.5 text-[15px]';
+  const itemClass = 'min-h-10 gap-2.5 px-2.5 text-[0.9375rem]';
 
   return (
     <>
@@ -289,10 +296,16 @@ export function ShareButton({
                   {t('copyText')}
                 </DropdownMenuItem>
               )}
-              {imageOffered ? (
+              {imageOffered && canShareFiles ? (
                 <DropdownMenuItem className={itemClass} onSelect={() => void shareImage()}>
-                  {canShareFiles ? <ImageUp aria-hidden /> : <ImageDown aria-hidden />}
-                  {canShareFiles ? t('shareImage') : t('downloadImage')}
+                  <ImageUp aria-hidden />
+                  {t('shareImage')}
+                </DropdownMenuItem>
+              ) : null}
+              {imageOffered ? (
+                <DropdownMenuItem className={itemClass} onSelect={() => void downloadImage()}>
+                  <ImageDown aria-hidden />
+                  {t('downloadImage')}
                 </DropdownMenuItem>
               ) : null}
               {nativeFirst ? null : (

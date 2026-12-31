@@ -58,6 +58,7 @@ import {
   VAULT_KEY_STORE,
   createVaultWithCode,
   lockVault,
+  coverAfterOpen,
   openWithDevice,
   useVaultState,
   wipeSinProgramEverywhere,
@@ -193,5 +194,15 @@ describe('«تخفَّف» always encrypted in the account (owner, 2026-11-01)',
     expect(useVaultState.getState().status).toBe('unknown');
     await usePracticeStore.getState().wipeAll();
     expect(usePracticeStore.getState().store.programs).toHaveLength(0);
+  });
+});
+
+describe('the cover after an opening attempt (round 9 ت-26)', () => {
+  it('maps each result, and asks for the code when the attempt fails', async () => {
+    expect(await coverAfterOpen(Promise.resolve('open'))).toBe('open');
+    expect(await coverAfterOpen(Promise.resolve('offline'))).toBe('open');
+    expect(await coverAfterOpen(Promise.resolve('code'))).toBe('code');
+    expect(await coverAfterOpen(Promise.resolve('cancelled'))).toBe('locked');
+    expect(await coverAfterOpen(Promise.reject(new Error('keystore')))).toBe('code');
   });
 });

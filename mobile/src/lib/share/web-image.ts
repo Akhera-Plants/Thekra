@@ -2,7 +2,7 @@
  * The share image on the web build (round 6, C-08, design b): a 1080 × 1350 PNG drawn on a canvas — the primary green,
  * the type pill, the text centred and word-wrapped at the largest size that fits (never cut: when even the smallest
  * readable size does not fit, the caller is told and the text share remains), the source, then the wordmark, «بواسطة
- * تطبيق ذكرى» and the site. Handed to the browser's share sheet with the file when it can take one, else downloaded.
+ * تطبيق ذكرى» and the site. Handed to the browser's share sheet with the file, or downloaded.
  * Native builds have no canvas here and get `failed` (the sheet offers the text there).
  */
 
@@ -33,7 +33,18 @@ export function wrapWords(words: readonly string[], maxWidth: number, measure: (
   return lines;
 }
 
-export async function shareCardImage(c: ShareCardContent, ink: { ink: string; soft: string }): Promise<ShareImageResult> {
+/** The browser's share sheet takes a PNG file. Where it does not, the image is only downloaded. */
+export function canShareImageOnWeb(): boolean {
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') return false;
+  try {
+    return navigator.canShare({ files: [new File([''], 'thekra.png', { type: 'image/png' })] });
+  } catch {
+    return false;
+  }
+}
+
+/** Draws the card, then shares it (`share`) or downloads it (`download`). */
+export async function shareCardImage(c: ShareCardContent, ink: { ink: string; soft: string }, action: 'share' | 'download'): Promise<ShareImageResult> {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return 'failed';
   try {
     const canvas = document.createElement('canvas');
@@ -110,15 +121,13 @@ export async function shareCardImage(c: ShareCardContent, ink: { ink: string; so
 
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) return 'failed';
-    const file = new File([blob], 'thekra.png', { type: 'image/png' });
-    const nav = navigator as Navigator & { canShare?: (data: { files: File[] }) => boolean };
-    if (nav.canShare?.({ files: [file] })) {
+    if (action === 'share') {
       try {
-        await nav.share({ files: [file] });
-        return 'shared';
+        await navigator.share({ files: [new File([blob], 'thekra.png', { type: 'image/png' })] });
       } catch {
-        return 'shared';
+        // Dismissed: nothing to say.
       }
+      return 'shared';
     }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

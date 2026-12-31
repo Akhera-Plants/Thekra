@@ -10,6 +10,8 @@ const FIXTURE = `
 # الم
 ### | [سورة البقرة (2) : آية1]
 # ذلك الكتاب
+### | 3- سورة آل عمران
+# سميت هذه السورة
 ### | [سورة النحل (16) : الآيات 28 إلى ms452629]
 # ليس آية
 ### | [سورة العصر (103) : الآيات ms9607 1 إلى 3]
@@ -25,6 +27,10 @@ describe('parseAshur', () => {
 
   it('drops a milestone that pretended to be an ayah number', () => {
     expect(parsed.unparsed.some((heading) => heading.includes('النحل'))).toBe(true);
+  });
+
+  it('ends the last passage of a surah before the introduction of the next', () => {
+    expect(parsed.passages.filter((passage) => passage.surah === 2).at(-1)?.text).toBe('ذلك الكتاب');
   });
 
   it('strips the milestone before the real range', () => {

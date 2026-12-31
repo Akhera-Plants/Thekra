@@ -42,6 +42,11 @@ export const PRAYER_CACHE_KEY = 'thekra.practice.prayer-cache.v1';
  * read filter (owner round 8, Q4); the key is only removed, with the rest, by `wipeAllLocalPractice`.
  */
 export const LEGACY_READING_SPOTS_KEY = 'thekra.reading-spots.v1';
+/**
+ * «أتمّ البداية» (the three start steps were finished or skipped). It belongs to whoever was signed in, so
+ * `wipeAllLocalPractice` removes it: a new account on this browser gets the start again (round 9, ر5).
+ */
+export const ONBOARDING_DONE_KEY = 'thekra.practice.onboarding.v1';
 
 export const myRemindersStore = createDeviceStore<MyReminder[]>(MY_REMINDERS_KEY, parseMyReminders);
 export const prayerSettingsStore = createDeviceStore<PrayerSettings | null>(PRAYER_SETTINGS_KEY, parsePrayerSettings);

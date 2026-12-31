@@ -8,7 +8,7 @@ import { DUMMY_PASSWORD_HASH } from './password-hash.js';
 
 export interface AccountExport {
   exportedAt: string;
-  user: { id: string; email: string; displayName: string | null; createdAt: Date };
+  user: { id: string; email: string; displayName: string | null; emailVerifiedAt: Date | null; createdAt: Date };
   favorites: { quoteId: string; createdAt: Date }[];
   /** Synced practice data, tombstones included (contract §2). */
   practice: Omit<PracticeChangesDto, 'serverTime'>;
@@ -70,7 +70,7 @@ export class AccountService {
     const [user, favorites, sinVault, circles] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { id: true, email: true, displayName: true, createdAt: true },
+        select: { id: true, email: true, displayName: true, emailVerifiedAt: true, createdAt: true },
       }),
       this.prisma.favorite.findMany({
         where: { userId },

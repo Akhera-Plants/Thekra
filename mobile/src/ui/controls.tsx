@@ -117,6 +117,7 @@ const makeStyles = (t: Theme) => ({
   inputFocused: { borderColor: t.colors.ring },
   /** Room for the clear button at the inline end. */
   inputClearable: { paddingEnd: MIN_TARGET },
+  /** The «×» of a clearable field: framed like the password eye beside it (owner: every button has a frame). */
   clear: {
     position: 'absolute' as const,
     end: 0,
@@ -125,6 +126,10 @@ const makeStyles = (t: Theme) => ({
     width: MIN_TARGET,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
+    borderWidth: 1,
+    borderColor: t.colors.controlBorder,
+    borderTopEndRadius: radius.control,
+    borderBottomEndRadius: radius.control,
   },
   inputError: { borderColor: t.colors.destructive },
   /** The eye button of a password field: a bordered 44×44 square at the inline end, inside the field. */

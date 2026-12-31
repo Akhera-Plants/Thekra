@@ -10,6 +10,7 @@ export const NOTIFICATION_KIND_ORDER: readonly NotificationKind[] = [
   'occasion',
   'intention',
   'evening',
+  'unlogged',
   'friday',
   'strategy',
   'digest',

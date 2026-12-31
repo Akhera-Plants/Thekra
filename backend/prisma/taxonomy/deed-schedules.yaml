@@ -18,6 +18,9 @@
 #     practice-core Relative with that `circle`) and the default rule is each person's rhythm; `sick` is on demand
 #     (a person is added while sick, reminded every 2 days until visited). A periodic template may have `evidence: []`
 #     until a published Quote id is verified for it (never an invented id).
+#   - `track` (owner 2026-12-22, catalog review; practice-core `HabitTrack`): how an item is managed. A written habit is
+#     `timed` unless it says `counted` (a daily count with no time: no hour, no prayer, reminded in the evening) or it is
+#     `kind: periodic`. Every generated habit is named once in `topicTracks` or `chapters` below.
 #   - Every other good deed is a habit too (owner round 7, 2026-12-12: «the acts that can be made a habit come from what
 #     exists»): each listed DO topic of taxonomy.yaml without a habit above becomes a habit named after the topic, once
 #     a day, one time, a suggested rhythm with no texts of its own (its page holds them). `notHabits` lists the deeds
@@ -108,7 +111,7 @@ habits:
       toMinutes: -10
       anchors: []
     basis: text
-    evidence: [93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2, aa18c734-8541-4cea-a9b9-f3efcf432b31, 9b96171e-8218-49a3-bfdd-c94f65b126a1]
+    evidence: [93f7d1ab-b6f7-4521-bae8-f37cc1ff06a2, aa18c734-8541-4cea-a9b9-f3efcf432b31]
   - key: witr
     titleAr: صلاة الوتر
     titleEn: Witr prayer
@@ -191,7 +194,7 @@ habits:
       toMinutes: 60
       anchors: [after-fajr, after-dhuhr, after-asr, after-maghrib, after-isha]
     basis: text
-    evidence: [c13f91c6-41bd-45e7-8cdc-d9e1e06ee073, 233c185a-c4b0-4fb0-bac0-61786d37c809]
+    evidence: [c13f91c6-41bd-45e7-8cdc-d9e1e06ee073]
   - key: quran-wird
     titleAr: ورد القرآن
     titleEn: Daily Quran reading
@@ -203,7 +206,7 @@ habits:
     defaultRule: { kind: daily }
     defaultSlots: ['06:00', '21:00']
     basis: organizational
-    evidence: [98e68a75-d3d2-4a38-8da1-5772564adf8d, c2bdf702-6809-4474-a5fc-8b62439233ce]
+    evidence: [98e68a75-d3d2-4a38-8da1-5772564adf8d, 98c611a0-cafb-40c0-9372-68184af94098]
   - key: talab-ilm-reading
     titleAr: القراءة في العلم النافع
     titleEn: Reading beneficial knowledge
@@ -215,7 +218,7 @@ habits:
     defaultRule: { kind: weekdays, days: [0, 1, 2, 3] }
     defaultSlots: ['20:00', '22:00']
     basis: organizational
-    evidence: [f285c188-c4f1-472b-bd64-e249d479ed3d]
+    evidence: [dc2b3af0-1d8c-4f80-a5e0-397a9efd0d03]
   - key: smile
     titleAr: الابتسامة في وجوه الناس
     titleEn: Smiling at people
@@ -226,14 +229,10 @@ habits:
     start: { far: 10, near: 20 }
     ceiling: 30
     defaultRule: { kind: daily }
-    defaultSlots: ['10:00', '17:00']
-    window:
-      from: fajr
-      to: isha
-      toMinutes: 60
-      anchors: [after-fajr, after-dhuhr, after-asr, after-maghrib, after-isha]
+    track: counted
+    defaultSlots: ['21:00']
     basis: organizational
-    evidence: [09208c21-3e22-4c97-8564-8f297e404f66]
+    evidence: [d41a254a-e3ef-4e72-9b14-c3e59e75519b]
   - key: salam
     titleAr: إفشاء السلام على من عرفت ومن لم تعرف
     titleEn: Greeting people you know and do not know
@@ -243,12 +242,8 @@ habits:
     unitLabelEn: times a day
     start: { far: 3, near: 10 }
     defaultRule: { kind: daily }
-    defaultSlots: ['10:00', '17:00']
-    window:
-      from: fajr
-      to: isha
-      toMinutes: 60
-      anchors: [after-fajr, after-dhuhr, after-asr, after-maghrib, after-isha]
+    track: counted
+    defaultSlots: ['21:00']
     basis: organizational
     evidence: [75f6d47d-8217-4ac3-bb1f-e512aee22640]
   - key: sadaqah-weekly
@@ -264,7 +259,7 @@ habits:
     defaultRule: { kind: weekdays, days: [5] }
     defaultSlots: ['12:00']
     basis: organizational
-    evidence: [393df1bd-4342-4d44-81eb-ef3b0dc5752d]
+    evidence: [8110f27f-fb97-4cfd-a11b-c25d133bd53d]
   - key: silat-ar-rahim
     kind: periodic
     people: kin
@@ -527,11 +522,92 @@ notHabits:
 # The seconds of a generated habit (practice-catalog `topicHabit`), by topic: a time estimate only, never a ruling
 # (owner 2026-12-21). A topic left out takes no time of its own: a manner carried through the day.
 topicSeconds:
-  tawba: 300
   muhasaba: 300
   dua: 300
-  salat-ala-nabi: 180
   salat-fi-jamaah: 1200
   qada-hawaij: 900
   nashr-ilm: 600
   nashr-khayr-raqami: 600
+
+# «منهجية الزلّات» (owner 2026-12-21): the generated habits of leaving a sin, counted by slips at the end of the day
+# (a plan of unit `slips`: the final goal is 0 and the member sets a near target). `ar` / `en` name one slip. The list
+# and the names are from the side table of #56 («زلات العادات التي لا وقت لها»); to be reviewed with the sheikh.
+# `category: haqq_ibad` (round 9, م1): a sin that wrongs people. It is never measured by a number (owner, 2026-12-22): no
+# target, no count, and what follows it is giving its owner his right. Only the five the spec names (the same list as
+# practice-core PEOPLE_RIGHT_DEEDS); the rest wait for the sheikh.
+topicSlips:
+  sidq: { ar: كذبة, en: a lie }
+  hifz-al-lisan: { ar: كلمة سوء أو غيبة, en: an evil word or backbiting, category: haqq_ibad }
+  ghadd-basar: { ar: نظرة إلى ما لا يحلّ, en: a look at what is not lawful }
+  tathabbut: { ar: خبر نقلته دون تثبّت, en: news passed on unchecked }
+  wara: { ar: شبهة أخذتَ بها, en: a doubtful thing taken }
+  kaff-al-ghadab: { ar: غضب أخرجته على غيرك, en: anger let out on someone, category: haqq_ibad }
+  iffa: { ar: زلّة, en: a slip }
+  kasb-halal: { ar: كسب فيه شبهة حرام, en: a gain with a doubt of the unlawful }
+  adl: { ar: ظلم لأحد, en: a wrong done to someone, category: haqq_ibad }
+  amana-wafa: { ar: وعد أخلفته أو أمانة ضيّعتها, en: a broken promise or a lost trust }
+  satr-muslim: { ar: عيب لغيرك كشفته, en: a fault of another exposed, category: haqq_ibad }
+  tawadu: { ar: تفاخر أو تكبّر, en: boasting or arrogance }
+  haya: { ar: قول أو فعل خالف الحياء, en: a word or deed against modesty }
+  husn-khuluq: { ar: حدّة أو قسوة في التعامل, en: harshness with someone }
+  husn-ishra: { ar: خصام أو كلمة جارحة, en: a quarrel or a hurtful word, category: haqq_ibad }
+  jabr-al-khatir: { ar: خاطر كسرته, en: a heart you broke }
+  salamat-sadr: { ar: حسد أو ضغينة أطلت الوقوف عندها, en: envy or rancour you dwelt on }
+  sabr: { ar: تسخّط أو شكوى للخلق, en: discontent or a complaint to people }
+  samaha: { ar: مشاحّة أو تشدّد, en: haggling or harshness }
+  iqtisad: { ar: شراء لا حاجة إليه, en: a needless purchase }
+  ightinam-waqt: { ar: ساعة ضاعت بلا نفع, en: an hour wasted }
+  adab-salah: { ar: صلاة شرد فيها قلبك أكثرها, en: a prayer your heart wandered through }
+  adab-taam: { ar: أدب تركته, en: a manner left }
+  adab-libas: { ar: أدب تركته, en: a manner left }
+  adab-masjid: { ar: أدب تركته, en: a manner left }
+  adab-majlis: { ar: أدب تركته, en: a manner left }
+
+# How each generated habit is managed (owner 2026-12-22, catalog review «مراجعة كتالوج العادات والذنوب»; practice-core
+# `HabitTrack`). `timed`: a daily act tied to a prayer. `counted`: counted with no time (the acts that happen when their
+# cause does are here until their rhythm is decided). `heart`: a deed of the heart or the tongue, its shown acts counted
+# in the evening, never its thoughts; no hour and no prayer. The four states of the heart (ikhlas, muraqaba, tawakkul,
+# khawf-raja) are chapters, not habits (owner 2026-12-22, round 9).
+topicTracks:
+  timed: [dua, salat-fi-jamaah]
+  counted: [salat-ala-nabi, tawba, nasiha, amr-maruf, ikram-dayf, afw, samaha, qada-hawaij, imatat-adha, nashr-ilm, nashr-khayr-raqami]
+  heart: [sabr, shukr, tawadu, salamat-sadr, kaff-al-ghadab, adab-salah, sidq, hifz-al-lisan, tathabbut, satr-muslim]
+
+# A whole chapter of good, not a habit: never offered to add; its page keeps its texts and points to these habits
+# (`evening-review`: «محاسبة المساء»). A chapter with no pointer lists nothing. From the review's chapter table.
+chapters:
+  mahabbat-allah: [deed-salat-ala-nabi, adhkar-sabah-masa]
+  sunna: [duha, witr, adhkar-sabah-masa]
+  husn-khuluq: [smile, salam, deed-kaff-al-ghadab]
+  jabr-al-khatir: [smile, salam]
+  wara: []
+  taawun: []
+  rahma-khalq: []
+  tahara: []
+  amana-wafa: []
+  adl: []
+  kasb-halal: []
+  nafaqa-ahl: []
+  husn-ishra: []
+  haya: []
+  tawqir-kibar: []
+  iqtisad: []
+  ightinam-waqt: []
+  ghadd-basar: []
+  iffa: []
+  adab-taam: []
+  adab-libas: []
+  adab-masjid: []
+  adab-majlis: []
+  muhasaba: [evening-review]
+  ikhlas: []
+  muraqaba: []
+  tawakkul: []
+  khawf-raja: []
+
+# A generated habit measured otherwise than «مرة» (owner 2026-12-22): صلاة الجماعة in prayers, one to five, reminded
+# before the prayer; الصلاة على النبي ﷺ and الاستغفار by count (the member enters his number).
+topicUnits:
+  salat-fi-jamaah: { unit: count, ar: صلاة, en: prayer, far: 1, near: 1, ceiling: 5, beforePrayer: true }
+  salat-ala-nabi: { unit: count, ar: مرة, en: time, far: 10, near: 10 }
+  tawba: { unit: count, ar: مرة, en: time, far: 10, near: 10 }

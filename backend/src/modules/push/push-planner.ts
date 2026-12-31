@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   AFTER_PRAYER_MINUTES,
   DEFAULT_NOTIFICATION_PREFS,
+  isTimeless,
   shiftTime,
   diffDays,
   formatPlanAmount,
@@ -10,7 +11,7 @@ import {
   FARD_LABELS,
   copyWords,
   kindEnabled,
-  requiredOn,
+  requiredOnDay,
   reviewDayOf,
   type NotificationCopy,
   type NotificationKind,
@@ -30,7 +31,7 @@ import { zonedParts, zonedToUtc } from './zoned-time.js';
  * notifications and the extension's alarms use:
  *
  * - Habits at their slots (`reminderSlots`: none while paused, one once «راسخة»; a periodic plan once per due day); the
- *   body is the amount asked that day (`requiredOn`). Today's slots drop once the day is logged (a sync re-plans).
+ *   body is the amount asked that day with its «حال يومي» (`requiredOnDay`: the minimum on a hard day). Today's slots drop once the day is logged (a sync re-plans).
  * - People lists (صلة الرحم…): one generic reminder per due day, a count and never a name (the text passes through the
  *   scheduler, docs/plan/2026-10-web-push.md §4).
  * - Evening nudge (opt-in) and the Friday review reminder (on by default), with the browser's own switches
@@ -74,22 +75,38 @@ export interface PlannedPush {
   digest: string;
 }
 
+/** The one title of a slips habit's reminder, in every language (like the sin program's, roadmap §0.2). */
+export const SLIPS_TITLE = 'تذكرة من ذكرى';
+
+/** «أحد أقاربك», «اثنين من أقاربك», «5 من أقاربك» (the object of «مع»). */
+function arabicPeople(n: number, people: string): string {
+  if (n === 1) return `أحد ${people}`;
+  if (n === 2) return `اثنين من ${people}`;
+  return `${n} من ${people}`;
+}
+
 export const TEXTS = {
   ar: {
     habitBody: (amount: string) => `المطلوب اليوم: ${amount}`,
+    /** A habit of leaving a sin («منهجية الزلّات»): asked once at the end of the day; the lock screen names no slip. */
+    slipsBody: 'سجّل يومك فيها قبل أن تنام',
+    /** The title of a slips habit's reminder: generic, so the lock screen never names the virtue or its sin. */
+    slipsTitle: SLIPS_TITLE,
     kinshipTitle: 'صلة الرحم والأحباب',
-    kinshipBody: (n: number) => `حان وقت التواصل مع ${n} من أقاربك`,
+    kinshipBody: (n: number) => `حان وقت التواصل مع ${arabicPeople(n, 'أقاربك')}`,
     peopleTitle: 'صلة الرحم والأحباب',
-    peopleBody: (n: number) => `حان وقت التواصل مع ${n} من أحبابك`,
-    units: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' } as Record<PlanUnit, string>,
+    peopleBody: (n: number) => `حان وقت التواصل مع ${arabicPeople(n, 'أحبابك')}`,
+    units: { minutes: 'دقيقة', count: 'مرة', times: 'مرة', slips: 'مرة' } as Record<PlanUnit, string>,
   },
   en: {
     habitBody: (amount: string) => `Today: ${amount}`,
+    slipsBody: 'Note your day in it before you sleep',
+    slipsTitle: SLIPS_TITLE,
     kinshipTitle: 'Ties of kinship and loved ones',
     kinshipBody: (n: number) => `Time to get in touch with ${n} of your relatives`,
     peopleTitle: 'Ties of kinship and loved ones',
     peopleBody: (n: number) => `Time to get in touch with ${n} of your loved ones`,
-    units: { minutes: 'minutes', count: 'times', times: 'times' } as Record<PlanUnit, string>,
+    units: { minutes: 'minutes', count: 'times', times: 'times', slips: 'times' } as Record<PlanUnit, string>,
   },
 } as const;
 
@@ -112,7 +129,7 @@ export interface PushPlanInput {
 }
 
 /** The kinds the web push plans (the private moment never leaves the device). */
-const PUSH_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest'];
+const PUSH_KINDS: readonly NotificationKind[] = ['habit', 'periodic', 'evening', 'friday', 'occasion', 'strategy', 'intention', 'fardEarly', 'digest', 'unlogged'];
 
 function habitFor(plan: Pick<Plan, 'id' | 'habitKey'>, habits: readonly Habit[]): Habit | undefined {
   const key = plan.habitKey ?? plan.id;
@@ -176,6 +193,7 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       defaultRuleOf: (plan) => habitFor(plan, habits)?.defaultRule,
     },
     defaultSlotsOf: (plan) => habitFor(plan, habits)?.defaultSlots,
+    habitOf: (plan) => habitFor(plan, habits),
     prayerTimesOn: (date) => anchorPrayerTimes(input.anchorTimes?.[date]),
     occasions: (input.occasions ?? []).map((o) => ({ key: o.key, titleAr: o.titleAr, titleEn: o.titleEn, deed: o.deed, rule: o.rule })),
     kinds: PUSH_KINDS.filter((kind) => kindEnabled(input.copy, kind)),
@@ -194,8 +212,14 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
       const plan = plansById.get(entry.planId ?? '');
       if (!plan) continue;
       const habit = habitFor(plan, habits);
-      const title = habit ? (locale === 'ar' ? habit.titleAr : habit.titleEn) : plan.title;
-      const amount = formatAmount(requiredOn(plan, entry.date), plan.unit, habit, locale);
+      const named = habit ? (locale === 'ar' ? habit.titleAr : habit.titleEn) : plan.title;
+      const title = plan.unit === 'slips' ? texts.slipsTitle : named;
+      // A slips habit and one with no time (`isTimeless`, reminded in the evening) ask for the day, not «المطلوب اليوم».
+      if (plan.unit === 'slips' || (habit?.track !== undefined && isTimeless(habit))) {
+        out.push({ key: entry.key, fireAt, title, body: texts.slipsBody, url: practice, tag: `habit-${plan.id}` });
+        continue;
+      }
+      const amount = formatAmount(requiredOnDay(store, plan, entry.date), plan.unit, habit, locale);
       const body = approved(entry, { amount }).body ?? texts.habitBody(amount);
       out.push({ key: entry.key, fireAt, title, body, url: practice, tag: `habit-${plan.id}` });
     } else if (entry.kind === 'periodic') {
@@ -213,6 +237,10 @@ export function planPushes(input: PushPlanInput): PlannedPush[] {
     } else if (entry.kind === 'evening') {
       const words = approved(entry);
       out.push({ key: entry.key, fireAt, title: words.title ?? policy.wirdTitle, body: words.body ?? policy.eveningBody, url: practice, tag: 'evening' });
+    } else if (entry.kind === 'unlogged') {
+      const words = approved(entry);
+      // One tag with «evening»: the phone shows one of them.
+      out.push({ key: entry.key, fireAt, title: words.title ?? policy.unloggedTitle, body: words.body ?? policy.unloggedBody, url: practice, tag: 'evening' });
     } else if (entry.kind === 'friday') {
       const words = approved(entry);
       out.push({

@@ -88,6 +88,8 @@ export function newTabModel(input: NewTabInput): NewTabModel {
   const opts = { hijriOffset: store.settings.hijriOffset, defaultRuleOf };
   const habits = actionable(dayAgenda(store, today, opts))
     .filter((item) => item.kind === 'habit')
+    // A habit of leaving a sin («منهجية الزلّات») is counted on the website and in the app, not listed here.
+    .filter((item) => store.plans.find((p) => p.id === item.planId)?.unit !== 'slips')
     .map((item) => {
       const plan = store.plans.find((p) => p.id === item.planId);
       const habit = input.catalog.find((h) => h.key === plan?.habitKey);

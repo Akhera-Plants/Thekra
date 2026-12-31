@@ -28,7 +28,7 @@ import { TitleRow } from '@/components/shared/kit/title-row';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { formatDigits } from '@/lib/format/digits';
-import { formatGregorian } from '@/lib/practice/format';
+import { formatGregorianFrom } from '@/lib/practice/format';
 import { updateStore } from '@/lib/practice/local-store';
 import { cappedPace } from '@/lib/practice/qada';
 import { cn } from '@/lib/utils';
@@ -59,8 +59,9 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   const headingId = useId();
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const dialog = <QadaDialog key={editing ? 'open' : 'closed'} open={editing} onOpenChange={setEditing} plan={plan ?? null} progress={progress} today={today} />;
+  // Under 480px the buttons go under the title, so «Making up prayers» is not covered by them (round 9, ر3).
   const title = (action: ReactNode) => (
-    <TitleRow action={action}>
+    <TitleRow action={action} className="max-[30rem]:flex-col max-[30rem]:items-start max-[30rem]:gap-2">
       <Heading id={headingId} className={headingLevel === 2 ? 'text-2xl font-medium' : 'text-lg font-medium'}>
         {t('title')}
       </Heading>
@@ -82,6 +83,7 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   }
 
   const done = progress.remaining === 0;
+  const started = progress.doneTotal > 0;
   const pace = cappedPace(progress.perDay, progress.remaining + progress.today);
   const { left, unassigned } = qadaLeftByPrayer(progress);
   const counters = FARD_PRAYERS.filter((p) => plan.owed[p] > 0).map((p) => ({ key: p, name: FARD_LABELS[lang].prayers[p], left: left[p] }));
@@ -105,7 +107,7 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       {title(
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 max-[30rem]:justify-start">
           {done ? null : (
             <Button variant="outline" tone="primary" size="sm" icon={<CalendarCheck aria-hidden />} onClick={handleLogPress}>
               {t('logButton')}
@@ -117,20 +119,25 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
         </div>,
       )}
       <div className="flex flex-wrap items-center gap-5">
-        <QadaRing percent={progress.percent} label={t('ringLabel', { done: formatDigits(progress.doneTotal), total: formatDigits(progress.owedTotal) })} />
+        {/* Nothing made up yet: no «0%» ring and no «قضيت 0» (و31); the remaining count says where it starts. */}
+        {started ? (
+          <QadaRing percent={progress.percent} label={t('ringLabel', { done: formatDigits(progress.doneTotal), total: formatDigits(progress.owedTotal) })} />
+        ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm leading-7">
-          <p className="text-base font-medium" aria-live="polite">
-            {t('doneOf', { done: formatDigits(progress.doneTotal), total: formatDigits(progress.owedTotal) })}
-          </p>
+          {started ? (
+            <p className="text-base font-medium" aria-live="polite">
+              {t('doneOf', { done: formatDigits(progress.doneTotal), total: formatDigits(progress.owedTotal) })}
+            </p>
+          ) : null}
           {done ? (
             <p className="text-primary-text">{t('finished')}</p>
           ) : (
             <>
-              <p className="text-muted-foreground">
+              <p className={started ? 'text-muted-foreground' : 'text-base font-medium'} aria-live={started ? undefined : 'polite'}>
                 {t('remaining', { n: formatDigits(progress.remaining) })} · {t('pace', { n: formatDigits(pace) })}
-                {progress.finishOn ? ` · ${t('finishOn', { date: formatGregorian(progress.finishOn, lang) })}` : null}
+                {progress.finishOn ? ` · ${t('finishOn', { date: formatGregorianFrom(progress.finishOn, today, lang) })}` : null}
               </p>
-              <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(pace) })}</p>
+              {progress.today > 0 ? <p>{t('today', { n: formatDigits(progress.today), of: formatDigits(pace) })}</p> : null}
             </>
           )}
         </div>
@@ -173,6 +180,8 @@ export function QadaSection({ store, today, headingLevel = 3 }: IQadaSectionProp
   );
 }
 
+/** One digit more than QADA_OWED_MAX (10000) and then some: «1000000» stays whole and reads as too large. */
+const QADA_INPUT_MAX_LENGTH = 7;
 const SIZE = 112;
 const STROKE = 10;
 const RADIUS = (SIZE - STROKE) / 2;
@@ -357,8 +366,8 @@ function NumberField({ label, hint, value, onChange }: { label: string; hint?: s
         id={id}
         type="text"
         inputMode="numeric"
-        maxLength={5}
-        placeholder="0"
+        // Room for a number past the limit, so it is refused with the limit's message instead of cut short (و42).
+        maxLength={QADA_INPUT_MAX_LENGTH}
         className="h-11 tabular-nums"
         value={value}
         onChange={(e) => onChange(e.target.value)}

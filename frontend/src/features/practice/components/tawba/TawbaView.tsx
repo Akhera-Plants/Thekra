@@ -38,7 +38,7 @@ function TawbaBody({ context, hasVault }: { context: WirdContext; hasVault: bool
     <section aria-labelledby="tawba-title" className="flex flex-col gap-3">
       <TitleRow
         action={
-          <Link href={SINS_LIST} className="text-link inline-flex min-h-11 items-center px-2 text-sm">
+          <Link href={SINS_LIST} className="outline-button px-3 text-sm">
             {t('more')}
           </Link>
         }
@@ -101,7 +101,8 @@ function ProgramRow({ program, today }: { program: SinProgram; today: string }) 
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-lg leading-7 font-medium break-words">{name}</span>
           <span className="text-sm leading-6 text-muted-foreground">
-            {t('lightenType')} · {t('lightenDays', { n: formatDigits(counters.daysSinceRepentance) })}
+            {t('lightenType')}
+            {counters ? ` · ${t('lightenDays', { count: counters.daysSinceRepentance, n: formatDigits(counters.daysSinceRepentance) })}` : null}
           </span>
         </span>
         <DirectionalArrow className="size-4 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />

@@ -143,7 +143,7 @@ export function FeaturedText({ heading, actions, children, lang, className }: Fe
           if (clamped && pointerType.current !== 'mouse') toggle();
         }}
       >
-        <p ref={textRef} className={className} lang={lang}>
+        <p ref={textRef} className={className} lang={lang} data-cut={clamped || undefined}>
           {children}
         </p>
         {clamped ? (

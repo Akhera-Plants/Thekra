@@ -90,6 +90,7 @@ const CACHEABLE = [
   'GET /hadith/collections',
   'GET /practice/catalog',
   'GET /practice/evidence',
+  'GET /practice/method',
   'GET /calendar/occasions',
   'GET /calendar/occasions.ics',
 ].sort();

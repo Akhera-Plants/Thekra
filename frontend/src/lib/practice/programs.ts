@@ -4,6 +4,7 @@
 import {
   addDays,
   currentStage,
+  isPeopleRight,
   pathFor,
   stagesFor,
   summary,
@@ -15,17 +16,18 @@ import {
   type Stage,
 } from '@thekra/practice-core';
 import type { PracticeCatalog, SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
+import { SIN_RETURN_VERSE } from './make-up';
 
 export const SUMMARY_DAYS = 30;
 export const RECENT_CHECKINS = 7;
 
 /**
- * Every evidence id of every program, every stage and the after-fall content, sorted. The page asks
+ * Every evidence id of every program, every stage, the after-fall content and the return after a fall, sorted. The page asks
  * `/practice/evidence` for this whole set, so the request is identical for every visitor and never
  * tells the server which program is open (roadmap §0.1).
  */
 export function allProgramEvidenceIds(sinPrograms: PracticeCatalog['sinPrograms']): string[] {
-  const ids = new Set<string>();
+  const ids = new Set<string>([SIN_RETURN_VERSE]);
   for (const program of sinPrograms.programs) for (const id of program.evidence) ids.add(id);
   for (const stage of Object.values(sinPrograms.common.stages)) for (const id of stage.evidence ?? []) ids.add(id);
   for (const id of sinPrograms.common.afterFall.evidence ?? []) ids.add(id);
@@ -33,11 +35,11 @@ export function allProgramEvidenceIds(sinPrograms: PracticeCatalog['sinPrograms'
 }
 
 /**
- * Owner decision D1: gradual only when the catalog allows it for this sin AND the user said leaving at once
- * is very hard. A sin against people's rights is always 'cut' (practice-core enforces it too).
+ * Gradual only when the catalog allows it for this sin AND the user said leaving at once is very hard. Never for people's
+ * rights, whatever the catalog says.
  */
 export function chosenPath(entry: SinProgramEntry, veryHard: boolean): Path {
-  return pathFor(entry.category, entry.gradualAllowed && veryHard);
+  return pathFor(entry.gradualAllowed && veryHard && !isPeopleRight(entry));
 }
 
 export interface ProgramView {

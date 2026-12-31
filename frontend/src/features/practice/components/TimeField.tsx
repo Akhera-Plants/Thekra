@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { isValidTime } from '@thekra/practice-core';
 import { Button } from '@/components/shared/kit/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { fromClock12, toClock12 } from '@/lib/practice/format';
+import { formatClock, fromClock12, toClock12 } from '@/lib/practice/format';
 import { cn } from '@/lib/utils';
 
 const EMPTY_TIME = '--:--';
@@ -142,13 +142,10 @@ export function TimePicker({ value, onChange, onDone }: TimePickerProps) {
   );
 }
 
-/** «10:00 ص» / "10:00 AM": a stored time as the picker shows it. */
-function useClockText(): (time: string) => string {
+/** «10:00 ص» / "10:00 AM": a stored time as the picker shows it, and as every other screen writes it (و23). */
+export function useClockText(): (time: string) => string {
   const t = useTranslations('practice.timeField');
-  return (time) => {
-    const { hour, minute, pm } = toClock12(time);
-    return `${hour}:${pad(minute)} ${pm ? t('pm') : t('am')}`;
-  };
+  return (time) => formatClock(time, { am: t('am'), pm: t('pm') });
 }
 
 interface TimeFieldProps {

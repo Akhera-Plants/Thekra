@@ -37,6 +37,9 @@ function branchName(branch: ImanBranchNeighbourDto, english: boolean, t: Transla
   return english ? branch.title || t('branches.branchFallback', { number: branch.number }) : branch.titleAr;
 }
 
+/** The prev/next title: three lines hold the longest branch names whole (round 9 ت-4). */
+const NEIGHBOUR_TITLE_LINES = 3;
+
 function goToBranch(number: number) {
   router.replace(`/branches/${number}`);
 }
@@ -59,7 +62,7 @@ function NeighbourCard({ branch, direction }: { branch: ImanBranchNeighbourDto |
         </Text>
         {direction === 'next' ? <ForwardChevron size={16} tone="link" /> : null}
       </Row>
-      <Text variant="small" weight="medium" numberOfLines={2}>
+      <Text variant="small" weight="medium" numberOfLines={NEIGHBOUR_TITLE_LINES}>
         {name}
       </Text>
     </Card>

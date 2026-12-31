@@ -1,7 +1,7 @@
 /**
  * «المزيد» (round 6 §1, docs/plan/2026-11-09-owner-round-6.md; practice-core `APP_MORE`): the web header's «المزيد»
- * (الاستراتيجيات، المحفوظات، صحبة) and «بستان العادات» (app only), then the settings rows. No «تصفّح النصوص» and no people
- * page. Every row is a feature of the shared navigation map (practice-core `nav-map.ts`): its route comes from there,
+ * (الاستراتيجيات، المحفوظات، صحبة), then the settings rows. No «تصفّح النصوص», no people page, and no «بستان العادات» (it
+ * is a tab of «سجلّي», owner round 10). Every row is a feature of the shared navigation map (practice-core `nav-map.ts`): its route comes from there,
  * and a test holds its Arabic and English label to the map's names, so the app and the website cannot drift apart. The
  * app's last tab, «حسابي», shows it without a few rows (`ACCOUNT_MENU`).
  *
@@ -17,7 +17,6 @@ export type MoreKey =
   | 'strategies'
   | 'saved'
   | 'circles'
-  | 'garden'
   | 'account'
   | 'privacy'
   | 'notifications'
@@ -69,8 +68,8 @@ export function moreAction(entry: MoreItem, signedIn: boolean): { kind: 'open'; 
  */
 const ACCOUNT_HIDDEN: ReadonlySet<MoreKey> = new Set(['saved', 'strategies', 'prayer-times', 'circles']);
 
-/** «حسابي» (the last tab): the nav map's «المزيد» without the rows that live elsewhere or are hidden for now. */
+/** «حسابي» (the last tab): the nav map's «المزيد» without the rows that live elsewhere or are hidden for now, and without a group left empty by them. */
 export const ACCOUNT_MENU: readonly MoreGroup[] = MORE_MENU.map((group) => ({
   ...group,
   items: group.items.filter((entry) => !ACCOUNT_HIDDEN.has(entry.key)),
-}));
+})).filter((group) => group.items.length > 0);

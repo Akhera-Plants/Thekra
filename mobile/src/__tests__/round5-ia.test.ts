@@ -21,7 +21,7 @@ import {
   markMakeUpDone,
   saveEvening,
   setHeartPrefs,
-  toggleExcusedDay,
+  setDayState,
   upsertPlan,
   validateHabitLoop,
   type AgendaOccasion,
@@ -86,7 +86,7 @@ describe('the heart card of «ورد اليوم»', () => {
   });
 
   it('shows «عملك المعتاد يُكتب لك» with its reason the morning after an excuse', () => {
-    const excused = toggleExcusedDay(store, '2026-11-04', today, NOW);
+    const excused = setDayState(store, '2026-11-04', 'sick', today, NOW);
     const heart = setHeartPrefs(emptyHeart(), { intentionOfferDismissed: true, fridayReview: false });
     expect(heartCardView(heartSlot(heart, excused, today, '08:00'))).toEqual({
       lineKey: 'habitsTab.heart.usualExcused',
@@ -105,7 +105,7 @@ describe('«صلّحها» and the make-up deed', () => {
 
   it('offers one good deed after two missed asked days, then «فعلته», then nothing', () => {
     let heart = emptyHeart();
-    const offer = () => makeUpOffer(s, p, today, { now, heart });
+    const offer = () => makeUpOffer(s, p, today, { heart });
     const state = () => mendState({ offer: offer(), missedYesterday: true, doneToday: 0, paused: false });
     expect(state()).toBe('offer');
     expect(showsMend(state())).toBe(true);
@@ -121,7 +121,7 @@ describe('«صلّحها» and the make-up deed', () => {
     expect(mendState({ offer: null, missedYesterday: true, doneToday: 0, paused: false })).toBe('steps');
     expect(mendState({ offer: null, missedYesterday: true, doneToday: 3, paused: false })).toBe('none');
     expect(mendState({ offer: null, missedYesterday: false, doneToday: 0, paused: false })).toBe('none');
-    expect(mendState({ offer: makeUpOffer(s, p, today, { now }), missedYesterday: true, doneToday: 0, paused: true })).toBe('none');
+    expect(mendState({ offer: makeUpOffer(s, p, today), missedYesterday: true, doneToday: 0, paused: true })).toBe('none');
   });
 });
 
@@ -166,7 +166,7 @@ describe('«محاسبة النفس», «أضف», the habit days and the onboar
         { planId: 'a', title: 'A', missed: 1 },
         { planId: 'b', title: 'B', missed: 3 },
       ],
-    });
+    }, []);
     expect(lines.map((l) => [l.planId, l.missed])).toEqual([
       ['b', 3],
       ['a', 1],

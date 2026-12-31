@@ -1,6 +1,6 @@
 /**
  * Shown instead of a blank screen when a screen throws while rendering (round-5 QA, owner 2026-12-21: the app must
- * never fall down whole): the kit's error state with «حاول مجددًا», which re-renders the route, and «العودة إلى
+ * never fall down whole): the kit's error state with «حاول مرة أخرى», which re-renders the route, and «عُد إلى
  * الرئيسية». The error goes to the log (logcat `ReactNativeJS` in a release build) so its cause can be found.
  *
  * `RouteErrorBoundary`: exported as `ErrorBoundary` from the layouts and the root-stack screens, inside the theme and
@@ -57,21 +57,21 @@ export function RootErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         {say('errors.title', 'تعذّر تحميل هذا الآن')}
       </Text>
       <Text style={{ color: c.mutedForeground, fontFamily: uiFont('regular', english), fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
-        {say('errors.screen', 'حدث خطأ في هذه الشاشة. حاول مجددًا، أو عُد إلى الرئيسية.')}
+        {say('errors.screen', 'تعذّر عرض هذه الشاشة، فحاول مرة أخرى أو عُد إلى الرئيسية.')}
       </Text>
       <Pressable
         accessibilityRole="button"
         onPress={() => void retry()}
         style={{ minHeight: 48, minWidth: 160, paddingHorizontal: 24, borderRadius: 12, justifyContent: 'center', backgroundColor: c.primary }}
       >
-        <Text style={{ color: c.primaryForeground, fontFamily: uiFont('medium', english), fontSize: 16, textAlign: 'center' }}>{say('common.retry', 'حاول مجددًا')}</Text>
+        <Text style={{ color: c.primaryForeground, fontFamily: uiFont('medium', english), fontSize: 16, textAlign: 'center' }}>{say('common.retry', 'حاول مرة أخرى')}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
         onPress={() => goHome(retry)}
         style={{ minHeight: 48, minWidth: 160, paddingHorizontal: 24, borderRadius: 12, justifyContent: 'center', borderWidth: 1, borderColor: c.controlBorder }}
       >
-        <Text style={{ color: c.foreground, fontFamily: uiFont('medium', english), fontSize: 16, textAlign: 'center' }}>{say('common.backHome', 'العودة إلى الرئيسية')}</Text>
+        <Text style={{ color: c.foreground, fontFamily: uiFont('medium', english), fontSize: 16, textAlign: 'center' }}>{say('common.backHome', 'عُد إلى الرئيسية')}</Text>
       </Pressable>
     </View>
   );

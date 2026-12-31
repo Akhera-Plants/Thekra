@@ -38,7 +38,7 @@ export function AtharNote({ quote }: AtharNoteProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 text-[13px] leading-relaxed text-foreground md:text-[14px]',
+        'flex flex-col gap-2 text-[0.8125rem] leading-relaxed text-foreground md:text-[0.875rem]',
         arabic && 'font-arabic-ui',
       )}
     >

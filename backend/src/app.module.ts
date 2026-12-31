@@ -2,11 +2,13 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
 import type { IncomingMessage } from 'node:http';
 import { validateEnv } from './config/env.validation.js';
+import { LOG_REDACT_PATHS, redactRequestLog } from './common/http/log-redaction.js';
+import { ClientIpResolver, ClientIpThrottlerGuard } from './common/guards/client-ip-throttler.guard.js';
 import { HealthModule } from './health/health.module.js';
 import { ClassificationModule } from './modules/classification/classification.module.js';
 import { GoodDeedsModule } from './modules/good-deeds/good-deeds.module.js';
@@ -49,8 +51,10 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
       cache: true,
       validate: validateEnv,
     }),
-    // Global default 120 req/min per client IP, enforced by the APP_GUARD below.
-    // Stricter @Throttle() overrides sit on /auth/* and the public mistake report.
+    // Global default 120 req/min per client IP, enforced by the APP_GUARD below
+    // (the site's auth route handlers pass the visitor's IP: ClientIpThrottlerGuard).
+    // Stricter @Throttle() overrides sit on /auth/* and the public mistake report;
+    // sign-in also stops after repeated wrong passwords per email and IP (LoginAttempts).
     // Under NODE_ENV=test throttling is skipped (suites log in far more often
     // than a real client) unless a spec opts in with THROTTLE_IN_TEST=true.
     // It is never skipped in development or production.
@@ -82,11 +86,9 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
             config.get<string>('NODE_ENV') === 'development'
               ? { target: 'pino-pretty', options: { singleLine: true } }
               : undefined,
-          redact: [
-            'req.headers.authorization',
-            'req.body.password',
-            'req.body.refreshToken',
-          ],
+          redact: LOG_REDACT_PATHS,
+          // W1-6: the beta-notes device key travels in the query string; never write it to the logs.
+          serializers: { req: redactRequestLog },
           // P2-12: validate inbound request-id; generate UUID when absent/unsafe.
           genReqId: (req: IncomingMessage, res: { setHeader: (k: string, v: string) => void }) => {
             const existing = req.headers['x-request-id'];
@@ -141,6 +143,6 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
     // Global search: texts, good deeds, sins and topics (GET /v1/search)
     SearchModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [ClientIpResolver, { provide: APP_GUARD, useClass: ClientIpThrottlerGuard }],
 })
 export class AppModule {}

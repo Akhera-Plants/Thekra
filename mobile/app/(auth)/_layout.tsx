@@ -1,7 +1,7 @@
 /**
  * The optional account screens, presented as a modal (root layout). The native header carries no title (each
  * screen shows its own, as on the website) and a close button at the end; login and register replace each other,
- * so closing always dismisses the whole modal.
+ * so closing dismisses the whole modal; from «نسيت كلمة المرور» it goes back to login.
  */
 
 import React from 'react';
@@ -24,6 +24,7 @@ export default function AuthLayout() {
     <Stack screenOptions={{ ...stackOptions, headerRight: () => <CloseButton /> }}>
       <Stack.Screen name="login" options={{ title: t('auth.loginTitle') }} />
       <Stack.Screen name="register" options={{ title: t('auth.registerTitle') }} />
+      <Stack.Screen name="forgot-password" options={{ title: t('account.forgot.title') }} />
     </Stack>
   );
 }

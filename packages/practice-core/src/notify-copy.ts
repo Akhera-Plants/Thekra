@@ -44,6 +44,7 @@ export const NOTIFICATION_TEXT_RULES: Readonly<Record<NotificationKind, Notifica
   intention: rule(['title', 'body'], [], [], true),
   fardEarly: rule(['title', 'body'], ['prayer'], [], true),
   digest: rule(['title']),
+  unlogged: rule(['title', 'body'], [], [], true),
 };
 
 /** Characters at most: a title and a body as a phone shows them before cutting. */

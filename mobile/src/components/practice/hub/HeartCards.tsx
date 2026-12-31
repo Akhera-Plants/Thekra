@@ -83,7 +83,7 @@ const makeStyles = (t: Theme) => ({
   },
   lineText: { flex: 1, minWidth: 0 },
   badge: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.full, backgroundColor: t.colors.muted },
-  more: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const },
+  more: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.xs, minHeight: 44, alignSelf: 'flex-start' as const, paddingHorizontal: space.md, borderRadius: radius.control, borderWidth: 1, borderColor: t.colors.controlBorder, backgroundColor: t.colors.card },
 });
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
@@ -136,11 +136,12 @@ export function HeartSlotCard({ today }: { today: LocalDate }) {
   const heart = usePracticeStore((s) => s.heart);
   const locale = useUiLocale();
   const habits = usePracticeCatalog(locale).data?.habits;
+  const planDays = usePlanDays();
   const [open, setOpen] = useState(false);
   const time = nowTime();
   const slot = useMemo(
-    () => heartSlot(heart, store, today, time, { isPeriodicAct: (plan) => habitFor(plan, habits ?? [])?.kind === 'periodic' }),
-    [heart, store, today, time, habits],
+    () => heartSlot(heart, store, today, time, { ...planDays, isPeriodicAct: (plan) => habitFor(plan, habits ?? [])?.kind === 'periodic' }),
+    [heart, store, today, time, habits, planDays],
   );
   // The slot can move on while the sheet is open (a save closes it): keep the sheet of the card that opened it.
   const [sheet, setSheet] = useState<HeartSheet | null>(null);

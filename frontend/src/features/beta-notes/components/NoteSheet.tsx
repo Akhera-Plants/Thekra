@@ -24,7 +24,8 @@ interface INoteSheetProps {
   /** The text of the first marked element, shown as «النص الحالي» for a wording note. */
   currentText: string;
   isSaving: boolean;
-  onSave: (draft: IBetaNoteDraft) => void;
+  /** Awaited, so the form stays submitting until the request ends. */
+  onSave: (draft: IBetaNoteDraft) => Promise<unknown>;
   onDelete?: () => void;
   onClose: () => void;
 }
@@ -114,7 +115,7 @@ export function NoteSheet({ isOpen, noteNumber, initialDraft, currentText, isSav
                 {isEditing ? t('saveEdit') : t('save')}
               </Button>
               {onDelete ? (
-                <Button variant="ghost" tone="destructive" icon={<Trash2 aria-hidden />} disabled={isSaving} onClick={onDelete}>
+                <Button variant="outline" tone="destructive" icon={<Trash2 aria-hidden />} disabled={isSaving} onClick={onDelete}>
                   {t('delete')}
                 </Button>
               ) : null}

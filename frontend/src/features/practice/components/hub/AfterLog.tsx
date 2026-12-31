@@ -134,7 +134,7 @@ function WelcomeBack({ plan, today, from }: { plan: Plan; today: string; from: s
         </ol>
       </div>
       <p className="text-base leading-8 font-medium text-primary-text">{t('welcome')}</p>
-      <Link href={`/practice/habits/${plan.id}`} className="text-link self-start text-sm">
+      <Link href={`/practice/habits/${plan.id}`} className="outline-button button-wrap self-start px-3 text-sm">
         {t('lighten')}
       </Link>
     </div>

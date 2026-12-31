@@ -8,6 +8,7 @@
  * a text or a topic. Pure; inputs are never mutated.
  */
 import { isIsoTime, isoMillis, nowIso, type IsoTime } from './dates.js';
+import { AKHIRA_TOPIC } from './nav-map.js';
 import type { Store } from './storage.js';
 
 /** Marks kept per member. */
@@ -83,6 +84,93 @@ export function markUnread(store: Store, quoteId: string, now: IsoTime = nowIso(
   return setRead(store, quoteId, false, now);
 }
 
+/** The doors that filter «المقروء» (owner, 2026-12-22), in the order of their chips. */
+export type ReadDoor = 'good-deeds' | 'sins' | 'akhira' | 'branches';
+const READ_DOORS: readonly ReadDoor[] = ['good-deeds', 'sins', 'akhira', 'branches'];
+
+/** `POST /v1/quotes/topics`: the topics of the asked texts. Texts are given by their position in the asked ids. */
+export interface QuoteTopicsAnswer {
+  topics: readonly {
+    kind: 'good-deed' | 'sin' | 'branch';
+    /** The topic page's route key: a slug, or the number of a branch. */
+    slug: string;
+    nameAr: string;
+    name: string | null;
+    quotes: readonly number[];
+  }[];
+  /** Texts that no longer open. */
+  unpublished: readonly number[];
+}
+
+/** One topic with the read texts under it. */
+export interface ReadTopic {
+  door: ReadDoor;
+  slug: string;
+  nameAr: string;
+  name: string | null;
+  quoteIds: string[];
+}
+
+export interface ReadTopics {
+  topics: ReadTopic[];
+  unpublished: string[];
+}
+
+export interface ReadDoorGroup {
+  door: ReadDoor;
+  /** Texts of the door still marked read, each once however many of its topics hold it. */
+  count: number;
+  topics: { slug: string; nameAr: string; name: string | null; count: number }[];
+}
+
+function doorOf(topic: QuoteTopicsAnswer['topics'][number]): ReadDoor {
+  if (topic.kind === 'branch') return 'branches';
+  if (topic.kind === 'sin') return 'sins';
+  return topic.slug === AKHIRA_TOPIC ? 'akhira' : 'good-deeds';
+}
+
+/** The server's answer for `ids`, with the texts' ids back in place of their positions. */
+export function readTopics(ids: readonly string[], answer: QuoteTopicsAnswer): ReadTopics {
+  const idsAt = (positions: readonly number[]) => positions.flatMap((at) => ids[at] ?? []);
+  return {
+    topics: answer.topics.map((topic) => ({
+      door: doorOf(topic),
+      slug: topic.slug,
+      nameAr: topic.nameAr,
+      name: topic.name,
+      quoteIds: idsAt(topic.quotes),
+    })),
+    unpublished: idsAt(answer.unpublished),
+  };
+}
+
+/**
+ * The doors that hold a text of the list, each with its topics, the fullest first (the order does not move when a text
+ * is marked unread). `read`: the ids marked read now, the only ones counted.
+ */
+export function readDoorGroups(topics: readonly ReadTopic[], read: ReadonlySet<string>): ReadDoorGroup[] {
+  const countOf = (quoteIds: Iterable<string>) => [...quoteIds].filter((id) => read.has(id)).length;
+  return READ_DOORS.flatMap((door) => {
+    const own = topics.filter((topic) => topic.door === door && topic.quoteIds.length > 0);
+    if (own.length === 0) return [];
+    return [
+      {
+        door,
+        count: countOf(new Set(own.flatMap((topic) => topic.quoteIds))),
+        topics: own
+          .sort((a, b) => b.quoteIds.length - a.quoteIds.length)
+          .map(({ slug, nameAr, name, quoteIds }) => ({ slug, nameAr, name, count: countOf(quoteIds) })),
+      },
+    ];
+  });
+}
+
+/** The ids of the list under a door, or under one topic of it, in the list's order. */
+export function readIdsUnder(ids: readonly string[], topics: readonly ReadTopic[], door: ReadDoor, slug: string | null): string[] {
+  const kept = new Set(topics.filter((topic) => topic.door === door && (slug === null || topic.slug === slug)).flatMap((topic) => topic.quoteIds));
+  return ids.filter((id) => kept.has(id));
+}
+
 /**
  * An athar's speaker after «من قول» (beta notes, 2026-12): the name is in the genitive there, so a leading «أبو» becomes
  * «أبي» («من قول أبي الدرداء»). «أبيّ بن كعب» and names inside the name are left as they are.
@@ -90,3 +178,23 @@ export function markUnread(store: Store, quoteId: string, now: IsoTime = nowIso(
 export function atharSpeakerGenitive(speaker: string): string {
   return speaker.replace(/^أبو(?= )/, 'أبي');
 }
+
+/**
+ * Acting on a weak hadith, in the scholars' own words, quoted exactly and never reworded (owner, 2026-12-22): the rule,
+ * its three conditions, and that some scholars differ, so it is never shown as a consensus. Checked page by page:
+ * https://aljam3.com/ar/11096/26965/36 (al-Adhkar) and https://aljam3.com/ar/11084/26951/472, …/473 (al-Qawl al-badi').
+ */
+export const WEAK_HADITH_METHOD: readonly { text: string; citation: string }[] = [
+  {
+    text: '«يجوز ويستحب العمل في الفضائل والترغيب والترهيب بالحديث الضعيف ما لم يكن موضوعًا»',
+    citation: 'النووي، الأذكار، ص 36',
+  },
+  {
+    text: '«إن شرائط العمل بالضعيف ثلاثة»: «أن يكون الضعف غير شديد»، و«أن يكون مندرجًا تحت أصل عام»، و«أن لا يعتقد عند العمل به ثبوته، لئلا ينسب إلى النبي صلى الله عليه وسلم ما لم يقله»',
+    citation: 'السخاوي عن شيخه ابن حجر، القول البديع، ص 472 و473',
+  },
+  {
+    text: '«في الضعيف ثلاثة مذاهب: لا يعمل به مطلقًا، ويعمل به مطلقًا إذا لم يكن في الباب غيره، ثالثها هو الذي عليه الجمهور: يُعمل به في الفضائل دون الأحكام»',
+    citation: 'السخاوي، القول البديع، ص 473',
+  },
+];

@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, UnprocessableEntityException } from '@ne
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
-import { isFardStatus, isReciterKey, isWeekday, parseFastingQada, parseQadaPlan } from '@thekra/practice-core';
+import { isFardStatus, isGender, isReciterKey, isWeekday, parseFastingQada, parseQadaPlan } from '@thekra/practice-core';
 import {
   dayStatesOf,
   fardWins,
@@ -23,6 +23,7 @@ import {
   settingsVersion,
   wins,
   type FardWire,
+  type LogWire,
   type QadaLogWire,
   type ReadWire,
   type ReflectionWire,
@@ -78,6 +79,7 @@ function tombstonePlan(id: string, clientUpdatedAt: string, deletedAt: string): 
     startAmount: null,
     restartedOn: null,
     unitMinutes: null,
+    method: null,
     clientUpdatedAt,
     deletedAt,
   };
@@ -97,6 +99,16 @@ function tombstoneRelative(id: string, clientUpdatedAt: string, deletedAt: strin
 }
 
 const json = (value: unknown) => (value === null ? null : JSON.stringify(value));
+
+/**
+ * «منهجية الزلّات»: an older client sends a plan without `method` (it does not know the field), and writing that would
+ * drop the stored one. A client never removes a method, so the stored one stays. Applied before the version check, so
+ * the content compared is the content that will be stored.
+ */
+export function keepStoredMethod(change: PlanChange, stored: PlanWire | null): PlanChange {
+  if (change.kind !== 'live' || change.plan.method !== null || stored === null || stored.method === null) return change;
+  return { kind: 'live', plan: { ...change.plan, method: stored.method } };
+}
 
 /**
  * Practice sync (docs/plan/2026-10-practice-sync-contract.md §3). One request
@@ -128,6 +140,7 @@ export class PracticeSyncService {
     const request = parseSyncRequest(body);
     const response = await this.prisma.$transaction(
       async (tx) => {
+        await this.lockUser(tx, userId);
         await this.assertUser(tx, userId);
         const plans = await this.resolvePlans(tx, userId, request);
         const relatives = await this.resolveRelatives(tx, userId, request);
@@ -167,6 +180,14 @@ export class PracticeSyncService {
     return response;
   }
 
+  /**
+   * One sync per account at a time (round 9, W1-13): the limits are counted after the writes, so two parallel requests
+   * (a double tap, two devices) would each see only their own new rows and pass together. Released at commit.
+   */
+  private async lockUser(tx: Tx, userId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+  }
+
   private async assertUser(tx: Tx, userId: string): Promise<void> {
     if ((await tx.user.count({ where: { id: userId } })) === 0) throw notFound('User');
   }
@@ -198,8 +219,9 @@ export class PracticeSyncService {
           ? { kind: 'tombstone', id: row.id, clientUpdatedAt: row.clientUpdatedAt.toISOString(), deletedAt: row.deletedAt.toISOString() }
           : { kind: 'live', plan: planToWire(row) },
       );
-    return request.plans.flatMap((change: PlanChange) => {
-      const row = stored.get(change.kind === 'live' ? change.plan.id : change.id);
+    return request.plans.flatMap((sent: PlanChange) => {
+      const row = stored.get(sent.kind === 'live' ? sent.plan.id : sent.id);
+      const change = keepStoredMethod(sent, row ? planToWire(row) : null);
       if (!wins(row ? storedVersion(row) : null, planVersion(change))) return [];
       if (change.kind === 'live') return [change.plan];
       const base = row ? planToWire(row) : tombstonePlan(change.id, change.clientUpdatedAt, change.deletedAt);
@@ -246,6 +268,7 @@ export class PracticeSyncService {
           reciter: isReciterKey(row.reciter) ? row.reciter : null,
           reviewDay: isWeekday(row.reviewDay) ? row.reviewDay : null,
           fastingQada: parseFastingQada(row.fastingQada),
+          gender: isGender(row.gender) ? row.gender : null,
           clientUpdatedAt: row.clientUpdatedAt.toISOString(),
         })
       : null;
@@ -254,17 +277,18 @@ export class PracticeSyncService {
 
   /**
    * Writes settings that won (see settingsWin); never over a newer concurrent write. A client that does not send
-   * `fastingQada` (an older app build) leaves the stored record as it is.
+   * `fastingQada` or `gender` (an older app build) leaves the stored one as it is.
    */
   private async upsertSettings(tx: Tx, userId: string, settings: NonNullable<SyncRequest['settings']>): Promise<void> {
     const sendsFasting = settings.fastingQada !== undefined;
+    const sendsGender = settings.gender !== undefined;
     await tx.$executeRaw`
       INSERT INTO "PracticeSettings" ("userId", "hijriOffset", "reminderTimes", "freeMinutesPerDay", "excusedDays",
-        "homeSections", "fardTracking", "dayStates", "qada", "lightenCovered", "reciter", "reviewDay", "fastingQada", "clientUpdatedAt", "updatedAt")
+        "homeSections", "fardTracking", "dayStates", "qada", "lightenCovered", "reciter", "reviewDay", "fastingQada", "gender", "clientUpdatedAt", "updatedAt")
       VALUES (${userId}, ${settings.hijriOffset}, ${settings.reminderTimes}::text[], ${settings.freeMinutesPerDay}::int,
               ${settings.excusedDays}::text[], ${json(settings.homeSections)}::jsonb, ${settings.fardTracking},
               ${json(settings.dayStates)}::jsonb, ${json(settings.qada)}::jsonb, ${settings.lightenCovered}, ${settings.reciter}::text, ${settings.reviewDay}::int,
-              ${json(settings.fastingQada ?? null)}::jsonb, ${settings.clientUpdatedAt}::timestamp(3), now() AT TIME ZONE 'UTC')
+              ${json(settings.fastingQada ?? null)}::jsonb, ${settings.gender ?? null}::text, ${settings.clientUpdatedAt}::timestamp(3), now() AT TIME ZONE 'UTC')
       ON CONFLICT ("userId") DO UPDATE SET
         "hijriOffset" = EXCLUDED."hijriOffset",
         "reminderTimes" = EXCLUDED."reminderTimes",
@@ -278,6 +302,7 @@ export class PracticeSyncService {
         "reciter" = EXCLUDED."reciter",
         "reviewDay" = EXCLUDED."reviewDay",
         "fastingQada" = CASE WHEN ${sendsFasting} THEN EXCLUDED."fastingQada" ELSE "PracticeSettings"."fastingQada" END,
+        "gender" = CASE WHEN ${sendsGender} THEN EXCLUDED."gender" ELSE "PracticeSettings"."gender" END,
         "clientUpdatedAt" = EXCLUDED."clientUpdatedAt",
         "updatedAt" = EXCLUDED."updatedAt"
       WHERE "PracticeSettings"."clientUpdatedAt" <= EXCLUDED."clientUpdatedAt"`;
@@ -291,12 +316,12 @@ export class PracticeSyncService {
       INSERT INTO "HabitPlan" ("id", "userId", "habitKey", "deedSlug", "title", "unit", "amount", "ceiling",
         "activeDaysPerWeek", "slots", "rule", "createdOn", "amountChangedOn", "ebbSince", "season",
         "pausedOn", "resumedOn", "establishedOn", "slotAnchors", "loops", "minimum", "startAmount", "restartedOn",
-        "unitMinutes", "clientUpdatedAt", "updatedAt", "deletedAt")
+        "unitMinutes", "method", "clientUpdatedAt", "updatedAt", "deletedAt")
       SELECT t.id, ${userId}, t.habit_key, t.deed_slug, t.title, t.unit, t.amount, t.ceiling, t.active_days,
         ARRAY(SELECT jsonb_array_elements_text(t.slots::jsonb)), t.rule::jsonb, t.created_on::date,
         t.amount_changed_on::date, t.ebb_since::date, t.season::jsonb, t.paused_on::date, t.resumed_on::date,
         t.established_on::date, t.slot_anchors::jsonb, t.loops::jsonb, t.minimum, t.start_amount, t.restarted_on::date,
-        t.unit_minutes, t.client_updated_at::timestamp(3), now() AT TIME ZONE 'UTC', t.deleted_at::timestamp(3)
+        t.unit_minutes, t.method::jsonb, t.client_updated_at::timestamp(3), now() AT TIME ZONE 'UTC', t.deleted_at::timestamp(3)
       FROM unnest(
         ${column('id')}::text[], ${column('habitKey')}::text[], ${column('deedSlug')}::text[], ${column('title')}::text[],
         ${column('unit')}::text[], ${column('amount')}::float8[], ${column('ceiling')}::float8[], ${column('activeDaysPerWeek')}::int[],
@@ -305,10 +330,11 @@ export class PracticeSyncService {
         ${plans.map((plan) => json(plan.season))}::text[], ${column('pausedOn')}::text[], ${column('resumedOn')}::text[],
         ${column('establishedOn')}::text[], ${plans.map((plan) => json(plan.slotAnchors))}::text[],
         ${plans.map((plan) => json(plan.loops))}::text[], ${column('minimum')}::float8[], ${column('startAmount')}::float8[],
-        ${column('restartedOn')}::text[], ${column('unitMinutes')}::float8[], ${column('clientUpdatedAt')}::text[], ${column('deletedAt')}::text[]
+        ${column('restartedOn')}::text[], ${column('unitMinutes')}::float8[], ${plans.map((plan) => json(plan.method))}::text[],
+        ${column('clientUpdatedAt')}::text[], ${column('deletedAt')}::text[]
       ) AS t(id, habit_key, deed_slug, title, unit, amount, ceiling, active_days, slots, rule, created_on,
              amount_changed_on, ebb_since, season, paused_on, resumed_on, established_on, slot_anchors, loops,
-             minimum, start_amount, restarted_on, unit_minutes, client_updated_at, deleted_at)
+             minimum, start_amount, restarted_on, unit_minutes, method, client_updated_at, deleted_at)
       ON CONFLICT ("id") DO UPDATE SET
         "habitKey" = EXCLUDED."habitKey", "deedSlug" = EXCLUDED."deedSlug", "title" = EXCLUDED."title",
         "unit" = EXCLUDED."unit", "amount" = EXCLUDED."amount", "ceiling" = EXCLUDED."ceiling",
@@ -318,7 +344,8 @@ export class PracticeSyncService {
         "pausedOn" = EXCLUDED."pausedOn", "resumedOn" = EXCLUDED."resumedOn", "establishedOn" = EXCLUDED."establishedOn",
         "slotAnchors" = EXCLUDED."slotAnchors", "loops" = EXCLUDED."loops",
         "minimum" = EXCLUDED."minimum", "startAmount" = EXCLUDED."startAmount", "restartedOn" = EXCLUDED."restartedOn",
-        "unitMinutes" = EXCLUDED."unitMinutes", "clientUpdatedAt" = EXCLUDED."clientUpdatedAt", "updatedAt" = EXCLUDED."updatedAt",
+        "unitMinutes" = EXCLUDED."unitMinutes", "method" = EXCLUDED."method",
+        "clientUpdatedAt" = EXCLUDED."clientUpdatedAt", "updatedAt" = EXCLUDED."updatedAt",
         "deletedAt" = EXCLUDED."deletedAt"
       WHERE "HabitPlan"."userId" = EXCLUDED."userId"
         AND "HabitPlan"."clientUpdatedAt" <= EXCLUDED."clientUpdatedAt"`;
@@ -327,20 +354,36 @@ export class PracticeSyncService {
   /**
    * practice-core `mergeLogEntry`: the later correction wins (null = oldest), then the larger amount, so plain
    * logging never goes down and an undo of «تمّ» is not undone by a device that still holds the old amount.
+   * A log without the `madeUp` key (an older app build) leaves the stored one, unless the new amount no longer goes with
+   * it (practice-core `madeUpFits`). At the same correction and amount, a make-up only one side knows is kept
+   * (`mergeLogEntry`).
    */
   private async upsertLogs(tx: Tx, request: SyncRequest): Promise<void> {
-    if (request.logs.length === 0) return;
+    await this.upsertLogRows(tx, request.logs.filter((log) => log.madeUp !== undefined), true);
+    await this.upsertLogRows(tx, request.logs.filter((log) => log.madeUp === undefined), false);
+  }
+
+  private async upsertLogRows(tx: Tx, logs: readonly LogWire[], sendsMadeUp: boolean): Promise<void> {
+    if (logs.length === 0) return;
     await tx.$executeRaw`
-      INSERT INTO "HabitLog" ("planId", "date", "amount", "correctedAt", "updatedAt")
-      SELECT t.plan_id, t.date::date, t.amount, t.corrected_at::timestamp(3), now() AT TIME ZONE 'UTC'
+      INSERT INTO "HabitLog" ("planId", "date", "amount", "correctedAt", "slips", "madeUpOn", "madeUpBy", "updatedAt")
+      SELECT t.plan_id, t.date::date, t.amount, t.corrected_at::timestamp(3), t.slips, t.made_up_on::date, t.made_up_by, now() AT TIME ZONE 'UTC'
       FROM unnest(
-        ${request.logs.map((log) => log.planId)}::text[], ${request.logs.map((log) => log.date)}::text[],
-        ${request.logs.map((log) => log.amount)}::float8[], ${request.logs.map((log) => log.correctedAt ?? null)}::text[]
-      ) AS t(plan_id, date, amount, corrected_at)
+        ${logs.map((log) => log.planId)}::text[], ${logs.map((log) => log.date)}::text[],
+        ${logs.map((log) => log.amount)}::float8[], ${logs.map((log) => log.correctedAt ?? null)}::text[],
+        ${logs.map((log) => log.slips ?? null)}::int[], ${logs.map((log) => log.madeUp?.on ?? null)}::text[],
+        ${logs.map((log) => log.madeUp?.by ?? null)}::text[]
+      ) AS t(plan_id, date, amount, corrected_at, slips, made_up_on, made_up_by)
       ON CONFLICT ("planId", "date") DO UPDATE SET
-        "amount" = EXCLUDED."amount", "correctedAt" = EXCLUDED."correctedAt", "updatedAt" = EXCLUDED."updatedAt"
+        "amount" = EXCLUDED."amount", "correctedAt" = EXCLUDED."correctedAt", "slips" = EXCLUDED."slips", "updatedAt" = EXCLUDED."updatedAt",
+        "madeUpOn" = CASE WHEN ${sendsMadeUp} THEN EXCLUDED."madeUpOn"
+          WHEN ("HabitLog"."madeUpBy" IS NULL) = (EXCLUDED."amount" > 0) THEN "HabitLog"."madeUpOn" END,
+        "madeUpBy" = CASE WHEN ${sendsMadeUp} THEN EXCLUDED."madeUpBy"
+          WHEN ("HabitLog"."madeUpBy" IS NULL) = (EXCLUDED."amount" > 0) THEN "HabitLog"."madeUpBy" END
       WHERE (COALESCE("HabitLog"."correctedAt", '-infinity'::timestamp), "HabitLog"."amount")
-          < (COALESCE(EXCLUDED."correctedAt", '-infinity'::timestamp), EXCLUDED."amount")`;
+          < (COALESCE(EXCLUDED."correctedAt", '-infinity'::timestamp), EXCLUDED."amount")
+        OR ("HabitLog"."madeUpOn" IS NULL AND EXCLUDED."madeUpOn" IS NOT NULL
+          AND "HabitLog"."correctedAt" = EXCLUDED."correctedAt" AND "HabitLog"."amount" = EXCLUDED."amount")`;
   }
 
   private async upsertRelatives(tx: Tx, userId: string, relatives: RelativeWire[]): Promise<void> {

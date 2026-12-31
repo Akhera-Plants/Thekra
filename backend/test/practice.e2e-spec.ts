@@ -5,12 +5,13 @@
  */
 
 import { INestApplication } from '@nestjs/common';
+import { DEFAULT_METHOD_CONFIG, MAX_EXCUSED_DAYS } from '@thekra/practice-core';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { QF_MAWDU, QF_OCR, QF_OCR_VERIFIED, QF_UNGRADED, seedTestFixtures } from './fixtures/seed-test-fixtures.js';
 import { truncateAll } from './helpers/reset-db.js';
-import { closeTestApp, createTestApp } from './helpers/test-app.js';
+import { adminAuthHeaders, closeTestApp, createTestApp, userAuthHeaders } from './helpers/test-app.js';
 
 const SEED_VERSE = '00000000-0000-4000-8000-000000000001'; // Al-Hujurat 49:12
 const UNKNOWN = '00000000-0000-4000-8000-00000000dead';
@@ -56,6 +57,7 @@ const PHASE2_PLAN_DEFAULTS = {
   startAmount: null,
   restartedOn: null,
   unitMinutes: null,
+  method: null,
 };
 const planOut = <T extends object>(plan: T) => ({ ...PHASE2_PLAN_DEFAULTS, ...plan });
 const relativeOut = <T extends object>(relative: T) => ({ circle: 'kin', ...relative });
@@ -81,8 +83,8 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
 
   it('GET /v1/practice/catalog → 200 { data: { occasions, habits, sinPrograms } }, CDN-cached', async () => {
     const res = await request(server()).get('/v1/practice/catalog').expect(200);
-    expect(Object.keys(res.body.data)).toEqual(['occasions', 'habits', 'sinPrograms', 'deedBranches', 'stories', 'mujahada']);
-    expect(Object.keys(res.body.data.sinPrograms)).toEqual(['review', 'common', 'programs', 'moment']);
+    expect(Object.keys(res.body.data)).toEqual(['occasions', 'habits', 'customMakeUp', 'sinReturns', 'sinPrograms', 'deedBranches', 'stories', 'mujahada']);
+    expect(Object.keys(res.body.data.sinPrograms)).toEqual(['review', 'common', 'tracks', 'programs', 'moment']);
     expect(res.body.data.occasions.find((o: { key: string }) => o.key === 'arafah')).toMatchObject({
       deed: 'siyam',
       rule: { kind: 'hijriYearly', month: 12, day: 9 },
@@ -364,6 +366,35 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     await sync(other.auth, { since: null, changes: { plans: plans.slice(0, 50) } }).expect(200);
   });
 
+  it('W1-13: two parallel syncs of 26 plans each cannot pass the 50-plan limit together', async () => {
+    const { auth } = await register();
+    const batch = (prefix: string) =>
+      Array.from({ length: 26 }, (_, i) => ({ ...PLAN, id: `${prefix}-4444-4444-8444-${String(i).padStart(12, '0')}` }));
+    const results = await Promise.all([
+      sync(auth, { since: null, changes: { plans: batch('55555555') } }),
+      sync(auth, { since: null, changes: { plans: batch('66666666') } }),
+    ]);
+    expect(results.map((res) => res.status).sort()).toEqual([200, 422]);
+    expect((await request(server()).get('/v1/me/practice').set(auth).expect(200)).body.data.plans).toHaveLength(26);
+  });
+
+  it('W1-11: a device clock in 2099 does not win against a later edit', async () => {
+    const { auth } = await register();
+    const id = 'abcdefab-1111-4111-8111-000000000011';
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id, title: 'from 2099', clientUpdatedAt: '2099-01-01T00:00:00.000Z' }] } }).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id, title: 'correct', clientUpdatedAt: new Date().toISOString() }] } }).expect(200);
+    const plans = (await request(server()).get('/v1/me/practice').set(auth).expect(200)).body.data.plans as { id: string; title: string }[];
+    expect(plans.find((plan) => plan.id === id)?.title).toBe('correct');
+  });
+
+  it('W1-12: a log dated 2099 is refused', async () => {
+    const { auth } = await register();
+    const id = 'abcdefab-1111-4111-8111-000000000012';
+    await sync(auth, { since: null, changes: { plans: [{ ...PLAN, id }] } }).expect(200);
+    await sync(auth, { since: null, changes: { logs: [{ planId: id, date: '2099-01-01', amount: 1 }] } }).expect(400);
+  });
+
   it('stores the sin vault opaquely with an optimistic version', async () => {
     const { auth } = await register();
     const none = await request(server()).get('/v1/me/sin-vault').set(auth).expect(200);
@@ -432,8 +463,10 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(bad.body.error.code).toBe('PRACTICE_INVALID');
     await sync(auth, { since: null, changes: { relatives: [{ ...sick, circle: 'colleagues' }] } }).expect(400);
     await sync(auth, { since: null, changes: { settings: { excusedDays: ['2026-10-27', '2026-10-26'], clientUpdatedAt: T(40) } } }).expect(400);
-    const tooMany = Array.from({ length: 61 }, (_, i) => new Date(Date.UTC(2026, 7, 1 + i)).toISOString().slice(0, 10));
-    await sync(auth, { since: null, changes: { settings: { excusedDays: tooMany, clientUpdatedAt: T(40) } } }).expect(400);
+    // The server takes as many hard days as practice-core keeps (a running count reads them all), and not one more.
+    const daysFrom = (n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10));
+    await sync(auth, { since: null, changes: { settings: { excusedDays: daysFrom(MAX_EXCUSED_DAYS), clientUpdatedAt: T(29) } } }).expect(200);
+    await sync(auth, { since: null, changes: { settings: { excusedDays: daysFrom(MAX_EXCUSED_DAYS + 1), clientUpdatedAt: T(40) } } }).expect(400);
 
     const exported = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
     expect(exported.body.data.practice.relatives).toEqual([expect.objectContaining({ id: rid, circle: 'sick' })]);
@@ -567,7 +600,8 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     const data = first.body.data;
     // jsonb reorders keys; the server returns the canonical order the device sent.
     expect(JSON.stringify(data.settings.qada)).toBe(JSON.stringify(qada));
-    expect(data.settings).toMatchObject({ dayStates: settings.dayStates, lightenCovered: false, reciter: 'sudais', reviewDay: 4 });
+    // The reason of the excused day («سفر», from an older app) is dropped; the day stays excused.
+    expect(data.settings).toMatchObject({ excusedDays: ['2026-10-28'], dayStates: [settings.dayStates[0]], lightenCovered: false, reciter: 'sudais', reviewDay: 4 });
     expect(data.plans[0]).toMatchObject({ minimum: 2, startAmount: 1, restartedOn: '2026-10-28', unitMinutes: 2.5 });
     expect(data.reflections).toEqual([{ planId: PLAN_ID, date: '2026-10-28', helped: 'صحبة', hard: null, note: 'يوم هادئ', clientUpdatedAt: T(10) }]);
     expect(data.qadaLogs).toEqual([{ date: '2026-10-28', prayer: 'fajr', count: 2, clientUpdatedAt: T(10) }]);
@@ -624,6 +658,69 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(exported.body.data.practice.reflections).toHaveLength(1);
   });
 
+  it('round 10: the gender survives an older app, and the reason of an excused day is stored and served nowhere', async () => {
+    const { auth, userId } = await register();
+    const base = { hijriOffset: 0, reminderTimes: [], excusedDays: ['2026-12-20'] };
+    const shari = [{ date: '2026-12-20', state: 'shari' }];
+    await sync(auth, { since: null, changes: { settings: { ...base, gender: 'female', dayStates: shari, clientUpdatedAt: T(10) } } }).expect(200);
+    const old = await sync(auth, { since: null, changes: { settings: { ...base, hijriOffset: 1, clientUpdatedAt: T(20) } } }).expect(200);
+    expect(old.body.data.settings).toMatchObject({ hijriOffset: 1, gender: 'female', excusedDays: ['2026-12-20'], dayStates: null });
+    const exported = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
+    expect(JSON.stringify(exported.body)).not.toContain('shari');
+    expect(JSON.stringify(await prisma.practiceSettings.findUnique({ where: { userId } }))).not.toContain('shari');
+    // A reason stored before this rule stays in the row, and is not served; the day is still excused.
+    await prisma.practiceSettings.update({ where: { userId }, data: { dayStates: [{ date: '2026-12-20', state: 'sick' }] } });
+    const pulled = await sync(auth, { since: null, changes: {} }).expect(200);
+    expect(pulled.body.data.settings).toMatchObject({ excusedDays: ['2026-12-20'], dayStates: null });
+    const after = await request(server()).get('/v1/auth/me/export').set(auth).expect(200);
+    expect(JSON.stringify(after.body.data.practice.settings)).not.toContain('sick');
+    const cleared = await sync(auth, { since: null, changes: { settings: { ...base, gender: null, clientUpdatedAt: T(30) } } }).expect(200);
+    expect(cleared.body.data.settings.gender).toBeNull();
+  });
+
+  it('round 10: a made-up day and a return survive an older app while they still go with the amount', async () => {
+    const { auth } = await register();
+    const plan = { ...PLAN, id: 'a1010101-8888-4888-8888-888888888888', clientUpdatedAt: T(1) };
+    const log = (extra: object) => ({ planId: plan.id, date: '2026-10-27', amount: 0, correctedAt: T(10), ...extra });
+    const send = async (extra: object) => {
+      const res = await sync(auth, { since: null, changes: { plans: [plan], logs: [log(extra)] } }).expect(200);
+      return res.body.data.logs[0];
+    };
+    const back = { on: '2026-10-28', by: 'deed-tawba' };
+    expect(await send({ madeUp: null })).not.toHaveProperty('madeUp');
+    // The same correction, from the copy that knows the return.
+    expect((await send({ madeUp: back })).madeUp).toEqual(back);
+    // An older build: the same entry again, then a newer one with no such key.
+    expect((await send({})).madeUp).toEqual(back);
+    expect((await send({ correctedAt: T(20) })).madeUp).toEqual(back);
+    // It counts the day as kept: a return no longer goes with it.
+    expect(await send({ amount: 1, correctedAt: T(30) })).not.toHaveProperty('madeUp');
+    expect((await send({ amount: 1, correctedAt: T(40), madeUp: { on: '2026-10-28' } })).madeUp).toEqual({ on: '2026-10-28' });
+    expect((await send({ amount: 2, correctedAt: T(50) })).madeUp).toEqual({ on: '2026-10-28' });
+    expect(await send({ amount: 2, correctedAt: T(55), madeUp: null })).not.toHaveProperty('madeUp');
+    expect(await send({ correctedAt: T(59) })).toMatchObject({ amount: 0 });
+  });
+
+  it('round 10: only the admin reaches the numbers of the method; everyone reads what is in force', async () => {
+    const path = '/v1/admin/practice-method';
+    const inForce = async () => (await request(server()).get('/v1/practice/method').expect(200)).body.data;
+    const config = { ...DEFAULT_METHOD_CONFIG, usualDeedShare: 0.7, graceDays: 5 };
+    const user = await userAuthHeaders(app);
+    await request(server()).get(path).expect(401);
+    await request(server()).patch(path).send({ config }).expect(401);
+    await request(server()).get(path).set(user).expect(403);
+    await request(server()).patch(path).set(user).send({ config }).expect(403);
+    expect(await inForce()).toEqual({ ...DEFAULT_METHOD_CONFIG });
+
+    const admin = await adminAuthHeaders(app);
+    const refused = await request(server()).patch(path).set(admin).send({ config: { ...config, usualDeedShare: 1.2 } }).expect(400);
+    expect(refused.body.error.code).toBe('PRACTICE_METHOD_INVALID');
+    expect(await inForce()).toEqual({ ...DEFAULT_METHOD_CONFIG });
+    await request(server()).patch(path).set(admin).send({ config }).expect(200);
+    expect(await inForce()).toEqual(config);
+    await prisma.practiceMethodSettings.deleteMany();
+  });
+
   it('round 8: «قضاء الصيام» syncs with the settings; an older app that omits it keeps it', async () => {
     const { auth } = await register();
     const record = { owed: 10, done: 3, startedOn: '2026-12-21' };
@@ -639,6 +736,16 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     const removed = await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: null, clientUpdatedAt: T(30) } } }).expect(200);
     expect(removed.body.data.settings.fastingQada).toBeNull();
     await sync(auth, { since: null, changes: { settings: { ...base, fastingQada: { ...record, done: 11 }, clientUpdatedAt: T(40) } } }).expect(400);
+  });
+
+  it('cycle 2 (ر4): at most the newest 60 excused and «حال يومي» days are kept and served, what older apps accept', async () => {
+    const { auth } = await register();
+    const dates = Array.from({ length: 100 }, (_, i) => new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10));
+    const states = dates.map((date) => ({ date, state: 'busy' }));
+    const base = { hijriOffset: 0, reminderTimes: [] };
+    const res = await sync(auth, { since: null, changes: { settings: { ...base, excusedDays: dates, dayStates: states, clientUpdatedAt: T(10) } } }).expect(200);
+    expect(res.body.data.settings.excusedDays).toEqual(dates.slice(40));
+    expect(res.body.data.settings.dayStates).toEqual(states.slice(40));
   });
 
   it('export carries practice data and the vault ciphertext; DELETE /auth/me cascades all of it', async () => {
@@ -690,12 +797,12 @@ describe('Practice, calendar and account endpoints (e2e)', () => {
     expect(await prisma.relativeContact.count({ where: { relativeId: '66666666-6666-4666-8666-666666666666' } })).toBe(0);
     expect(await prisma.sinVault.count({ where })).toBe(0);
 
-    // The access token is stateless and still verifies, but the account is gone.
-    expect((await request(server()).get('/v1/me/practice').set(auth).expect(404)).body.error.code).toBe('RESOURCE_NOT_FOUND');
-    await sync(auth, { since: null, changes: { plans: [PLAN] } }).expect(404);
-    await request(server()).get('/v1/me/sin-vault').set(auth).expect(404);
-    await request(server()).put('/v1/me/sin-vault').set(auth).send({ ...VAULT, version: 0 }).expect(404);
-    await request(server()).get('/v1/auth/me/export').set(auth).expect(404);
+    // The account is gone, so its access token stops at the guard (round 10: JwtStrategy reads the account).
+    expect((await request(server()).get('/v1/me/practice').set(auth).expect(401)).body.error.code).toBe('UNAUTHENTICATED');
+    await sync(auth, { since: null, changes: { plans: [PLAN] } }).expect(401);
+    await request(server()).get('/v1/me/sin-vault').set(auth).expect(401);
+    await request(server()).put('/v1/me/sin-vault').set(auth).send({ ...VAULT, version: 0 }).expect(401);
+    await request(server()).get('/v1/auth/me/export').set(auth).expect(401);
     await request(server()).delete('/v1/auth/me').set(auth).send({ password }).expect(401);
     await request(server()).post('/v1/auth/login').send({ email, password }).expect(401);
     await request(server()).post('/v1/auth/refresh').send({ refreshToken }).expect(401);

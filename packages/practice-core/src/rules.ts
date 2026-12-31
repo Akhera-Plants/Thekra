@@ -5,7 +5,7 @@
  * (see `hijri.ts`). Expansion is day by day, so every rule kind behaves the same way at month and year edges.
  */
 import { addDays, diffDays, isValidDate, toDayNumber, fromDayNumber, weekday, type LocalDate } from './dates.js';
-import { assertHijriOffset, toHijri } from './hijri.js';
+import { assertHijriOffset, isHijriSupported, toHijri } from './hijri.js';
 
 export type Rule =
   | { kind: 'daily' }
@@ -172,4 +172,20 @@ export function nextOccurrences(rule: Rule, from: LocalDate, count: number, opts
     if (matches(rule, date, off)) out.push(date);
   }
   return out;
+}
+
+/** True for a rule that reads the Hijri calendar (it cannot be evaluated without Umm al-Qura). */
+export function isHijriRule(rule: Rule): boolean {
+  return rule.kind === 'hijriMonthDays' || rule.kind === 'hijriYearly' || rule.kind === 'hijriWindow';
+}
+
+/**
+ * True on a day whose fast is forbidden: the two Eids (1 Shawwal, 10 Dhu al-Hijja) and the days of Tashriq (11–13 Dhu
+ * al-Hijja), by Umm al-Qura and the user's offset. False when the runtime has no Umm al-Qura (the day is unknown).
+ * No fasting habit asks, and no fasting occasion is offered, on such a day.
+ */
+export function isForbiddenFastingDay(date: LocalDate, hijriOffset = 0): boolean {
+  if (!isValidDate(date) || !isHijriSupported()) return false;
+  const h = toHijri(date, hijriOffset);
+  return (h.month === 10 && h.day === 1) || (h.month === 12 && h.day >= 10 && h.day <= 13);
 }

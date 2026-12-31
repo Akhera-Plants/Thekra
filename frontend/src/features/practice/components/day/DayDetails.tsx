@@ -15,6 +15,11 @@ import {
   didItBox,
   diffDays,
   eveningOf,
+  isDayEditable,
+  isPeopleRight,
+  reviewHabits,
+  shownDayState,
+  peopleRightDay,
   FARD_LABELS,
   FARD_PRAYERS,
   programDayDetails,
@@ -24,6 +29,7 @@ import {
   type DayLogState,
   type HabitDayDetail,
   type HeartData,
+  unmarkMadeUp,
   type Plan,
   type Reflection,
   type SinProgram,
@@ -43,6 +49,9 @@ import type { WirdContext } from '../../hooks/useWirdContext';
 import { CheckControl } from '../hub/AgendaRows';
 import { CoveredGate } from '../lighten/CoveredGate';
 import { usePlanWords } from '../plan-words';
+import { useDayStateName } from '../wird/DayStateMenu';
+import { MadeUpLine } from '../wird/MakeUpSection';
+import { RightDayEntry } from '../wird/PeopleRight';
 import { cn } from '@/lib/utils';
 
 /** The weekly review that covers `date` (the week of seven days ending on its review day), if saved. */
@@ -50,10 +59,14 @@ export function weeklyReviewFor(heart: HeartData, date: string): WeeklyReview | 
   return heart.weekly.find((w) => w.weekOf >= date && diffDays(date, w.weekOf) <= 6);
 }
 
-/** The words of a day's state for one habit (calm: «لم تتم», never «فاتتك»). */
+/** The words of a day's state for one habit (calm: «لم تتم», never «فاتتك»); people's rights have two of their own. */
 export function useDayLogWord() {
   const t = useTranslations('practice.dayDetails.state');
-  return (state: DayLogState) => t(state);
+  const tRights = useTranslations('practice.rights');
+  return (state: DayLogState, plan?: Plan, date?: string) => {
+    const right = plan && date && isPeopleRight(plan) ? peopleRightDay(plan, date) : null;
+    return right ? tRights(right) : t(plan ? shownDayState(plan, state) : state);
+  };
 }
 
 interface DayDetailsProps {
@@ -72,14 +85,15 @@ interface DayDetailsProps {
  */
 export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetailsProps) {
   const t = useTranslations('practice.dayDetails');
-  const tState = useTranslations('practice.dayState.states');
+  const nameOfState = useDayStateName();
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { snapshot, today, planDays } = context;
   const { store } = snapshot;
   const details = useMemo(() => dayDetails(store, date, today, planDays), [store, date, today, planDays]);
   // A day the habit did not ask for still shows when something was logged or written on it (round 7, C4).
   const rows = details.habits.filter((h) => (h.state !== 'notAsked' && h.state !== 'archived') || h.done > 0 || h.reflection !== null);
-  const slipped = rows.filter((h) => countsAsNotDone(h.state));
+  // «تعلّم من الخطأ» counts days and lowers amounts: people's rights have neither.
+  const slipped = rows.filter((h) => countsAsNotDone(h.state) && !store.plans.some((p) => p.id === h.planId && isPeopleRight(p)));
   const fardMarked = FARD_PRAYERS.flatMap((prayer) => {
     const status = details.fard[prayer];
     return status ? [{ prayer, status }] : [];
@@ -93,7 +107,7 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
       {bare ? null : <h3 className="text-xl font-medium">{formatGregorian(date, locale, true)}</h3>}
       {details.dayState.state !== 'normal' ? (
         <p className="text-sm leading-7 text-muted-foreground">
-          {t('dayState', { state: details.dayState.legacy && details.dayState.state === 'sick' ? tState('legacySick') : tState(details.dayState.state) })}
+          {t('dayState', { state: nameOfState(details.dayState) })}
         </p>
       ) : null}
 
@@ -128,7 +142,7 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
       ) : null}
 
       <CoveredGate store={store} as="block">
-        {(programs) => <ProgramDay programs={programs} date={date} />}
+        {(programs) => <ProgramDay programs={programs} date={date} habits={context.habits} />}
       </CoveredGate>
 
       {slipped.length > 0 && date < today ? (
@@ -137,7 +151,7 @@ export function DayDetailsPanel({ context, heart, date, bare = false }: DayDetai
             {t('slipTitle')}
           </h4>
           {review ? (
-            <SavedReview review={review} />
+            <SavedReview review={review} plans={store.plans} />
           ) : (
             <div className="flex flex-col items-start gap-2">
               <p className="text-sm leading-7 text-muted-foreground">{evening ? t('eveningSaved') : t('noReview')}</p>
@@ -166,7 +180,11 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
   const words = usePlanWords(plan, habitOf(plan, habits));
   const questionId = useId();
   // Owner 2026-12-21: one «فعلتها» box that toggles, in place of «فعلتها / لم أفعل».
-  const box = didItBox(row.state, date, today);
+  // A day made up, or answered with a good deed, has that answer and its «تراجع» in place of the box.
+  const { madeUp } = row;
+  const isRight = isPeopleRight(plan);
+  const box = madeUp || isRight ? null : didItBox(row.state, date, today);
+  const handleUndoMadeUp = useCallback(() => updateStore((s) => updatePlan(s, plan.id, (p) => unmarkMadeUp(p, date))), [plan.id, date]);
   const handleToggle = useCallback(() => {
     const did = box !== true;
     updateStore((s) => updatePlan(s, plan.id, (p) => (did ? answerDidIt(s, p, date, today) : answerDidNot(p, date, today))));
@@ -179,11 +197,11 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
           <Link href={`/practice/habits/${plan.id}`} className="text-base leading-7 font-medium break-words hover:underline" lang={words.titleLang}>
             {words.title}
           </Link>
-          {row.done > 0 ? (
+          {row.done > 0 && !isRight ? (
             <span className="text-sm text-muted-foreground">{t('amount', { done: words.amount(row.done), required: words.amount(row.required) })}</span>
           ) : null}
         </div>
-        <StateChip state={row.state} label={word(row.state)} />
+        <StateChip state={row.state} label={word(row.state, plan, date)} />
       </div>
       {box !== null ? (
         <div className="-ms-2 flex items-center gap-1">
@@ -193,6 +211,8 @@ function HabitDayRow({ row, plan, context, date }: { row: HabitDayDetail; plan: 
           </p>
         </div>
       ) : null}
+      {isRight && isDayEditable(date, today) ? <RightDayEntry plan={plan} title={words.title} date={date} today={today} habits={habits} /> : null}
+      {madeUp && !(isRight && isDayEditable(date, today)) ? <MadeUpLine madeUp={madeUp} habits={habits} onUndo={isDayEditable(madeUp.on, today) ? handleUndoMadeUp : undefined} /> : null}
       {row.reflection ? <ReflectionLines reflection={row.reflection} /> : null}
     </li>
   );
@@ -228,7 +248,7 @@ export function ReflectionLines({ reflection, sin = false }: { reflection: Pick<
     <dl className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       {items.map((item) => (
         <div key={item.key} className="flex flex-col gap-1 px-4 py-3">
-          <dt className="text-[13px] leading-6 text-muted-foreground">{item.label}</dt>
+          <dt className="text-[0.8125rem] leading-6 text-muted-foreground">{item.label}</dt>
           <dd className="text-base leading-7 break-words whitespace-pre-line">{item.text}</dd>
         </div>
       ))}
@@ -236,16 +256,17 @@ export function ReflectionLines({ reflection, sin = false }: { reflection: Pick<
   );
 }
 
-function SavedReview({ review }: { review: WeeklyReview }) {
+function SavedReview({ review, plans }: { review: WeeklyReview; plans: readonly Plan[] }) {
   const t = useTranslations('practice.dayDetails');
   const tWeekly = useTranslations('practice.heart.weekly');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
+  const { weak } = reviewHabits(review, plans);
   return (
     <div className="flex flex-col gap-1 text-sm leading-7">
       <p className="font-medium">{t('reviewSaved', { date: formatGregorian(review.weekOf, locale) })}</p>
-      {review.weak.length > 0 ? (
+      {weak.length > 0 ? (
         <p className="text-muted-foreground">
-          {review.weak.map((w) => `${w.title} (${tWeekly('missed', { count: w.missed, n: formatDigits(w.missed) })})`).join(locale === 'ar' ? '، ' : ', ')}
+          {weak.map((w) => `${w.title} (${tWeekly('missed', { count: w.missed, n: formatDigits(w.missed) })})`).join(locale === 'ar' ? '، ' : ', ')}
         </p>
       ) : null}
       {review.message ? <p className="break-words">«{review.message}»</p> : null}
@@ -313,7 +334,7 @@ export function LearnFromSlip({ plan, store, today, context, habitTitle }: { pla
         ) : null}
         <li>{t('wayBack', { amount: words.amount(back) })}</li>
       </ul>
-      <Link href="/practice/strategies" className="text-link self-start text-sm">
+      <Link href="/practice/strategies" className="outline-button button-wrap self-start px-3 text-sm">
         {t('strategies')}
       </Link>
     </div>
@@ -321,7 +342,7 @@ export function LearnFromSlip({ plan, store, today, context, habitTitle }: { pla
 }
 
 /** The «تخفَّف» part of a day: each running program's check-in, its two answers and note. Only rendered when open. */
-function ProgramDay({ programs, date }: { programs: SinProgram[]; date: string }) {
+function ProgramDay({ programs, date, habits }: { programs: SinProgram[]; date: string; habits: WirdContext['habits'] }) {
   const t = useTranslations('practice.dayDetails');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const sins = useSinNames(locale);
@@ -338,6 +359,7 @@ function ProgramDay({ programs, date }: { programs: SinProgram[]; date: string }
             {checkIn ? (
               <>
                 <span className="text-muted-foreground">{t(`checkIn.${checkInState(checkIn)}`)}</span>
+                {checkIn.returned ? <MadeUpLine madeUp={checkIn.returned} habits={habits} /> : null}
                 <ReflectionLines reflection={checkIn} sin />
               </>
             ) : (

@@ -8,8 +8,9 @@ import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { BookHeart, Check, Feather, Leaf, Sprout } from 'lucide-react-native';
+import { BookHeart, Check, Feather, Leaf, MoonStar, Plus, Sprout } from 'lucide-react-native';
 import { usePracticeCatalog } from '@/lib/api/practice';
+import { pick } from '@/lib/practice/catalog-types';
 import { usePracticeAccess } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
@@ -20,7 +21,11 @@ import { Button, ListRow, Section, Text } from '@/ui';
 
 const makeStyles = (_t: Theme) => ({
   stack: { gap: space.md },
+  chapter: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: space.sm },
 });
+
+/** A chapter's pointer to «محاسبة المساء» (catalog `see`). */
+const SEE_EVENING_REVIEW = 'evening-review';
 
 /** «من شعب الإيمان» on a sin or good-deed page: each branch of the topic, opening its page. */
 export function TopicBranchLinks({ branches }: { branches: readonly TopicBranchDto[] | undefined }) {
@@ -83,9 +88,36 @@ export function DeedHabitAction({ deed }: { deed: string }) {
   // «في خطتك» only for the visitor's own habits: a copy linked to an account waits for its sign-in.
   const isPlanShown = usePracticeAccess() === 'open';
   const habits = catalog.data?.habits.filter((h) => h.deed === deed) ?? [];
+  const styles = useStyles(makeStyles);
   const habit = habits.find((h) => !h.people && h.kind !== 'periodic') ?? habits[0];
   if (!habit) return null;
   const plan = isPlanShown ? plans.find((p) => (p.habitKey ?? p.id) === habit.key) : undefined;
+  // A chapter of good (catalog `track: chapter`, owner 2026-12-22) is not a habit: it points to the habits under it.
+  if (habit.track === 'chapter' && !plan) {
+    const see = habit.see ?? [];
+    const pointed = see.flatMap((key) => catalog.data?.habits.find((h) => h.key === key) ?? []);
+    if (see.length === 0) return null;
+    return (
+      <View style={styles.chapter}>
+        <Text variant="small" tone="muted">
+          {t(pointed.length > 0 ? 'topic.chapterSee' : 'topic.chapterEvening')}
+        </Text>
+        {pointed.map((h) => (
+          <Button
+            key={h.key}
+            label={pick(h, 'title', locale)}
+            icon={Plus}
+            variant="outline"
+            size="sm"
+            onPress={() => router.push({ pathname: '/practice/add', params: { habit: h.key } })}
+          />
+        ))}
+        {see.includes(SEE_EVENING_REVIEW) ? (
+          <Button label={t('topic.eveningReview')} icon={MoonStar} variant="outline" size="sm" onPress={() => router.push('/habits?tab=review')} />
+        ) : null}
+      </View>
+    );
+  }
   if (plan && !habit.people) {
     return (
       <Button label={t('topic.inPlan')} icon={Check} variant="outline" size="sm" onPress={() => router.push(`/practice/plan/${plan.id}`)} />

@@ -18,6 +18,9 @@ backend/generated/
 .env.local
 .env.*.local
 
+# Account e-mails written by the API in development (they hold live links)
+backend/.dev-mail/
+
 # Tests / coverage
 coverage/
 frontend/test-results/

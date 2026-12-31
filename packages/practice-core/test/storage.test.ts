@@ -126,7 +126,7 @@ describe('parseStore', () => {
       relatives: [store.relatives[0], { ...store.relatives[0], id: 'r2', name: 'خالتي 0791234567' }, 'x'],
       programs: [
         { ...store.programs[0], checkIns: [...(store.programs[0]?.checkIns ?? []), { date: 'bad', value: 'held' }] },
-        { sinSlug: 'ghiba', category: 'haqq_ibad', path: 'gradual', startedOn: '2026-10-01', checkIns: [] },
+        { sinSlug: 'ghiba', category: 'haqq_ibad', path: 'other', startedOn: '2026-10-01', checkIns: [] },
       ],
       settings: { hijriOffset: 5, reminderTimes: ['08:00', '25:00'], freeMinutesPerDay: 9999 },
       tombstones: [{ kind: 'plan', id: 'x', deletedAt: T1 }, { kind: 'plan', id: 'y' }, { kind: 'contact', id: 'nodate', deletedAt: T1 }],

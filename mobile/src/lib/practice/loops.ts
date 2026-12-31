@@ -124,6 +124,14 @@ export function loopLines(kind: LoopKind, loop: HabitLoop | SinLoop): { field: L
     .filter((line) => line.text !== '');
 }
 
+/**
+ * The closing line «ثم تعود الإشارة» names the cue: a habit loop shows it only once its cue is written (round 9 ت-19).
+ * A sin loop's «وتعود الحلقة إن لم تختر البديل» does not lean on a step, so it always shows.
+ */
+export function showsLoopReturn(kind: LoopKind, lines: readonly { field: LoopField }[]): boolean {
+  return kind === 'sin' || lines.some((line) => line.field === 'cue');
+}
+
 /** The habit's loops (none when absent). */
 export function habitLoops(plan: Plan): HabitLoop[] {
   return plan.loops ?? [];

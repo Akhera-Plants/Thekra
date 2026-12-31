@@ -90,7 +90,7 @@ const PLAN = {
 };
 
 const subscription = (n: number) => ({
-  endpoint: `https://push.example.test/send/${n}-${Math.random().toString(36).slice(2)}`,
+  endpoint: `https://fcm.googleapis.com/fcm/send/${n}-${Math.random().toString(36).slice(2)}`,
   keys: { p256dh: 'BKeyForTests_-', auth: 'AuthForTests' },
   timeZone: 'Asia/Amman',
   locale: 'ar',
@@ -153,8 +153,13 @@ describe('Web push (e2e)', () => {
     await sync(auth, { plans: [PLAN] });
     const rows = await prisma.pushReminder.findMany({ where: { subscriptionId: created.body.data.id }, orderBy: { fireAt: 'asc' } });
     // Two slots a day over 48 hours: three or four of them are still ahead, whatever the time of the run.
-    expect(rows.length).toBeGreaterThanOrEqual(3);
-    expect(rows.length).toBeLessThanOrEqual(4);
+    const slots = rows.filter((row) => row.key.startsWith('habit:'));
+    expect(slots.length).toBeGreaterThanOrEqual(3);
+    expect(slots.length).toBeLessThanOrEqual(4);
+    // «يوم لم تسجّله»: nothing was ever logged, so each evening ends the time of one past day; one a day.
+    const unlogged = rows.filter((row) => row.key.startsWith('unlogged:'));
+    expect(unlogged.length).toBe(rows.length - slots.length);
+    expect(unlogged.length).toBeLessThanOrEqual(2);
     expect(scheduler.scheduled.map((m) => m.id)).toEqual(expect.arrayContaining(rows.map((r) => r.messageId)));
     for (const message of scheduler.scheduled) expect(message.body).not.toContain('push.example.test');
 
@@ -163,9 +168,9 @@ describe('Web push (e2e)', () => {
     expect(scheduler.scheduled.length).toBe(before); // same reminders: nothing cancelled or re-published
 
     await sync(auth, { plans: [{ ...PLAN, amount: 2, clientUpdatedAt: '2026-10-28T10:10:00.000Z' }] });
-    expect(scheduler.cancelled).toEqual(expect.arrayContaining(rows.map((r) => r.messageId)));
-    const replanned = await prisma.pushReminder.findMany({ where: { subscriptionId: created.body.data.id } });
-    expect(replanned).toHaveLength(rows.length);
+    expect(scheduler.cancelled).toEqual(expect.arrayContaining(slots.map((r) => r.messageId)));
+    const replanned = await prisma.pushReminder.findMany({ where: { subscriptionId: created.body.data.id, key: { startsWith: 'habit:' } } });
+    expect(replanned).toHaveLength(slots.length);
 
     const message = scheduler.scheduled.find((m) => m.id === replanned[0]!.messageId)!;
     await request(server()).post('/v1/push/deliver').set('Content-Type', 'text/plain').send(message.body).expect(401);
@@ -232,13 +237,27 @@ describe('Web push (e2e)', () => {
     expect((await prisma.pushSubscription.findUnique({ where: { endpoint: sub.endpoint } }))?.userId).toBe(second.userId);
   });
 
+  it('does not move a browser to an account that knows only its endpoint (other keys)', async () => {
+    const owner = await register();
+    const other = await register();
+    const sub = subscription(9);
+    await request(server()).post('/v1/me/push/subscriptions').set(owner.auth).send(sub).expect(200);
+    const res = await request(server())
+      .post('/v1/me/push/subscriptions')
+      .set(other.auth)
+      .send({ ...sub, keys: { p256dh: 'BOtherKeys_-', auth: 'OtherAuth' } })
+      .expect(409);
+    expect(res.body.error.code).toBe('PUSH_ENDPOINT_TAKEN');
+    expect((await prisma.pushSubscription.findUnique({ where: { endpoint: sub.endpoint } }))?.userId).toBe(owner.userId);
+  });
+
   it('stores the browser\'s notification switches and plans with them', async () => {
     const { auth } = await register();
     await sync(auth, { plans: [{ ...PLAN, id: '77777777-7777-4777-8777-777777777777' }] });
-    const sub = { ...subscription(7), prefs: { habits: false, eveningNudge: true, eveningTime: '20:30', fridayReview: false } };
+    const sub = { ...subscription(7), prefs: { habits: false, eveningNudge: true, eveningTime: '20:30', unloggedReminder: false, fridayReview: false } };
     const created = await request(server()).post('/v1/me/push/subscriptions').set(auth).send(sub).expect(200);
     const stored = await prisma.pushSubscription.findUnique({ where: { id: created.body.data.id } });
-    expect(stored?.prefs).toMatchObject({ habits: false, eveningNudge: true, eveningTime: '20:30', fridayReview: false });
+    expect(stored?.prefs).toMatchObject({ habits: false, eveningNudge: true, eveningTime: '20:30', unloggedReminder: false, fridayReview: false });
     expect(stored?.prefs).not.toHaveProperty('privateMoment');
     const rows = await prisma.pushReminder.findMany({ where: { subscriptionId: created.body.data.id } });
     expect(rows.length).toBeGreaterThan(0);
@@ -255,6 +274,9 @@ describe('Web push (e2e)', () => {
     await request(server()).post('/v1/me/push/subscriptions').send(subscription(5)).expect(401);
     await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), timeZone: 'Mars/Base' }).expect(400);
     await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), endpoint: 'http://insecure.test/x' }).expect(400);
+    for (const endpoint of ['https://127.0.0.1:9443/x', 'https://169.254.169.254/', 'https://127.0.0.1.nip.io/', 'https://push.example.test/x']) {
+      await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), endpoint }).expect(400);
+    }
     await request(server()).post('/v1/me/push/subscriptions').set(auth).send({ ...subscription(5), locale: 'fr' }).expect(400);
   });
 

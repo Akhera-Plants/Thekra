@@ -160,8 +160,8 @@ describe('seal / open', () => {
     expect(json.programs[0].sinSlug).toBe('ghiba');
   });
 
-  it('rejects invalid programs (haqq_ibad cannot be gradual)', () => {
-    expect(() => sealPrograms([{ ...program(), path: 'gradual' }], key)).toThrow(VaultError);
+  it('rejects invalid programs', () => {
+    expect(() => sealPrograms([{ ...program(), path: 'other' as never }], key)).toThrow(VaultError);
   });
 
   it('throws a clear error when getRandomValues is unavailable', () => {

@@ -1,8 +1,10 @@
 'use client';
 
+import { useLayoutEffect, useRef } from 'react';
 import { ClipboardCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/shared/kit/button';
+import { useEdgeFade } from '@/hooks/use-edge-fade';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { HABITS_TABS, habitsTabOf, REVIEW_HREF } from './habits-tabs';
@@ -10,15 +12,31 @@ import { HABITS_TABS, habitsTabOf, REVIEW_HREF } from './habits-tabs';
 /**
  * The tab bar of «عاداتي» (owner 2026-12-11, reference underline tabs; an icon before each label, round 8): «الكل · عاداتي · فرائضي · توباتي · الأعمال
  * الدورية · السجل». Each tab is a link to its own route (so it is a `<nav>` with `aria-current`, not an ARIA tablist). On a narrow
- * phone the row scrolls sideways instead of cutting a label; the current tab is scrolled into view by the browser's
- * focus order, and the hairline under the row is the reference's.
+ * phone the row scrolls sideways instead of cutting a label, and opens with the current tab in the middle of it (in either
+ * direction); the hairline under the row is the reference's.
  */
 export function HabitsTabBar() {
   const t = useTranslations('practice.tabs');
   const current = habitsTabOf(usePathname());
+  const rowRef = useRef<HTMLUListElement>(null);
+  useEdgeFade(rowRef);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const tab = row?.querySelector('[aria-current="page"]');
+    if (!row || !tab) return;
+    const rowBox = row.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    // A distance on screen, so it holds for the negative `scrollLeft` of a right-to-left row; only this row moves.
+    row.scrollLeft += tabBox.left + tabBox.width / 2 - (rowBox.left + rowBox.width / 2);
+  }, [current]);
   return (
-    <nav aria-label={t('label')} className="w-full" data-tour="tabs">
-      <ul className="-mb-px flex w-full gap-1 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden">
+    <nav aria-label={t('label')} className="w-full border-b border-border" data-tour="tabs">
+      <ul
+        ref={rowRef}
+        className={cn(
+          'edge-fade -mb-px flex w-full gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:gap-4 [&::-webkit-scrollbar]:hidden',
+        )}
+      >
         {HABITS_TABS.map((tab) => {
           const active = current === tab.key;
           return (

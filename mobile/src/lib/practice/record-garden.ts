@@ -1,5 +1,5 @@
 /**
- * Where the flowers of «سجلّي › بستاني» sit in a bed (owner request 2026-12-19; the beds come from practice-core
+ * Where the flowers of «سجلّي › بستان العادات» sit in a bed (owner request 2026-12-19; the beds come from practice-core
  * `gardenBeds`). A bed is drawn as one SVG, so a tap is mapped back to its flower here. The month's flowers follow each
  * other in date order and wrap onto as many lines as the width needs; in Arabic the first place is on the right.
  */

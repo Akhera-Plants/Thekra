@@ -1,4 +1,4 @@
-import { ANCHOR_TEXT_MAX, BETA_NOTES_UI_ATTR, MARKABLE_SELECTOR } from './constants';
+import { ANCHOR_TEXT_MAX, BETA_NOTES_UI_ATTR, MARKABLE_SELECTOR, PRIVATE_NOTE_PATH_PREFIXES } from './constants';
 import type { IAnchorBox, IBetaNoteAnchor } from './types';
 
 const PAGE_ROOTS = new Set(['HTML', 'BODY', 'MAIN']);
@@ -36,8 +36,13 @@ function textOf(element: Element): string {
   return text.length > ANCHOR_TEXT_MAX ? `${text.slice(0, ANCHOR_TEXT_MAX)}…` : text;
 }
 
-export function anchorFor(element: Element): IBetaNoteAnchor {
-  return { selector: selectorFor(element), text: textOf(element) };
+export function isPrivateNotePath(path: string): boolean {
+  return PRIVATE_NOTE_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}-`) || path.startsWith(`${prefix}/`));
+}
+
+/** Where a note points on the page at `path` (without the locale); on a private page without the element's text. */
+export function anchorFor(element: Element, path: string): IBetaNoteAnchor {
+  return { selector: selectorFor(element), text: isPrivateNotePath(path) ? '' : textOf(element) };
 }
 
 export function resolveAnchor(anchor: IBetaNoteAnchor): Element | null {

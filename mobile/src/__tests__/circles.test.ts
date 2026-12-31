@@ -196,7 +196,7 @@ describe('round 7: «صحبة»', () => {
     expect(messageText(t, message({ key: 'progress', progress: { done: 2, total: 3 } }))).toBe('أنجزت 2 من 3 من عاداتي اليوم');
     expect(messageText(t, message({ key: 'progress', progress: { done: 3, total: 3 } }))).toBe('أتممت عاداتي اليوم كلها، الحمد لله');
     expect(messageText(t, message({ kind: 'round_start', key: null, round }))).toBe('بدأت جولة مذاكرة · \u2068compiler design\u2069 · 60 دقيقة');
-    expect(messageText(t, message({ kind: 'round_end', key: null, round: { ...round, outcome: 'done' } }))).toBe('تم الحمد لله');
+    expect(messageText(t, message({ kind: 'round_end', key: null, round: { ...round, outcome: 'done' } }))).toBe('تمّ، والحمد لله');
     expect(messageText(t, message({ kind: 'round_end', key: null, round: { ...round, outcome: 'not_done' } }))).toBe('لم يتم');
     expect(messageText(t, message({ kind: 'reply', key: 'barak', round }))).toBe('بارك الله في وقتك');
     expect(i18n.getFixedT('en')('circles.round.minutes', { count: 1 })).toBe('1 minute');

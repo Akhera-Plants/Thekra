@@ -27,7 +27,8 @@ DELETE FROM "Favorite";
 -- admin@thekra.local, both with the published password `password123456`) plus
 -- anyone registered locally. None may reach production; the production admin is
 -- created afterwards with `pnpm --filter backend admin:create`.
--- Refresh tokens are stateless JWTs (no table), so there is nothing else to revoke.
+-- RefreshToken (round 9): the sessions of those accounts. Its FK to User cascades; deleted explicitly like Favorite.
+DELETE FROM "RefreshToken";
 DELETE FROM "User";
 
 -- SyncLog: history of local content-sync runs (timings, error messages from the

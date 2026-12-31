@@ -16,6 +16,9 @@ the website wherever the feature exists on both, with the same names.
 
 ## Items
 1. Screenshots: never block screenshots anywhere in the app (remove any FLAG_SECURE / screen-capture prevention).
+   **Replaced by the owner on 2026-12-22 (round 10):** the «تخفَّف» screens, and any screen naming a sin of the member's own
+   program, cannot be captured and do not show in the recent apps by default. One option allows it, «السماح بتصوير شاشات
+   تخفَّف», in «الإعدادات» and in the privacy sheet of «تخفَّف», kept on the device. The rest of the app is never blocked.
 2. Topic pages: the type filter tabs (الكل · الآيات · الأحاديث · الآثار/أقوال العلماء) must exist on EVERY topic page,
    including contemporary topics (e.g. «النظر المحرّم عبر الشاشات», whose texts come from derived topics) — they are
    missing there today.

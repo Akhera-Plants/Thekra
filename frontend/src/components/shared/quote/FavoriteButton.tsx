@@ -44,7 +44,7 @@ export function FavoriteButton({
         onToggle(quoteId, isFavorite);
       }}
       className={cn(
-        'inline-flex size-8 items-center justify-center rounded-md',
+        'inline-flex size-8 items-center justify-center rounded-md border border-border',
         'text-muted-foreground hover:text-foreground',
         'transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background',

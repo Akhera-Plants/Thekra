@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { PracticeLoading } from '@/features/practice/components/PracticeLoading';
 import { usePracticeAccess } from '@/features/practice/hooks/usePracticeStore';
@@ -23,13 +25,15 @@ interface IMembersOnlyProps {
  * session is restored on the client (httpOnly cookie, `/api/auth/refresh`), so the loader shows until it is known.
  */
 export function MembersOnly({ children, localFirst = false }: IMembersOnlyProps) {
-  const { isAuthenticated, isLoading } = useSession();
+  const { isAuthenticated, isLoading, isUnverified, sessionError, retrySession } = useSession();
+  const t = useTranslations('auth');
   const access = usePracticeAccess();
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   const router = useRouter();
   const pathname = usePathname();
   const isOpenToGuest = localFirst && access === 'open';
-  const guest = mounted && !isLoading && !isAuthenticated && !isOpenToGuest;
+  // The server did not answer: the member may well be signed in, so he stays here with a retry (و9).
+  const guest = mounted && !isLoading && !isAuthenticated && !isUnverified && !isOpenToGuest;
 
   useEffect(() => {
     // The query comes along («ابدأ بها» on a good-deed page opens `/practice?add=1&habit=…`).
@@ -37,6 +41,13 @@ export function MembersOnly({ children, localFirst = false }: IMembersOnlyProps)
   }, [guest, router, pathname]);
 
   if (isOpenToGuest) return children;
+  if (mounted && isUnverified) {
+    return (
+      <div className="page-width inner-page flex flex-1 flex-col">
+        <QueryErrorState error={sessionError} message={t('sessionUnknown')} onRetry={retrySession} className="py-16" />
+      </div>
+    );
+  }
   if (!mounted || isLoading || !isAuthenticated) return <PracticeLoading />;
   return children;
 }

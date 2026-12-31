@@ -3,15 +3,15 @@ import { parseDate, type LocalDate } from '@thekra/practice-core';
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-function formatter(locale: 'ar' | 'en', withWeekday: boolean): Intl.DateTimeFormat {
-  const key = `${locale}-${withWeekday}`;
+function formatter(locale: 'ar' | 'en', withWeekday: boolean, withYear = withWeekday): Intl.DateTimeFormat {
+  const key = `${locale}-${withWeekday}-${withYear}`;
   let f = formatters.get(key);
   if (!f) {
     f = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', {
       weekday: withWeekday ? 'long' : undefined,
       day: 'numeric',
       month: 'long',
-      year: withWeekday ? 'numeric' : undefined,
+      year: withYear ? 'numeric' : undefined,
       // The instant is noon UTC of the wanted day; formatting it in UTC keeps the day on every device.
       timeZone: 'UTC',
     });
@@ -24,6 +24,16 @@ function formatter(locale: 'ar' | 'en', withWeekday: boolean): Intl.DateTimeForm
 export function formatGregorian(date: LocalDate, locale: 'ar' | 'en', withWeekday = false): string {
   const { year, month, day } = parseDate(date);
   return formatter(locale, withWeekday).format(new Date(Date.UTC(year, month - 1, day, 12)));
+}
+
+/**
+ * A date that may lie years ahead (when «قضاء الصلوات» ends): «12 يونيو» within this year, «12 يونيو 2032» outside it
+ * (round 9, و13).
+ */
+export function formatGregorianFrom(date: LocalDate, today: LocalDate, locale: 'ar' | 'en'): string {
+  const { year, month, day } = parseDate(date);
+  const withYear = year !== parseDate(today).year;
+  return formatter(locale, false, withYear).format(new Date(Date.UTC(year, month - 1, day, 12)));
 }
 
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -73,6 +83,12 @@ export function formatWeekdayShort(date: LocalDate, locale: 'ar' | 'en'): string
 export function toClock12(time: string): { hour: number; minute: number; pm: boolean } {
   const [h, m] = time.split(':').map(Number) as [number, number];
   return { hour: h % 12 || 12, minute: m, pm: h >= 12 };
+}
+
+/** A stored «HH:MM» as every screen reads it (round 9, و23): «6:00 ص» / "6:00 AM", Western digits. */
+export function formatClock(time: string, labels: { am: string; pm: string }): string {
+  const { hour, minute, pm } = toClock12(time);
+  return `${hour}:${String(minute).padStart(2, '0')} ${pm ? labels.pm : labels.am}`;
 }
 
 /** Back to the stored 24-hour «HH:MM»: 12 before noon is 00, 12 after noon is 12. */

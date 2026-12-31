@@ -1,5 +1,5 @@
 /**
- * «سجلّي › بستاني»: where a bed's flowers sit (the month's flowers wrap in date order, Arabic starts on the right) and
+ * «سجلّي › بستان العادات»: where a bed's flowers sit (the month's flowers wrap in date order, Arabic starts on the right) and
  * which flower a tap means.
  */
 

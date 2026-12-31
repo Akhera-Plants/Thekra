@@ -194,8 +194,8 @@ function InviteRow({
       </View>
       {open ? (
         <>
-          <IconButton icon={Share2} label={t('circles.invites.share')} tone="link" bordered onPress={onShare} />
-          <IconButton icon={XCircle} label={t('circles.invites.revoke')} tone="default" bordered onPress={onRevoke} />
+          <IconButton icon={Share2} label={t('circles.invites.share')} tone="link" onPress={onShare} />
+          <IconButton icon={XCircle} label={t('circles.invites.revoke')} tone="default" onPress={onRevoke} />
         </>
       ) : null}
     </View>

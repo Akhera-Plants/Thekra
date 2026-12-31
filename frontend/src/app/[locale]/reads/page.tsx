@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { MembersOnly } from '@/features/auth/components/MembersOnly';
+import { PracticeLoading } from '@/features/practice/components/PracticeLoading';
 import { ReadsList } from '@/features/quran-hadith-browser/components/ReadsList';
 
 /**
@@ -31,7 +33,9 @@ export default async function ReadsPage({ params }: PageProps<'/[locale]/reads'>
         <p className="page-lead">{t('lead')}</p>
       </header>
       <MembersOnly localFirst>
-        <ReadsList />
+        <Suspense fallback={<PracticeLoading />}>
+          <ReadsList />
+        </Suspense>
       </MembersOnly>
     </div>
   );

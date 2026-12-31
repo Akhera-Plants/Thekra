@@ -15,7 +15,6 @@ import type { OccasionDate } from '@/lib/types/practice';
 import { calendarRange, occasionsByDate } from './calendar';
 import { setEbbForAll } from './plans';
 import {
-  canLogOn,
   compareMonths,
   hijriMonthSpan,
   isDayComplete,
@@ -80,14 +79,7 @@ describe('weeks and months', () => {
   });
 });
 
-describe('logging window and presence marks', () => {
-  it('allows today and the six days before it, never the future', () => {
-    expect(canLogOn('2026-10-29', '2026-10-29')).toBe(true);
-    expect(canLogOn('2026-10-23', '2026-10-29')).toBe(true);
-    expect(canLogOn('2026-10-22', '2026-10-29')).toBe(false);
-    expect(canLogOn('2026-10-30', '2026-10-29')).toBe(false);
-  });
-
+describe('presence marks', () => {
   it('marks presence without blame: any amount is partial, nothing asked is no mark', () => {
     const today = '2026-10-29';
     const base = { date: '2026-10-28', asked: true, present: false, share: 0 };

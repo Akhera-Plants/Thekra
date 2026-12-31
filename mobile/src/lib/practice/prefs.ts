@@ -1,7 +1,7 @@
 /**
  * App-only practice preferences, stored next to the practice-core Store (AsyncStorage
  * `thekra.practice.prefs.v1`). Never synced: reminder switches and times («التنبيهات»: practice-core `NotificationPrefs`), the «فروضي وأدواري» roles, the
- * sin-program lock and «إظهار التاريخ الهجري».
+ * sin-program lock, «السماح بتصوير شاشات تخفَّف» and «إظهار التاريخ الهجري».
  * The reminder rule of a plan now lives on the plan (`plan.rule`, synced) and the free minutes in the Store
  * settings (`settings.freeMinutesPerDay`, synced), «قضاء الصيام» in `settings.fastingQada` (synced; an older build's device copy waits in
  * `deviceFastingQada` for the member's choice); `legacyPrefs` reads the old fields once to migrate them.
@@ -74,6 +74,8 @@ export interface PracticePrefs {
   rememberVaultKey: boolean;
   /** Unused since 2026-11-01 («تخفَّف» always opens with the fingerprint / face); parsed for older prefs. */
   sinLock: boolean;
+  /** «السماح بتصوير شاشات تخفَّف» (owner round 10): off = no capture there, and nothing of them in the recent apps. */
+  sinScreenCapture: boolean;
   /** «شعبة الأسبوع» on «ورد اليوم»: only for a member who chose to study the branches of faith. Off by default. */
   weekBranch: boolean;
   /** «إظهار التاريخ الهجري»: the Hijri date next to the Gregorian one on «ورد اليوم» and «سجلّي». Off by default. */
@@ -101,6 +103,8 @@ export interface PracticePrefs {
   intentionTime: LocalTime;
   /** «أول وقتها» at a prayer's time (2026-12-19): on by default; it rings only when the marks call for it. */
   fardEarly: boolean;
+  /** What is not logged yet, today or on a day whose time to be logged ends (2026-12-22): on by default. */
+  unloggedReminder: boolean;
   mutedPlans: string[];
   mutedActs: string[];
   /** «تذكيراتي» (phase 6): the user's own short lines, on this device only (≤ 120 characters, at most 20). */
@@ -117,6 +121,8 @@ export interface PracticePrefs {
    * ignored.
    */
   signInReminderAt: string | null;
+  /** «لاحقًا» was the answer to the gender question of «فرائضي»: it is not asked again there (the settings still have it). */
+  genderPostponed: boolean;
   /**
    * «قضاء الصيام» an older build kept on this device only (stored as `fastingQada`). Its sign-out did not clear it, so
    * it may be another member's: it is never uploaded by itself. A signed-in member is asked once to save it to their
@@ -145,6 +151,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   roles: [],
   rememberVaultKey: false,
   sinLock: false,
+  sinScreenCapture: false,
   weekBranch: false,
   showHijri: false,
   occasionReminders: DEFAULT_NOTIFICATION_PREFS.occasions,
@@ -155,6 +162,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   intentionReminder: DEFAULT_NOTIFICATION_PREFS.intentionReminder,
   intentionTime: DEFAULT_NOTIFICATION_PREFS.intentionTime,
   fardEarly: DEFAULT_NOTIFICATION_PREFS.fardEarly,
+  unloggedReminder: DEFAULT_NOTIFICATION_PREFS.unloggedReminder,
   mutedPlans: [],
   mutedActs: [],
   myReminders: [],
@@ -162,6 +170,7 @@ export const DEFAULT_PREFS: PracticePrefs = {
   prayerCache: null,
   todayText: DEFAULT_TODAY_TEXT_SOURCE,
   signInReminderAt: null,
+  genderPostponed: false,
   deviceFastingQada: null,
   fardPeriodicPlans: {},
 };
@@ -204,6 +213,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     fridayTime: time('fridayTime'),
     rememberVaultKey: bool('rememberVaultKey'),
     sinLock: bool('sinLock'),
+    sinScreenCapture: bool('sinScreenCapture'),
     weekBranch: bool('weekBranch'),
     showHijri: bool('showHijri'),
     occasionReminders: bool('occasionReminders'),
@@ -214,6 +224,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     intentionReminder: bool('intentionReminder'),
     intentionTime: time('intentionTime'),
     fardEarly: bool('fardEarly'),
+    unloggedReminder: bool('unloggedReminder'),
     mutedPlans: notify.mutedPlans,
     mutedActs: notify.mutedActs,
     myReminders: parseMyReminders(raw.myReminders),
@@ -221,6 +232,7 @@ export function parsePrefs(json: unknown): PracticePrefs {
     prayerCache: parsePrayerCache(raw.prayerCache),
     todayText: parseTodayTextSource(raw.todayText),
     signInReminderAt: typeof raw.signInReminderAt === 'string' && !Number.isNaN(Date.parse(raw.signInReminderAt)) ? raw.signInReminderAt : null,
+    genderPostponed: bool('genderPostponed'),
     deviceFastingQada: parseFastingQada(raw.deviceFastingQada ?? raw.fastingQada),
     fardPeriodicPlans: parseFardPeriodicPlans(raw.fardPeriodicPlans),
     roles: Array.isArray(raw.roles)

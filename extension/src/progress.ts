@@ -28,7 +28,7 @@ import {
   type Rule,
 } from '@thekra/practice-core';
 
-/** Adherence window: the last 28 days (practice-core HOLD_DAYS). */
+/** Adherence window: the last 28 days (practice-core `holdDays` by default). */
 export const WINDOW_DAYS = 28;
 
 /** Reminder days per week (average over the last 28 days), or `null` when the rule has none. */

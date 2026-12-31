@@ -9,6 +9,7 @@ import {
   ListChecks,
   MessageSquareText,
   RefreshCcw,
+  SlidersHorizontal,
   Scale,
   Tags,
   Unlink,
@@ -31,6 +32,7 @@ export type AdminNavKey =
   | 'reminderSets'
   | 'notifications'
   | 'sync'
+  | 'practiceMethod'
   | 'users';
 
 export interface AdminNavItem {
@@ -73,6 +75,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     key: 'groupSystem',
     items: [
       { key: 'sync', href: '/admin/sync', icon: RefreshCcw },
+      { key: 'practiceMethod', href: '/admin/practice-method', icon: SlidersHorizontal },
       { key: 'users', href: '/admin/users', icon: UserRound },
     ],
   },

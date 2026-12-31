@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, isHelpOnlySin, limits, ownSinName, programEntryFor, programSins, type SinProgram } from '@thekra/practice-core';
+import { activePrograms, isHelpOnlySin, isOfferedSin, limits, ownSinName, programEntryFor, programSins, sinTrackOf, type SinProgram } from '@thekra/practice-core';
 import { BrandLoader } from '@/components/shared/feedback/BrandLoader';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { Button } from '@/components/shared/kit/button';
@@ -73,8 +73,6 @@ export function LeaveSinView() {
     () => new Map((sins.data ?? []).map((sin) => [sin.slug, locale === 'en' ? sin.name || sin.nameAr : sin.nameAr])),
     [sins.data, locale],
   );
-  // A help-only sin is never offered (practice-core `isHelpOnlySin`): not in the list, its search or a sin page's hand-off.
-  const offered = useMemo(() => programSins(sins.data ?? []), [sins.data]);
   const habits = useMemo(
     () => new Map<string, PracticeHabit>((catalog.data?.habits ?? []).map((h) => [h.key, h])),
     [catalog.data],
@@ -95,6 +93,10 @@ export function LeaveSinView() {
       />
     );
   }
+
+  // A matter of belief or an addiction is not offered as a program (catalog review, owner 2026-12-22), and a help-only sin
+  // never is (practice-core `isHelpOnlySin`): not in the list, its search or a sin page's hand-off.
+  const offeredSins = programSins(sins.data).filter((sin) => isOfferedSin(sinTrackOf(catalog.data.sinPrograms.tracks, sin.slug)));
 
   // Round 6 (C-15): no «محفوظ مشفّرًا في حسابك» line. While open, a quiet save status and «أقفل»; locked, «مقفل ✓»
   // (VaultLockState), whose tap opens the unlock popup.
@@ -178,7 +180,7 @@ export function LeaveSinView() {
             key={ownName === null ? 'list' : 'own'}
             entries={entries}
             common={common}
-            sins={offered}
+            sins={offeredSins}
             names={names}
             preselected={preselectNew}
             ownName={ownName}

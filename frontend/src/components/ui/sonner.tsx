@@ -23,6 +23,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
+          // sonner sets the system font on its list: the site's own reads the same as the page.
+          fontFamily: "inherit",
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",

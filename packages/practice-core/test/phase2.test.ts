@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanExcusedDays,
   addDays,
   applyServerChanges,
   canExcuse,
-  canMakeUp,
   correctLog,
   countsOn,
   createPlan,
@@ -25,7 +25,6 @@ import {
   logDone,
   logForDay,
   longestStreak,
-  makeUpDeadline,
   MAX_EXCUSED_DAYS,
   parseStore,
   pausePlan,
@@ -57,7 +56,6 @@ const plan = (id: string, createdOn = '2026-10-20'): Plan =>
 const storeOf = (...plans: Plan[]): Store => plans.reduce((s, p) => upsertPlan(s, p, T), emptyStore());
 const logOn = (p: Plan, ...dates: string[]) => dates.reduce((acc, d) => logDone(acc, d, 1), p);
 /** A clock long after every test date: no day is still open for «قضاء». */
-const LATE = { now: Date.parse('2027-06-01T00:00:00Z') };
 
 describe('pause and resume', () => {
   it('a paused plan asks for nothing from pausedOn on, keeps its log, and asks again after resuming', () => {
@@ -79,7 +77,7 @@ describe('pause and resume', () => {
     const a = resumePlan(pausePlan(logOn(plan('a', '2026-10-20'), '2026-10-20', '2026-10-21'), '2026-10-22', T), '2026-10-26', T);
     const b = logOn(plan('b', '2026-10-20'), '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25');
     const s = storeOf(logOn(a, '2026-10-26'), logOn(b, '2026-10-26'));
-    expect(currentStreak(s, '2026-10-26', LATE)).toBe(7);
+    expect(currentStreak(s, '2026-10-26')).toBe(7);
   });
 
   it('reminders: none while paused, one slot once established, else every slot sorted', () => {
@@ -185,7 +183,7 @@ describe('people circles', () => {
 });
 
 describe('excused days', () => {
-  it('toggles today or an earlier day within 90 days, never a future day; keeps at most 60', () => {
+  it('toggles today or an earlier day within 90 days, never a future day; keeps at most MAX_EXCUSED_DAYS', () => {
     let s = toggleExcusedDay(emptyStore(), '2026-10-28', '2026-10-28', T);
     expect(isExcused(s, '2026-10-28')).toBe(true);
     s = toggleExcusedDay(s, '2026-10-28', '2026-10-28', T);
@@ -194,18 +192,23 @@ describe('excused days', () => {
     expect(canExcuse(addDays('2026-10-28', -89), '2026-10-28')).toBe(true);
     expect(canExcuse(addDays('2026-10-28', -90), '2026-10-28')).toBe(false);
     for (let i = 0; i < 70; i++) s = toggleExcusedDay(s, addDays('2026-10-28', -i), '2026-10-28', T);
-    expect(s.settings.excusedDays).toHaveLength(MAX_EXCUSED_DAYS);
-    expect(s.settings.excusedDays?.[MAX_EXCUSED_DAYS - 1]).toBe('2026-10-28');
+    // Round 9 (م4): the cap is a year, so the 70 days of the window are all kept.
+    expect(s.settings.excusedDays).toHaveLength(70);
+    expect(s.settings.excusedDays?.[69]).toBe('2026-10-28');
     expect(parseStore(JSON.parse(JSON.stringify(s))).settings.excusedDays).toEqual(s.settings.excusedDays);
+    const many = Array.from({ length: MAX_EXCUSED_DAYS + 10 }, (_, i) => addDays('2026-10-28', -i));
+    const kept = cleanExcusedDays(many);
+    expect(kept).toHaveLength(MAX_EXCUSED_DAYS);
+    expect(kept[MAX_EXCUSED_DAYS - 1]).toBe('2026-10-28');
   });
 
   it('an excused day neither breaks nor adds to the streak, and is not «missed yesterday»', () => {
     const a = logOn(plan('a', '2026-10-24'), '2026-10-24', '2026-10-25', '2026-10-27');
-    let s = storeOf(a);
-    expect(currentStreak(s, '2026-10-27', LATE)).toBe(1);
+    let s = storeOf(correctLog(a, '2026-10-26', 0, T));
+    expect(currentStreak(s, '2026-10-27')).toBe(1);
     s = toggleExcusedDay(s, '2026-10-26', '2026-10-27', T);
-    expect(streakDay(s, '2026-10-26', LATE)).toBe('skipped');
-    expect(currentStreak(s, '2026-10-27', LATE)).toBe(3);
+    expect(streakDay(s, '2026-10-26')).toBe('skipped');
+    expect(currentStreak(s, '2026-10-27')).toBe(3);
     const t = toggleExcusedDay(storeOf(plan('b', '2026-10-24')), '2026-10-27', '2026-10-28', T);
     expect(dayAgenda(t, '2026-10-28')[0]).toEqual({ kind: 'habit', planId: 'b', required: 5, done: 0, remaining: 5, complete: false });
   });
@@ -237,38 +240,24 @@ describe('excused days', () => {
 });
 
 describe('streak mercy', () => {
-  it('«قضاء»: yesterday can be made up until noon (local) today; a later fix is kept but does not count', () => {
-    const deadline = makeUpDeadline('2026-10-27');
-    expect(new Date(deadline).getHours()).toBe(12);
-    expect(new Date(deadline).getDate()).toBe(28);
-    expect(canMakeUp('2026-10-27', '2026-10-28', deadline - 1)).toBe(true);
-    expect(canMakeUp('2026-10-27', '2026-10-28', deadline)).toBe(false);
-    expect(canMakeUp('2026-10-26', '2026-10-28', deadline - 1)).toBe(false);
-
-    const before = new Date(deadline - 60_000).toISOString();
-    const after = new Date(deadline + 60_000).toISOString();
-    const inTime = logForDay(plan('a'), '2026-10-27', 1, '2026-10-28', before);
-    expect(inTime.logCorrectedAt).toBeUndefined();
-    expect(countsOn(inTime, '2026-10-27')).toBe(true);
-    const late = logForDay(plan('a'), '2026-10-27', 1, '2026-10-28', after);
-    expect(late.log['2026-10-27']).toBe(1);
-    expect(countsOn(late, '2026-10-27')).toBe(false);
-    // A same-day undo stays inside the window.
-    expect(countsOn(logDone(correctLog(plan('a'), '2026-10-27', 0, '2026-10-27T10:00:00.000Z'), '2026-10-27', 1), '2026-10-27')).toBe(true);
+  it('a day without an answer stays open for the grace days, then ends the run', () => {
+    const a = logOn(plan('a', '2026-10-15'), '2026-10-18', '2026-10-19');
+    expect(currentStreak(storeOf(a), '2026-10-27')).toBe(2);
+    expect(currentStreak(storeOf(a), '2026-10-28')).toBe(0);
+    expect(longestStreak(storeOf(a), '2026-10-28')).toBe(2);
+    // «لم أفعل» is an answer: it ends the run at once.
+    expect(currentStreak(storeOf(correctLog(a, '2026-10-20', 0, T)), '2026-10-21')).toBe(0);
   });
 
-  it('an incomplete yesterday does not end the run while it can still be made up', () => {
-    const a = logOn(plan('a', '2026-10-24'), '2026-10-24', '2026-10-25', '2026-10-26');
-    const s = storeOf(a);
-    const deadline = makeUpDeadline('2026-10-27');
-    expect(currentStreak(s, '2026-10-28', { now: deadline - 1 })).toBe(3);
-    expect(currentStreak(s, '2026-10-28', { now: deadline + 1 })).toBe(0);
-    expect(longestStreak(s, '2026-10-28', { now: deadline + 1 })).toBe(3);
+  it('a day entered late counts, whenever it was entered', () => {
+    const late = logForDay(plan('a'), '2026-10-27', 1, '2026-10-30', '2026-10-30T18:00:00.000Z');
+    expect(late.logCorrectedAt).toEqual({ '2026-10-27': '2026-10-30T18:00:00.000Z' });
+    expect(countsOn(late, '2026-10-27')).toBe(true);
   });
 
   it('heavy-day minimum counts', () => {
     const a = logOn(startEbb(plan('a', '2026-10-27'), '2026-10-27', T), '2026-10-27');
-    expect(streakDay(storeOf(a, plan('b', '2026-10-27')), '2026-10-27', LATE)).toBe('complete');
+    expect(streakDay(storeOf(a, plan('b', '2026-10-27')), '2026-10-27')).toBe('complete');
   });
 
   it('never shows 0 as a failure', () => {

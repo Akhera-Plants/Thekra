@@ -1,6 +1,6 @@
-import { DEFAULT_NOTIFICATION_PREFS, emptyStore, type Plan, type Relative, type Store } from '@thekra/practice-core';
+import { DEFAULT_NOTIFICATION_PREFS, emptyStore, NOTIFY_TEXTS, type Plan, type Relative, type Store } from '@thekra/practice-core';
 import { practiceCatalog, type Occasion } from '../practice/practice-catalog.js';
-import { MAX_PUSH_PER_WINDOW, planPushes, sitePath, type PushPlanInput } from './push-planner.js';
+import { MAX_PUSH_PER_WINDOW, planPushes, sitePath, TEXTS, type PushPlanInput } from './push-planner.js';
 
 const habits = practiceCatalog().habits;
 // 2026-10-28 18:00 UTC = 21:00 in Amman (UTC+3).
@@ -30,7 +30,7 @@ function store(plans: Plan[] = [], relatives: Relative[] = []): Store {
 }
 
 // The Friday review reminder is on by default; most cases here look at habits and people only.
-const QUIET_PREFS = { ...DEFAULT_NOTIFICATION_PREFS, fridayReview: false };
+const QUIET_PREFS = { ...DEFAULT_NOTIFICATION_PREFS, fridayReview: false, unloggedReminder: false };
 const run = (s: Store, extra: Partial<PushPlanInput> = {}) =>
   planPushes({ store: s, habits, timeZone: ZONE, locale: 'ar', now: NOW, prefs: QUIET_PREFS, ...extra });
 
@@ -59,7 +59,7 @@ describe('planPushes', () => {
     };
     const out = run(store([], [sick]), { windowHours: 96 });
     expect(out.map((p) => p.key)).toEqual(['kinship:2026-10-29', 'kinship:2026-10-31']);
-    expect(out[0]).toMatchObject({ title: 'صلة الرحم والأحباب', body: 'حان وقت التواصل مع 1 من أحبابك' });
+    expect(out[0]).toMatchObject({ title: 'صلة الرحم والأحباب', body: 'حان وقت التواصل مع أحد أحبابك' });
     expect(run(store([], [{ ...sick, history: ['2026-10-28'], lastContactedOn: '2026-10-28' }]), { windowHours: 96 })).toEqual([]);
   });
 
@@ -102,9 +102,53 @@ describe('planPushes', () => {
     };
     const out = run(store([], [rel, { ...rel, id: 'r2', name: 'عمي' }]));
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ key: 'kinship:2026-10-29', title: 'صلة الرحم والأحباب', body: 'حان وقت التواصل مع 2 من أقاربك', url: '/practice/periodic' });
+    expect(out[0]).toMatchObject({ key: 'kinship:2026-10-29', title: 'صلة الرحم والأحباب', body: 'حان وقت التواصل مع اثنين من أقاربك', url: '/practice/periodic' });
     expect(out[0]!.fireAt.toISOString()).toBe('2026-10-29T15:00:00.000Z');
     expect(JSON.stringify(out)).not.toMatch(/سعاد|عمي/);
+  });
+
+  it('counts the people in plain Arabic: «أحد أقاربك», «اثنين من أقاربك», «5 من أقاربك»', () => {
+    expect([1, 2, 5].map((n) => TEXTS.ar.kinshipBody(n))).toEqual([
+      'حان وقت التواصل مع أحد أقاربك',
+      'حان وقت التواصل مع اثنين من أقاربك',
+      'حان وقت التواصل مع 5 من أقاربك',
+    ]);
+    expect([1, 2, 5].map((n) => TEXTS.ar.peopleBody(n))).toEqual([
+      'حان وقت التواصل مع أحد أحبابك',
+      'حان وقت التواصل مع اثنين من أحبابك',
+      'حان وقت التواصل مع 5 من أحبابك',
+    ]);
+  });
+
+  it('a slips habit is reminded under a generic title: the lock screen never names the virtue', () => {
+    const slips = plan({
+      id: 'p-slips',
+      habitKey: undefined,
+      deedSlug: 'ghadd-basar',
+      title: 'غضّ البصر',
+      unit: 'slips',
+      amount: 1,
+      slots: ['20:00'],
+      method: { from: '2026-10-01', runFrom: '2026-10-01', current: 3, target: 1 },
+    });
+    for (const locale of ['ar', 'en'] as const) {
+      const out = run(store([slips]), { locale });
+      expect(out.length).toBeGreaterThan(0);
+      for (const push of out) {
+        expect(push.title).toBe('تذكرة من ذكرى');
+        expect(push.title).not.toContain('غضّ البصر');
+        expect(push.body).toBe(TEXTS[locale].slipsBody);
+      }
+    }
+  });
+
+  it('asks the minimum on a «انشغالات طارئة» day, like the today list', () => {
+    const duha = plan({ amount: 4, minimum: 1 });
+    const busy: Store = { ...store([duha]), settings: { ...emptyStore().settings, dayStates: [{ date: '2026-10-29', state: 'busy' }] } };
+    const out = run(busy);
+    const day = (date: string) => out.filter((p) => p.key.includes(`:${date}:`)).map((p) => p.body);
+    expect(day('2026-10-29')).toEqual(['المطلوب اليوم: ركعتان', 'المطلوب اليوم: ركعتان']);
+    expect(day('2026-10-30')).toEqual(['المطلوب اليوم: 8 ركعات', 'المطلوب اليوم: 8 ركعات']);
   });
 
   it('follows the shared policy: at most 4 a day with a digest, quiet hours, evening nudge and Friday review', () => {
@@ -126,14 +170,20 @@ describe('planPushes', () => {
     const witr = plan({ id: 'w', habitKey: 'witr', slots: ['22:00', '23:00'] });
     expect(run(store([witr]), { windowHours: 24 }).map((p) => p.key)).toEqual(['habit:w:2026-10-28:22:00']);
 
-    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, eveningNudge: true };
+    const prefs = { ...DEFAULT_NOTIFICATION_PREFS, habits: false, eveningNudge: true, unloggedReminder: false };
     const nudges = run(store([plan()]), { prefs, locale: 'en' });
     expect(nudges.map((p) => [p.key, p.fireAt.toISOString(), p.body])).toEqual([
-      ['evening:2026-10-29', '2026-10-29T18:00:00.000Z', 'Little is left of your day; one minute keeps your streak'],
+      ['evening:2026-10-29', '2026-10-29T18:00:00.000Z', 'Little is left of your day; note what you did'],
       ['friday:2026-10-30', '2026-10-30T14:00:00.000Z', 'Two minutes with yourself: what you kept this week, and one step for the next'],
-      ['evening:2026-10-30', '2026-10-30T18:00:00.000Z', 'Little is left of your day; one minute keeps your streak'],
+      ['evening:2026-10-30', '2026-10-30T18:00:00.000Z', 'Little is left of your day; note what you did'],
     ]);
     expect(JSON.stringify(nudges)).not.toMatch(/my own title/);
+    // What is not logged (2026-12-22): on the last day a past day can be logged, one of that day in place of the evening's.
+    const late = run(store([plan({ createdOn: '2026-10-22' })]), { prefs: { ...DEFAULT_NOTIFICATION_PREFS, habits: false, fridayReview: false } });
+    expect(late.map((p) => [p.key, p.title, p.tag])).toEqual([
+      ['unlogged:2026-10-29', NOTIFY_TEXTS.ar.unloggedTitle, 'evening'],
+      ['unlogged:2026-10-30', NOTIFY_TEXTS.ar.unloggedTitle, 'evening'],
+    ]);
     // The weekly review opens «محاسبة النفس» on its week; its day is the account's synced setting, not the browser's.
     expect(nudges[1]?.url).toBe('/en/practice/review?tab=week');
     const thursday = { ...store([plan()]), settings: { hijriOffset: 0, reviewDay: 4 } };
@@ -200,7 +250,7 @@ describe('planPushes with prayer anchors', () => {
     };
     const out = run(tracked, { anchorTimes });
     expect(out.map((p) => [p.key, p.title, p.body, p.url, p.tag])).toEqual([
-      ['fardEarly:2026-10-29:dhuhr', 'الظهر: أول وقتها', 'دخل وقت الظهر. بادِر إليها في أول وقتها.', '/practice', 'fard-early-dhuhr'],
+      ['fardEarly:2026-10-29:dhuhr', 'الظهر: أول وقتها', 'دخل وقت الظهر، فبادِر إليها في أول وقتها.', '/practice', 'fard-early-dhuhr'],
     ]);
     expect(out[0]?.fireAt.toISOString()).toBe('2026-10-29T08:45:00.000Z');
     expect(run(tracked)).toEqual([]);

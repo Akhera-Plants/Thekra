@@ -20,6 +20,7 @@ import { runTaxonomyImport } from './taxonomy/import.js';
 import { runSunanTahqiq } from './sunan-tahqiq/import.js';
 import { runArnautTahqiq, runRevertArnautTahqiq } from './arnaut-tahqiq/import.js';
 import { runTranslations } from './translations/import.js';
+import { runExplanationsAudit } from './audit/explanations-audit.js';
 import { runTextAudit } from './audit/text-fragments.js';
 import { runIbnRajab } from './ibn-rajab/import.js';
 import { runIbnAbiDunyaImport } from './ibn-abi-dunya/import.js';
@@ -57,6 +58,7 @@ const WORKS: Record<string, (options: ImportOptions) => Promise<void>> = {
   'revert-arnaut-tahqiq': runRevertArnautTahqiq,
   translations: runTranslations,
   'audit-texts': runTextAudit,
+  'audit-explanations': runExplanationsAudit,
   'ibn-rajab': runIbnRajab,
   'ibn-abi-dunya': runIbnAbiDunyaImport,
   adhkar: runAdhkarImport,

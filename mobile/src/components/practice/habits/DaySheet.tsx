@@ -24,12 +24,17 @@ import {
   dayDetails,
   didItBox,
   eveningOf,
-  fardEnabled,
+  fardAskedOn,
+  isDayEditable,
+  isPeopleRight,
+  shownDayState,
   FARD_LABELS,
   isCustomPeriodic,
   FARD_PRAYERS,
+  peopleRightDay,
   programDayDetails,
   reviewDayOf,
+  unmarkMadeUp,
   updatePlan,
   weeklyOf,
   type DayLogState,
@@ -38,13 +43,17 @@ import {
 import { usePracticeCatalog } from '@/lib/api/practice';
 import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { shortDayTitle } from '@/lib/practice/calendar-grid';
-import { reviewWeekOf, slipPath, type SlipPath } from '@/lib/practice/hub-view';
+import { dayStateNameKey, reviewWeekOf, slipPath, type SlipPath } from '@/lib/practice/hub-view';
 import { today as todayFn, usePracticeStore } from '@/lib/practice/practice-store';
 import { formatAmount, habitFor } from '@/lib/practice/reminders';
 import { useDateNames, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useProgramReveal } from '@/lib/practice/use-program-reveal';
+import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
+import { SinCaptureNote } from '@/components/practice/sin/SinCapture';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { CheckControl } from '@/components/practice/hub/AgendaRows';
+import { MadeUpLine } from '@/components/practice/MakeUp';
+import { PeopleRightChoice, RightToGive, useGiveRight } from '@/components/practice/PeopleRights';
 import { HeartSheetView, planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, Icon, SectionDivider, Text, toast } from '@/ui';
@@ -94,8 +103,12 @@ export function DaySheet({ date, onClose, planId }: { date: LocalDate | null; on
   const names = useDateNames();
   const [shown, setShown] = useState<LocalDate | null>(date);
   if (date && date !== shown) setShown(date);
+  // The day of a member with programs opens with capture already blocked: Android fixes it for a sheet when it opens, and
+  // the names appear later, inside it.
+  const { hasPrograms } = useProgramReveal();
+  const isShieldReady = useSinScreenShield(date !== null && planId === undefined && hasPrograms);
   return (
-    <BottomSheet visible={date !== null} title={shown ? shortDayTitle(shown, names) : t('habitsHub.day.title')} onClose={onClose}>
+    <BottomSheet visible={date !== null && isShieldReady} title={shown ? shortDayTitle(shown, names) : t('habitsHub.day.title')} onClose={onClose}>
       {shown ? <DayBody date={shown} onClose={onClose} planId={planId} /> : null}
     </BottomSheet>
   );
@@ -111,6 +124,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
   const habits = usePracticeCatalog(locale).data?.habits ?? [];
   const planDays = usePlanDays();
   const d = todayFn();
+  const giveRight = useGiveRight();
   const [weekly, setWeekly] = useState(false);
   const details = useMemo(() => dayDetails(store, date, d, planDays), [store, date, d, planDays]);
   const isPeriodic = (planId: string) => {
@@ -130,7 +144,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
     .filter((h) => !single && countsAsNotDone(h.state))
     .map((h) => {
       const plan = store.plans.find((p) => p.id === h.planId);
-      return plan ? slipPath(store, plan, date, d, planDays) : null;
+      return plan && !isPeopleRight(plan) ? slipPath(store, plan, date, d, planDays) : null;
     })
     .filter((p): p is SlipPath => p !== null);
   const weekOf = reviewWeekOf(date, reviewDayOf(store));
@@ -151,7 +165,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
     <>
       {details.dayState.state !== 'normal' ? (
         <Text variant="small" tone="muted">
-          {t('habitsHub.day.state', { state: t(`habitsHub.dayState.states.${details.dayState.state}`) })}
+          {t('habitsHub.day.state', { state: t(dayStateNameKey(details.dayState)) })}
         </Text>
       ) : null}
 
@@ -166,7 +180,10 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
             const habit = plan ? habitFor(plan, habits) : undefined;
             const title = plan ? planTitleOf(plan, habits, locale) : h.title;
             const amount = (n: number) => (plan ? formatAmount(n, plan.unit, habit, locale, unitFallback) : String(n));
-            const stateWords = t(STATE_KEY[h.state] ?? 'habitsHub.day.notDone', { done: amount(h.done), required: amount(h.required) });
+            const right = plan && isPeopleRight(plan) ? plan : null;
+            const answer = right ? peopleRightDay(right, date) : null;
+            const stateKey = STATE_KEY[right ? shownDayState(right, h.state) : h.state] ?? 'habitsHub.day.notDone';
+            const stateWords = answer ? t(`habitsHub.peopleRights.${answer}`) : t(stateKey, { done: amount(h.done), required: amount(h.required) });
             const box = didItBox(h.state, date, d);
             return (
               <View key={h.planId} style={[styles.row, i === rows.length - 1 && styles.rowLast]}>
@@ -178,7 +195,8 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                     {stateWords}
                   </Text>
                 </View>
-                {box !== null ? (
+                {right && box !== null ? <PeopleRightChoice plan={right} title={title} date={date} today={d} /> : null}
+                {!right && box !== null ? (
                   <View style={styles.didIt}>
                     <CheckControl
                       label={`${t('habitsHub.ask.did')}: ${title}`}
@@ -188,6 +206,21 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
                       onPress={() => toggleDidIt(h.planId, box !== true)}
                     />
                     <Text variant="small">{t('habitsHub.ask.did')}</Text>
+                  </View>
+                ) : null}
+                {h.madeUp ? (
+                  <MadeUpLine
+                    madeUp={h.madeUp}
+                    date={date}
+                    onUndo={isDayEditable(h.madeUp.on, d) ? () => setStore((s) => updatePlan(s, h.planId, (p) => unmarkMadeUp(p, date))) : undefined}
+                  />
+                ) : null}
+                {right && answer === 'happened' && !h.madeUp ? (
+                  <View style={styles.block}>
+                    <Text variant="heading" accessibilityRole="header">
+                      {t('habitsHub.peopleRights.owed')}
+                    </Text>
+                    <RightToGive onGive={() => giveRight(right.id, date, d)} />
                   </View>
                 ) : null}
                 {h.reflection ? (
@@ -209,7 +242,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
         </View>
       )}
 
-      {!single && fardEnabled(store) && marks.length > 0 ? (
+      {!single && fardAskedOn(store, date) && marks.length > 0 ? (
         <Text variant="small">
           {`${FARD_LABELS[locale].title}: ${marks
             .map(({ prayer, status }) => `${FARD_LABELS[locale].prayers[prayer]} ${t(`habitsTab.fard.${status}`)}`)
@@ -260,7 +293,7 @@ function DayBody({ date, onClose, planId }: { date: LocalDate; onClose: () => vo
         </>
       ) : null}
 
-      {single ? null : <ProgramsOfDay date={date} />}
+      {single ? null : <ProgramsOfDay date={date} onClose={onClose} />}
 
       {/* The week's review once its day has come; inside the running week, today's evening review. */}
       <HeartSheetView sheet={weekly ? (weekOf <= d ? 'weekly' : 'evening') : null} today={d} weekOf={weekOf <= d ? weekOf : null} onClose={() => setWeekly(false)} />
@@ -333,7 +366,7 @@ function SlipBlock({ path, title, onOpen }: { path: SlipPath; title: string; onO
 }
 
 /** «تخفّف» on that day: a covered line until the device lock; then each program's check-in and answers. */
-function ProgramsOfDay({ date }: { date: LocalDate }) {
+function ProgramsOfDay({ date, onClose }: { date: LocalDate; onClose: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const programs = usePracticeStore((s) => s.store.programs);
@@ -369,6 +402,7 @@ function ProgramsOfDay({ date }: { date: LocalDate }) {
               <Text variant="small" tone="muted">
                 {p.checkIn ? t(`habitsHub.lighten.value.${checkInState(p.checkIn)}`) : t('habitsHub.lighten.noCheckIn')}
               </Text>
+              {p.checkIn?.returned ? <MadeUpLine madeUp={p.checkIn.returned} date={date} /> : null}
               {p.checkIn ? (
                 <Answers
                   items={[
@@ -386,6 +420,7 @@ function ProgramsOfDay({ date }: { date: LocalDate }) {
             </View>
           ))
         )}
+        {days.length > 0 ? <SinCaptureNote onLeave={onClose} /> : null}
       </View>
     </>
   );

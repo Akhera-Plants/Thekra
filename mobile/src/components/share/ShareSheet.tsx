@@ -5,22 +5,24 @@
  * - «صورة»: the card in the owner's chosen design (b: the filled door's green with its leaf drawing; the type and grade
  *   pill, the text in the middle, the source, then the Thekra wordmark, «بواسطة تطبيق ذكرى» and the site). On iOS and
  *   Android the preview card itself is captured to a 1080 × 1350 PNG (react-native-view-shot, a temporary file) and
- *   handed to the system share sheet (expo-sharing); the file is released afterwards. On the web build it is drawn to
- *   the same PNG and handed to the browser's share sheet (or downloaded). The text share stays one tap away.
+ *   handed to the system share sheet (expo-sharing), or saved in the folder the member picks in the system's own picker
+ *   (expo-file-system: no photo permission is asked); the file is released afterwards. On the web build it is drawn to
+ *   the same PNG and handed to the browser's share sheet or downloaded. The text share stays one tap away.
  * A cancelled share shows nothing (no «تمت المشاركة» on a dismissal).
  */
 
 import React, { useRef, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
+import { Directory, File } from 'expo-file-system';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
 import { useTranslation } from 'react-i18next';
-import { Image as ImageIcon, MessageSquareText } from 'lucide-react-native';
+import { Image as ImageIcon, ImageDown, MessageSquareText } from 'lucide-react-native';
 import type { QuoteDto } from '@/lib/types/api';
 import { QuoteType } from '@/lib/types/enums';
 import { quoteAttribution, quoteShareText, flowingText, type QuoteShareLabels } from '@/lib/share/quote-share';
 import { SITE_URL } from '@/lib/site';
-import { shareCardImage } from '@/lib/share/web-image';
+import { canShareImageOnWeb, shareCardImage } from '@/lib/share/web-image';
 import { DoorArt } from '@/components/home/HomeDoors';
 import { QURAN_FONT, WORDMARK_FONT, radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { BottomSheet, ButtonPair, SegmentTabs, Text, toast, type SegmentItem } from '@/ui';
@@ -81,9 +83,10 @@ export function ShareSheet({ quote, visible, onClose, showTranslation }: { quote
   const labels = useShareLabels();
   const locale = i18n.language === 'en' ? 'en' : 'ar';
   const [mode, setMode] = useState<Mode>('text');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'share' | 'download' | null>(null);
   const cardRef = useRef<View>(null);
   const web = Platform.OS === 'web';
+  const canShareImage = !web || canShareImageOnWeb();
   const items: SegmentItem<Mode>[] = [
     { key: 'text', label: t('share.asText') },
     { key: 'image', label: t('share.asImage') },
@@ -100,22 +103,38 @@ export function ShareSheet({ quote, visible, onClose, showTranslation }: { quote
   }
 
   async function shareImage() {
-    setBusy(true);
+    setBusy('share');
     try {
-      if (web) {
-        const result = await shareCardImage(cardContent(quote, labels, locale, t), { ink: ON_GREEN.ink, soft: ON_GREEN.soft });
-        if (result === 'downloaded') toast(t('share.imageSaved'));
-        if (result !== 'failed') onClose();
-        else toast({ message: t('share.imageFailed'), tone: 'error' });
-        return;
-      }
-      const result = await shareCardOnPhone(cardRef, t('share.shareImage'));
+      const result = web
+        ? await shareCardImage(cardContent(quote, labels, locale, t), ON_GREEN, 'share')
+        : await shareCardOnPhone(cardRef, t('share.shareImage'));
       if (result === 'failed') toast({ message: t('share.imageFailed'), tone: 'error' });
       else onClose();
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
+
+  async function downloadImage() {
+    setBusy('download');
+    try {
+      const result = web
+        ? await shareCardImage(cardContent(quote, labels, locale, t), ON_GREEN, 'download')
+        : await saveCardOnPhone(cardRef, `thekra-${quote.id}.png`);
+      if (result === 'cancelled') return;
+      if (result === 'failed') toast({ message: t('share.imageFailed'), tone: 'error' });
+      else if (result === 'refused') toast({ message: t('share.imageRefused'), tone: 'error' });
+      else {
+        toast(t('share.imageSaved'));
+        onClose();
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const download = { label: t('share.downloadImage'), icon: ImageDown, onPress: () => void downloadImage(), loading: busy === 'download', disabled: busy !== null };
+  const share = { label: t('share.shareImage'), icon: ImageIcon, onPress: () => void shareImage(), loading: busy === 'share', disabled: busy !== null };
 
   return (
     <BottomSheet
@@ -126,7 +145,7 @@ export function ShareSheet({ quote, visible, onClose, showTranslation }: { quote
         mode === 'text' ? (
           <ButtonPair size="lg" primary={{ label: t('share.shareText'), icon: MessageSquareText, onPress: () => void shareText() }} secondary={{ label: t('common.cancel'), onPress: onClose }} />
         ) : (
-          <ButtonPair size="lg" primary={{ label: t('share.shareImage'), icon: ImageIcon, onPress: () => void shareImage(), loading: busy }} secondary={{ label: t('common.cancel'), onPress: onClose }} />
+          <ButtonPair size="lg" primary={canShareImage ? share : download} secondary={canShareImage ? download : null} />
         )
       }
     >
@@ -146,6 +165,8 @@ export function ShareSheet({ quote, visible, onClose, showTranslation }: { quote
 
 /** The image's size: 4:5, as on the web (frontend share design b). */
 const IMAGE_SIZE = { width: 1080, height: 1350 } as const;
+/** Where Android's folder picker opens. */
+const ANDROID_PICTURES = 'content://com.android.externalstorage.documents/document/primary%3APictures';
 
 /**
  * iOS / Android: the preview card captured to a PNG in the cache and handed to the system share sheet. `failed` when
@@ -159,6 +180,35 @@ async function shareCardOnPhone(card: React.RefObject<View | null>, dialogTitle:
     uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile', ...IMAGE_SIZE });
     await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle });
     return 'shared';
+  } catch {
+    return 'failed';
+  } finally {
+    if (uri) releaseCapture(uri);
+  }
+}
+
+/**
+ * iOS / Android: the preview card saved as a PNG in the folder picked in the system's picker, which opens on the
+ * pictures on Android. `cancelled` when the picker is dismissed, `refused` when the folder does not take the file.
+ */
+async function saveCardOnPhone(card: React.RefObject<View | null>, fileName: string): Promise<'saved' | 'cancelled' | 'refused' | 'failed'> {
+  let uri: string | null = null;
+  try {
+    if (!card.current) return 'failed';
+    uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile', ...IMAGE_SIZE });
+    const image = await new File(uri).bytes();
+    let folder: Directory;
+    try {
+      folder = await Directory.pickDirectoryAsync(Platform.OS === 'android' ? ANDROID_PICTURES : undefined);
+    } catch {
+      return 'cancelled';
+    }
+    try {
+      folder.createFile(fileName, 'image/png').write(image);
+    } catch {
+      return 'refused';
+    }
+    return 'saved';
   } catch {
     return 'failed';
   } finally {

@@ -37,6 +37,20 @@ export function stripOuterQuotes(text: string): string {
   return s;
 }
 
+/**
+ * The first `maxLines` laid-out lines of a long text, for a collapsed card (round 9 ت-4). A line ends where the layout
+ * wrapped it, so the cut falls between words, never inside one. A verse ends on its last whole word with no ellipsis
+ * (nothing is added to the Quran); other texts drop the last word of the cut and end in «…», which keeps the mark on
+ * the same line. `null` when the text fits.
+ */
+export function collapsedText(lines: readonly string[], maxLines: number, verse: boolean): string | null {
+  if (lines.length <= maxLines) return null;
+  const kept = lines.slice(0, maxLines).join('').trimEnd();
+  if (verse) return kept;
+  const lastSpace = kept.search(/\s\S*$/);
+  return `${lastSpace > 0 ? kept.slice(0, lastSpace).trimEnd() : kept}…`;
+}
+
 /** «هود: 114» / «Hud 11:114»: the source line under a verse shown on its own (A-16). */
 export function verseSourceLine(
   quran: { surahNameAr?: string | null; surahName?: string | null; surahNumber?: number | null; ayahNumber?: number | null } | null | undefined,
@@ -52,4 +66,13 @@ export function verseSourceLine(
   const name = quran.surahName || quran.surahNameAr;
   if (!name || !quran.surahNumber || !ayah) return null;
   return `${name} ${quran.surahNumber}:${ayah}`;
+}
+
+/**
+ * One screen-reader label from a card's parts (round 9 ت-23): each part without its closing «.» or «،» (so no «..»),
+ * empty parts and a part that repeats the one before left out, joined by the UI language's separator («، » in Arabic).
+ */
+export function spokenLabel(parts: readonly (string | null | undefined)[], separator: string): string {
+  const clean = parts.map((part) => (part ?? '').trim().replace(/[.,،؛;:]+$/u, '').trim()).filter(Boolean);
+  return clean.filter((part, i) => part !== clean[i - 1]).join(separator);
 }

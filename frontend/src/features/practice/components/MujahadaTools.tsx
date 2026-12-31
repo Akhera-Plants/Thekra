@@ -92,7 +92,7 @@ export function TasbihDialog({ open, onOpenChange, progress, hadith }: TasbihDia
           <p className="text-base leading-8" role="status">
             {count === 0
               ? t('rewardStart', { min: formatDigits(REWARD_MIN), max: formatDigits(REWARD_MAX) })
-              : t('reward', { min: formatDigits(reward.min), max: formatDigits(reward.max) })}
+              : t('reward', { count: reward.min, min: formatDigits(reward.min), max: formatDigits(reward.max) })}
           </p>
           <Button variant="outline" tone="neutral" size="sm" onClick={() => setCount(0)} disabled={count === 0}>
             <RotateCcw aria-hidden />

@@ -124,7 +124,8 @@ function rankFor(topic: Topic, titles: ReadonlyMap<number, string>): { rank: Sin
   if (topic.side !== 'AVOID') throw new Error(`${topic.slug} is a good deed with a kabair number`);
   const number = topic.kabair[0] ?? 0;
   const title = titles.get(number);
-  const rankReference = title ? `الكبائر للذهبي، الكبيرة رقم ${number} — ${title}` : `الكبائر للذهبي، الكبيرة رقم ${number}`;
+  // A title that names the kabira («الكبيرة الرابعة…») is not preceded by its number again (round 9 د23).
+  const rankReference = !title ? `الكبائر للذهبي، الكبيرة رقم ${number}` : title.startsWith('الكبيرة') ? `الكبائر للذهبي، ${title}` : `الكبائر للذهبي، الكبيرة رقم ${number} — ${title}`;
   return { rank: SinRank.KABIRA, rankSourceId: KABAIR_SOURCE_ID, rankReference };
 }
 

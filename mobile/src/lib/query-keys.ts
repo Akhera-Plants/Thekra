@@ -34,6 +34,8 @@ export const queryKeys = {
     explanations: (id: string, lang: string) => ['quotes', id, 'explanations', lang] as const,
     /** The site's «تذكرة مختارة» (`GET /v1/quotes/today`): one text per UTC day, so the day is in the key. */
     today: (lang: string, utcDay: number) => ['quotes', 'today', lang, utcDay] as const,
+    /** The topics of a set of texts (sorted ids, so one set is one entry); never persisted. */
+    topics: (ids: readonly string[]) => ['quotes', 'topics', ids] as const,
   },
   /** شعب الإيمان: `number` is the branch number (1–77), the site's route key. */
   namesOfAllah: {
@@ -80,6 +82,8 @@ export const queryKeys = {
     evidence: (ids: string, lang: string) => ['practice', 'evidence', ids, lang] as const,
     /** Words approved at «مراجعة التنبيهات» (public, both languages; persisted for offline re-plans). */
     notificationTexts: ['practice', 'notification-texts'] as const,
+    /** «منهجية الزلّات»: the numbers in force (owner-tunable on the server). */
+    method: ['practice', 'method'] as const,
   },
   calendar: {
     occasions: (from: string, to: string, hijriOffset: number, lang: string) =>
@@ -95,6 +99,9 @@ export const queryKeys = {
     detail: (userId: string, id: string) => ['circles', userId, 'detail', id] as const,
   },
   session: ['session'] as const,
+  /** Whether links by e-mail are available (the same for everyone). */
+  authConfig: ['auth', 'config'] as const,
+  accountSecurity: (userId: string) => ['me', 'security', userId] as const,
   /** Beta testers' notes on one screen (never persisted: not in PERSISTED_QUERY_KEYS). */
   betaNotes: (path: string) => ['beta-notes', path] as const,
 } as const;
@@ -112,7 +119,7 @@ export const PERSISTED_QUERY_KEYS = [
   // The Names of Allah list and pages (public).
   'names-of-allah',
   // Public catalog + evidence texts: needed offline for reminder titles and the habit screens.
-  // Nothing user-specific lives under this key.
+  // The evidence of the member's own programs is among them, so signing out clears the whole copy (`clearQueryCache`).
   'practice',
   // Published «مجموعات التذكير» (public): the widget's daily text works offline.
   'reminder-sets',

@@ -37,7 +37,7 @@ export function QuoteMoreMenu({ quoteId, className }: { quoteId: string; classNa
           />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto min-w-48">
-          <DropdownMenuItem className="min-h-11 gap-2.5 px-2.5 text-[15px]" onSelect={() => setReporting(true)}>
+          <DropdownMenuItem className="min-h-11 gap-2.5 px-2.5 text-[0.9375rem]" onSelect={() => setReporting(true)}>
             <Flag aria-hidden />
             {t('report')}
           </DropdownMenuItem>

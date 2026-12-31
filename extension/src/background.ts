@@ -12,7 +12,7 @@
  *
  * All listeners are registered synchronously at the top level, as MV3 requires.
  */
-import { logDone, normalize, NOTIFY_TEXTS, prayerLookup, requiredOn, todayFrom, updatePlan, type Plan } from '@thekra/practice-core';
+import { logDone, normalize, NOTIFY_TEXTS, prayerLookup, requiredOnDay, todayFrom, updatePlan, type Plan } from '@thekra/practice-core';
 import { AuthError } from './auth.js';
 import { deedUrl, formatAmount, habitTitle, unitLabel, type Habit } from './catalog.js';
 import {
@@ -189,13 +189,15 @@ async function showReminder(planId: string, date: string): Promise<void> {
   const { store, prefs } = await loadState();
   const stored = store.plans.find((p) => p.id === planId);
   const now = new Date();
-  if (!stored || !shouldNotify(stored, date, now)) return;
+  // «منهجية الزلّات»: a habit of leaving a sin is counted on the website and in the app, never ticked from here.
+  if (!stored || stored.unit === 'slips' || !shouldNotify(stored, date, now)) return;
   const today = todayFrom(now);
   const plan = normalize(stored, today);
   const habit = findHabit(await getCatalog(), plan);
   const lang = prefs.lang;
   const t = translator(lang);
-  const amountText = formatAmount(requiredOn(plan, today), plan.unit, habit, lang);
+  // Round 6 «حال يومي» (synced with the settings): a hard day asks the minimum, as the today list does.
+  const amountText = formatAmount(requiredOnDay(store, plan, today), plan.unit, habit, lang);
   const quote = habit ? pickQuote(habit.evidence, await getQuotes(), lang, t) : null;
   const text = buildNotification({ title: habit ? habitTitle(habit, lang) : plan.title, amountText, quote, t });
   const id = notificationId(plan.id, today);
@@ -237,7 +239,7 @@ async function markDone(planId: string): Promise<void> {
   const store = await loadStore();
   const today = todayFrom(new Date());
   const plan = store.plans.find((p) => p.id === planId);
-  if (!plan) return;
+  if (!plan || plan.unit === 'slips') return;
   const remaining = remainingOn(normalize(plan, today), today);
   if (remaining <= 0) return;
   // practice-core store helper: a log change keeps the plan's version, logs sync per day.

@@ -61,7 +61,7 @@ export function BottomSheet({
             <Text variant="heading" accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
-            <IconButton icon={X} label={t('common.close')} onPress={onClose} bordered />
+            <IconButton icon={X} label={t('common.close')} onPress={onClose} />
           </View>
           <ScrollView
             contentContainerStyle={[styles.content, { paddingBottom: footer ? space.lg : insets.bottom + space.xl }]}

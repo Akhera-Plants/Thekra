@@ -112,17 +112,21 @@ export function FastingQadaSection({ store, today }: IFastingQadaSectionProps) {
   }
 
   const remaining = record.owed - record.done;
+  const started = record.done > 0;
   const doneOf = t('doneOf', { done: formatDigits(record.done), owed: formatDigits(record.owed) });
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       {header}
       <div className="flex flex-wrap items-center gap-5">
-        <QadaRing percent={Math.round((record.done / record.owed) * 100)} label={doneOf} />
+        {/* No day made up yet: no «0%» ring and no «أنجزت 0» (و31). */}
+        {started ? <QadaRing percent={Math.round((record.done / record.owed) * 100)} label={doneOf} /> : null}
         <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm leading-7">
-          <p className="text-base font-medium" aria-live="polite">
-            {doneOf}
-          </p>
-          <p className="text-muted-foreground">
+          {started ? (
+            <p className="text-base font-medium" aria-live="polite">
+              {doneOf}
+            </p>
+          ) : null}
+          <p className={started ? 'text-muted-foreground' : 'text-base font-medium'}>
             {remaining === 0 ? t('finished') : t('left', { count: remaining, n: formatDigits(remaining) })}
             {untilRamadan !== null ? ` · ${t('untilRamadan', { count: untilRamadan, n: formatDigits(untilRamadan) })}` : null}
           </p>

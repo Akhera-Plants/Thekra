@@ -3,8 +3,8 @@
  * the key kept behind the fingerprint / face (vault-runner `openWithDevice`), else the privacy code (`VaultCodeUnlock`);
  * the account unreachable → the device lock opens the device copy. Back from the background the device lock is asked
  * again. Always an opaque cover with the app mark while the app is not in the foreground (the root `AppSwitcherCover` now
- * does it for every screen; this one stays as the guard's own). Screenshots are never blocked
- * (owner round 3, item 1).
+ * does it for every screen; this one stays as the guard's own). A member's page is not captured unless they allow it
+ * (owner round 10, `useSinScreenShield`), from before it opens; a guest's page names nothing of theirs.
  * `requireAccount` (the program screen): a guest is sent to sign in, since «تخفَّف» lives in the account. Without it
  * («لحظة مجاهدة» from a sin page) a guest sees the page, which then stores nothing.
  */
@@ -16,7 +16,8 @@ import { Check, LockKeyhole } from 'lucide-react-native';
 import { useRequireSignIn } from '@/lib/auth/require-sign-in';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { unlockWithDevice, useAppInForeground } from '@/lib/practice/use-sin-privacy';
-import { openWithDevice } from '@/lib/practice/vault-runner';
+import { useSinScreenShield } from '@/lib/practice/use-sin-screen-shield';
+import { coverAfterOpen, openWithDevice } from '@/lib/practice/vault-runner';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { space, useStyles, type Theme } from '@/theme';
 import { BottomSheet, Button, ButtonPair, Icon, Screen, Text } from '@/ui';
@@ -46,6 +47,7 @@ export function SinProgramGuard({ children, requireAccount = false }: { children
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const signedIn = useRequireSignIn('/practice/sin-program', requireAccount);
   const foreground = useAppInForeground();
+  useSinScreenShield(userId !== null);
   const [state, setState] = useState<GuardState>('checking');
   const labels = { promptMessage: t('sinLock.prompt'), cancelLabel: t('common.cancel') };
   const labelsRef = useRef(labels);
@@ -58,9 +60,9 @@ export function SinProgramGuard({ children, requireAccount = false }: { children
     if (!userId || prompting.current) return;
     prompting.current = true;
     setState('checking');
-    void openWithDevice(userId, labelsRef.current).then((result) => {
+    void coverAfterOpen(openWithDevice(userId, labelsRef.current)).then((next) => {
       prompting.current = false;
-      setState(result === 'code' ? 'code' : result === 'cancelled' ? 'locked' : 'open');
+      setState(next);
     });
   }, [userId]);
 
@@ -89,11 +91,14 @@ export function SinProgramGuard({ children, requireAccount = false }: { children
       } else if (next === 'active' && wasBackground) {
         wasBackground = false;
         prompting.current = true;
-        void unlockWithDevice(labelsRef.current).then((ok) => {
-          prompting.current = false;
-          if (ok) relocked.current = false;
-          setState((s) => (s === 'locked' ? (ok ? 'open' : 'locked') : s));
-        });
+        // A prompt that failed in a way nothing caught keeps the cover locked, with its «افتح» (round 9 ت-26).
+        void unlockWithDevice(labelsRef.current)
+          .catch(() => false)
+          .then((ok) => {
+            prompting.current = false;
+            if (ok) relocked.current = false;
+            setState((s) => (s === 'locked' ? (ok ? 'open' : 'locked') : s));
+          });
       }
     });
     return () => sub.remove();

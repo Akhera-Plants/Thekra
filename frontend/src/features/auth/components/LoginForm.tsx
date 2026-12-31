@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from '@/lib/zod';
 import { toast } from 'sonner';
@@ -19,8 +19,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { failureKey } from '@/lib/errors';
+import { useEmailEnabled } from '../hooks/useAccountSecurity';
 import { useLogin } from '../hooks/useLogin';
 import { nextPathFromLocation } from '../next-path';
+import { FormFailure } from './AccountFormParts';
 
 function loginSchema(t: (key: string) => string) {
   return z.object({
@@ -39,6 +41,8 @@ interface LoginFormProps {
 export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   const t = useTranslations('auth');
   const tFeedback = useTranslations('feedback');
+  const tForgot = useTranslations('account.forgot');
+  const isEmailEnabled = useEmailEnabled();
   const router = useRouter();
   const { mutateAsync: login, isPending } = useLogin();
 
@@ -54,21 +58,25 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
   }, [form]);
 
   async function onSubmit(values: LoginFormValues) {
+    form.clearErrors('root.server');
     try {
       await login(values);
       toast.success(t('loginSuccess'));
       router.push(nextPathFromLocation(redirectTo));
       router.refresh();
     } catch (err) {
-      // Never the raw API text: connection-type failures get the shared localised message.
+      // Never the raw API text: connection-type failures get the shared localised message. It stays above the button
+      // until the next try, not in a toast that fades (round 9, و28).
       const kind = failureKey(err);
-      toast.error(
-        kind === 'network' || kind === 'timeout' || kind === 'server' || kind === 'rateLimited'
-          ? tFeedback(`error.${kind}`)
-          : t('loginError'),
-      );
+      form.setError('root.server', {
+        message:
+          kind === 'network' || kind === 'timeout' || kind === 'server' || kind === 'rateLimited'
+            ? tFeedback(`error.${kind}`)
+            : t('loginError'),
+      });
     }
   }
+  const serverError = form.formState.errors.root?.server?.message;
 
   return (
     <Form {...form}>
@@ -116,9 +124,15 @@ export function LoginForm({ redirectTo = '/' }: LoginFormProps) {
           )}
         />
 
+        <FormFailure>{serverError}</FormFailure>
         <Button type="submit" variant="solid" tone="primary" size="md" className="w-full" disabled={isPending}>
           {isPending ? t('signingIn') : t('signIn')}
         </Button>
+        {isEmailEnabled ? (
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center self-center text-sm font-medium underline underline-offset-2">
+            {tForgot('link')}
+          </Link>
+        ) : null}
       </form>
     </Form>
   );

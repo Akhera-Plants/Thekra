@@ -37,6 +37,16 @@ const TARGHIB = 'أورده المنذري في باب: الترغيب في قي
 const RIYAD = 'أورده النووي في باب: باب الإصلاح بين الناس — رياض الصالحين';
 
 describe('reading order', () => {
+  it('puts a weak hadith of the virtues after every other text, a kept athar not included', () => {
+    const quote = (over: Partial<ReadingRow['quote']>) => ({ type: 'HADITH', sourceId: 'x', grade: 'UNGRADED', isAthar: false, createdAt: new Date(0), ...over });
+    const rows = [
+      row({ id: 'weak', basis: 'REVIEWER_SECTION', relevanceScore: 100, quote: quote({}) }),
+      row({ id: 'athar', basis: 'AUTHOR_CITATION', quote: quote({ isAthar: true }) }),
+      row({ id: 'hasan', basis: 'AUTHOR_CITATION', relevanceScore: 10, quote: quote({ grade: 'HASAN' }) }),
+    ];
+    expect(order(rows).at(-1)).toBe('weak');
+  });
+
   it('puts a verse before a Sahihayn hadith and that before another hadith', () => {
     const ayah = verse({ id: 'a', basis: 'REVIEWER_SECTION', relevanceScore: 10 });
     const sahih = row({

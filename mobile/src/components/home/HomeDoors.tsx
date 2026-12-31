@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import Svg, { G, Path } from 'react-native-svg';
 import { AKHIRA_TOPIC } from '@thekra/practice-core';
 import { WIDE_MIN_WIDTH, radius, space, useStyles, useTheme, type Theme } from '@/theme';
+import { spokenLabel } from '@/lib/quote-text';
 import { ForwardArrow, Text } from '@/ui';
 
 /** The website's fixed pathway colours (globals.css `--pathway-return-*`, the same in light and dark). */
@@ -141,6 +142,7 @@ interface DoorProps {
 }
 
 function Door({ kind, overline, title, body, action, href, titleSize, titleLine, wide }: DoorProps) {
+  const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { colors, dark } = useTheme();
   const filled = kind === 'deeds';
@@ -153,7 +155,7 @@ function Door({ kind, overline, title, body, action, href, titleSize, titleLine,
     <Pressable
       onPress={() => router.push(href)}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${body}. ${action}`}
+      accessibilityLabel={spokenLabel([title, body, action], t('practice.hub.separator'))}
       android_ripple={{ color: filled ? colors.ring : colors.accent }}
       style={({ pressed }) => [styles.door, styles[kind], wide && styles.doorWide, pressed && styles.pressed]}
     >

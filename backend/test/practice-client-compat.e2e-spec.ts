@@ -27,6 +27,8 @@ import {
   localChanges,
   logContact,
   logDone,
+  markMadeUp,
+  markReturned,
   newSalt,
   planFields,
   relativeFields,
@@ -227,6 +229,20 @@ describe('practice-core client ↔ server compatibility (e2e)', () => {
       { planId: p1, date: '2026-10-27', amount: 10, correctedAt: at(4) },
       { planId: p1, date: '2026-10-28', amount: 0, correctedAt: at(4) },
     ]);
+  });
+
+  it('a day done later and a return after a slip reach the other device', async () => {
+    const auth = await signUp();
+    const a: Device = { name: 'A', store: emptyStore() };
+    const b: Device = { name: 'B', store: emptyStore() };
+    const p1 = randomUUID();
+    a.store = upsertPlan(a.store, { ...plan(p1, 'الضحى', at(1)), createdOn: '2026-10-20' }, at(1));
+    a.store = updatePlan(a.store, p1, (p) => markMadeUp(a.store, p, '2026-10-26', { on: '2026-10-27', today: '2026-10-28' }, at(2)), at(2));
+    a.store = updatePlan(a.store, p1, (p) => markReturned(p, '2026-10-27', { on: '2026-10-28', by: 'deed-tawba', today: '2026-10-28' }, at(3)), at(3));
+    await sync(a, auth);
+    await sync(b, auth);
+    expect(b.store.plans[0]?.madeUp).toEqual({ '2026-10-26': { on: '2026-10-27' }, '2026-10-27': { on: '2026-10-28', by: 'deed-tawba' } });
+    expect(b.store.plans[0]?.log).toEqual({ '2026-10-26': 1, '2026-10-27': 0 });
   });
 
   it('phase 2: pause / resume, «راسخة», people circles and «عذر» days converge on two devices', async () => {

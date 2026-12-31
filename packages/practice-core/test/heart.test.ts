@@ -161,25 +161,24 @@ describe('التزام شخصي', () => {
     data = addPledge(data, { id: 'g', planId: 'a', action: 'rakatain', createdOn: '2026-10-24' });
     const pledge = data.pledges[0]!;
     const store = storeOf(p);
-    expect(pledgeTrigger(store, pledge, today, { now })).toBe('2026-10-27');
-    expect(pledgesDue(store, data, today, { now })).toEqual([{ pledge, on: '2026-10-27' }]);
-    expect(pledgesDue(store, keepPledge(data, 'g', '2026-10-27'), today, { now })).toEqual([]);
-    expect(pledgesDue(store, setHeartPrefs(data, { pledges: false }), today, { now })).toEqual([]);
-    expect(pledgeTrigger(store, { ...pledge, createdOn: '2026-10-27' }, today, { now })).toBeNull();
+    expect(pledgeTrigger(store, pledge, today)).toBe('2026-10-27');
+    expect(pledgesDue(store, data, today)).toEqual([{ pledge, on: '2026-10-27' }]);
+    expect(pledgesDue(store, keepPledge(data, 'g', '2026-10-27'), today)).toEqual([]);
+    expect(pledgesDue(store, setHeartPrefs(data, { pledges: false }), today)).toEqual([]);
+    expect(pledgeTrigger(store, { ...pledge, createdOn: '2026-10-27' }, today)).toBeNull();
     const excused = toggleExcusedDay(store, '2026-10-26', today, NOW);
-    expect(pledgeTrigger(excused, pledge, today, { now })).toBeNull();
+    expect(pledgeTrigger(excused, pledge, today)).toBeNull();
     const excusedLate = toggleExcusedDay(storeOf(plan('a', { log: { '2026-10-25': 10 } })), '2026-10-27', today, NOW);
-    expect(pledgeTrigger(excusedLate, pledge, today, { now })).toBeNull();
+    expect(pledgeTrigger(excusedLate, pledge, today)).toBeNull();
   });
 
-  it('yesterday is not a miss while it can still be made up; days not asked are passed over', () => {
-    const morning = new Date(2026, 9, 28, 9, 0).getTime();
+  it('two days with nothing logged are missed twice; days not asked are passed over', () => {
     const p = plan('a', { log: { '2026-10-25': 10 } });
     const pledge = addPledge(emptyHeart(), { id: 'g', planId: 'a', action: 'custom', text: 'أقرأ صفحة زيادة', createdOn: '2026-10-25' }).pledges[0]!;
-    expect(pledgeTrigger(storeOf(p), pledge, today, { now: morning })).toBeNull();
+    expect(pledgeTrigger(storeOf(p), pledge, today)).toBe('2026-10-27');
     const mondays = plan('m', { rule: { kind: 'weekdays', days: [1] }, log: {} });
     const pm = { ...pledge, planId: 'm', createdOn: '2026-10-01' };
-    expect(pledgeTrigger(storeOf(mondays), pm, today, { now })).toBe('2026-10-26');
+    expect(pledgeTrigger(storeOf(mondays), pm, today)).toBe('2026-10-26');
   });
 
   it('a custom pledge needs its words; one pledge per habit', () => {
@@ -201,7 +200,7 @@ describe('أقل ما يمكن', () => {
     expect(minimumToLog(plan('one', { amount: 1 }), '2026-10-28')).toBeNull();
     expect(logMinimum(after, '2026-10-28', '2026-10-28', NOW)).toBe(after);
     const store = storeOf(after);
-    expect(currentStreak(store, '2026-10-28', { now: new Date(2026, 9, 28, 20).getTime() })).toBe(1);
+    expect(currentStreak(store, '2026-10-28')).toBe(1);
     expect(daySummary(store, '2026-10-28').done.map((x) => x.id)).toEqual(['a']);
   });
 });

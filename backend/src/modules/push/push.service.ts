@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -7,17 +8,25 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { applyServerChanges, emptyStore, parseNotificationPrefs, parseResolvedAnchorTimes, type Store } from '@thekra/practice-core';
+import { applyServerChanges, emptyStore, parseNotificationPrefs, parseResolvedAnchorTimes, setMethodConfig, type Store } from '@thekra/practice-core';
 import type { Prisma, PushSubscription } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationTextsService } from '../notification-texts/notification-texts.service.js';
 import { practiceCatalog } from '../practice/practice-catalog.js';
+import { PracticeMethodService } from '../practice/practice-method.service.js';
 import { readPracticeChanges } from '../practice/practice-sync.js';
 import { open, seal, sealKey } from './payload-seal.js';
 import { PUSH_CONFIG } from './push.constants.js';
 import type { PushConfig } from './push-config.js';
 import { planPushes, sitePath, type PlannedPush, type PushLocale } from './push-planner.js';
-import { DeliveryVerifier, PushScheduler, PushSender, type BrowserSubscription } from './push-transport.js';
+import { isPushServiceEndpoint } from './push-endpoint.js';
+import {
+  DeliveryVerifier,
+  PushScheduler,
+  PushSender,
+  type BrowserSubscription,
+  type SendOutcome,
+} from './push-transport.js';
 import { isValidTimeZone } from './zoned-time.js';
 
 /** Browsers per account; the oldest is dropped beyond this. */
@@ -49,6 +58,7 @@ function storedPrefs(raw: object): Prisma.InputJsonObject {
     periodicTime: all.periodicTime,
     eveningNudge: all.eveningNudge,
     eveningTime: all.eveningTime,
+    unloggedReminder: all.unloggedReminder,
     fridayReview: all.fridayReview,
     fridayTime: all.fridayTime,
     reviewDay: all.reviewDay,
@@ -117,6 +127,7 @@ export class PushService {
     private readonly verifier: DeliveryVerifier,
     private readonly sender: PushSender,
     private readonly notificationTexts: NotificationTextsService,
+    private readonly method: PracticeMethodService,
   ) {
     this.key = config.enabled ? sealKey(config.vapid.privateKey) : null;
   }
@@ -131,7 +142,13 @@ export class PushService {
       throw new BadRequestException({ code: 'PUSH_INVALID', message: 'Unknown time zone', details: { field: 'timeZone' } });
     }
     const existing = await this.prisma.pushSubscription.findUnique({ where: { endpoint: input.endpoint } });
-    if (existing && existing.userId !== userId) await this.remove(existing); // the browser changed accounts
+    if (existing && existing.userId !== userId) {
+      // The browser changed accounts; only that browser holds the keys, so knowing the endpoint is not enough (W1-9).
+      if (existing.p256dh !== input.keys.p256dh || existing.auth !== input.keys.auth) {
+        throw new ConflictException({ code: 'PUSH_ENDPOINT_TAKEN', message: 'This endpoint belongs to another browser' });
+      }
+      await this.remove(existing);
+    }
     const fields = {
       p256dh: input.keys.p256dh,
       auth: input.keys.auth,
@@ -167,7 +184,7 @@ export class PushService {
       locale === 'ar'
         ? { title: 'ذكرى', body: 'التنبيهات تعمل على هذا المتصفح.', url: sitePath('ar', '/practice'), tag: 'test' }
         : { title: 'Thekra', body: 'Reminders work in this browser.', url: sitePath('en', '/practice'), tag: 'test' };
-    const outcome = await this.sender.send(this.browserOf(sub), JSON.stringify(n), PUSH_TTL_SECONDS);
+    const outcome = await this.sendTo(this.browserOf(sub), JSON.stringify(n));
     if (outcome === 'gone') {
       await this.remove(sub);
       throw new NotFoundException({ code: 'RESOURCE_NOT_FOUND', message: 'The browser no longer accepts notifications' });
@@ -224,6 +241,15 @@ export class PushService {
     await this.cancelQuietly(rows.map((row) => row.messageId));
   }
 
+  /**
+   * Every session was ended: no browser keeps receiving this account's reminders. One that is still signed in sends
+   * its subscription again on its next visit (frontend web-push.ts).
+   */
+  async forgetBrowsers(userId: string): Promise<void> {
+    await this.forgetUser(userId);
+    await this.prisma.pushSubscription.deleteMany({ where: { userId } });
+  }
+
   /** Called by the scheduler at a reminder's time. Verified, then sent; the database is read only if the browser is gone. */
   async deliver(signature: string | undefined, body: unknown, now = new Date()): Promise<{ outcome: string }> {
     if (!this.config.enabled || !this.key) throw disabled();
@@ -233,12 +259,18 @@ export class PushService {
     const reminder = open(body, this.key);
     if (!isSealedReminder(reminder)) return { outcome: 'unreadable' }; // e.g. sealed before a VAPID key rotation
     if (now.getTime() - Date.parse(reminder.at) > STALE_AFTER_MS) return { outcome: 'stale' };
-    const outcome = await this.sender.send(reminder.to, JSON.stringify(reminder.n), PUSH_TTL_SECONDS);
+    const outcome = await this.sendTo(reminder.to, JSON.stringify(reminder.n));
     if (outcome === 'gone') {
       const sub = await this.prisma.pushSubscription.findUnique({ where: { id: reminder.sub } });
       if (sub) await this.remove(sub);
     }
     return { outcome };
+  }
+
+  /** A subscription saved before endpoints were checked (W1-2) and pointing elsewhere is never called: it counts as gone. */
+  private async sendTo(to: BrowserSubscription, payload: string): Promise<SendOutcome> {
+    if (!isPushServiceEndpoint(to.endpoint)) return 'gone';
+    return this.sender.send(to, payload, PUSH_TTL_SECONDS);
   }
 
   private browserOf(sub: PushSubscription): BrowserSubscription {
@@ -254,6 +286,9 @@ export class PushService {
    * what is new, forgets what has fired. Returns how many are scheduled after it.
    */
   private async replan(sub: PushSubscription, store: Store, now: Date): Promise<number> {
+    const copy = await this.notificationTexts.publicCopy();
+    // The desk's numbers (`graceDays` decides when «يوم لم تسجّله» rings), as the apps read them.
+    setMethodConfig((await this.method.current()).config);
     const planned = planPushes({
       store,
       habits: practiceCatalog().habits,
@@ -262,7 +297,7 @@ export class PushService {
       locale: sub.locale === 'en' ? 'en' : 'ar',
       prefs: parseNotificationPrefs(sub.prefs ?? null),
       anchorTimes: parseResolvedAnchorTimes((sub.prefs as { anchorTimes?: unknown } | null)?.anchorTimes),
-      copy: await this.notificationTexts.publicCopy(),
+      copy,
       now,
     });
     const wanted = new Map(planned.map((item) => [item.key, item]));

@@ -131,3 +131,12 @@ export function englishProvenance(value: string | null | undefined): string | nu
   text = applyAll(text, PHRASES);
   return text.replace(/\s+/g, ' ').trim();
 }
+
+/**
+ * A stored kabira reference without its number when the book's heading already says it: «الكبائر للذهبي، الكبيرة رقم 4
+ * — الكبيرة الرابعة في ترك الصلاة» → «الكبائر للذهبي، الكبيرة الرابعة في ترك الصلاة» (round 9 د23). A reference with no
+ * heading keeps its number.
+ */
+export function kabiraReferenceLine(reference: string | null | undefined): string | null {
+  return reference ? reference.replace(/الكبيرة رقم \d+ — (?=الكبيرة)/, '') : null;
+}

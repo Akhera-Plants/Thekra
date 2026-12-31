@@ -230,8 +230,9 @@ function renderToday(main: HTMLElement, t: Translate): void {
     return;
   }
 
-  // A paused plan is hidden here (it asks for nothing); resume it on the website or in the app.
-  const plans = [...state.store.plans].filter((p) => !isPaused(p)).sort((a, b) => (a.slots[0] ?? '').localeCompare(b.slots[0] ?? ''));
+  // A paused plan is hidden here (it asks for nothing); resume it on the website or in the app. A habit of leaving a sin
+  // («منهجية الزلّات») is counted there too, not ticked here.
+  const plans = [...state.store.plans].filter((p) => !isPaused(p) && p.unit !== 'slips').sort((a, b) => (a.slots[0] ?? '').localeCompare(b.slots[0] ?? ''));
   for (const stored of plans) {
     const plan = normalize(stored, day);
     const habit = habitOf(plan);

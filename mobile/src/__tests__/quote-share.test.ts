@@ -79,9 +79,12 @@ describe('grade citation line (lecturer retellings)', () => {
     expect(quoteShareText(retold, { locale: 'ar', showTranslation: false, labels })).toContain(line);
   });
 
-  it('«حسّنه» for a hasan grade; no line without a gradeReference or for an athar', () => {
+  it('«حسّنه» for a hasan grade and «ضعّفه» for a weak one; no line without a gradeReference or for an athar', () => {
     expect(gradeCitationLine({ ...retold, hadith: { ...retold.hadith!, grade: 'HASAN' } }, 'ar')).toBe(
       'رواه بمعناه، في محاضرة بناء العادات · حسّنه الأستاذ أنس شيخ اكريم',
+    );
+    expect(gradeCitationLine({ ...retold, hadith: { ...retold.hadith!, grade: 'DAIF' } }, 'ar')).toBe(
+      'رواه بمعناه، في محاضرة بناء العادات · ضعّفه الأستاذ أنس شيخ اكريم',
     );
     expect(gradeCitationLine(quote({}), 'ar')).toBeNull();
     expect(gradeCitationLine({ ...retold, isAthar: true }, 'ar')).toBeNull();

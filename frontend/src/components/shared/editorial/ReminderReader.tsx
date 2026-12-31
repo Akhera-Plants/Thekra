@@ -14,6 +14,7 @@ import type { CountsByKind, QuoteDto } from '@/lib/types/api';
 import { QuoteType } from '@/lib/types/enums';
 import { useReadMarks } from '@/features/topic/hooks/useReadMarks';
 import { useQuoteFavoriteProps } from '@/features/favorites/hooks/useQuoteFavoriteProps';
+import { isReadFilterEmpty } from '@/lib/reading';
 import { cn } from '@/lib/utils';
 
 export interface ReaderItem {
@@ -71,6 +72,8 @@ interface ReminderReaderProps {
   themeLang?: 'ar' | 'en';
   /** True while the parent fetches a new filter; the current list stays, dimmed. */
   busy?: boolean;
+  /** The first page of the current filter failed (the parent shows the error under the list). */
+  failed?: boolean;
   /** «الميزان»: first in the tab content (see {@link ReaderHighlight}). */
   highlight?: ReaderHighlight | null;
   /** More text for «الكل» only, after the highlight and before the list (a branch's explanation). */
@@ -147,6 +150,7 @@ export function ReminderReader({
   onThemeChange,
   themeLang = 'ar',
   busy = false,
+  failed = false,
   highlight = null,
   intro,
   heading,
@@ -335,7 +339,7 @@ export function ReminderReader({
     >
       <div className="flex min-w-0 flex-col gap-3">
         {heading ? (
-          <h2 id={`${listId}-heading`} className="font-arabic-display text-[24px] font-semibold leading-snug md:text-[28px]">
+          <h2 id={`${listId}-heading`} className="font-arabic-display text-[1.5rem] font-semibold leading-snug md:text-[1.75rem]">
             {heading}
           </h2>
         ) : null}
@@ -403,7 +407,7 @@ export function ReminderReader({
       >
         {highlight && readHighlight.length > 0 ? (
           <section aria-labelledby={`${listId}-mizan`} className="flex flex-col gap-3">
-            <SectionHeading id={`${listId}-mizan`} className="font-arabic-display text-[20px] font-semibold md:text-[22px]">
+            <SectionHeading id={`${listId}-mizan`} className="font-arabic-display text-[1.25rem] font-semibold md:text-[1.375rem]">
               {highlight.title}
             </SectionHeading>
             {highlight.lead ? <p className="-mt-1 text-sm leading-7 text-muted-foreground">{highlight.lead}</p> : null}
@@ -411,13 +415,13 @@ export function ReminderReader({
           </section>
         ) : null}
         {showIntro ? intro : null}
-        {readFilterOn && readSections.length === 0 && readHighlight.length === 0 ? (
+        {isReadFilterEmpty({ filterOn: readFilterOn, shown: readSections.length + readHighlight.length, busy, failed }) ? (
           <p className="py-6 text-center text-muted-foreground">{readFilter === 'read' ? tReads('noneRead') : tReads('noneUnread')}</p>
         ) : null}
         {readSections.map((section) => (
           <section key={section.heading || 'texts'} className="flex flex-col gap-8 md:gap-9">
             {section.heading ? (
-              <SectionHeading className="font-arabic-display text-[20px] font-semibold md:text-[22px]">
+              <SectionHeading className="font-arabic-display text-[1.25rem] font-semibold md:text-[1.375rem]">
                 {section.heading}
               </SectionHeading>
             ) : null}

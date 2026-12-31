@@ -1,0 +1,109 @@
+# الشروح والتفاسير المخزَّنة على غير آيتها أو غير حديثها (قرار المالك، 22 ديسمبر 2026): تُخفى عن القارئ ولا يُمسّ نصّها.
+#
+# قوبل كل تفسير بآيته وكل شرح بحديثه، ثم قُرئ ما دلّت المقابلة على الشك فيه، فما ثبت أنه لغير موضعه كُتب هنا مع بيان الموضع
+# الذي هو له. ولا يُكتب في القاعدة شيء، إذ يقرأ الخادم هذا الملف وقت التشغيل (src/modules/quotes/hidden-explanations.ts)، فإن
+# ذهب تفسير الآية أو شرح الحديث كلّه ذهب بابه معه، وإن بقي له مصدر آخر بقي ظاهرًا. والفحص الذي يُعاد بعد كل استيراد هو
+# `pnpm --filter backend import:book audit-explanations`، وبه يُعرف ما جدّ من هذا الخلل.
+#
+# التفسير يُعرف بمصدره ولغته ومفتاح آيته، والشرح يُعرف بالنص الذي وُضع عليه (المزوّد ثم رقمه عنده) وبرقم المادة في موسوعة
+# الأحاديث النبوية، ويشمل المنعُ شرحَها وفوائدها وغريبها في اللغتين.
+#
+# verdict:  WRONG       النص لآية أخرى أو لحديث آخر
+#           MISLEADING  النص لموضعه غير أن عبارته تقلب المعنى
+#           EMPTY       علامة لا كلام فيها
+#           UNSURE      لم يثبت أنه لهذا الحديث، ويُخشى أن يُلبس على القارئ
+# decision: HIDE    لا يُعرض
+#           SHOW    يُعرض بعد مراجعة أهل العلم
+#           (فارغ)  ينتظر المراجعة ولا يُعرض
+tafsir:
+  # «المختصر في تفسير القرآن الكريم» بالإنجليزية: الخلل من نشرة الناشر نفسها، والرقم المطبوع في أول كل نص يشهد به.
+  - { source: mukhtasar, lang: en, ayah: "2:3", verdict: WRONG, reason: "النص تفسير الآية 2:4 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "3:4", verdict: WRONG, reason: "النص تفسير الآية 3:3 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "4:66", verdict: WRONG, reason: "النص تفسير الآية 4:68 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "4:67", verdict: WRONG, reason: "النص تفسير الآية 4:68 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "4:98", verdict: WRONG, reason: "النص تفسير الآية 4:99 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "11:54", verdict: WRONG, reason: "النص تفسير الآية 11:55 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "14:49", verdict: WRONG, reason: "النص تفسير الآية 14:50 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "37:165", verdict: WRONG, reason: "النص تفسير الآية 37:166 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "37:171", verdict: WRONG, reason: "النص تفسير الآية 37:173 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "37:172", verdict: WRONG, reason: "النص تفسير الآية 37:173 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "42:49", verdict: WRONG, reason: "النص تفسير الآية 42:50 وُضع على هذه الآية", decision: HIDE }
+  - { source: mukhtasar, lang: en, ayah: "26:211", verdict: MISLEADING, reason: "النص لهذه الآية غير أن عبارته الإنجليزية تجعل نزول الشياطين به جائزًا، والآية تنفيه", decision: HIDE }
+  # «تفسير السعدي» كما نشره Quran.com.
+  - { source: sadi, lang: ar, ayah: "2:108", verdict: WRONG, reason: "النص تفسير الآية 2:106 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:110", verdict: WRONG, reason: "النص تفسير الآية 2:106 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:112", verdict: WRONG, reason: "النص تفسير الآية 2:106 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:122", verdict: WRONG, reason: "النص تفسير الآية 2:121 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:123", verdict: WRONG, reason: "النص تفسير الآية 2:121 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:212", verdict: WRONG, reason: "النص تفسير الآية 2:210 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "4:61", verdict: WRONG, reason: "النص تفسير الآية 4:60 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "6:89", verdict: WRONG, reason: "النص تفسير الآية 6:88 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "6:131", verdict: WRONG, reason: "النص تفسير الآية 6:130 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "12:5", verdict: WRONG, reason: "النص تفسير الآية 12:4 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "34:20", verdict: WRONG, reason: "النص تفسير الآية 34:18 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:27", verdict: WRONG, reason: "النص تفسير الآية 43:28 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:32", verdict: WRONG, reason: "النص تفسير الآية 43:33 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:33", verdict: WRONG, reason: "النص تفسير الآية 43:34 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:34", verdict: WRONG, reason: "النص تفسير الآية 43:35 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:35", verdict: WRONG, reason: "النص تفسير الآية 43:36 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:36", verdict: WRONG, reason: "النص تفسير الآية 43:37 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:37", verdict: WRONG, reason: "النص تفسير الآية 43:38 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:38", verdict: WRONG, reason: "النص تفسير الآية 43:39 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:39", verdict: WRONG, reason: "النص تفسير الآية 43:40 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:40", verdict: WRONG, reason: "النص تفسير الآية 43:41 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:41", verdict: WRONG, reason: "النص تفسير الآية 43:42 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:42", verdict: WRONG, reason: "النص تفسير الآية 43:43 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:43", verdict: WRONG, reason: "النص تفسير الآية 43:44 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "43:56", verdict: WRONG, reason: "النص تفسير الآية 43:57 وُضع على هذه الآية", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:52", verdict: EMPTY, reason: "ليس في الصف إلا علامة، ولا كلام فيه يُقرأ", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:53", verdict: EMPTY, reason: "ليس في الصف إلا علامة، ولا كلام فيه يُقرأ", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "2:103", verdict: EMPTY, reason: "ليس في الصف إلا علامة، ولا كلام فيه يُقرأ", decision: HIDE }
+  - { source: sadi, lang: ar, ayah: "23:38", verdict: EMPTY, reason: "ليس في الصف إلا علامة، ولا كلام فيه يُقرأ", decision: HIDE }
+  # «تفسير ابن كثير» المختصر بالإنجليزية كما نشره Quran.com.
+  - { source: ibn-kathir, lang: en, ayah: "10:57", verdict: WRONG, reason: "النص تفسير الآيات 10:59-60 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "12:80", verdict: WRONG, reason: "النص تفسير الآيات 12:83-86 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "16:19", verdict: WRONG, reason: "النص تفسير الآيات 16:20-21 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "17:42", verdict: WRONG, reason: "النص تفسير الآية 17:43 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "22:28", verdict: WRONG, reason: "النص تفسير الآيات 22:30-31 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "35:38", verdict: WRONG, reason: "النص تفسير الآية 35:39 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "37:71", verdict: WRONG, reason: "النص تفسير الآيات 37:73-74 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "39:19", verdict: WRONG, reason: "النص تفسير الآية 39:20 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "46:33", verdict: WRONG, reason: "النص تفسير الآية 46:35 وُضع على هذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "60:7", verdict: WRONG, reason: "ليس في الصف إلا نص الآية 60:9 بالعربية، وليس تفسيرًا لهذه الآية", decision: HIDE }
+  - { source: ibn-kathir, lang: en, ayah: "68:17", verdict: WRONG, reason: "ليس في الصف إلا نص الآيات 68:29-33 بالعربية، وليس تفسيرًا لهذه الآية", decision: HIDE }
+hadith:
+  - { text: "sahihayn BUKHARI:205", hadeethenc: 65660, verdict: WRONG, reason: "الشرح لحديث رمي الجمرات، والنص في المسح على العمامة والخفين", decision: HIDE }
+  - { text: "sahihayn BUKHARI:205", hadeethenc: 65846, verdict: WRONG, reason: "الشرح لحديث يد طلحة يوم أحد، والنص في المسح على العمامة والخفين", decision: HIDE }
+  - { text: "sahihayn BUKHARI:205", hadeethenc: 65430, verdict: WRONG, reason: "الشرح لحديث وضع النعلين عن اليسار في الصلاة، والنص في المسح على العمامة والخفين", decision: HIDE }
+  - { text: "sahihayn BUKHARI:205", hadeethenc: 65427, verdict: WRONG, reason: "الشرح لحديث الصلاة في ثوب واحد، والنص في المسح على العمامة والخفين", decision: HIDE }
+  - { text: "sahihayn BUKHARI:825", hadeethenc: 65660, verdict: WRONG, reason: "الشرح لحديث رمي الجمرات، والنص في الجهر بالتكبير في الصلاة", decision: HIDE }
+  - { text: "sahihayn BUKHARI:1554", hadeethenc: 65660, verdict: WRONG, reason: "الشرح لحديث رمي الجمرات، والنص في الإحرام من ذي الحليفة", decision: HIDE }
+  - { text: "sahihayn BUKHARI:6247", hadeethenc: 65660, verdict: WRONG, reason: "الشرح لحديث رمي الجمرات، والنص في السلام على الصبيان", decision: HIDE }
+  - { text: "sahihayn MUSLIM:545", hadeethenc: 65572, verdict: WRONG, reason: "الشرح للنهي عن تجصيص القبر والبناء عليه، والنص في الاختصار في الصلاة", decision: HIDE }
+  - { text: "sahihayn MUSLIM:545", hadeethenc: 66136, verdict: WRONG, reason: "الشرح للنهي عن بيع الحصاة وبيع الغرر، والنص في الاختصار في الصلاة", decision: HIDE }
+  - { text: "sahihayn BUKHARI:2142", hadeethenc: 66164, verdict: WRONG, reason: "الشرح للنهي عن عسب الفحل، والنص في النهي عن النجش", decision: HIDE }
+  - { text: "sahihayn BUKHARI:4841", hadeethenc: 66164, verdict: WRONG, reason: "الشرح للنهي عن عسب الفحل، والنص في النهي عن الخذف", decision: HIDE }
+  - { text: "sahihayn BUKHARI:1623", hadeethenc: 58145, verdict: WRONG, reason: "الشرح لحديث تحريم الرجل امرأته، والنص في الطواف والسعي", decision: HIDE }
+  - { text: "sahihayn BUKHARI:5846", hadeethenc: 10874, verdict: WRONG, reason: "الشرح للنهي عن الاختصار في الصلاة، والنص في النهي عن التزعفر", decision: HIDE }
+  - { text: "sahihayn BUKHARI:1701", hadeethenc: 65081, verdict: WRONG, reason: "الشرح لحديث الوضوء مرة مرة، والنص في إهداء الغنم", decision: HIDE }
+  - { text: "sahihayn BUKHARI:5517", hadeethenc: 66003, verdict: WRONG, reason: "الشرح لحديث أكل الرطب بالقثاء، والنص في أكل الدجاج", decision: HIDE }
+  - { text: "sahihayn BUKHARI:5695", hadeethenc: 65502, verdict: WRONG, reason: "الشرح لاحتجام النبي ﷺ وهو صائم، والنص في احتجامه وهو محرم", decision: HIDE }
+  - { text: "book:nawawi-riyad riyad:1:1498", hadeethenc: 3752, verdict: WRONG, reason: "الشرح لحديث أكل داود عليه السلام من عمل يده، والنص في دعائه", decision: HIDE }
+  - { text: "book:ibn-abi-dunya:istinacmacruf openiti:130", hadeethenc: 5439, verdict: WRONG, reason: "الشرح لحديث من لا يرحم الناس، والنص في شكر الناس", decision: HIDE }
+  - { text: "book:ibn-abi-dunya:istinacmacruf openiti:135", hadeethenc: 5439, verdict: WRONG, reason: "الشرح لحديث من لا يرحم الناس، والنص في شكر الناس", decision: HIDE }
+  - { text: "sahihayn MUSLIM:1884", hadeethenc: 3722, verdict: WRONG, reason: "الشرح لحديث أن سياحة هذه الأمة الجهاد، والنص حديث آخر في الجهاد", decision: HIDE }
+  - { text: "sahihayn MUSLIM:1884", hadeethenc: 5033, verdict: WRONG, reason: "الشرح لحديث أن سياحة هذه الأمة الجهاد، والنص حديث آخر في الجهاد", decision: HIDE }
+  - { text: "book:ibn-abi-dunya:maradwakaffarat openiti:31", hadeethenc: 5469, verdict: WRONG, reason: "الشرح لحديث عن سعد، والنص حديث آخر عن سلمان", decision: HIDE }
+  - { text: "book:ibn-abi-dunya:fadailramadan openiti:10", hadeethenc: 4196, verdict: WRONG, reason: "الشرح لحديث صيام رمضان، والنص في قيامه", decision: HIDE }
+  - { text: "book:nawawi-riyad openiti:1187", hadeethenc: 4196, verdict: WRONG, reason: "الشرح لحديث صيام رمضان، والنص في قيامه", decision: HIDE }
+  - { text: "sahihayn BUKHARI:37", hadeethenc: 4196, verdict: WRONG, reason: "الشرح لحديث صيام رمضان، والنص في قيامه", decision: HIDE }
+  - { text: "book:shuab-iman rushd:3338", hadeethenc: 65512, verdict: WRONG, reason: "الشرح لحديث قيام رمضان، والنص في صيامه", decision: HIDE }
+  - { text: "book:shuab-iman rushd:3337", hadeethenc: 65512, verdict: WRONG, reason: "الشرح لحديث قيام رمضان، والنص في صيامه", decision: HIDE }
+  - { text: "book:ibn-abi-dunya:fadailramadan openiti:14", hadeethenc: 65512, verdict: WRONG, reason: "الشرح لحديث قيام رمضان، والنص في صيامه", decision: HIDE }
+  - { text: "sahihayn BUKHARI:2014", hadeethenc: 65512, verdict: WRONG, reason: "الشرح لحديث قيام رمضان كله، والنص في صيامه وقيام ليلة القدر", decision: HIDE }
+  - { text: "sahihayn BUKHARI:1901", hadeethenc: 65512, verdict: WRONG, reason: "الشرح لحديث قيام رمضان كله، والنص في صيامه وقيام ليلة القدر", decision: HIDE }
+  - { text: "sahihayn MUSLIM:760", hadeethenc: 65512, verdict: WRONG, reason: "الشرح لحديث قيام رمضان كله، والنص في صيامه وقيام ليلة القدر", decision: HIDE }
+  - { text: "book:shuab-iman rushd:3340", hadeethenc: 65512, verdict: WRONG, reason: "الشرح لحديث قيام رمضان كله، والنص في صيامه وقيام ليلة القدر", decision: HIDE }
+  - { text: "sahihayn MUSLIM:2949", hadeethenc: 65133, verdict: UNSURE, reason: "الشرح لحديث في حثالة الناس يشبه هذا النص وليس هو، ولم يثبت أنهما حديث واحد", decision: HIDE }
+  - { text: "book:ibn-abi-dunya:cuqubat openiti:295", hadeethenc: 65133, verdict: UNSURE, reason: "الشرح لحديث في حثالة الناس يشبه هذا النص وليس هو، ولم يثبت أنهما حديث واحد", decision: HIDE }
+  - { text: "sahihayn BUKHARI:1158", hadeethenc: 4545, verdict: UNSURE, reason: "الشرح يحدّ ليلة القدر بالسبع الأواخر، والنص في العشر الأواخر", decision: HIDE }

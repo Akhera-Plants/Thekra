@@ -4,6 +4,8 @@
 #
 #   scripts/release-db.sh build          local thekra → cleaned thekra_release → /tmp/thekra-release.dump
 #   scripts/release-db.sh push [--yes]   /tmp/thekra-release.dump → Neon (NEON_DATABASE_URL, direct host)
+#                                        Refuses a target that has any user account (no flag skips that),
+#                                        and backs the target up to ~/thekra-backups/ before restoring.
 #
 # build never writes to the local source database: it reads it with pg_dump and
 # SELECTs only. Everything else happens in two scratch databases on the same
@@ -32,6 +34,7 @@ DUMP="/tmp/thekra-release.dump"
 STAMP="/tmp/thekra-release.build-started"   # touched when a build starts
 MANIFEST="/tmp/thekra-release.manifest"     # written when a build succeeds
 SNAPSHOT="/tmp/thekra-release.verify.txt"   # verify.sql output of thekra_release at build time
+BACKUP_DIR="$HOME/thekra-backups"           # push: pg_dump of the target before every restore
 
 PSQL=(psql -X -q -v ON_ERROR_STOP=1)
 
@@ -201,6 +204,19 @@ restore_neon() { # dumpfile [pg_restore args...]; the URL travels only in the en
     docker exec -e NEON_DATABASE_URL "$PG_CONTAINER_ID" \
       sh -c 'exec pg_restore "$@" -d "$NEON_DATABASE_URL"' pg_restore "$@" "$CONTAINER_TMP/push.dump"
     container_rm push.dump
+  fi
+}
+
+dump_neon() { # outfile; the URL travels only in the environment
+  local file=$1
+  if [[ $TOOL_MODE == host ]]; then
+    "$PG_DUMP_BIN" --format=custom --no-owner --no-acl -d "$NEON_DATABASE_URL" -f "$file"
+  else
+    docker exec -e NEON_DATABASE_URL "$PG_CONTAINER_ID" mkdir -p "$CONTAINER_TMP"
+    docker exec -e NEON_DATABASE_URL "$PG_CONTAINER_ID" \
+      sh -c 'exec pg_dump --format=custom --no-owner --no-acl -d "$NEON_DATABASE_URL" -f "$1"' pg_dump "$CONTAINER_TMP/backup.dump"
+    container_get backup.dump "$file"
+    container_rm backup.dump
   fi
 }
 
@@ -502,8 +518,10 @@ push() {
   neon_users=$("${PSQL[@]}" -d "$NEON_DATABASE_URL" -Atc 'SELECT count(*) FROM "User"')
   neon_quotes=$("${PSQL[@]}" -d "$NEON_DATABASE_URL" -Atc 'SELECT count(*) FROM "Quote"')
   ok "Neon: PostgreSQL $neon_major, $(repo_migrations_count) migrations applied, currently $neon_quotes quotes and $neon_users users"
+  # The restore replaces every table, so members' accounts, plans and encrypted «تخفّف» vaults would be
+  # deleted for good (the server never holds the vault keys). No flag skips this; see RELEASE_DB.md.
   if [[ "$neon_users" != 0 ]]; then
-    warn "Neon has $neon_users user(s). The restore replaces every table: they will be deleted. Run admin:create afterwards."
+    die "Neon has $neon_users user account(s). push replaces every table and would delete them. Refusing; nothing was changed."
   fi
 
   if [[ "$assume_yes" != 1 ]]; then
@@ -513,6 +531,16 @@ push() {
     IFS= read -r answer < /dev/tty || answer=""
     [[ "$answer" == PUSH ]] || die "Not confirmed. Nothing was changed."
   fi
+
+  local backup
+  backup="$BACKUP_DIR/neon-$(date -u +%Y%m%dT%H%M%SZ).dump"
+  log "Backup of the target before the restore → $backup"
+  # The dump holds members' emails, password hashes and the encrypted vaults: the owner alone may read it.
+  mkdir -p -m 700 "$BACKUP_DIR"
+  chmod 700 "$BACKUP_DIR"
+  (umask 077 && dump_neon "$backup") || die "Could not back up the target. Nothing was changed."
+  chmod 600 "$backup"
+  ok "backup $(human_size "$(wc -c < "$backup" | tr -d ' ')")"
 
   # One transaction: on any error Neon keeps what it had. pg_restore orders the
   # archive by dependency, so EXTENSION pg_trgm and thekra_normalize_ar are
