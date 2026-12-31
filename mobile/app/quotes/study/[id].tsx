@@ -26,6 +26,7 @@ import { HadithGrade, QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { StudyReading, StudyReadingSkeleton } from '@/components/StudyReading';
 import { GradeBadge } from '@/components/GradeBadge';
+import { QuotedVerseText } from '@/components/QuotedVerseText';
 import { VerseAudioButton, VerseReciterLine } from '@/components/VerseAudioButton';
 import { ReportMistakeSheet } from '@/components/ReportMistakeSheet';
 import { ShareSheet } from '@/components/share/ShareSheet';
@@ -215,7 +216,7 @@ function ReaderQuote({ quote }: { quote: QuoteDto }) {
         </View>
       </View>
       <Text variant={isVerse ? 'quran' : 'reading'} style={styles.rtl} textBreakStrategy="highQuality" selectable>
-        {stripOuterQuotes(quote.textAr)}
+        {isVerse ? stripOuterQuotes(quote.textAr) : <QuotedVerseText text={stripOuterQuotes(quote.textAr)} quotedVerses={quote.quotedVerses} />}
       </Text>
       {translation ? <Text variant="body">{translation}</Text> : null}
       {quote.isAthar ? (
