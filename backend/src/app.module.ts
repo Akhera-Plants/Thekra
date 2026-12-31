@@ -32,6 +32,7 @@ import { NotificationTextsModule } from './modules/notification-texts/notificati
 import { BetaNotesModule } from './modules/beta-notes/beta-notes.module.js';
 import { ContentSyncModule } from './modules/content-sync/content-sync.module.js';
 import { SearchModule } from './modules/search/search.module.js';
+import { requestLimitByRole } from './common/guards/request-limit.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 /**
@@ -49,7 +50,8 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
       cache: true,
       validate: validateEnv,
     }),
-    // Global default 120 req/min per client IP, enforced by the APP_GUARD below.
+    // Global default per client IP per minute, enforced by the APP_GUARD below: 300 for an admin, 200 for everyone
+    // else (common/guards/request-limit.ts).
     // Stricter @Throttle() overrides sit on /auth/* and the public mistake report.
     // Under NODE_ENV=test throttling is skipped (suites log in far more often
     // than a real client) unless a spec opts in with THROTTLE_IN_TEST=true.
@@ -59,7 +61,9 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
       useFactory: (config: ConfigService) => {
         const isTest = config.get<string>('NODE_ENV') === 'test';
         return {
-          throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+          throttlers: [
+            { name: 'default', ttl: 60_000, limit: requestLimitByRole(config.get<string>('JWT_ACCESS_SECRET') ?? '') },
+          ],
           skipIf: () => isTest && process.env['THROTTLE_IN_TEST'] !== 'true',
         };
       },
