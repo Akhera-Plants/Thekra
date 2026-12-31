@@ -11,6 +11,11 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      api-url:
+        description: The API the app talks to (the self-hosted server until there is a domain; docs/deploy/KAMAL.md)
+        type: string
+        default: https://api.thekra.62.238.124.203.sslip.io
 
 permissions:
   contents: write
@@ -27,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      EXPO_PUBLIC_API_URL: https://thekra.vercel.app
+      EXPO_PUBLIC_API_URL: ${{ inputs.api-url }}
       # Testers' APK: the «ملاحظة» button is on (mobile/src/lib/stores/beta-notes-store.ts). Store builds leave it unset.
       EXPO_PUBLIC_BETA_NOTES: '1'
     steps:
