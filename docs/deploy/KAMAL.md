@@ -8,7 +8,7 @@ and `.kamal/secrets`. Read [MIGRATION_OFF_VERCEL.md](./MIGRATION_OFF_VERCEL.md) 
 | --- | --- |
 | `backend/Dockerfile` | the Nest bundle (`dist/bundle/main.mjs`); `prisma migrate deploy` runs before each start (`backend/docker-entrypoint.sh`) |
 | `frontend/Dockerfile` | the Next.js standalone server (`output: 'standalone'` in `frontend/next.config.ts`) |
-| `config/deploy.api.yml` | the API, kamal-proxy (Let's Encrypt) and the `db` accessory (Postgres 17, port bound to 127.0.0.1) |
+| `config/deploy.api.yml` | the API, kamal-proxy (Let's Encrypt) and the `db` accessory (Postgres 18 like Neon, port bound to 127.0.0.1) |
 | `config/deploy.web.yml` | the site, on the same proxy |
 
 ## Variables
