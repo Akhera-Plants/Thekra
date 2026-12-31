@@ -3307,6 +3307,13 @@
     "tabsLabel": "Seasons of good sections"
   },
   "leaveSin": {
+    "atRisk": {
+      "label": "If you need help now",
+      "alone": "If you are having thoughts of harming yourself, you are not alone.",
+      "talk": "Talk to someone you trust now, or call your country's emergency services.",
+      "link": "Find a helpline in your country",
+      "newTab": "(opens in a new tab)"
+    },
     "title": "Lighten",
     "genericTitle": "A reminder from Thekra",
     "lead": "Stages, one step a week.",

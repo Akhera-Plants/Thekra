@@ -8,7 +8,12 @@ import {
   validateCheckIn,
   activePrograms,
   cleanOwnSinName,
+  focusProgram,
+  isHelpOnlySin,
+  momentProgram,
+  runningPrograms,
   isOwnSin,
+  programSins,
   openPrograms,
   OWN_SIN_NAME_MAX,
   ownSinName,
@@ -320,5 +325,28 @@ describe('«ذنب غير موجود في القائمة»: a sin the member nam
     const key = randomBytes(32);
     const p = checkIn(own(), START, 'held', 'سرّ');
     expect(openPrograms(sealPrograms([p], key), key)).toEqual([p]);
+  });
+});
+
+describe('help-only sins (owner, 2026-12-22)', () => {
+  const list = [{ slug: 'qatl' }, { slug: 'intihar' }, { slug: 'ghiba' }];
+
+  it('never offers «قتل الإنسان نفسه» as a «تخفَّف» program, and keeps «قتل النفس»', () => {
+    expect(isHelpOnlySin('intihar')).toBe(true);
+    expect(isHelpOnlySin('qatl')).toBe(false);
+    expect(programSins(list).map((s) => s.slug)).toEqual(['qatl', 'ghiba']);
+  });
+
+  it('keeps a program started before on the device, untouched', () => {
+    const before = startProgram({ sinSlug: 'intihar', category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: START });
+    expect(activePrograms([before])).toEqual([before]);
+  });
+
+  it('leaves such a program out of the day: no check-in, no reminder, no «لحظة مجاهدة»', () => {
+    const before = startProgram({ sinSlug: 'intihar', category: 'haqq_allah', hardToLeaveAtOnce: false, startedOn: START });
+    const other = startProgram({ sinSlug: 'ghiba', category: 'haqq_ibad', hardToLeaveAtOnce: false, startedOn: START });
+    expect(runningPrograms([before, other])).toEqual([other]);
+    expect(focusProgram([before], START)).toBeNull();
+    expect(momentProgram([before], 'intihar', START)).toBeNull();
   });
 });

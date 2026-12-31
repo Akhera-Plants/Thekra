@@ -19,7 +19,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, DoorOpen, LockKeyhole, Sparkles, X } from 'lucide-react-native';
 import {
-  activePrograms,
+  runningPrograms,
   addDays,
   dayLogState,
   FARD_LABELS,
@@ -565,7 +565,7 @@ function ProgramsTotal({ today }: { today: LocalDate }) {
   const { hasPrograms, revealed, reveal } = useProgramReveal();
   const { colors } = useTheme();
   const { name: sinName } = useSinName();
-  const rows = useMemo(() => programRows(activePrograms(programs), today), [programs, today]);
+  const rows = useMemo(() => programRows(runningPrograms(programs), today), [programs, today]);
   if (!hasPrograms) return null;
   return (
     <>

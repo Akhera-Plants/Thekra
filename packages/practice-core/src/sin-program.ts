@@ -749,3 +749,31 @@ export function programEntryFor<E extends SinProgramEntryShape>(
 ): E | SinProgramEntryShape | null {
   return entries.find((entry) => entry.sin === sin) ?? (category ? genericProgramEntry(sin, category) : null);
 }
+
+/**
+ * Sins «تخفَّف» never runs as a program (owner, 2026-12-22): stages, limits and «قم من مكانك» are no answer to a person
+ * at risk. Their sin page keeps its texts and shows a pointer to help in place of «تخفَّف»; a program started before
+ * keeps its data on the device and shows that pointer in place of its stages, with «أنهِ هذا البرنامج» still offered.
+ */
+const HELP_ONLY_SINS: ReadonlySet<string> = new Set(['intihar']);
+
+/** A directory of free helplines by country, linked from the help pointer (checked open on 2026-12-22). */
+export const HELPLINE_DIRECTORY_URL = 'https://findahelpline.com';
+
+/** True for a sin that shows the help pointer instead of a program ({@link HELP_ONLY_SINS}). */
+export function isHelpOnlySin(sinSlug: string): boolean {
+  return HELP_ONLY_SINS.has(sinSlug);
+}
+
+/**
+ * The active programs that run day to day (the evening check-in, its reminder, «لحظة مجاهدة»): a help-only one started
+ * before is left out, so nothing asks about it or opens its stages.
+ */
+export function runningPrograms(programs: readonly SinProgram[]): SinProgram[] {
+  return activePrograms(programs).filter((program) => !isHelpOnlySin(program.sinSlug));
+}
+
+/** The sins a «تخفَّف» chooser offers: every sin of the list but the help-only ones. */
+export function programSins<T extends { slug: string }>(sins: readonly T[]): T[] {
+  return sins.filter((sin) => !isHelpOnlySin(sin.slug));
+}

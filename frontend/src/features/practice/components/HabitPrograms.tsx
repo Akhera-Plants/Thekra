@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { Waves } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, programCounters, type Store } from '@thekra/practice-core';
+import { programCounters, runningPrograms, type Store } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
@@ -37,7 +37,7 @@ export function HabitPrograms({ store, today, catalog }: HabitProgramsProps) {
     () => new Map((sins.data ?? []).map((sin) => [sin.slug, locale === 'en' ? sin.name || sin.nameAr : sin.nameAr])),
     [sins.data, locale],
   );
-  const programs = activePrograms(store.programs);
+  const programs = runningPrograms(store.programs);
 
   return (
     <section aria-labelledby="programs-title" className="flex flex-col gap-4">

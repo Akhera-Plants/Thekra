@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { activePrograms, limits, ownSinName, programEntryFor, type SinProgram } from '@thekra/practice-core';
+import { activePrograms, isHelpOnlySin, limits, ownSinName, programEntryFor, programSins, type SinProgram } from '@thekra/practice-core';
 import { BrandLoader } from '@/components/shared/feedback/BrandLoader';
 import { QueryErrorState } from '@/components/shared/feedback/QueryErrorState';
 import { Button } from '@/components/shared/kit/button';
@@ -73,6 +73,8 @@ export function LeaveSinView() {
     () => new Map((sins.data ?? []).map((sin) => [sin.slug, locale === 'en' ? sin.name || sin.nameAr : sin.nameAr])),
     [sins.data, locale],
   );
+  // A help-only sin is never offered (practice-core `isHelpOnlySin`): not in the list, its search or a sin page's hand-off.
+  const offered = useMemo(() => programSins(sins.data ?? []), [sins.data]);
   const habits = useMemo(
     () => new Map<string, PracticeHabit>((catalog.data?.habits ?? []).map((h) => [h.key, h])),
     [catalog.data],
@@ -123,7 +125,7 @@ export function LeaveSinView() {
   // this device only; the code is set later from the program's «⋯ › الخصوصية والإخفاء».
 
   const preselectNew =
-    preselected && names.has(preselected) && !active.some((a) => a.program.sinSlug === preselected) ? preselected : null;
+    preselected && names.has(preselected) && !isHelpOnlySin(preselected) && !active.some((a) => a.program.sinSlug === preselected) ? preselected : null;
   // Up to 3 programs at a time (practice-core `limits`).
   const programLimits = limits(snapshot.store, clock.today);
   const canStart = active.length === 0 || programLimits.canAdd('program');
@@ -176,7 +178,7 @@ export function LeaveSinView() {
             key={ownName === null ? 'list' : 'own'}
             entries={entries}
             common={common}
-            sins={sins.data}
+            sins={offered}
             names={names}
             preselected={preselectNew}
             ownName={ownName}

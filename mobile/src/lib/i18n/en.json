@@ -1220,6 +1220,13 @@
     "contactedToast": "Contact with “{{name}}” logged"
   },
   "sinProgram": {
+    "atRisk": {
+      "label": "If you need help now",
+      "alone": "If you are having thoughts of harming yourself, you are not alone.",
+      "talk": "Talk to someone you trust now, or call your country's emergency services.",
+      "link": "Find a helpline in your country",
+      "newTab": "Opens the site in your browser"
+    },
     "title": "Lighten",
     "privacy": "Saved encrypted in your account, and never shown in a notification.",
     "choose": "Choose what you want to leave",

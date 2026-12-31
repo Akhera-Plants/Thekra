@@ -22,7 +22,7 @@ import {
 import { isExcused } from './storage.js';
 import { requiredOnDay } from './day-state.js';
 import { occurrences, type Rule } from './rules.js';
-import { activePrograms, type SinProgram } from './sin-program.js';
+import { activePrograms, runningPrograms, type SinProgram } from './sin-program.js';
 import type { Store } from './storage.js';
 
 /** A sunnah occasion from the practice catalog (`occasions` of `GET /v1/practice/catalog`). */
@@ -138,7 +138,7 @@ function relativeItem(rel: Relative, date: LocalDate): RelativeItem | null {
 }
 
 function programItem(programs: readonly SinProgram[], date: LocalDate): ProgramItem | null {
-  const active = activePrograms(programs).filter((p) => p.startedOn <= date);
+  const active = runningPrograms(programs).filter((p) => p.startedOn <= date);
   if (active.length === 0) return null;
   return { kind: 'program', done: active.some((p) => p.checkIns.some((c) => c.date === date)) };
 }
