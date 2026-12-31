@@ -5,6 +5,7 @@
  * each periodic act.
  */
 import {
+  activePrograms,
   isCustomPeriodic,
   isPaused,
   currentStreak,
@@ -116,13 +117,8 @@ export function periodicActsOnly(
   opts: PlanDayOptions,
   habits: ReadonlyMap<string, PracticeHabit>,
 ): PeriodicAct[] {
-  const { isPeriodicAct } = limitOptions(habits);
-  const plans = new Map(store.plans.map((p) => [p.id, p]));
-  return periodicActs(store, today, opts).filter((act) => {
-    if (act.kind === 'relative') return true;
-    const plan = plans.get(act.id);
-    return plan !== undefined && (isPeriodicAct?.(plan) ?? false);
-  });
+  // «الدوري», one definition (practice-core `isPeriodicPlan`): the catalog's periodic templates and own acts.
+  return periodicActs(store, today, { ...opts, isPeriodicAct: limitOptions(habits).isPeriodicAct });
 }
 
 // ── «صلاة الجمعة» ──────────────────────────────────────────────────────────────────────────────────
@@ -138,4 +134,13 @@ export const JUMUA_TITLES: readonly string[] = ['صلاة الجمعة', 'Friday
 export function jumuaPlanOf(plans: readonly Plan[]): Plan | undefined {
   const names = new Set(JUMUA_TITLES);
   return plans.find((p) => isCustomPeriodic(p) && !isPaused(p) && names.has(p.title.trim()));
+}
+
+/**
+ * Whether the member has begun practising: a habit or a «تخفَّف» program now, or a habit deleted before (its tombstone
+ * is kept and synced). The three-step start shows only to someone who has not, so deleting the last habit, or a new
+ * browser of a member who had habits, never brings «الخطوة 1 من 3» back (round 9, و34).
+ */
+export function hasBegunPractice(store: Store): boolean {
+  return store.plans.length > 0 || activePrograms(store.programs).length > 0 || store.tombstones.some((t) => t.kind === 'plan');
 }

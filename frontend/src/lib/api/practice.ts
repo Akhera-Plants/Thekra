@@ -10,6 +10,11 @@ export async function getPracticeCatalog(config?: ClientConfig) {
   return apiGet<PracticeCatalog>('/practice/catalog', config);
 }
 
+/** The numbers of «منهجية الزلّات» in force (practice-core `MethodConfig`; any field may be missing or off: it is parsed). */
+export async function getPracticeMethod(config?: ClientConfig) {
+  return apiGet<unknown>('/practice/method', config);
+}
+
 /** Published quotes by id (unpublished ids are left out by the API). */
 export async function getPracticeEvidence(ids: readonly string[], config?: ClientConfig) {
   return apiGet<QuoteDto[]>('/practice/evidence', { ...config, params: { ids: ids.join(',') } });

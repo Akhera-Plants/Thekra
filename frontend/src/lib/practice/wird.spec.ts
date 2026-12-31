@@ -5,6 +5,7 @@ import {
   checkIn,
   createPlan,
   createRelative,
+  deletePlan,
   emptyStore,
   limits,
   logContact,
@@ -22,6 +23,7 @@ import { planDayOptions } from './plans';
 import ar from '../../../messages/ar.json';
 import en from '../../../messages/en.json';
 import {
+  hasBegunPractice,
   JUMUA_TITLES,
   jumuaPlanOf,
   periodicActsOnly,
@@ -183,5 +185,15 @@ describe('«صلاة الجمعة» in «فرائض دورية»', () => {
     expect(jumuaPlanOf([jumua('Friday prayer')])?.title).toBe('Friday prayer');
     expect(jumuaPlanOf([jumua('زيارة مريض')])).toBeUndefined();
     expect(jumuaPlanOf([pausePlan(arabic, '2026-12-02')])).toBeUndefined();
+  });
+});
+
+describe('hasBegunPractice (و34)', () => {
+  it('is false for a new member only', () => {
+    expect(hasBegunPractice(emptyStore())).toBe(false);
+    expect(hasBegunPractice(storeOf(plan('a')))).toBe(true);
+  });
+  it('stays true after the last habit is deleted', () => {
+    expect(hasBegunPractice(deletePlan(storeOf(plan('a')), 'a', T))).toBe(true);
   });
 });

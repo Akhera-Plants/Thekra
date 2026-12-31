@@ -22,7 +22,11 @@ Shell (not secret), read by the configs' ERB:
 `.kamal/secrets` (git ignores it; dotenv format) holds every name under `env.secret` in both configs plus
 `POSTGRES_PASSWORD`. `DATABASE_URL` and `DIRECT_URL` are both
 `postgresql://thekra:<POSTGRES_PASSWORD>@thekra-api-db:5432/thekra` (the accessory's name on Kamal's network). Copy
-the JWT values from the old deploy when they can be read: new JWT secrets sign everyone out once. Set by the config
+the JWT values from the old deploy when they can be read: new JWT secrets sign everyone out once. `AUTH_PROXY_SECRET` is one
+random value shared by both configs: the site's sign-in handlers send it with the visitor's address, and the site's
+proxy keeps `forward_headers: false` so that address is the one kamal-proxy wrote, not one the visitor sent. The
+account e-mail variables (`BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_SITE_URL`) are not set yet, so links by e-mail stay
+off. Set by the config
 itself: `PORT`, `TRUST_PROXY=1` (kamal-proxy is the one hop), `ATHAR_PUBLIC_ENABLED=true` and `CORS_ORIGINS` (the
 site's host).
 

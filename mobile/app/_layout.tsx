@@ -6,7 +6,7 @@
 // First: `globalThis.crypto.getRandomValues` from expo-crypto, before practice-core's vault can run (Hermes).
 import '@/lib/crypto/install';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View, useColorScheme } from 'react-native';
+import { ActivityIndicator, Platform, View, useColorScheme } from 'react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -48,17 +48,21 @@ void SplashScreen.preventAutoHideAsync();
 const LOCALE_STORAGE_KEY = 'thekra_locale';
 
 /**
- * «التفسير» / «الشرح» opens over the page as a native form sheet: UIKit's sheet on iOS (grabber, detents), Material's
- * BottomSheetBehavior on Android (react-native-screens 4.26). It opens at 60% and pulls up to full height; its own top
- * row has the title and close (SheetScreen), so the native header is off.
+ * «التفسير» / «الشرح» opens over the page. On iOS it is UIKit's form sheet (grabber, detents): it opens at 60% and pulls
+ * up to full height. On Android it rises from the bottom as a full screen instead: in Material's BottomSheetBehavior
+ * (react-native-screens 4.26) the sheet kept the drag for itself, so the reading scrolled only after its height changed
+ * (a tester, «قراءة المزيد»). Either way its own top row has the title and close (SheetScreen), so the native header is off.
  */
-const STUDY_SHEET = {
-  presentation: 'formSheet' as const,
-  headerShown: false,
-  sheetAllowedDetents: [0.6, 1],
-  sheetGrabberVisible: true,
-  sheetCornerRadius: radius.quote,
-};
+const STUDY_SHEET =
+  Platform.OS === 'android'
+    ? { presentation: 'modal' as const, animation: 'slide_from_bottom' as const, headerShown: false }
+    : {
+        presentation: 'formSheet' as const,
+        headerShown: false,
+        sheetAllowedDetents: [0.6, 1],
+        sheetGrabberVisible: true,
+        sheetCornerRadius: radius.quote,
+      };
 
 const queryClient = createQueryClient();
 

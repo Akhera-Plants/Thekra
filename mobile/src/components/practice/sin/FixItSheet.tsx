@@ -1,7 +1,9 @@
 /**
- * «خربانة؟ صلّحها» in one sheet, four short steps (redesign phase 3): (1) تب الآن with a short text from the after-fall
- * evidence and one tap that marks the day «زللتُ ثم تبتُ»; (2) «أتبع السيئة الحسنة»: the minimum of an alternative habit
- * the user already keeps, otherwise a generic «حسنة الآن» mark on the day; (3) the trigger chips; (4) one small limit
+ * «خربانة؟ صلّحها» in one sheet, short steps (redesign phase 3): (1) تب الآن with a short text from the after-fall
+ * evidence and one tap that marks the day «زللتُ ثم تبتُ»; (2) «أتبع السيئة الحسنة»: «عُد بعمل صالح», one of the catalog's
+ * deeds for this sin with its line and الفرقان 70 (owner round 10, practice-core `returnOffer`), kept on the check-in as
+ * `returned`, and the minimum of an alternative habit the user already keeps. A sin whose ruling waits for the sheikh has
+ * no step 2, and one that wronged someone has «ما عليك لصاحب الحق» in its place (`RIGHT_GIVEN`); (3) the trigger chips; (4) one small limit
  * for tomorrow (shown on tomorrow's «تخفَّف» screen). Steps 2–4 write onto today's check-in, so they wait for step 1.
  * LOCAL ONLY: everything stays in the program on this device (and its encrypted vault).
  */
@@ -19,17 +21,24 @@ import {
   limitChoices,
   logForDay,
   resolveLimit,
+  isPeopleRight,
+  returnOffer,
+  RIGHT_GIVEN,
   shortestTextId,
   updatePlan,
   type LimitRef,
+  type SinReturns,
   type SinProgram,
 } from '@thekra/practice-core';
 import { QuoteCard } from '@/components/QuoteCard';
-import { pick, pickList, type CatalogHabit, type CatalogSinProgram, type SinProgramsCommon } from '@/lib/practice/catalog-types';
+import { pick, pickList, SIN_RETURN_VERSE, type CatalogHabit, type CatalogSinProgram, type SinProgramsCommon } from '@/lib/practice/catalog-types';
 import { usePracticeStore } from '@/lib/practice/practice-store';
+import { proposedDeeds } from '@/lib/practice/habits-view';
 import { habitFor } from '@/lib/practice/reminders';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import type { QuoteDto } from '@/lib/types/api';
+import { DeedChoice, MadeUpLine } from '@/components/practice/MakeUp';
+import { RightToGive } from '@/components/practice/PeopleRights';
 import { GUTTER, radius, space, useStyles, type Theme } from '@/theme';
 import { Button, Icon, Text } from '@/ui';
 import { TriggerChips } from './TriggerChips';
@@ -161,11 +170,12 @@ export interface FixItSheetProps {
   entry: CatalogSinProgram;
   common: SinProgramsCommon;
   habits: readonly CatalogHabit[];
+  returns: SinReturns | undefined;
   evidenceById: Map<string, QuoteDto> | undefined;
   today: string;
 }
 
-export function FixItSheet({ visible, onClose, program, entry, common, habits, evidenceById, today }: FixItSheetProps) {
+export function FixItSheet({ visible, onClose, program, entry, common, habits, returns, evidenceById, today }: FixItSheetProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -176,13 +186,18 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, e
   const limitLabel = useLimitLabel(actions);
   const day = program.checkIns.find((c) => c.date === today) ?? null;
   const fell = day !== null && day.value !== 'held';
+  // A return stands on a day of a fall alone: «ضعفت» waits for step 1 (practice-core `validateCheckIn`).
+  const canReturn = day?.value === 'fell_repented';
   const texts = evidenceById ? [...evidenceById.values()] : [];
   const duaId = shortestTextId(common.afterFall.evidence ?? [], texts);
   const dua = duaId ? evidenceById?.get(duaId) : undefined;
+  const offer = returnOffer(returns, program);
+  const verse = evidenceById?.get(SIN_RETURN_VERSE);
   const alt = alternativePlan(plans, entry.alternatives ?? []);
   const altHabit = alt ? habitFor(alt.plan, habits) : undefined;
   const habitTitle = altHabit ? pick(altHabit, 'title', locale) : (alt?.plan.title ?? '');
   const habitDone = alt ? (alt.plan.log[today] ?? 0) >= alt.minimum : false;
+  let n = 0;
 
   function edit(change: (p: SinProgram) => SinProgram) {
     setStore((s) => ({ ...s, programs: s.programs.map((p) => (p.sinSlug === program.sinSlug ? change(p) : p)) }));
@@ -201,7 +216,7 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, e
               {t('sinProgram.fixit.lead')}
             </Text>
 
-            <Step n={1} title={t('sinProgram.fixit.step1')}>
+            <Step n={++n} title={t('sinProgram.fixit.step1')}>
               {dua ? <QuoteCard quote={dua} shareable={false} /> : null}
               {day && checkInState(day) === 'fell_repented' ? (
                 <Done>{t('sinProgram.fixit.repented')}</Done>
@@ -210,36 +225,54 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, e
               )}
             </Step>
 
-            <Step n={2} title={t('sinProgram.fixit.step2')} muted={!fell}>
-              {!fell ? null : alt ? (
-                habitDone ? (
-                  <Done>{t('sinProgram.fixit.habitLogged', { habit: habitTitle })}</Done>
-                ) : (
-                  <Button
-                    label={t('sinProgram.fixit.logHabit', { habit: habitTitle })}
-                    variant="outline"
-                    onPress={() => setStore((s) => updatePlan(s, alt.plan.id, (plan) => logForDay(plan, today, alt.minimum, today)))}
-                  />
-                )
-              ) : day?.goodDeed ? (
-                <Done>{t('sinProgram.fixit.goodDeedDone')}</Done>
-              ) : (
-                <>
-                  <Button label={t('sinProgram.fixit.goodDeed')} variant="outline" onPress={() => edit((p) => annotateCheckIn(p, today, { goodDeed: true }))} />
-                  <Text variant="small" tone="muted">
-                    {t('sinProgram.fixit.goodDeedHint')}
-                  </Text>
-                </>
-              )}
-            </Step>
+            {isPeopleRight(program) ? (
+              <Step n={++n} title={t('habitsHub.peopleRights.owed')} muted={!canReturn}>
+                {fell && day.returned ? (
+                  <MadeUpLine madeUp={day.returned} date={today} onUndo={() => edit((p) => annotateCheckIn(p, today, { returned: null }))} />
+                ) : canReturn ? (
+                  <RightToGive onGive={() => edit((p) => annotateCheckIn(p, today, { returned: { on: today, by: RIGHT_GIVEN } }))} />
+                ) : null}
+              </Step>
+            ) : null}
 
-            <Step n={3} title={t('sinProgram.fixit.step3')} muted={!fell}>
+            {offer ? (
+              <Step n={++n} title={t('sinProgram.fixit.step2')} muted={!canReturn}>
+                {canReturn ? (
+                  <>
+                    <Text variant="body">{pick(offer, 'line', locale)}</Text>
+                    {verse ? <QuoteCard quote={verse} shareable={false} /> : null}
+                    {day.returned ? (
+                      <MadeUpLine madeUp={day.returned} date={today} onUndo={() => edit((p) => annotateCheckIn(p, today, { returned: null }))} />
+                    ) : (
+                      <>
+                        {day.goodDeed ? <Done>{t('sinProgram.fixit.goodDeedDone')}</Done> : null}
+                        <Text variant="heading">{t('habitsHub.makeUp.afterSlip')}</Text>
+                        <DeedChoice
+                          deeds={proposedDeeds(offer.choices, habits)}
+                          onDone={(by) => edit((p) => annotateCheckIn(p, today, { returned: { on: today, by } }))}
+                        />
+                      </>
+                    )}
+                    {alt && habitDone ? <Done>{t('sinProgram.fixit.habitLogged', { habit: habitTitle })}</Done> : null}
+                    {alt && !habitDone ? (
+                      <Button
+                        label={t('sinProgram.fixit.logHabit', { habit: habitTitle })}
+                        variant="outline"
+                        onPress={() => setStore((s) => updatePlan(s, alt.plan.id, (plan) => logForDay(plan, today, alt.minimum, today)))}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+              </Step>
+            ) : null}
+
+            <Step n={++n} title={t('sinProgram.fixit.step3')} muted={!fell}>
               {fell ? (
                 <TriggerChips showTitle={false} value={day.triggers ?? {}} onChange={(next) => edit((p) => annotateCheckIn(p, today, { triggers: next }))} />
               ) : null}
             </Step>
 
-            <Step n={4} title={t('sinProgram.fixit.step4')} muted={!fell}>
+            <Step n={++n} title={t('sinProgram.fixit.step4')} muted={!fell}>
               {fell ? (
                 <LimitPicker
                   choices={limitChoices(actions.length, day.triggers)}
@@ -255,12 +288,12 @@ export function FixItSheet({ visible, onClose, program, entry, common, habits, e
               ) : null}
             </Step>
 
-            {!fell ? (
+            {!fell || ((isPeopleRight(program) || offer) && !canReturn) ? (
               <Text variant="small" tone="muted">
                 {t('sinProgram.fixit.needCheckIn')}
               </Text>
             ) : null}
-            <Button label={t('sinProgram.fixit.done')} variant="ghost" block onPress={onClose} />
+            <Button label={t('sinProgram.fixit.done')} variant="outline" block onPress={onClose} />
           </ScrollView>
         </View>
       </View>

@@ -15,9 +15,16 @@ proxy:
   host: <%= web_host %>
   ssl: true
   app_port: 3000
-  forward_headers: true
+  # Off: kamal-proxy drops any X-Forwarded-For the visitor sends and writes their real address, which the sign-in
+  # handlers pass on to the API (frontend/src/lib/api/client-ip-headers.ts reads its first entry).
+  forward_headers: false
   healthcheck:
     path: /
+
+env:
+  secret:
+    # Same value as on the API: its sign-in limits then count per visitor, not per site container.
+    - AUTH_PROXY_SECRET
 
 registry:
   server: localhost:5555

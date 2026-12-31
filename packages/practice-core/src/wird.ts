@@ -15,6 +15,7 @@ import {
   type PlanDayOptions,
 } from './agenda.js';
 import { isRelativeOpen, nextDue } from './kinship.js';
+import { withCustomPeriodic } from './periodic.js';
 import { isPaused, requiredOn, type Plan } from './plan.js';
 import type { Rule } from './rules.js';
 import type { Store } from './storage.js';
@@ -80,8 +81,14 @@ export function planRule(plan: Plan, opts: PlanDayOptions = {}): Rule | undefine
   return plan.rule ?? opts.defaultRuleOf?.(plan);
 }
 
-/** A plan whose rule is not every day (weekly sadaqah, Friday night prayer…) is a periodic act. */
-export function isPeriodicPlan(plan: Plan, opts: PlanDayOptions = {}): boolean {
+/**
+ * «الدوري», one definition for the reminders, the website and the app (owner 2026-12-22, catalog review): a member's own
+ * periodic act, or a catalog template of «أعمال دورية» (`isPeriodicAct`: the catalog's `kind: periodic`, as `limits`).
+ * A habit kept on three days of the week stays a habit. Only a client without the catalog (no `isPeriodicAct`) falls back
+ * to the plan's rule: not every day (weekly sadaqah, Friday night prayer…).
+ */
+export function isPeriodicPlan(plan: Plan, opts: PlanDayOptions & { isPeriodicAct?: (plan: Plan) => boolean } = {}): boolean {
+  if (opts.isPeriodicAct) return withCustomPeriodic(opts.isPeriodicAct)(plan);
   const rule = planRule(plan, opts);
   if (!rule || rule.kind === 'daily') return false;
   if (rule.kind === 'weekdays') return new Set(rule.days).size < 7;
@@ -116,7 +123,7 @@ export type PeriodicAct =
  * and non-daily habits (today while today is asked and not done, else the next day asked). Paused plans and visited
  * sick people are left out.
  */
-export function periodicActs(store: Store, today: LocalDate, opts: PlanDayOptions = {}): PeriodicAct[] {
+export function periodicActs(store: Store, today: LocalDate, opts: PlanDayOptions & { isPeriodicAct?: (plan: Plan) => boolean } = {}): PeriodicAct[] {
   const acts: PeriodicAct[] = store.relatives
     .filter(isRelativeOpen)
     .map((r) => ({ kind: 'relative' as const, id: r.id, next: nextDue(r, today) }));

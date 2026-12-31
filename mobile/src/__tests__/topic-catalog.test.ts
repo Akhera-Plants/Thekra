@@ -3,7 +3,7 @@
  * and domain groups in the website's order.
  */
 
-import { catalogChips, catalogSections, matchesQuery, sortCatalog, type CatalogEntry } from '../lib/topic-catalog';
+import { catalogChips, catalogColumns, catalogRows, catalogSections, matchesQuery, sortCatalog, type CatalogEntry } from '../lib/topic-catalog';
 import { SinRank } from '../lib/types/enums';
 
 const entry = (slug: string, nameAr: string, over: Partial<CatalogEntry> = {}): CatalogEntry => ({
@@ -60,6 +60,16 @@ describe('topic catalog', () => {
     expect(catalogSections(SINS, 'lisan', '')[0]!.data.map((e) => e.slug)).toEqual(['kadhib', 'ghibah']);
     expect(catalogSections(SINS, 'all', 'الربا')).toEqual([{ domain: null, data: [SINS[2]] }]);
     expect(catalogSections(SINS, 'mal', 'الكذب')).toEqual([]);
+  });
+
+  it('lays the list out in columns by width, in rows that keep the order', () => {
+    expect(catalogColumns(355)).toBe(1);
+    expect(catalogColumns(805)).toBe(2);
+    expect(catalogColumns(1240)).toBe(3);
+    expect(catalogColumns(2000)).toBe(3);
+    const rows = catalogRows(catalogSections(SINS, 'all', ''), 2);
+    expect(rows[1]!.data.map((row) => row.map((e) => e.slug))).toEqual([['kadhib', 'ghibah']]);
+    expect(catalogRows([{ domain: null, data: [1, 2, 3] }], 2)).toEqual([{ domain: null, data: [[1, 2], [3]] }]);
   });
 
   it('searches folded Arabic, names and aliases', () => {

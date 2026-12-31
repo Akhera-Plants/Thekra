@@ -21,13 +21,13 @@
 import { addDays, DEFAULT_REVIEW_DAY, isIsoTime, isValidDate, isValidTime, isWeekday, isoMillis, nowIso, type IsoTime, type LocalDate, type LocalTime } from './dates.js';
 import { HIJRI_OFFSET_MAX, HIJRI_OFFSET_MIN } from './hijri.js';
 import { latestDate, undoLastContact, validateRelative, type PeopleCircle, type Relative } from './kinship.js';
-import { cloneHabitLoop, mergeLogs, validatePlan, type HabitLoop, type Plan, type PlanLog } from './plan.js';
+import { cloneHabitLoop, cloneHabitMethod, isMadeUp, mergeLogs, PLAN_EARLIEST_DAY, validatePlan, type HabitLoop, type HabitMethod, type MadeUp, type Plan, type PlanLog } from './plan.js';
 import type { Rule } from './rules.js';
 import type { PrayerAnchor } from './prayer.js';
 import { parseFardMarks, type FardMark } from './fard.js';
 import { homeSectionsToStore, parseHomeSections, validateHomeSections, type HomeSectionPref } from './home.js';
 import { cleanOwnSinName, cloneSinLoop, isOwnSin, sanitizeCheckIn, validateCheckIn, validateProgram, validateSinLoop, type CheckIn, type SinProgram } from './sin-program.js';
-import { parseDayStates, validateDayStates, type DayStateEntry } from './day-state.js';
+import { parseDayStates, validateDayStates, withoutPrivateReasons, type DayStateEntry } from './day-state.js';
 import {
   cloneQadaPlan,
   parseFastingQada,
@@ -44,10 +44,35 @@ import { parseReadMarks, type ReadMark } from './reads.js';
 import { isReciterKey } from './reciters.js';
 
 export const STORE_VERSION = 2;
-/** Most excused days kept (the newest win). */
-export const MAX_EXCUSED_DAYS = 60;
-/** An excused day can be set this many days back (today included); older ones are dropped on the next toggle. */
+/**
+ * Most excused days (and «حال يومي» days) kept, the newest win: a year, so a day inside a habit's running count is never
+ * dropped (round 9, م4: a dropped day of illness turned into a slip, and three old days of travel into a relapse).
+ */
+export const MAX_EXCUSED_DAYS = 366;
+/**
+ * Most excused days (and «حال يومي» days) that travel in sync, the newest: the app builds before round 9 refuse a
+ * settings record with more than 60 `dayStates` (and keep only 60 excused days), so the whole record (the Hijri offset,
+ * the reminder times) would stop reaching them. A device keeps its older days locally (`applyServerChanges` does not
+ * drop them); a new device gets the newest 60. Raise it once no tester runs an older build.
+ */
+export const MAX_SYNCED_EXCUSED_DAYS = 60;
+
+/** The newest {@link MAX_SYNCED_EXCUSED_DAYS} of an ascending list: what travels in sync. */
+export function syncedDays<T>(list: readonly T[]): T[] {
+  return list.slice(Math.max(0, list.length - MAX_SYNCED_EXCUSED_DAYS));
+}
+/**
+ * An excused day can be set this many days back (today included). Older ones are dropped on the next toggle, unless a
+ * habit's running count still reads them ({@link excuseKeepFrom}).
+ */
 export const EXCUSE_WINDOW_DAYS = 90;
+
+export const GENDERS = ['male', 'female'] as const;
+export type Gender = (typeof GENDERS)[number];
+
+export function isGender(value: unknown): value is Gender {
+  return typeof value === 'string' && (GENDERS as readonly string[]).includes(value);
+}
 
 export interface Settings {
   /** −2…+2, see `hijri.ts`. */
@@ -69,7 +94,7 @@ export interface Settings {
   fardTracking?: true;
   /**
    * «حال يومي» (round 6, `day-state.ts`): the hard days and their state, ascending, at most {@link MAX_EXCUSED_DAYS}.
-   * `sick` / `travel` days are also in {@link excusedDays}. Absent or empty: none.
+   * `sick` / `travel` / `shari` days are also in {@link excusedDays}, and their reason stays on this device. Absent or empty: none.
    */
   dayStates?: DayStateEntry[];
   /** «قضاء الفوائت» (round 6, `qada.ts`): the owed prayers and the pace. Absent: none. */
@@ -89,6 +114,11 @@ export interface Settings {
    * was the device-local `HeartPrefs.reviewDay` (`adoptHeartReviewDay` moves it once).
    */
   reviewDay?: number;
+  /**
+   * Owner 2026-12-22: asked when «الفرائض» is shown, for the one thing that differs: «مانع شرعي» is offered to women only
+   * (`dayStatesFor`). Absent: not answered.
+   */
+  gender?: Gender;
   /** ISO time of the last local edit. Absent while the settings were never edited (any synced version wins). */
   updatedAt?: IsoTime;
 }
@@ -107,6 +137,10 @@ export interface Tombstone {
   log?: Record<string, number>;
   /** Plan tombstones only: the corrected days of {@link log} (see `Plan.logCorrectedAt`). */
   logCorrectedAt?: Record<string, IsoTime>;
+  /** Plan tombstones only: the slips of {@link log} (`slips` plans). */
+  slips?: Record<string, number>;
+  /** Plan tombstones only: what days of {@link log} were made up with. */
+  madeUp?: Record<string, MadeUp>;
 }
 
 export interface SyncState {
@@ -214,6 +248,9 @@ export function clonePlan(p: Plan): Plan {
   if (p.startAmount !== undefined) out.startAmount = p.startAmount;
   if (p.restartedOn !== undefined) out.restartedOn = p.restartedOn;
   if (p.unitMinutes !== undefined) out.unitMinutes = p.unitMinutes;
+  if (p.method !== undefined) out.method = cloneHabitMethod(p.method);
+  if (p.slips !== undefined) out.slips = { ...p.slips };
+  if (p.madeUp !== undefined) out.madeUp = { ...p.madeUp };
   return out;
 }
 
@@ -238,6 +275,7 @@ function cloneCheckIn(c: CheckIn): CheckIn {
   if (c.updatedAt !== undefined) out.updatedAt = c.updatedAt;
   if (c.triggers !== undefined) out.triggers = { ...c.triggers };
   if (c.goodDeed === true) out.goodDeed = true;
+  if (c.returned !== undefined) out.returned = { ...c.returned };
   if (c.nextLimit !== undefined) out.nextLimit = c.nextLimit;
   if (c.helped !== undefined) out.helped = c.helped;
   if (c.hard !== undefined) out.hard = c.hard;
@@ -254,6 +292,7 @@ function cloneProgram(p: SinProgram): SinProgram {
   };
   if (p.endedAt === undefined && p.ownName !== undefined) out.ownName = p.ownName;
   if (p.endedAt === undefined && p.loops !== undefined && p.loops.length > 0) out.loops = p.loops.map(cloneSinLoop);
+  if (p.endedAt === undefined && p.method !== undefined) out.method = cloneHabitMethod(p.method);
   if (p.updatedAt !== undefined) out.updatedAt = p.updatedAt;
   if (p.endedAt !== undefined) out.endedAt = p.endedAt;
   return out;
@@ -274,6 +313,8 @@ export interface PlanStateFields {
   restartedOn?: LocalDate;
   /** Owner 2026-12-21: the minutes one unit takes, only when set. */
   unitMinutes?: number;
+  /** Owner 2026-12-21: «منهجية الزلّات», only when set. */
+  method?: HabitMethod;
 }
 
 /**
@@ -293,6 +334,7 @@ export function planFields(p: Plan) {
   if (p.startAmount !== undefined) state.startAmount = p.startAmount;
   if (p.restartedOn !== undefined) state.restartedOn = p.restartedOn;
   if (p.unitMinutes !== undefined) state.unitMinutes = p.unitMinutes;
+  if (p.method !== undefined) state.method = cloneHabitMethod(p.method);
   return {
     habitKey: p.habitKey ?? null,
     deedSlug: p.deedSlug,
@@ -353,6 +395,7 @@ function parseSettings(raw: unknown, upgradeTime: IsoTime | null): Settings {
   if (s.lightenCovered === false) settings.lightenCovered = false;
   if (isReciterKey(s.reciter)) settings.reciter = s.reciter;
   if (isWeekday(s.reviewDay) && s.reviewDay !== DEFAULT_REVIEW_DAY) settings.reviewDay = s.reviewDay;
+  if (isGender(s.gender)) settings.gender = s.gender;
   if (isIsoTime(s.updatedAt)) settings.updatedAt = s.updatedAt;
   else if (upgradeTime !== null && (settings.hijriOffset !== 0 || (settings.reminderTimes?.length ?? 0) > 0)) {
     // A v1 store whose settings were changed from the defaults: give them a version so they sync.
@@ -366,6 +409,17 @@ export function cleanExcusedDays(raw: unknown): LocalDate[] {
   if (!Array.isArray(raw)) return [];
   const days = [...new Set(raw.filter(isValidDate))].sort();
   return days.slice(Math.max(0, days.length - MAX_EXCUSED_DAYS));
+}
+
+/**
+ * A plan begun before {@link PLAN_EARLIEST_DAY} (a device clock at 1970 when it was created) starts on that day instead
+ * of being dropped by `validatePlan` (cycle 2, ر10). Other entries are passed as they are.
+ */
+function liftEarlyPlans(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw;
+  return raw.map((p) =>
+    isRecord(p) && isValidDate(p.createdOn) && p.createdOn < PLAN_EARLIEST_DAY ? { ...p, createdOn: PLAN_EARLIEST_DAY } : p,
+  );
 }
 
 /** Keeps valid entries, then removes later duplicates of the same key. */
@@ -440,7 +494,15 @@ function parseTombstones(raw: unknown): Tombstone[] {
         else if (v === 0) continue;
         log[d] = v;
       }
-      setTombLog(tomb, { log, logCorrectedAt: corrected });
+      const slips: Record<string, number> = {};
+      const madeUp: Record<string, MadeUp> = {};
+      for (const d of Object.keys(log)) {
+        const count = isRecord(t.slips) ? t.slips[d] : undefined;
+        if (typeof count === 'number' && Number.isInteger(count) && count >= 0) slips[d] = count;
+        const made = isRecord(t.madeUp) ? t.madeUp[d] : undefined;
+        if (isMadeUp(made, d)) madeUp[d] = made;
+      }
+      setTombLog(tomb, { log, logCorrectedAt: corrected, slips, madeUp });
     }
     const key = `${tomb.kind}:${tomb.id}`;
     const prev = byKey.get(key);
@@ -462,7 +524,6 @@ function resolveTombstones(store: Store): Store {
   const relatives = new Map(store.relatives.map((r) => [r.id, r]));
   const dropPlans = new Set<string>();
   const dropRelatives = new Set<string>();
-  const tombLog = (t: Tombstone): PlanLog => ({ log: t.log ?? {}, ...(t.logCorrectedAt ? { logCorrectedAt: t.logCorrectedAt } : {}) });
   const tombstones = store.tombstones.flatMap((t): Tombstone[] => {
     const plan = t.kind === 'plan' ? plans.get(t.id) : undefined;
     if (plan) {
@@ -515,7 +576,7 @@ export function parseStore(json: unknown, now: IsoTime = nowIso()): Store {
   try {
     const store = resolveTombstones({
       v: 2,
-      plans: keepValid<Plan>(raw.plans, validatePlan, clonePlan, (p) => p.id).map(stamp),
+      plans: keepValid<Plan>(liftEarlyPlans(raw.plans), validatePlan, clonePlan, (p) => p.id).map(stamp),
       relatives: keepValid<Relative>(raw.relatives, validateRelative, cloneRelative, (r) => r.id).map(stamp),
       programs: parsePrograms(raw.programs),
       settings: parseSettings(raw.settings, upgradeTime),
@@ -543,10 +604,14 @@ export function serializeStore(store: Store): string {
   return JSON.stringify(parseStore(store as unknown));
 }
 
-/** What may leave the device in clear: everything except sin programs (and sync bookkeeping). */
+/** What may leave the device in clear: everything except sin programs (and sync bookkeeping) and the reason of an excused day. */
 export function exportForSync(store: Store): SyncPayload {
   const clean = parseStore(store as unknown);
-  const out: SyncPayload = { v: clean.v, plans: clean.plans, relatives: clean.relatives, settings: clean.settings, tombstones: clean.tombstones };
+  const settings = { ...clean.settings };
+  const states = withoutPrivateReasons(settings.dayStates ?? []);
+  if (states.length > 0) settings.dayStates = states;
+  else delete settings.dayStates;
+  const out: SyncPayload = { v: clean.v, plans: clean.plans, relatives: clean.relatives, settings, tombstones: clean.tombstones };
   if (clean.fard) out.fard = clean.fard;
   if (clean.reflections) out.reflections = clean.reflections;
   if (clean.qadaLogs) out.qadaLogs = clean.qadaLogs;
@@ -566,19 +631,37 @@ function withTombstone(tombstones: readonly Tombstone[], kind: TombstoneKind, id
   return [...withoutTombstone(tombstones, kind, id), tomb];
 }
 
+/** The plan log a tombstone keeps. */
+export function tombLog(tomb: Tombstone): PlanLog {
+  return {
+    log: tomb.log ?? {},
+    ...(tomb.logCorrectedAt ? { logCorrectedAt: tomb.logCorrectedAt } : {}),
+    ...(tomb.slips ? { slips: tomb.slips } : {}),
+    ...(tomb.madeUp ? { madeUp: tomb.madeUp } : {}),
+  };
+}
+
 /** Puts a plan log on a plan tombstone, leaving out empty parts. Mutates `tomb`. */
 export function setTombLog(tomb: Tombstone, log: PlanLog): void {
   if (Object.keys(log.log).length > 0) tomb.log = { ...log.log };
   else delete tomb.log;
   if (log.logCorrectedAt && Object.keys(log.logCorrectedAt).length > 0) tomb.logCorrectedAt = { ...log.logCorrectedAt };
   else delete tomb.logCorrectedAt;
+  if (log.slips && Object.keys(log.slips).length > 0) tomb.slips = { ...log.slips };
+  else delete tomb.slips;
+  if (log.madeUp && Object.keys(log.madeUp).length > 0) tomb.madeUp = { ...log.madeUp };
+  else delete tomb.madeUp;
 }
 
-/** The plan with `log` and `logCorrectedAt` replaced by `merged`. */
+/** The plan with its log (amounts, corrections, slips, make-ups) replaced by `merged`. */
 export function withLog(plan: Plan, merged: PlanLog): Plan {
   const out: Plan = { ...plan, log: merged.log };
   if (merged.logCorrectedAt) out.logCorrectedAt = merged.logCorrectedAt;
   else delete out.logCorrectedAt;
+  if (merged.slips) out.slips = merged.slips;
+  else delete out.slips;
+  if (merged.madeUp) out.madeUp = merged.madeUp;
+  else delete out.madeUp;
   return out;
 }
 
@@ -597,7 +680,9 @@ export function upsertPlan(store: Store, plan: Plan, now: IsoTime = nowIso()): S
   }
   const tomb = store.tombstones.find((t) => t.kind === 'plan' && t.id === plan.id);
   let next: Plan = { ...clonePlan(plan), updatedAt };
-  if (tomb?.log) next = withLog(next, mergeLogs(next, { log: tomb.log, ...(tomb.logCorrectedAt ? { logCorrectedAt: tomb.logCorrectedAt } : {}) }));
+  if (tomb?.log) {
+    next = withLog(next, mergeLogs(next, tombLog(tomb)));
+  }
   const plans = existing ? store.plans.map((p) => (p.id === plan.id ? next : p)) : [...store.plans, next];
   return { ...store, plans, tombstones: withoutTombstone(store.tombstones, 'plan', plan.id) };
 }
@@ -718,6 +803,7 @@ export function updateSettings(store: Store, patch: Partial<Omit<Settings, 'upda
   if ('lightenCovered' in patch && patch.lightenCovered !== undefined && patch.lightenCovered !== false) throw new RangeError('Invalid lightenCovered');
   if ('reciter' in patch && patch.reciter !== undefined && !isReciterKey(patch.reciter)) throw new RangeError('Invalid reciter');
   if ('reviewDay' in patch && patch.reviewDay !== undefined && !isWeekday(patch.reviewDay)) throw new RangeError('Invalid reviewDay');
+  if ('gender' in patch && patch.gender !== undefined && !isGender(patch.gender)) throw new RangeError('Invalid gender');
   return { ...store, settings: { ...parsed, updatedAt: now } };
 }
 
@@ -762,13 +848,23 @@ export function canExcuse(date: LocalDate, today: LocalDate): boolean {
 }
 
 /**
- * Marks or unmarks `date` as «عذر». Days older than {@link EXCUSE_WINDOW_DAYS} are dropped on the way, and at most
+ * The oldest excused day still kept on `today`: the start of the editing window ({@link EXCUSE_WINDOW_DAYS}), or the
+ * first day of the oldest running count of a method habit when it is older (its days are judged by them).
+ */
+export function excuseKeepFrom(store: Pick<Store, 'plans'>, today: LocalDate): LocalDate {
+  let from = addDays(today, -EXCUSE_WINDOW_DAYS + 1);
+  for (const plan of store.plans) if (plan.method && plan.method.runFrom < from) from = plan.method.runFrom;
+  return from;
+}
+
+/**
+ * Marks or unmarks `date` as «عذر». Days before {@link excuseKeepFrom} are dropped on the way, and at most
  * {@link MAX_EXCUSED_DAYS} are kept. Throws when {@link canExcuse} is false.
  */
 export function toggleExcusedDay(store: Store, date: LocalDate, today: LocalDate, now: IsoTime = nowIso()): Store {
   if (!canExcuse(date, today)) throw new RangeError('This day cannot be excused');
-  const floor = addDays(today, -EXCUSE_WINDOW_DAYS);
-  const current = (store.settings.excusedDays ?? []).filter((d) => d > floor);
+  const keepFrom = excuseKeepFrom(store, today);
+  const current = (store.settings.excusedDays ?? []).filter((d) => d >= keepFrom);
   const next = current.includes(date) ? current.filter((d) => d !== date) : [...current, date];
   return updateSettings(store, { excusedDays: cleanExcusedDays(next) }, now);
 }

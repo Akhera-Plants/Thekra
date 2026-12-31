@@ -35,7 +35,8 @@ export function ErrorState({
           variant="outline"
           size="sm"
           onClick={onRetry}
-          className="gap-2"
+          // A 44px target on a phone (round 9, ر7): every failed query shows this button.
+          className="min-h-11 gap-2"
         >
           <RefreshCw className="size-3.5" aria-hidden />
           {retryLabel}

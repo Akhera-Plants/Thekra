@@ -6,10 +6,12 @@ import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard.js'
 import { FavoritesService } from '../favorites/favorites.service.js';
 import { QuoteDetailQueryDto } from './dto/quote-detail-query.dto.js';
 import { ReportQuoteDto } from './dto/report-quote.dto.js';
+import { QUOTE_TOPICS_MAX_BYTES, QuoteTopicsDto } from './dto/quote-topics.dto.js';
 import { QuotesQueryDto } from './dto/quotes-query.dto.js';
 import { QuoteReaderQueryDto } from './dto/quote-reader-query.dto.js';
 import { QuoteReaderService } from './quote-reader.service.js';
 import { QuoteReportsService } from './quote-reports.service.js';
+import { QuoteTopicsService } from './quote-topics.service.js';
 import { QuotesService } from './quotes.service.js';
 import { PUBLIC_CACHE, PublicCache } from '../../common/http/public-cache.js';
 
@@ -20,6 +22,7 @@ export class QuotesController {
     private readonly favoritesService: FavoritesService,
     private readonly reports: QuoteReportsService,
     private readonly reader: QuoteReaderService,
+    private readonly topics: QuoteTopicsService,
   ) {}
 
   /** #8 GET /quotes — optional auth enriches isFavorite
@@ -49,6 +52,18 @@ export class QuotesController {
   @PublicCache(PUBLIC_CACHE.daily)
   reminderOfTheDay(@Query() query: QuoteDetailQueryDto) {
     return this.quotesService.reminderOfTheDay(query.lang ?? 'ar');
+  }
+
+  /**
+   * The topics (good deeds, sins, branches) of many texts in one request, for the filter of «المقروء». A POST because
+   * the ids do not fit a URL; it reads only, keeps nothing and answers the same to everyone.
+   */
+  @Post('topics')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @UseGuards(MaxBodyBytes(QUOTE_TOPICS_MAX_BYTES))
+  topicsOf(@Body() dto: QuoteTopicsDto) {
+    return this.topics.find(dto.ids);
   }
 
   /**

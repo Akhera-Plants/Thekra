@@ -105,7 +105,7 @@ function composeGradeCitation(input: {
   if (authority && reference) {
     const bookShown = repeatsSource(reference, badge);
     if (input.locale === 'ar') {
-      const verb = input.grade === 'HASAN' ? 'حسّنه' : /الأرنؤوط|أرنؤوط/.test(authority) ? 'صحّحه' : 'حكمه';
+      const verb = input.grade === 'HASAN' ? 'حسّنه' : input.grade === 'DAIF' ? 'ضعّفه' : /الأرنؤوط|أرنؤوط/.test(authority) ? 'صحّحه' : 'حكمه';
       return bookShown ? `${verb} ${authority}` : `${reference}${GRADER_SEPARATOR}${verb} ${authority}`;
     }
     const book = formatEnglishBookRef(reference);

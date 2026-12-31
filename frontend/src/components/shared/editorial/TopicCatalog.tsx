@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, useState, useTransition, type ComponentType, type ReactNode } from 'react';
-import { BookOpen, Check, DoorOpen, Search, Sprout } from 'lucide-react';
+import { BookOpen, DoorOpen, Search, Sprout } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { LinkPending } from '@/components/shared/feedback/LinkPending';
@@ -10,6 +10,7 @@ import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { FormattedNumber } from '@/components/shared/FormattedNumber';
 import { TitleRow } from '@/components/shared/kit/title-row';
+import { FilterChip, FILTER_CHIP_ROW } from './FilterChip';
 import { formatDigits } from '@/lib/format/digits';
 import { domainChips, filterTopics, groupByDomain, OTHER_DOMAIN, type CatalogFilter } from '@/lib/catalog-filter';
 import { searchTopicThemes } from '@/lib/search/topic-themes';
@@ -288,7 +289,7 @@ function TopicCatalogShell({
               <div
                 role="group"
                 aria-label={tCatalog('domainsLabel')}
-                className="-mx-1 flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible"
+                className={FILTER_CHIP_ROW}
               >
                 <FilterChip pressed={!domain} onClick={() => onDomainChange?.(null)}>
                   {tCatalog('allDomains')}
@@ -399,36 +400,5 @@ function TopicCatalogShell({
         <p className="page-footnote">{tCatalog('footnote')}</p>
       </section>
     </div>
-  );
-}
-
-interface FilterChipProps {
-  pressed: boolean;
-  count?: number;
-  disabled?: boolean;
-  /** A switch (on/off) shows a check when on; a chip of a set does not. */
-  check?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}
-
-/** A bordered toggle pill: filled green when pressed, with the count of what it keeps. */
-function FilterChip({ pressed, count, disabled = false, check = false, onClick, children }: FilterChipProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onClick}
-      className="touch-44 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-sm whitespace-nowrap transition-colors duration-150 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-45 disabled:hover:border-border aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-    >
-      {check ? <Check aria-hidden className={pressed ? 'size-4' : 'size-4 opacity-30'} /> : null}
-      {children}
-      {count !== undefined ? (
-        <span className="text-xs tabular-nums opacity-80">
-          <FormattedNumber value={count} />
-        </span>
-      ) : null}
-    </button>
   );
 }

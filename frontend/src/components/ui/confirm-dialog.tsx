@@ -7,6 +7,7 @@ import { AlertTriangle, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 import { ActionPair } from "@/components/shared/kit/action-pair"
 import { Button } from "@/components/shared/kit/button"
+import { useBackCloses } from "@/hooks/use-back-closes"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -66,10 +67,14 @@ export function ConfirmDialog({
   const t = useTranslations("app")
   const [busy, setBusy] = React.useState(false)
   const Mark = icon === undefined ? (tone === "destructive" ? AlertTriangle : null) : icon
+  // «رجوع» on a phone closes the confirmation, not the page (round 9, و37).
+  const { leave } = useBackCloses(open, () => onOpenChange(false))
 
   const handleConfirm = async () => {
     try {
       setBusy(true)
+      // Off the history first: an action that navigates (delete, then `router.replace`) is never undone by it.
+      await leave()
       await onConfirm()
       onOpenChange(false)
     } finally {

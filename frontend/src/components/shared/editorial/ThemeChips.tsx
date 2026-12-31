@@ -28,7 +28,7 @@ interface ThemeChipsProps {
 // the segment-tabs track (bg-muted) so the row reads as part of the same filter.
 const CHIP = cn(
   'h-11 min-h-11 rounded-full border-border px-3.5 md:h-11 md:min-h-11',
-  'text-muted-foreground aria-pressed:border-transparent aria-pressed:bg-muted aria-pressed:font-semibold aria-pressed:text-foreground',
+  'text-muted-foreground aria-pressed:border-foreground/25 aria-pressed:bg-muted aria-pressed:font-semibold aria-pressed:text-foreground',
 );
 
 /**

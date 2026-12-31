@@ -12,6 +12,8 @@ import {
   eveningOf,
   intentionOf,
   intentionState,
+  isPeopleRight,
+  reviewHabits,
   reviewDayOf,
   reviewHistory,
   reviewSteps,
@@ -163,10 +165,7 @@ function ReviewBody({ ctx, context }: { ctx: HeartContext; context: WirdContext 
 
           <SegmentTabsContent value="week" className="flex flex-col gap-8 outline-none">
             <Section id="review-weekly" title={t('weeklyTitle')}>
-              <blockquote className="border-s-2 border-primary ps-4 text-lg leading-9">
-                <p>{t('weeklyStrong1')}</p>
-                <p className="text-muted-foreground">{t('weeklyStrong2')}</p>
-              </blockquote>
+              <p className="text-base leading-8">{t('weeklyLead')}</p>
               <p className="text-sm leading-7 text-muted-foreground">
                 {weekSaved
                   ? t('weeklyDone')
@@ -314,7 +313,7 @@ function LearnSection({ context, from, to }: { context: WirdContext; from: strin
   const slipped = useMemo(() => {
     const { isPeriodicAct } = limitOptions(habits);
     const scored = store.plans
-      .filter((p) => !isPeriodicAct?.(p))
+      .filter((p) => !isPeriodicAct?.(p) && !isPeopleRight(p))
       .map((plan) => {
         let missed = 0;
         for (let d = from; d <= to; d = addDays(d, 1)) if (countsAsNotDone(dayLogState(store, plan, d, today, planDays))) missed++;
@@ -392,7 +391,8 @@ function ArchiveRow({ review, context }: { review: WeeklyReview; context: WirdCo
     const plan = context.snapshot.store.plans.find((p) => p.id === planId);
     return plan ? planTitle(plan, context.habits, locale === 'en') : stored;
   };
-  const weak = review.weak.slice(0, 2);
+  const hard = reviewHabits(review, context.snapshot.store.plans).weak;
+  const weak = hard.slice(0, 2);
   const written = [
     review.helped ? { key: 'helped', label: t('archiveHelped'), text: review.helped } : null,
     review.hard ? { key: 'hard', label: t('archiveHard'), text: review.hard } : null,
@@ -418,7 +418,7 @@ function ArchiveRow({ review, context }: { review: WeeklyReview; context: WirdCo
       ) : (
         <p className="text-sm text-muted-foreground">{tWeekly('weakNone')}</p>
       )}
-      {review.weak.length > 2 ? <p className="text-xs text-muted-foreground">{t('moreWeak', { n: formatDigits(review.weak.length - 2) })}</p> : null}
+      {hard.length > 2 ? <p className="text-xs text-muted-foreground">{t('moreWeak', { n: formatDigits(hard.length - 2) })}</p> : null}
       <WrittenLines lines={written} />
       {steps.map((step) => (
         <p key={step.planId} className="text-sm text-muted-foreground">

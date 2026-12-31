@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
+import { isHelpOnlySin } from '@thekra/practice-core';
 import { Link } from '@/i18n/navigation';
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { SectionDivider } from '@/components/shared/SectionDivider';
@@ -10,12 +11,13 @@ import { FormattedNumber } from '@/components/shared/FormattedNumber';
 import { AlternativeDeedsBlock } from '@/features/sin-reminder/components/AlternativeDeedsBlock';
 import type { ReaderItem, ReaderSection } from '@/components/shared/editorial/ReminderReader';
 import { SinReader } from '@/features/sin-reminder/components/SinReader';
+import { SinHelpNote } from '@/features/practice/components/SinHelpNote';
 import { StartProgramLink } from '@/features/practice/components/StartProgramLink';
 import { TopicBranchLinks } from '@/features/topic/components/TopicTemplate';
 import { TOPIC_PAGE_SIZE, interleaveReading } from '@/lib/reading';
 import { getSin, getSinQuotes, getSins } from '@/lib/api/sins';
 import { rethrowUnlessNotFound, topSlugs } from '@/lib/api/server-guard';
-import { englishOnlyProvenance } from '@/lib/format/provenance';
+import { englishOnlyProvenance, kabiraReferenceLine } from '@/lib/format/provenance';
 import { SinRank, type LocaleCode } from '@/lib/types/enums';
 import type { SinQuotesMeta } from '@/lib/types/api';
 import { localeAlternates, metaDescription } from '@/lib/seo';
@@ -109,7 +111,7 @@ export default async function SinDetailPage({
   const counterpart = sin.pair ? (locale === 'en' ? sin.pair.titleEn : sin.pair.titleAr) : null;
   // English shows the English description or nothing: never Arabic prose on /en.
   const description = locale === 'en' ? sin.description : sin.descriptionAr;
-  const rankReference = locale === 'en' ? englishOnlyProvenance(sin.rankReference) : sin.rankReference;
+  const rankReference = locale === 'en' ? englishOnlyProvenance(sin.rankReference) : kabiraReferenceLine(sin.rankReference);
   const onwardName = onward
     ? (locale === 'en' ? (onward.name || onward.nameAr) : onward.nameAr)
     : null;
@@ -155,6 +157,7 @@ export default async function SinDetailPage({
             <p className="page-lead">{t('contemporaryNote')}</p>
           ) : null}
         </header>
+        {isHelpOnlySin(slug) ? <SinHelpNote /> : null}
 
         {/* The topic template (owner, 2026-11-01): the tabs right under the title; «الميزان» and every text inside them,
             then شعب الإيمان and the opposite. */}

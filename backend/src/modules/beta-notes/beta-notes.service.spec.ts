@@ -1,7 +1,7 @@
 import { HttpException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../../prisma/prisma.service.js';
-import { BETA_NOTE_QUOTA, BetaNotesService } from './beta-notes.service.js';
+import { BETA_NOTE_QUOTA, BetaNotesService, isPrivateNotePath } from './beta-notes.service.js';
 import type { CreateBetaNoteDto } from './dto/beta-note.dto.js';
 
 const DEVICE = '11111111-1111-4111-8111-111111111111';
@@ -28,7 +28,7 @@ function setup(open = 'true') {
       count: vi.fn().mockResolvedValue(0),
       create: vi.fn().mockResolvedValue(ROW),
       findMany: vi.fn().mockResolvedValue([ROW]),
-      findFirst: vi.fn().mockResolvedValue({ screenshotType: null }),
+      findFirst: vi.fn().mockResolvedValue({ screenshotType: null, path: '/good-deeds' }),
       findUnique: vi.fn(),
       update: vi.fn().mockResolvedValue(ROW),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -107,11 +107,27 @@ describe('BetaNotesService', () => {
     expect(prisma.betaNote.delete).not.toHaveBeenCalled();
   });
 
+  it('W1-15: on «تخفّف» screens keeps the note as text only (no element text, no screenshot)', async () => {
+    const { prisma, service } = setup();
+    await service.create({ ...draft(), path: '/ar/practice/leave-sin/program' }, { deviceKey: DEVICE });
+    expect(prisma.betaNote.create.mock.calls[0][0].data.anchors).toEqual([{ selector: '#page-title' }]);
+    prisma.betaNote.findFirst.mockResolvedValue({ screenshotType: null, path: '/practice/sin-program' });
+    const error = await service
+      .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE })
+      .catch((e: unknown) => e);
+    expect(statusOf(error)).toBe(400);
+    expect(prisma.betaNote.updateMany).not.toHaveBeenCalled();
+    for (const path of ['/practice/moment', '/practice/loops', '/en/practice/leave-sin', '/ar/practice/tawba']) {
+      expect(isPrivateNotePath(path)).toBe(true);
+    }
+    for (const path of ['/practice/habits', '/ar/sins/ghiba', '/practice/leave', '/practice/tawbah']) expect(isPrivateNotePath(path)).toBe(false);
+  });
+
   it('keeps the first screenshot and refuses a second', async () => {
     const { prisma, service } = setup();
     await service.setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE });
     expect(prisma.betaNote.updateMany.mock.calls[0][0]).toMatchObject({ where: { id: NOTE, screenshotType: null }, data: { screenshotType: 'image/jpeg' } });
-    prisma.betaNote.findFirst.mockResolvedValue({ screenshotType: 'image/jpeg' });
+    prisma.betaNote.findFirst.mockResolvedValue({ screenshotType: 'image/jpeg', path: '/good-deeds' });
     const error = await service
       .setScreenshot(NOTE, { deviceKey: DEVICE, type: 'image/jpeg', image: JPEG }, { deviceKey: DEVICE })
       .catch((e: unknown) => e);

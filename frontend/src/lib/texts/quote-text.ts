@@ -30,6 +30,14 @@ export function stripOuterQuotes(text: string): string {
 }
 
 /**
+ * Imported English translations glue a colon to the next word («Narrated Abu Huraira:Allah's Messenger», «said:Surely»).
+ * A space is drawn after a colon that runs into a letter or an opening quote; «2:255» and times keep theirs (و40).
+ */
+export function spaceAfterColon(text: string): string {
+  return text.replace(/:(?=[\p{L}"'“‘])/gu, ': ');
+}
+
+/**
  * Comparable form of an Arabic text: no diacritics, tatweel, Quranic marks, punctuation, quote marks or digits;
  * alef/ya/ta-marbuta forms unified; single spaces.
  */

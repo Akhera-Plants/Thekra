@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPlan } from '@thekra/practice-core';
-import { planWeekdays, sameWeekdays, withWeekdays } from './days';
+import { daysSince, planWeekdays, sameWeekdays, withWeekdays } from './days';
 
 const plan = createPlan({
   id: '11111111-1111-4111-8111-111111111111',
@@ -38,5 +38,18 @@ describe('habit days (A-13 a)', () => {
     const next = withWeekdays(plan, [5], '2026-11-07T10:00:00.000Z');
     expect(next.rule).toEqual({ kind: 'weekdays', days: [5] });
     expect(next.activeDaysPerWeek).toBe(1);
+  });
+});
+
+describe('daysSince (و11)', () => {
+  it('starts on the first day of a new habit', () => {
+    expect(daysSince('2026-12-22', '2026-12-22', 30)).toEqual(['2026-12-22']);
+    expect(daysSince('2026-12-20', '2026-12-22', 30)).toEqual(['2026-12-20', '2026-12-21', '2026-12-22']);
+  });
+  it('keeps the last `count` days of an older habit', () => {
+    const days = daysSince('2026-01-01', '2026-12-22', 30);
+    expect(days).toHaveLength(30);
+    expect(days[0]).toBe('2026-11-23');
+    expect(days[29]).toBe('2026-12-22');
   });
 });

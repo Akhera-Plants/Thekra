@@ -38,6 +38,7 @@ import {
 } from '@thekra/practice-core';
 import { forgetDeviceKey, getDeviceKey } from './device-key';
 import { DEFAULT_PREFS, PREFS_KEY, legacyPrefs, parsePrefs, type PracticePrefs } from './prefs';
+import { ONBOARDING_KEY } from './onboarding-flag';
 
 export const STORE_KEY = 'thekra.practice.v1';
 /** The sin programs, sealed with the device key (`device-key.ts`). The plain store never carries them. */
@@ -343,7 +344,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
   },
 
   wipeAll: async () => {
-    const prefs: PracticePrefs = { ...get().prefs, sinReminders: false, rememberVaultKey: false, deviceFastingQada: null };
+    const prefs: PracticePrefs = { ...get().prefs, sinReminders: false, sinScreenCapture: false, rememberVaultKey: false, genderPostponed: false, deviceFastingQada: null };
     pendingProgramSlug = null;
     pendingOwnSinName = null;
     momentSourceSlug = undefined;
@@ -351,7 +352,8 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     set({ store: emptyStore(), heart: emptyHeart(), prefs });
     // A write that was already queued finishes first; then every key goes, and the device key last.
     await writeChain.catch(() => undefined);
-    await Promise.all([STORE_KEY, HEART_KEY, SIN_KEY, LEGACY_READING_SPOTS_KEY].map((k) => AsyncStorage.removeItem(k).catch(() => undefined)));
+    // The onboarding mark goes too: the next account on this device gets the start steps (round 9, ر5).
+    await Promise.all([STORE_KEY, HEART_KEY, SIN_KEY, LEGACY_READING_SPOTS_KEY, ONBOARDING_KEY].map((k) => AsyncStorage.removeItem(k).catch(() => undefined)));
     await persist(PREFS_KEY, JSON.stringify(prefs));
     await forgetDeviceKey();
   },

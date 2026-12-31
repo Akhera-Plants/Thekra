@@ -6,7 +6,9 @@
 
 import React from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react-native';
+import { spokenLabel } from '@/lib/quote-text';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { Flourish } from './Flourish';
 import { ForwardArrow, ForwardChevron, Icon } from './Icon';
@@ -330,6 +332,7 @@ export function ListRow({
 }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const forward = onPress ? chevron ? <ForwardChevron size={18} tone="muted" /> : <ForwardArrow size={18} tone="muted" /> : null;
   const end = trailing ?? forward;
   const content = (
@@ -364,7 +367,7 @@ export function ListRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={value ? `${title}, ${value}` : undefined}
+      accessibilityLabel={value ? spokenLabel([title, value], t('practice.hub.separator')) : undefined}
       android_ripple={{ color: colors.accent }}
       style={({ pressed }) => [styles.listRow, last && styles.listRowLast, pressed && { opacity: 0.7 }]}
     >

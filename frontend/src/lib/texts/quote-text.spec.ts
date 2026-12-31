@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupNarrations, normalizeArabicText, sameNarration, stripOuterQuotes } from './quote-text';
+import { groupNarrations, normalizeArabicText, sameNarration, spaceAfterColon, stripOuterQuotes } from './quote-text';
 
 describe('stripOuterQuotes', () => {
   it('drops guillemets or straight quotes that wrap the whole text', () => {
@@ -71,5 +71,16 @@ describe('narration grouping', () => {
       ['sahih', ['later']],
       ['other', []],
     ]);
+  });
+});
+
+describe('spaceAfterColon (و40)', () => {
+  it('parts a colon from the word glued to it', () => {
+    expect(spaceAfterColon("Narrated Abu Huraira:Allah's Messenger said")).toBe("Narrated Abu Huraira: Allah's Messenger said");
+    expect(spaceAfterColon('he said:"Surely')).toBe('he said: "Surely');
+  });
+  it('leaves references, times and spaced colons as they are', () => {
+    expect(spaceAfterColon('Al-Baqarah 2:255 at 10:30')).toBe('Al-Baqarah 2:255 at 10:30');
+    expect(spaceAfterColon('He said: yes')).toBe('He said: yes');
   });
 });

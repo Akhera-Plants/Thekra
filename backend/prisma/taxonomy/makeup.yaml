@@ -1,0 +1,574 @@
+# What becomes of a habit's day that passed without it, and of a slip (owner, 2026-12-22, round 10, decision 6). Read by
+# practice-catalog.ts and served inside the catalog; the rules are practice-core's `make-up.ts`.
+#
+# kind: later      = the act itself may still be done up to `until`, and the day then counts as kept.
+# kind: substitute = the day stays a slip; another good deed of the catalog is proposed after it (a return, «عودة»).
+# kind: right      = the habit concerns people's rights (`topicSlips` `category: haqq_ibad`; owner, 2026-12-22): the day
+#                    stays as it was and no deed stands in place of the right. The clients show an-Nawawi's fourth
+#                    condition (sin-programs.yaml) and «أدّيت ما استطعت من حقه». The row has no other field than its
+#                    `sheikhQuestion`, and nothing of it is served.
+# from / until     = { event: … } (practice-core MAKE_UP_STARTS / MAKE_UP_ENDS) or { days: n } after the habit's day.
+# basis: text      = a text speaks of it (`evidence`, public Quote ids). organizational = our own arrangement; never said
+#                    to be a ruling, so it carries no evidence.
+#
+# pendingSheikh: true = the sheikh has not answered `sheikhQuestion` yet. The kind, the limit and the substitutes work,
+#   but the clients get the neutral line (`neutral`) with no evidence, never the row's own line. To publish a row once he
+#   approves it: delete its `pendingSheikh` line, nothing else.
+# pendingTexts = passages of printed books not yet matched against the page (no Quote row): not served.
+#
+# A sin is never made up. `returns` gives only the deed proposed first; the member chooses. A sin under `heldSins` waits
+# for the sheikh altogether (what is due after it is a fatwa): the clients show nothing for it.
+
+review: pending-sheikh
+
+neutral:
+  lineAr: "هذا اقتراح لك بعد ما فاتك، تفعله إن شئت."
+  lineEn: "This is a suggestion after what you missed, to do if you wish."
+
+habits:
+  - key: duha
+    kind: later
+    from: { event: dhuhr }
+    until: { event: asr }
+    basis: text
+    evidence: [c9dc9363-3815-487b-afc2-35ebed9d3a6c]
+    pendingTexts: [nawawi-majmu-qada]
+    lineAr: "إن فاتتك الضحى فصلِّها بعد الظهر قبل أن يدخل العصر."
+    lineEn: "If you missed Duha, pray it after Dhuhr, before Asr comes in."
+    pendingSheikh: true
+    sheikhQuestion: "فعل الضحى بعد خروج وقتها: الصحيح عند النووي استحبابه، ولا يقضى النفل عند أبي حنيفة ومالك في الأشهر، وأما حدّ العصر فتنظيمي لتجنّب وقت النهي."
+  - key: witr
+    kind: later
+    from: { event: next-sunrise, minutes: 15 }
+    until: { event: next-dhuhr }
+    basis: text
+    evidence: [ea5809a7-d6ef-4821-a63b-549e79626959, 24fe7a80-3392-41c6-8255-fdafb7e64f66]
+    pendingTexts: [nawawi-majmu-qada, ibn-qayyim-witr]
+    lineAr: "إن نمت عن الوتر أو نسيته فصلِّه في الضحى."
+    lineEn: "If you slept through Witr or forgot it, pray it in the forenoon."
+    pendingSheikh: true
+    sheikhQuestion: "هل يُصلّى الوتر بعد الصبح؟ وهل يُصلّى وترًا أم شفعًا؟ حديث أبي سعيد يأمر به، وابن تيمية يرى أنه لا يقضى لفوات محله، وأما حدّ الظهر فمأخوذ من حديث الحزب."
+  - key: qiyam-last-third
+    kind: later
+    from: { event: next-sunrise, minutes: 15 }
+    until: { event: next-dhuhr }
+    basis: text
+    evidence: [24fe7a80-3392-41c6-8255-fdafb7e64f66, 5336e6ad-09cf-482b-a047-5ca18c3487c7]
+    lineAr: "إن غلبك النوم عن قيام الليل فصلِّ من النهار قبل الظهر."
+    lineEn: "If sleep kept you from the night prayer, pray during the day, before Dhuhr."
+  - key: adhkar-sabah-masa
+    kind: later
+    until: { event: next-fajr }
+    basis: text
+    pendingTexts: [nawawi-adhkar-qada]
+    lineAr: "إن فاتك الذكر في وقته فقله الآن، فإنّ وقته ممتد إلى الفجر."
+    lineEn: "If you missed the remembrance at its time, say it now, for you have until Fajr."
+  - key: tasbih-after-salah
+    kind: later
+    until: { event: next-fajr }
+    basis: text
+    pendingTexts: [nawawi-adhkar-qada]
+    lineAr: "إن نسيت التسبيح بعد الصلاة فسبِّح الآن حيث كنت."
+    lineEn: "If you forgot the tasbih after the prayer, say it now, wherever you are."
+  - key: quran-wird
+    kind: later
+    until: { event: next-dhuhr }
+    basis: text
+    evidence: [5336e6ad-09cf-482b-a047-5ca18c3487c7, 0df87b70-20dc-4cde-a83b-53fc63dbba2f]
+    lineAr: "إن نمت عن وردك فاقرأه بين صلاة الفجر وصلاة الظهر."
+    lineEn: "If you slept before your reading, read it between Fajr and Dhuhr."
+  - key: talab-ilm-reading
+    kind: later
+    until: { event: week-end }
+    basis: organizational
+    lineAr: "إن فاتتك القراءة في يومها فاقرأ مقدارها في يوم فارغ من هذا الأسبوع."
+    lineEn: "If you missed a day’s reading, read the same amount on a free day this week."
+  - key: smile
+    kind: substitute
+    substitutes: [salam]
+    basis: organizational
+    lineAr: "إن لم تبتسم لأحد في يومك فابدأ أول من تلقاه بالسلام."
+    lineEn: "If you smiled at no one that day, greet the first person you meet with salam."
+  - key: salam
+    kind: substitute
+    substitutes: [smile, silat-ar-rahim]
+    basis: organizational
+    lineAr: "إن لم تسلّم على أحد في يومك فأرسل السلام إلى قريب أو صديق."
+    lineEn: "If you greeted no one that day, send your salam to a relative or a friend."
+  - key: sadaqah-weekly
+    kind: later
+    until: { event: before-next-due }
+    basis: organizational
+    lineAr: "إن مضت الجمعة ولم تتصدق فتصدّق في أي يوم قبل الجمعة القادمة."
+    lineEn: "If Friday passed without charity, give on any day before next Friday."
+  - key: silat-ar-rahim
+    kind: later
+    until: { event: before-next-due }
+    basis: organizational
+    lineAr: "إن فاتك موعد الصلة فاتصل أو أرسل رسالة قبل موعدك القادم."
+    lineEn: "If you missed the visit or call, call or write before the next one is due."
+  - key: birr-call
+    kind: later
+    until: { days: 1 }
+    basis: organizational
+    lineAr: "إن فاتك الاتصال بوالديك في يومه فاتصل بهما في اليوم الذي يليه."
+    lineEn: "If you missed calling your parents, call them the day after."
+  - key: birr-walidayn
+    kind: later
+    until: { event: before-next-due }
+    basis: organizational
+    lineAr: "إن فاتك موعدك مع والديك فزُرهما أو اتصل بهما هذا الأسبوع."
+    lineEn: "If you missed your time with your parents, visit or call them this week."
+  - key: tafaqqud-jiran
+    kind: later
+    until: { days: 7 }
+    basis: organizational
+    lineAr: "إن لم تتفقد جارك في موعده فاسأل عنه خلال هذا الأسبوع."
+    lineEn: "If you did not check on your neighbour, ask after them this week."
+  - key: tafaqqud-sadiq
+    kind: later
+    until: { days: 7 }
+    basis: organizational
+    lineAr: "إن لم تسأل عن صديقك فاتصل به خلال هذا الأسبوع."
+    lineEn: "If you did not check on your friend, call them this week."
+  - key: iyadat-marid
+    kind: later
+    until: { event: before-next-due }
+    basis: organizational
+    lineAr: "إن فاتتك زيارة المريض في يومها فزره قبل موعدك القادم، أو اتصل به واسأل عنه."
+    lineEn: "If you missed the visit, go before the next one is due, or call and ask after them."
+  - key: siyam-ayyam-bid
+    kind: later
+    until: { event: hijri-month-end }
+    basis: text
+    evidence: [4f319cfa-7d36-4b33-91d2-9e0d05e10e74, 9bb4c96d-8a95-4f70-95ba-7f8063843990]
+    lineAr: "إن فاتتك الأيام البيض فصُم ثلاثة أيام من بقية الشهر."
+    lineEn: "If you missed the White Days, fast three days in what is left of the month."
+    pendingSheikh: true
+    sheikhQuestion: "صيام ثلاثة أيام من أي الشهر ثابت؛ والسؤال: هل نحسبه أداءً لعادة «الأيام البيض»؟"
+  - key: siyam-ithnayn-khamis
+    kind: later
+    until: { event: before-next-due }
+    basis: text
+    evidence: [9bb4c96d-8a95-4f70-95ba-7f8063843990]
+    pendingTexts: [ibn-hajar-qada-tatawwu]
+    lineAr: "إن فاتك الصيام فصُم يومًا آخر قبل موعدك القادم."
+    lineEn: "If you missed the fast, fast another day before your next one."
+    pendingSheikh: true
+    sheikhQuestion: "هل يُحسب يوم آخر أداءً لصيام الاثنين أو الخميس؟ الحديث في سرر شعبان، واستدل به ابن حجر على مشروعية قضاء التطوع، ويُستثنى إفراد الجمعة والأيام المنهي عن صومها."
+  - key: siyam-arafah
+    kind: substitute
+    substitutes: [siyam-ithnayn-khamis]
+    basis: organizational
+    lineAr: "إن فاتك صيام عرفة فصُم الاثنين أو الخميس القادم."
+    lineEn: "If you missed the fast of Arafah, fast the coming Monday or Thursday."
+    pendingSheikh: true
+    sheikhQuestion: "يوم عرفة لا يعود إلا بعد سنة: هل يُشرع صيام يوم مكانه؟ ولا نقول إن الاثنين يعدله."
+  - key: siyam-ashura
+    kind: substitute
+    substitutes: [siyam-ithnayn-khamis, siyam-ayyam-bid]
+    basis: organizational
+    lineAr: "إن فاتك صيام عاشوراء فصُم الاثنين أو الخميس القادم."
+    lineEn: "If you missed Ashura, fast the coming Monday or Thursday."
+    pendingSheikh: true
+    sheikhQuestion: "من فاته التاسع وصام العاشر: هل يصوم الحادي عشر؟ ومن فاته العاشر: هل يُشرع له شيء مكانه؟"
+  - key: kahf-jumua
+    kind: substitute
+    substitutes: [quran-wird]
+    basis: organizational
+    lineAr: "إن مضى يوم الجمعة ولم تقرأ الكهف فاقرأ وردًا من القرآن، واقرأ الكهف في الجمعة القادمة."
+    lineEn: "If Friday passed without al-Kahf, read some Quran, and al-Kahf next Friday."
+    pendingSheikh: true
+    sheikhQuestion: "قراءة الكهف بعد مغرب الجمعة، ودرجة حديثها؛ والقالب نفسه بلا نص معتمد عندنا."
+  - key: khatma
+    kind: later
+    until: { days: 7 }
+    basis: organizational
+    lineAr: "إن لم تكتمل ختمتك فأكمل من حيث وقفت خلال أسبوع."
+    lineEn: "If you have not finished yet, carry on from where you stopped, within a week."
+  - key: ziyarat-qubur
+    kind: later
+    until: { days: 7 }
+    basis: organizational
+    lineAr: "إن فاتتك زيارة القبور فزُرها في يوم آخر من هذا الأسبوع."
+    lineEn: "If you missed visiting the graves, go on another day this week."
+  - key: deed-dua
+    kind: later
+    until: { days: 1 }
+    basis: organizational
+    lineAr: "إن فاتك وقت الدعاء الذي اخترته فادعُ الله الآن."
+    lineEn: "If you missed the time you chose for dua, make dua now."
+  - key: deed-salat-fi-jamaah
+    kind: substitute
+    substitutes: [tasbih-after-salah, deed-dua]
+    basis: organizational
+    lineAr: "إن فاتتك الجماعة فصلِّ الفريضة في وقتها، واجلس بعدها للتسبيح والدعاء."
+    lineEn: "If you missed the congregation, pray on time, then stay for tasbih and dua."
+    pendingSheikh: true
+    sheikhQuestion: "حكم صلاة الجماعة مختلف فيه، وحديث أبي داود فيمن خرج إلى المسجد فوجد الناس قد صلّوا، لا فيمن لم يخرج."
+  - key: deed-salat-ala-nabi
+    kind: later
+    until: { days: 1 }
+    basis: text
+    pendingTexts: [nawawi-adhkar-qada]
+    lineAr: "إن لم تبلغ عددك في يومه فأتمّه في اليوم الذي يليه."
+    lineEn: "If you did not reach your number, complete it the day after."
+  - key: deed-tawba
+    kind: later
+    until: { days: 1 }
+    basis: text
+    pendingTexts: [nawawi-adhkar-qada]
+    lineAr: "إن لم تبلغ عددك من الاستغفار في يومه فاستغفر الآن حتى تتمّه."
+    lineEn: "If you did not reach your number of istighfar, say it now until you complete it."
+  - key: deed-nasiha
+    kind: later
+    until: { days: 2 }
+    basis: organizational
+    lineAr: "إن لم تنصح من احتاج نصحك فكلّمه على انفراد وبرفق."
+    lineEn: "If you did not advise someone who needed it, speak to them, privately and gently."
+  - key: deed-amr-maruf
+    kind: substitute
+    substitutes: [deed-nasiha, deed-nashr-ilm]
+    basis: organizational
+    lineAr: "إن فاتك أن تأمر بمعروف فدُلّ غيرك على خير، أو انصحه برفق."
+    lineEn: "If you missed a chance to enjoin good, guide someone to a good, or advise them gently."
+    pendingSheikh: true
+    sheikhQuestion: "متى يجب الإنكار ومتى يسقط؟ فمن ترك واجبًا فعليه التوبة لا البديل وحده."
+  - key: deed-ikram-dayf
+    kind: later
+    until: { days: 7 }
+    basis: organizational
+    lineAr: "إن لم تُكرم ضيفًا في يومك فادعُ أحدًا إلى بيتك أو طعامك هذا الأسبوع."
+    lineEn: "If you hosted no one that day, invite someone to your home or a meal this week."
+  - key: deed-afw
+    kind: later
+    until: { days: 1 }
+    basis: organizational
+    lineAr: "إن لم تعفُ في يومك فإنّ العفو لم يفت، فسامح من أساء إليك الآن."
+    lineEn: "If you did not pardon that day, it is not too late, so forgive the one who wronged you now."
+  - key: deed-samaha
+    kind: substitute
+    substitutes: [sadaqah-weekly, deed-afw]
+    basis: organizational
+    lineAr: "إن تشددت في بيع أو شراء فتصدّق بشيء، وتسامح في المرة القادمة."
+    lineEn: "If you were hard in a sale, give a little charity, and be easy next time."
+  - key: deed-qada-hawaij
+    kind: later
+    until: { days: 2 }
+    basis: organizational
+    lineAr: "إن لم تُعِن أحدًا في يومك فاسأل من حولك هل يحتاج شيئًا."
+    lineEn: "If you helped no one that day, ask someone near you what they need."
+  - key: deed-imatat-adha
+    kind: later
+    until: { days: 1 }
+    basis: organizational
+    lineAr: "إن لم تُزل أذى عن الطريق في يومك فأزل ما تجده في طريقك."
+    lineEn: "If you removed nothing harmful that day, clear what you find on your way."
+  - key: deed-nashr-ilm
+    kind: later
+    until: { days: 2 }
+    basis: organizational
+    lineAr: "إن لم تنشر علمًا في يومك فدُلّ أحدًا على خير تعرفه."
+    lineEn: "If you shared no knowledge that day, point someone to a good you know."
+  - key: deed-nashr-khayr-raqami
+    kind: later
+    until: { days: 2 }
+    basis: organizational
+    lineAr: "إن لم تنشر خيرًا في يومك فانشر نصًّا تثبّتَّ من صحته."
+    lineEn: "If you shared nothing good that day, share a text you have verified."
+  - key: deed-sabr
+    kind: substitute
+    substitutes: [deed-tawba, deed-dua]
+    basis: text
+    evidence: [535ef498-7c9e-4eb8-93c7-a14f32782671, 5518a387-d429-4a90-be10-c0609f66d7c9]
+    lineAr: "إن تسخّطت أو شكوت فاستغفر الله، وادعه أن يعينك على الصبر."
+    lineEn: "If you showed discontent, seek forgiveness, and ask Allah to help you be patient."
+  - key: deed-shukr
+    kind: later
+    until: { days: 1 }
+    basis: organizational
+    lineAr: "إن مضى يومك ولم تشكر فاحمد الله الآن على نعمة رأيتها فيه."
+    lineEn: "If the day passed without giving thanks, praise Allah now for a blessing you saw in it."
+  - key: deed-tawadu
+    kind: substitute
+    substitutes: [deed-tawba, salam]
+    basis: text
+    evidence: [535ef498-7c9e-4eb8-93c7-a14f32782671, 5518a387-d429-4a90-be10-c0609f66d7c9]
+    lineAr: "إن تفاخرت أو تكبّرت فاستغفر الله، وابدأ غيرك بالسلام."
+    lineEn: "If you boasted or acted proudly, seek forgiveness, and be the first to greet others."
+  - key: deed-salamat-sadr
+    kind: substitute
+    substitutes: [deed-tawba, deed-dua]
+    basis: text
+    evidence: [535ef498-7c9e-4eb8-93c7-a14f32782671, 5518a387-d429-4a90-be10-c0609f66d7c9]
+    lineAr: "إن أطلت الوقوف عند حسد أو ضغينة فاستغفر الله، وادعُ لصاحبك بالخير."
+    lineEn: "If you dwelt on envy or rancour, seek forgiveness, and make dua for that person."
+  - key: deed-kaff-al-ghadab
+    kind: right
+  - key: deed-adab-salah
+    kind: substitute
+    substitutes: [tasbih-after-salah, deed-dua]
+    basis: organizational
+    lineAr: "إن شرد قلبك في الصلاة فسبِّح بعدها، وادعُ الله أن يرزقك الخشوع."
+    lineEn: "If your heart wandered in prayer, say the tasbih after it, and ask Allah for humility."
+  - key: deed-sidq
+    kind: substitute
+    substitutes: [deed-tawba, sadaqah-weekly]
+    basis: text
+    evidence: [535ef498-7c9e-4eb8-93c7-a14f32782671, 5518a387-d429-4a90-be10-c0609f66d7c9]
+    lineAr: "إن كذبت فاستغفر الله، وقل الصدق لمن كذبت عليه، وأتبعها بصدقة."
+    lineEn: "If you told a lie, seek forgiveness, tell the truth to that person, and follow it with charity."
+  - key: deed-hifz-al-lisan
+    kind: right
+    sheikhQuestion: "هل يُخبر من اغتابه؟ نص النووي: «استحله منها»."
+  - key: deed-tathabbut
+    kind: substitute
+    substitutes: [deed-tawba, talab-ilm-reading]
+    basis: text
+    evidence: [535ef498-7c9e-4eb8-93c7-a14f32782671, 5518a387-d429-4a90-be10-c0609f66d7c9]
+    lineAr: "إن نقلت خبرًا لم تتثبت منه فاستغفر الله، وصحّحه لمن وصله، ثم اقرأ شيئًا نافعًا."
+    lineEn: "If you passed on unchecked news, seek forgiveness, correct it with those it reached, then read something of benefit."
+  - key: deed-satr-muslim
+    kind: right
+    sheikhQuestion: "هل يُخبره إن لم يعلم؟"
+
+# A habit or a periodic act the member wrote himself: we do not know its nature. The limits are practice-core's
+# (`defaultMakeUpRule`): the next day for a habit (a number of the method settings), its next time for a periodic act.
+custom:
+  - key: custom-habit
+    lineAr: "إن فاتك العمل في يومه فافعله في اليوم الذي يليه."
+    lineEn: "If you missed it on its day, do it the day after."
+  - key: custom-periodic
+    lineAr: "إن فاتك موعده فافعله قبل موعده القادم."
+    lineEn: "If you missed it, do it before it is next due."
+
+# The meaning of the conditions of repentance as an-Nawawi gives them (Riyad as-Salihin, the chapter of repentance): the
+# clients show his words beside it from sin-programs.yaml `common.peopleRightsRuling`.
+returnLine:
+  lineAr: "اتركه الآن واندم واعزم ألّا تعود."
+  lineEn: "Stop now, regret it and resolve not to return."
+
+# The short list every sin offers after its own first suggestion.
+returnChoices: [deed-tawba, deed-dua, sadaqah-weekly, quran-wird, adhkar-sabah-masa]
+
+returns:
+  - sin: hilf-bighayr-allah
+    suggested: deed-tawba
+  - sin: riya
+    suggested: deed-dua
+  - sin: kibr
+    suggested: salam
+  - sin: hasad
+    suggested: deed-dua
+  - sin: ghadab
+    suggested: smile
+  - sin: tul-amal
+    suggested: ziyarat-qubur
+  - sin: istihana-saghair
+    suggested: deed-tawba
+  - sin: ghibah
+    suggested: smile
+  - sin: namimah
+    suggested: salam
+  - sin: kadhib
+    suggested: sadaqah-weekly
+  - sin: shahadat-zur
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: yamin-ghamus
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: sabb-lan
+    suggested: smile
+  - sin: dhul-wajhayn
+    suggested: sadaqah-weekly
+  - sin: jidal
+    suggested: adhkar-sabah-masa
+  - sin: qadhf
+    suggested: deed-dua
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: sukhriya
+    suggested: salam
+  - sin: uquq
+    suggested: birr-call
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: qat-al-rahim
+    lineAr: "إن قطعت قريبًا فاتصل به اليوم."
+    lineEn: "If you cut off a relative, call them today."
+  - sin: nushuz
+    suggested: smile
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: zulm-zawja
+    suggested: smile
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: intisab
+    suggested: deed-tawba
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: dayyuth
+    suggested: deed-dua
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: zulm
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: adha-jar
+    suggested: tafaqqud-jiran
+  - sin: adha-muslimin
+    suggested: deed-imatat-adha
+  - sin: tajassus
+    suggested: deed-dua
+  - sin: su-dhann
+    suggested: deed-dua
+  - sin: hijran
+    suggested: salam
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: ghadr
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: khiyana
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: mann
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: baghy-fakhr
+    suggested: salam
+  - sin: tadhib-hayawan
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: niyaha
+    suggested: deed-dua
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: riba
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: akl-mal-yatim
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: ghish
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: sariqa
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: rishwa
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: akl-haram
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: mutl
+    lineAr: "إن أخّرت حقًّا أو دينًا فردّه اليوم، أو اتفق مع صاحبه على موعد."
+    lineEn: "If you delayed a debt or a right, pay it today, or agree a date with its owner."
+  - sin: man-ajr
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: ihtikar
+    suggested: sadaqah-weekly
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: bukhl
+    suggested: sadaqah-weekly
+  - sin: israf
+    suggested: sadaqah-weekly
+  - sin: masala
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: zina
+    suggested: siyam-ithnayn-khamis
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: liwat
+    suggested: siyam-ithnayn-khamis
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: nazar-muharram
+    suggested: quran-wird
+  - sin: tashabbuh
+    suggested: deed-tawba
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: tabarruj
+    suggested: quran-wird
+    pendingSheikh: true
+    sheikhQuestion: "ما يلزم من وقع فيه غير التوبة."
+  - sin: isbal-harir
+    suggested: salam
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: malahi
+    suggested: talab-ilm-reading
+  - sin: zulm-raiyya
+    suggested: deed-qada-hawaij
+    pendingSheikh: true
+    sheikhQuestion: "ذنب توبة: قد يتعلق به حق لغيره أو مال أو حدّ، فيراجَع شرط ردّ الحق."
+  - sin: tanazzuh-bawl
+    suggested: deed-dua
+    pendingSheikh: true
+    sheikhQuestion: "ما يلزم من وقع فيه غير التوبة."
+  - sin: hajr-quran
+    lineAr: "إن هجرت القرآن فاقرأ اليوم ولو صفحة."
+    lineEn: "If you left the Quran, read today, even one page."
+  - sin: kitman-ilm
+    suggested: deed-nashr-ilm
+  - sin: qawl-bila-amal
+    lineAr: "إن قلت ما لم تفعل فافعله اليوم."
+    lineEn: "If you said what you did not do, do it today."
+  - sin: idaat-al-waqt
+    suggested: talab-ilm-reading
+  - sin: waqt-tawasul
+    suggested: talab-ilm-reading
+  - sin: alab-mulhiya
+    suggested: talab-ilm-reading
+  - sin: ishaat
+    suggested: talab-ilm-reading
+  - sin: tanammur
+    suggested: smile
+  - sin: tashhir
+    suggested: deed-dua
+  - sin: istirad
+    suggested: deed-dua
+  - sin: ghibah-raqamiya
+    suggested: adhkar-sabah-masa
+  - sin: intiqad
+    suggested: smile
+
+heldSins:
+  - sin: man-zakah
+    lineAr: "إن كانت عليك زكاة لم تخرجها فاحسبها وأخرجها الآن."
+    lineEn: "If you owe zakah you have not paid, work it out and pay it now."
+    sheikhQuestion: "زكاة السنوات الماضية وحسابها."
+  - sin: tark-as-salah
+    lineAr: "إن فاتتك صلاة فصلِّها أول ما تذكرها أو تستيقظ، وتُب إلى الله من تركها."
+    lineEn: "If you missed a prayer, pray it as soon as you remember or wake, and repent for leaving it."
+    sheikhQuestion: "من ترك الصلاة عمدًا: هل يقضيها؟ الحديث في النائم والناسي."
+  - sin: iftar-ramadan
+    lineAr: "إن أفطرت يومًا من رمضان فتُب إلى الله، واسأل من تثق بعلمه عمّا يلزمك."
+    lineEn: "If you broke a fast in Ramadan, repent, and ask someone of knowledge what you owe."
+    sheikhQuestion: "ما يلزم من أفطر بلا عذر: القضاء والكفارة."
+  - sin: tark-hajj
+    lineAr: "إن أخّرت الحج وأنت قادر فابدأ إجراءاته هذه السنة."
+    lineEn: "If you are able to perform hajj but delayed it, start arranging it this year."
+    sheikhQuestion: "وجوب الحج على الفور أو التراخي."

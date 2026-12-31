@@ -9,6 +9,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { stripOuterQuotes, verseSourceLine } from '@/lib/quote-text';
+import { QuotedVerseText } from '@/components/QuotedVerseText';
 import { QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { space } from '@/theme';
@@ -32,7 +33,7 @@ export function QuoteLine({ quote, numberOfLines }: { quote: QuoteDto; numberOfL
         style={({ pressed }) => [{ gap: space.xs }, pressed && { opacity: 0.7 }]}
       >
         <Text variant={isQuran ? 'quran' : 'reading'} numberOfLines={numberOfLines}>
-          {isQuran ? `﴿${text}﴾` : text}
+          {isQuran ? `﴿${text}﴾` : <QuotedVerseText text={text} quotedVerses={quote.quotedVerses} />}
         </Text>
         {source ? (
           <View>

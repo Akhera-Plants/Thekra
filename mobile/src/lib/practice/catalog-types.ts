@@ -4,7 +4,7 @@
  * sin-programs.yaml (reviewed content; the app never writes religious text of its own).
  */
 
-import type { DeedWindow, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, Stage, VaultPayload } from '@thekra/practice-core';
+import type { DeedWindow, HabitMakeUp, HabitTrack, SinTrack, PeopleCircle, PlanUnit, RakahCount, Rule, SinCategory, SinReturns, Stage, VaultPayload } from '@thekra/practice-core';
 
 export type Basis = 'text' | 'organizational';
 
@@ -24,6 +24,15 @@ export interface CatalogHabit {
   kind?: 'periodic';
   /** A people list: people are added on the kinship screen with this circle. */
   people?: PeopleCircle;
+  /**
+   * How the habit is managed (practice-core `HabitTrack`, owner 2026-12-22): «بلا وقت» for `counted` and `heart`, never
+   * offered when `chapter`. Absent in a catalog served before it.
+   */
+  track?: HabitTrack;
+  /** A chapter: the habits its page points to (keys), or `evening-review` for «محاسبة المساء». */
+  see?: string[];
+  /** Reminded before its prayer, not after it (صلاة الجماعة). */
+  beforePrayer?: true;
   titleAr: string;
   titleEn: string;
   deed: string;
@@ -49,6 +58,13 @@ export interface CatalogHabit {
   evidence: string[];
   /** عادة من باب خير عام (الإخلاص، غضّ البصر…): مرة في اليوم، بلا أدلة خاصة بها. غائبة في العادات المكتوبة. */
   generic?: true;
+  /**
+   * «منهجية الزلّات»: a habit of leaving a sin, counted by slips at the end of the day; what one slip is, and `haqq_ibad`
+   * when the sin wrongs people (its near target is 0 from the first day).
+   */
+  slips?: { ar: string; en: string; category?: SinCategory };
+  /** What becomes of a day that passed without it (practice-core `make-up.ts`). Absent in a catalog served before it. */
+  makeup?: HabitMakeUp;
 }
 
 export interface StageContent {
@@ -82,6 +98,8 @@ export interface SinProgramsCommon {
   helpEn: string;
   /** How repentance from a sin in people's rights is made. Optional until every API deploy sends it. */
   peopleRightsRuling?: QuotedRuling;
+  /** Its fourth condition alone, word for word: beside «أدّيت ما استطعت من حقه» (owner, 2026-12-22). */
+  peopleRightsCondition?: Pick<QuotedRuling, 'textAr' | 'textEn' | 'sourceAr' | 'sourceEn'>;
 }
 
 export interface CatalogSinProgram {
@@ -116,6 +134,8 @@ export interface MomentTools {
 export interface SinProgramsCatalog {
   review: string;
   common: SinProgramsCommon;
+  /** How each sin is managed (practice-core `SinTrack`, sin slugs by track). Absent in a catalog served before it. */
+  tracks?: Partial<Record<SinTrack, string[]>>;
   programs: CatalogSinProgram[];
   /** Optional until every API deploy sends it; the moment screen then shows its other tools only. */
   moment?: MomentTools;
@@ -124,6 +144,10 @@ export interface SinProgramsCatalog {
 export interface PracticeCatalog {
   occasions: CatalogOccasion[];
   habits: CatalogHabit[];
+  /** The lines of a habit and of a periodic act the member wrote himself. Optional until every API deploy sends it. */
+  customMakeUp?: Record<'habit' | 'periodic', Pick<HabitMakeUp, 'lineAr' | 'lineEn'>>;
+  /** «عودة» after a sin. Optional until every API deploy sends it. */
+  sinReturns?: SinReturns;
   sinPrograms: SinProgramsCatalog;
   /** Habit deed → its branches of faith. Optional until every API deploy sends it. */
   deedBranches?: Record<string, number[]>;
@@ -190,9 +214,12 @@ export function pickList(
   return ar ?? [];
 }
 
+/** al-Furqan 70, shown with «عودة» after a sin only (never with a missed good deed). */
+export const SIN_RETURN_VERSE = '662eb1f1-5e96-45d6-90ad-cf087f94d294';
+
 /** Every evidence id used by the sin programs, sorted and unique. */
 export function allSinProgramEvidenceIds(catalog: SinProgramsCatalog): string[] {
-  const ids = new Set<string>();
+  const ids = new Set<string>([SIN_RETURN_VERSE]);
   for (const stage of Object.values(catalog.common.stages)) stage?.evidence?.forEach((id) => ids.add(id));
   catalog.common.afterFall.evidence?.forEach((id) => ids.add(id));
   for (const p of catalog.programs) p.evidence?.forEach((id) => ids.add(id));

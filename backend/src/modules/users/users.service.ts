@@ -40,6 +40,21 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
+  /**
+   * Whether an address is an account's, or still promised to one: for as long as the old owner of an address can put it
+   * back with «لم أكن أنا» (AccountToken RESTORE_EMAIL), nobody else may take it, or a thief could block the recovery.
+   */
+  async isEmailHeld(email: string, exceptUserId?: string, now = new Date()): Promise<boolean> {
+    const except = exceptUserId ? { not: exceptUserId } : undefined;
+    const [owners, promises] = await Promise.all([
+      this.prisma.user.count({ where: { email, id: except } }),
+      this.prisma.accountToken.count({
+        where: { email, userId: except, purpose: 'RESTORE_EMAIL', usedAt: null, replacedAt: null, expiresAt: { gt: now } },
+      }),
+    ]);
+    return owners + promises > 0;
+  }
+
   create(dto: CreateUserDto): Promise<User> {
     return this.prisma.user.create({
       data: {

@@ -94,7 +94,7 @@ export function MyRemindersPanel() {
         ) : null}
       </form>
       {list.length === 0 ? (
-        <p className="text-muted-foreground">{t('empty')}</p>
+        <p className="text-base text-muted-foreground">{t('empty')}</p>
       ) : (
         <ul className="auto-grid gap-x-10 [--auto-grid-min:22rem]">
           {list.map((item) => (

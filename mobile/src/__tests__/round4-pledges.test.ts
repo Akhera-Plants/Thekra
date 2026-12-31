@@ -70,6 +70,7 @@ const texts: ReminderTexts = {
   kinshipBodyNames: (names) => names,
   sinBody: 's',
   sinHeartBody: 'h',
+  slipsBody: 'سجّل يومك فيها قبل أن تنام',
   unitFallback: { minutes: 'دقيقة', count: 'مرة', times: 'مرة' },
   listSeparator: '، ',
   wirdTitle: 'w',
@@ -96,7 +97,7 @@ function store(): Store {
 function input(prefs: Partial<PracticePrefs>, extra: Partial<ReminderInput> = {}): ReminderInput {
   return {
     store: store(),
-    prefs: { ...DEFAULT_PREFS, habitReminders: false, fridayReminder: false, ...prefs },
+    prefs: { ...DEFAULT_PREFS, habitReminders: false, fridayReminder: false, unloggedReminder: false, ...prefs },
     habits: [],
     today: TODAY,
     now: '08:00',

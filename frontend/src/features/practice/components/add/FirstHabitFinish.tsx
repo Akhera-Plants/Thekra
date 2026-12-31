@@ -11,8 +11,14 @@ import { useFocusOnChange } from '../../hooks/useFocusOnChange';
 import { useHeart } from '../../hooks/useHeart';
 import { ConsistencyCard, HabitLoopCard } from '../hub/HabitCards';
 
+interface IFirstHabitFinishProps {
+  /** The two cards on how a habit takes root; false for people's rights, which are not measured: they wait for another habit. */
+  hasCards: boolean;
+  onDone: () => void;
+}
+
 /** After the FIRST habit: the two switches «نية اليوم» and «المحاسبة المسائية» (opt-in) and, once, two short cards. */
-export function FirstHabitFinish({ onDone }: { onDone: () => void }) {
+export function FirstHabitFinish({ hasCards, onDone }: IFirstHabitFinishProps) {
   const t = useTranslations('practice.onboarding');
   const heart = useHeart();
   const headingRef = useFocusOnChange<HTMLHeadingElement>('finish');
@@ -26,7 +32,7 @@ export function FirstHabitFinish({ onDone }: { onDone: () => void }) {
         <Switch label={t('intention')} hint={t('intentionHint')} checked={heart?.prefs.intention ?? false} onChange={(on) => updateHeart((h) => setHeartPrefs(h, { intention: on }))} />
         <Switch label={t('evening')} hint={t('eveningHint')} checked={heart?.prefs.eveningReview ?? false} onChange={(on) => updateHeart((h) => setHeartPrefs(h, { eveningReview: on }))} />
       </ul>
-      {heart && !heart.prefs.cardsSeen ? (
+      {hasCards && heart && !heart.prefs.cardsSeen ? (
         <div className="auto-grid gap-4 [--auto-grid-min:24rem]">
           <HabitLoopCard />
           <ConsistencyCard />
@@ -37,7 +43,7 @@ export function FirstHabitFinish({ onDone }: { onDone: () => void }) {
         icon={<DirectionalArrow />}
         iconPosition="end"
         onClick={() => {
-          updateHeart((h) => setHeartPrefs(h, { cardsSeen: true }));
+          if (hasCards) updateHeart((h) => setHeartPrefs(h, { cardsSeen: true }));
           onDone();
         }}
       >

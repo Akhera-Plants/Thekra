@@ -15,6 +15,7 @@ import {
   CUSTOM_HABIT_KEY,
   CUSTOM_HABIT_TITLE_MAX,
   CUSTOM_HABIT_UNITS,
+  LADDER,
   SELF_MESSAGE_MAX_LENGTH,
   type CustomHabitUnit,
   type DeedWindow,
@@ -248,14 +249,16 @@ interface IScheduleFieldsProps {
   onWeekdays: (days: number[]) => void;
   /** A periodic act: the window is when we remind of it. */
   reminder?: boolean;
+  /** Reminded before its prayer (catalog `beforePrayer`). */
+  beforePrayer?: boolean;
 }
 
-export function ScheduleFields({ window, slots, onSlots, weekdays, onWeekdays, reminder }: IScheduleFieldsProps) {
+export function ScheduleFields({ window, slots, onSlots, weekdays, onWeekdays, reminder, beforePrayer }: IScheduleFieldsProps) {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   return (
     <>
-      <SlotsEditor slots={slots} onChange={onSlots} window={window} reminder={reminder} />
+      <SlotsEditor slots={slots} onChange={onSlots} window={window} reminder={reminder} beforePrayer={beforePrayer} />
       {weekdays ? (
         <View style={styles.group}>
           <Text variant="heading" accessibilityRole="header">
@@ -358,6 +361,120 @@ export function AmountFields({ distance, onDistance, amount, floors, minimum, on
           </Wrap>
         </View>
       ) : null}
+    </>
+  );
+}
+
+/** «لا أفعلها الآن» and the ladder's steps up to `cap`: what «عددك الآن» and «هدفك» offer for an act of worship. */
+function ladderUpTo(cap: number, withZero: boolean): number[] {
+  const steps = LADDER.filter((n) => n <= cap);
+  return withZero ? [0, ...steps] : steps;
+}
+
+interface IWorshipTargetFieldsProps {
+  current: number;
+  onCurrent: (n: number) => void;
+  target: number;
+  onTarget: (n: number) => void;
+  /** The habit's ceiling, or the ladder's last step. */
+  cap: number;
+  minimum: number | null;
+  onMinimum: (n: number | null) => void;
+  amountLabel: (n: number) => string;
+}
+
+/** «منهجية الزلّات» for an act of worship: «عددك الآن» and «هدفك» (his own choice), then «القدر الأدنى». */
+export function WorshipTargetFields({ current, onCurrent, target, onTarget, cap, minimum, onMinimum, amountLabel }: IWorshipTargetFieldsProps) {
+  const { t } = useTranslation();
+  const styles = useStyles(makeStyles);
+  const floors = LADDER.filter((v) => v < target);
+  return (
+    <>
+      <View style={styles.group}>
+        <Text variant="heading" accessibilityRole="header">
+          {t('habitsHub.add.method.currentWorship')}
+        </Text>
+        <Wrap>
+          {ladderUpTo(cap, true).map((v) => (
+            <Chip key={v} label={v === 0 ? t('habitsHub.add.method.none') : amountLabel(v)} selected={current === v} onPress={() => onCurrent(v)} />
+          ))}
+        </Wrap>
+      </View>
+      <View style={styles.group}>
+        <Text variant="heading" accessibilityRole="header">
+          {t('habitsHub.add.method.targetWorship')}
+        </Text>
+        <Text variant="small" tone="muted">
+          {t('habitsHub.add.method.targetWorshipHint')}
+        </Text>
+        <Wrap>
+          {ladderUpTo(cap, false).map((v) => (
+            <Chip key={v} label={amountLabel(v)} selected={target === v} onPress={() => onTarget(v)} />
+          ))}
+        </Wrap>
+      </View>
+      {floors.length > 0 ? (
+        <View style={styles.group}>
+          <Text variant="heading" accessibilityRole="header">
+            {t('habitsHub.add.minimumTitle')}
+          </Text>
+          <Text variant="small" tone="muted">
+            {t('habitsHub.add.minimumHint')}
+          </Text>
+          <Wrap>
+            {floors.map((v) => (
+              <Chip key={v} label={amountLabel(v)} selected={minimum === v} onPress={() => onMinimum(minimum === v ? null : v)} />
+            ))}
+          </Wrap>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+interface ISlipTargetFieldsProps {
+  /** What one slip is in this habit («كذبة»). */
+  slip: string;
+  current: string;
+  onCurrent: (text: string) => void;
+  target: string;
+  onTarget: (text: string) => void;
+  currentError?: string | null;
+  targetError?: string | null;
+}
+
+/**
+ * «منهجية الزلّات» for leaving a sin: how many times a day now, and the near target; the final goal is none at all and is
+ * not asked. One line says that what is counted is what he did, not what crossed his mind.
+ */
+export function SlipTargetFields({ slip, current, onCurrent, target, onTarget, currentError, targetError }: ISlipTargetFieldsProps) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <NextStep>{t('habitsHub.add.method.goal')}</NextStep>
+      <Text>{t('habitsHub.add.method.slipIs', { slip })}</Text>
+      <Field
+        label={t('habitsHub.add.method.currentSlips')}
+        hint={t('habitsHub.add.method.actsNotThoughts')}
+        error={currentError}
+        value={current}
+        onChangeText={onCurrent}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        returnKeyType="done"
+        maxLength={3}
+      />
+      <Field
+        label={t('habitsHub.add.method.targetSlips')}
+        hint={t('habitsHub.add.method.targetSlipsHint')}
+        error={targetError}
+        value={target}
+        onChangeText={onTarget}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        returnKeyType="done"
+        maxLength={3}
+      />
     </>
   );
 }

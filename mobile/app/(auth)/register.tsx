@@ -11,6 +11,7 @@ import { leaveAuth } from '@/lib/auth/require-sign-in';
 import { onboardingSeen } from '@/lib/practice/onboarding-flag';
 import { useTranslation } from 'react-i18next';
 import { SITE_PRIVACY_PATH, sitePageUrl } from '@/lib/site';
+import { looksLikeEmail, PASSWORD_MIN } from '@/lib/auth/account-security';
 import { useAuthStore } from '@/lib/stores/auth-store';
 import { ApiError } from '@/lib/types/api';
 import { space, useStyles } from '@/theme';
@@ -18,7 +19,6 @@ import { Button, ErrorText, Field, PageHeader, Screen, Text, TextLink } from '@/
 import type { SignInWhy } from '@/lib/auth/require-sign-in';
 
 /** The API's rule (backend register.dto): at least 10 characters. */
-const PASSWORD_MIN = 10;
 
 const makeStyles = () => ({
   form: { gap: space.lg },
@@ -52,7 +52,7 @@ export default function RegisterScreen() {
       setPasswordError(t('auth.passwordMin'));
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!looksLikeEmail(email)) {
       setFailure(t('auth.emailInvalid'));
       return;
     }

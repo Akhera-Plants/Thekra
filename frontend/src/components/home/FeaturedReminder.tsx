@@ -1,6 +1,6 @@
 'use client';
 
-import { stripOuterQuotes } from '@/lib/texts/quote-text';
+import { spaceAfterColon, stripOuterQuotes } from '@/lib/texts/quote-text';
 import { Fragment } from 'react';
 import { Bookmark, BookMarked, BookOpen } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -16,6 +16,7 @@ import { englishOnlyProvenance } from '@/lib/format/provenance';
 import { QuoteType } from '@/lib/types/enums';
 import type { QuoteDto } from '@/lib/types/api';
 import { cn } from '@/lib/utils';
+import { QuotedVerseText } from '@/components/shared/quote/QuotedVerseText';
 import { FeaturedText } from './FeaturedText';
 import { splitChain } from './today/chain';
 import { featuredVerseScale } from './today/verse-scale';
@@ -44,17 +45,10 @@ export function FeaturedReminder({ quote }: FeaturedReminderProps) {
   const tFav = useTranslations('favorites');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const { ids } = useFavoriteQuoteIds();
-  const { toggle, isPending } = useToggleFavorite({
-    labels: {
-      added: tFav('added'),
-      removed: tFav('removed'),
-      error: tFav('error'),
-      authRequired: tFav('authRequired'),
-    },
-  });
+  const { toggle, isPending } = useToggleFavorite();
 
   const scripture = quote.type === QuoteType.HADITH || quote.type === QuoteType.QURAN_VERSE;
-  const english = locale === 'en' && scripture ? (quote.translation?.text ?? null) : null;
+  const english = locale === 'en' && scripture && quote.translation?.text ? spaceAfterColon(quote.translation.text) : null;
   // A-04: quote marks wrapping the whole text are not drawn.
   const text = stripOuterQuotes(splitChain(quote.textAr).text);
   const isQuran = quote.type === QuoteType.QURAN_VERSE;
@@ -132,7 +126,7 @@ export function FeaturedReminder({ quote }: FeaturedReminderProps) {
         className={cn('featured-verse', scale, { quran: isQuran })}
         lang={english ? 'en' : 'ar'}
       >
-        {english ? <EnglishWithHonorific text={body} /> : body}
+        {english ? <EnglishWithHonorific text={body} /> : <QuotedVerseText text={body} quotedVerses={quote.quotedVerses} />}
       </FeaturedText>
       <div className="reading-bottom">
         <div className="source-stamp">

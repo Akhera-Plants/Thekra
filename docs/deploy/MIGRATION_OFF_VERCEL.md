@@ -49,3 +49,20 @@ that refused to run if the table held any row. The backup (structure, 0 rows, th
 - Public responses rely on a CDN honouring `s-maxage` (backend/src/common/http/public-cache.ts). Put a cache or CDN
   in front, or accept uncached reads.
 - Set `TRUST_PROXY` to the number of proxy hops so rate limiting sees real client IPs.
+- The site's `/api/auth/*` handlers send the visitor's address from the first entry of `x-forwarded-for`
+  (`frontend/src/lib/api/client-ip-headers.ts`), which is safe only because Vercel writes that header itself. If the
+  site moves too, read the address from what the new proxy sets and overwrites (or its last trusted hop), never the
+  first entry a client can send.
+
+## 5. Scheduled database backups (deferred to the split, owner 2026-12-22)
+
+The owner deferred this until the API, the site and the app are split. Until then production has no scheduled backup:
+free Neon keeps only a short restore window, and every merge to `main` runs `prisma migrate deploy`.
+
+When the API moves:
+
+- a nightly encrypted `pg_dump` to private storage, kept for at least 30 days;
+- a dump right before every deploy that carries a migration;
+- one restore test on a scratch database before relying on it.
+
+Until the move, take a manual dump before each `dev` → `main` merge that carries a migration.

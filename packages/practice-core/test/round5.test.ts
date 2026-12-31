@@ -357,7 +357,7 @@ describe('commitment (moved from the clients)', () => {
 
   it('measures the 30 days before the excused day, above 60% only', () => {
     const p = plan('a', { log: everyDay('2026-10-01', '2026-11-05') });
-    let s = toggleExcusedDay(storeOf(p), '2026-11-06', today, NOW);
+    let s = setDayState(storeOf(p), '2026-11-06', 'sick', today, NOW);
     expect(excuseOfYesterday(s, today)).toBe('excused');
     expect(meanCommitment(commitmentRates(s, '2026-11-06'))).toBe(1);
     expect(usualDeedDue(s, today)).toBe(true);
@@ -367,16 +367,15 @@ describe('commitment (moved from the clients)', () => {
     // Half the days logged: below the threshold.
     const half: Record<string, number> = {};
     for (let d = '2026-10-06'; d <= '2026-11-05'; d = addDays(d, 2)) half[d] = 10;
-    s = toggleExcusedDay(storeOf(plan('a', { log: half })), '2026-11-06', today, NOW);
+    s = setDayState(storeOf(plan('a', { log: half })), '2026-11-06', 'sick', today, NOW);
     expect(usualDeedDue(s, today)).toBe(false);
   });
 
-  it('counts a heavy day (a habit lightened yesterday)', () => {
+  it('does not count a heavy day (a habit lightened yesterday): the hadith names illness and travel (round 9, م3)', () => {
     const p = startEbb(plan('a', { log: everyDay('2026-10-01', '2026-11-06') }), '2026-11-06', NOW);
     const s = storeOf(p);
-    expect(excuseOfYesterday(s, today)).toBe('heavy');
-    expect(usualDeedDue(s, today)).toBe(true);
-    expect(usualDeedDue(s, today, { isPeriodicAct: () => true })).toBe(false);
+    expect(excuseOfYesterday(s, today)).toBe(null);
+    expect(usualDeedDue(s, today)).toBe(false);
   });
 });
 
@@ -406,7 +405,8 @@ describe('«نسبة الالتزام»: a heavy day counts as done (owner, 2026
     const young = plan('b', { createdOn: '2026-11-03' });
     expect(planCommitment(young, today, 30, ['2026-11-01', '2026-11-04'])).toBeCloseTo(1 / 4);
     const paused = pausePlan(plan('c', { log: { '2026-10-20': 1 } }), '2026-10-25', NOW);
-    expect(planCommitment({ ...paused, resumedOn: '2026-11-03' }, today, 30, ['2026-10-30'])).toBeCloseTo(1 / 30);
+    // The nine archived days (10-25 to 11-02) are not asked days (round 9, W2-2): one done day of 21.
+    expect(planCommitment({ ...paused, resumedOn: '2026-11-03' }, today, 30, ['2026-10-30'])).toBeCloseTo(1 / 21);
   });
 
   it('counts a heavy day only on a day the habit asks for', () => {
@@ -450,7 +450,7 @@ describe('heartSlot', () => {
   });
 
   it('«عملك المعتاد يُكتب لك» the morning after an excuse, under the intention card', () => {
-    const excused = toggleExcusedDay(store, '2026-11-04', today, NOW);
+    const excused = setDayState(store, '2026-11-04', 'sick', today, NOW);
     const heart = setHeartPrefs(emptyHeart(), { intentionOfferDismissed: true, fridayReview: false });
     expect(heartSlot(heart, excused, today, '08:00')).toEqual({ kind: 'usual-deed', reason: 'excused' });
     expect(heartSlot(heart, excused, today, '12:00')).toBeNull();
@@ -465,30 +465,26 @@ describe('heartSlot', () => {
 
 describe('makeUpOffer', () => {
   const today = '2026-11-07';
-  // 18:00 local: yesterday's «قضاء» window (until noon) has closed.
-  const now = new Date(2026, 10, 7, 18, 0).getTime();
 
   it('is due after two asked days missed in a row, for a few days, with the 12 deeds, sadaqah and custom', () => {
     const p = plan('a', { log: everyDay('2026-10-01', '2026-11-04') });
     const s = storeOf(p);
-    const offer = makeUpOffer(s, p, today, { now });
+    const offer = makeUpOffer(s, p, today);
     expect(offer).toEqual({ planId: 'a', on: '2026-11-06', actions: PLEDGE_ACTIONS, chosen: null });
     expect(offer?.actions.slice(0, PLEDGE_DEED_INFO.length)).toEqual(PLEDGE_DEED_INFO.map((d) => d.key));
-    expect(makeUpOffer(s, p, '2026-11-09', { now: new Date(2026, 10, 9, 18).getTime() })?.on).toBe('2026-11-08');
-    // Morning: yesterday can still be logged, so only one sure miss.
-    expect(makeUpOffer(s, p, today, { now: new Date(2026, 10, 7, 9).getTime() })).toBeNull();
+    expect(makeUpOffer(s, p, '2026-11-09')?.on).toBe('2026-11-08');
     // An excused day breaks the run.
-    expect(makeUpOffer(toggleExcusedDay(s, '2026-11-05', today, NOW), p, today, { now })).toBeNull();
+    expect(makeUpOffer(toggleExcusedDay(s, '2026-11-05', today, NOW), p, today)).toBeNull();
     // Logged yesterday: nothing.
     const kept = plan('b', { log: everyDay('2026-10-01', '2026-11-06') });
-    expect(makeUpOffer(storeOf(kept), kept, today, { now })).toBeNull();
+    expect(makeUpOffer(storeOf(kept), kept, today)).toBeNull();
   });
 
   it('expires a few days after the trigger', () => {
     const p = plan('a', { log: { ...everyDay('2026-10-01', '2026-10-30'), ...everyDay('2026-11-02', '2026-11-07') } });
     // Misses on 31 Oct and 1 Nov; logged since.
-    expect(makeUpOffer(storeOf(p), p, '2026-11-03', { now: new Date(2026, 10, 3, 18).getTime() })?.on).toBe('2026-11-01');
-    expect(makeUpOffer(storeOf(p), p, '2026-11-05', { now: new Date(2026, 10, 5, 18).getTime() })).toBeNull();
+    expect(makeUpOffer(storeOf(p), p, '2026-11-03')?.on).toBe('2026-11-01');
+    expect(makeUpOffer(storeOf(p), p, '2026-11-05')).toBeNull();
   });
 
   it('records the chosen deed for the trigger and keeps it on the device', () => {
@@ -497,7 +493,7 @@ describe('makeUpOffer', () => {
     heart = chooseMakeUp(heart, { planId: 'a', on: '2026-11-06', date: today, action: 'sadaqah', text: ' 5   دنانير ' });
     expect(heart.makeUps).toEqual([{ planId: 'a', on: '2026-11-06', date: today, action: 'sadaqah', text: '5 دنانير' }]);
     heart = markMakeUpDone(heart, 'a', '2026-11-06');
-    expect(makeUpOffer(storeOf(p), p, today, { now, heart })?.chosen).toEqual({
+    expect(makeUpOffer(storeOf(p), p, today, { heart })?.chosen).toEqual({
       planId: 'a',
       on: '2026-11-06',
       date: today,

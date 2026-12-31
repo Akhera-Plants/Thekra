@@ -23,7 +23,7 @@ const DOORS: ReadonlyArray<{ key: 'deed' | 'sin' | 'branch'; href: string; art: 
 const CONDITIONS = ['remembrance', 'heart', 'listening', 'presence'] as const;
 const SOURCE_RULES = ['verse', 'hadith', 'book', 'quoted'] as const;
 const PRIVACY_POINTS = ['device', 'encrypted', 'notifications', 'kinship'] as const;
-const SECTION_HEADING = 'font-arabic-display text-[24px] font-semibold leading-snug md:text-[28px]';
+const SECTION_HEADING = 'font-arabic-display text-[1.5rem] font-semibold leading-snug md:text-[1.75rem]';
 
 export async function generateMetadata({ params }: PageProps<'/[locale]/about'>): Promise<Metadata> {
   const { locale } = await params;
@@ -132,7 +132,7 @@ export default async function AboutPage({ params }: PageProps<'/[locale]/about'>
         <h2 id="philosophy-title" className={SECTION_HEADING}>{t('philosophyTitle')}</h2>
         {verse ? (
           <figure className="about-verse">
-            <blockquote lang="ar" dir="rtl" className="font-quran text-[26px] leading-[2] md:text-[34px]">
+            <blockquote lang="ar" dir="rtl" className="font-quran text-[1.625rem] leading-[2] md:text-[2.125rem]">
               ﴿{verse.textAr}﴾
             </blockquote>
             {verseEnglish ? <p className="text-lg leading-8">{verseEnglish}</p> : null}

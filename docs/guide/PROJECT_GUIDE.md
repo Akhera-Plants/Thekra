@@ -33,7 +33,10 @@ Postgres (Frankfurt). Accounts/login are **hidden for now** (next phase). The re
 
 ## 2. The owner and how he wants to work
 
-- **Reply language: Arabic**, plain/simple, short updates ("keep me updated in simple short things in
+- **Arabic writing rule (absolute, 2026-12-22):** never a run of short sentences separated by full stops, in chat,
+  reports or UI copy; connected, tight prose in ar-Rafi'i's plainest voice with the scholars' terms. The full rule,
+  with the rejected and the wanted wording, is in [AGENTS.md](../../AGENTS.md) and comes before every other style note.
+- **Reply language: Arabic**, plain/simple, brief updates ("keep me updated in simple short things in
   Arabic"). He has rebuked English replies. Technical terms, commands, paths and identifiers stay in
   English/inline code. A per-message `Reply language:` line may say otherwise — honour the most recent
   explicit instruction, but default to Arabic for this owner.
@@ -88,15 +91,19 @@ These come from the owner and from the scholarly requirements of the project.
       (closed 2026-10-23; it hid 4 graded athar — 2 DROP, 2 undecided HadeethEnc rows from al-Adhkar — and 5 unlinked
       Minhaj excerpts). The same rule lives in `publishableClause`, `isPublishable` and the raw SQL of `shuffleLinksPage`.
 
-12. **Lecturer citations (owner rule, 2026-10-28):** a hadith cited by the lecturer Anas Sheikh Akrim
-    (`docs/research/anas-sheikh-akrim/`) is shown **with the grade he stated; if he stated none it is treated as sahih**.
-    The text is **his own wording** (owner, same day: «خذها هي ودير نصها اللي حكاه»), cleaned only of clear
-    transcription errors, each correction listed in `citations.yaml` and checked against the audio before publishing.
-    What he retold in his own words (`mode: maana`) is labelled «بمعناه، كما رواه الأستاذ أنس شيخ اكريم», never shown as the
-    Prophet's ﷺ exact wording. Athar stay under rule 4; Quran stays under rule 1. Planned as its
-    loaded 2026-10-28 straight into production (owner approved) as new rows: source «محاضرات الأستاذ أنس شيخ اكريم»,
-    `gradeSource = MANUAL`, `gradeAuthority` = the lecturer, batch `2026-10-anas-habits`, tool and revert SQL in
-    `docs/research/anas-sheikh-akrim/import-to-db.py`. No schema change.
+12. **Lecturer citations (owner decision, 22 December 2026; replaces the rule of 2026-10-28):** a hadith cited by the
+    lecturer Anas Sheikh Akrim (`docs/research/anas-sheikh-akrim/`) is shown **in full from our own books, with its
+    published grade and its explanation where we hold one**, never in the wording of the lecture. His citation decides
+    which topic the hadith belongs to, not its text and not its grade.
+    - The 38 lecture rows (batch `2026-10-anas-habits`) stay in the database and are hidden by
+      `backend/prisma/taxonomy/hidden-quotes.yaml`: `lecture-wording` (32, the original is shown instead) and
+      `lecture-no-original` (6, no published original in our books). A habit or an occasion never cites a hidden row.
+    - `docs/research/anas-sheikh-akrim/link-to-originals.py` holds the matching and moves the topic links and the saved
+      texts to the originals: plan by default, `--apply`, `--revert`. It never writes `reminderAngle`.
+    - A new citation of his follows the same path: find the full text and its approved grade first; with neither, it is
+      not published. Athar stay under rule 4; Quran stays under rule 1.
+    - **Weak hadith in the virtues (owner, same day):** only the rows `backend/prisma/taxonomy/weak-fadail.yaml` marks
+      SHOW, in the page of their own good deed, always with the badge «ضعيف» and who weakened it.
 
 ## 4. Architecture
 
@@ -257,7 +264,7 @@ Playwright: import from `node_modules/.pnpm/@playwright+test@…/…/index.mjs` 
   variables (`PG*`, `POSTGRES_*`) are unused — we use `DATABASE_URL` (pooled) and `DIRECT_URL` (= the unpooled
   string) only. Never attach the database to the frontend project.
 - **Order for a content change**: edit local DB → `scripts/release-db.sh build` → `push` (needs the direct Neon URL
-  in `NEON_DATABASE_URL`, never pasted into chat) → API CDN cache lasts ≤ `s-maxage` (≤ 10 min) → verify counts.
+  in `NEON_DATABASE_URL`, never pasted into chat; refuses while production has any user account, see §13) → API CDN cache lasts ≤ `s-maxage` (≤ 10 min) → verify counts.
 - **Production admin**: `DATABASE_URL=… ADMIN_EMAIL=… ADMIN_PASSWORD=<≥16 chars> pnpm --filter backend admin:create`.
   The local seed accounts (`*@thekra.local`, password `password123456`) must never reach production — `clean.sql` removes them.
 - **After every deploy verify from outside**: `/health`, `/health/ready` (`database: up`), `/v1/sins`,
@@ -298,8 +305,8 @@ Playwright: import from `node_modules/.pnpm/@playwright+test@…/…/index.mjs` 
 
 | Item | Owner/engineering | Notes |
 | --- | --- | --- |
-| Push the release copy to Neon (B01 English fix: 3,151 replaced, 1,223 added, 233 removed) | **owner** | `scripts/release-db.sh build` then `push`; see `docs/review/2026-10-23-audit-fixes.md` |
-| Push the release copy after the API deploy (Musnad Ahmad / Ibn Hibban grades: 550 hadith, batch `2026-10-arnaut-tahqiq`) | **owner** | revert: `pnpm --filter backend import:book revert-arnaut-tahqiq`; review list `docs/taxonomy/arnaut-tahqiq-report.tsv` |
+| Push the release copy to Neon (B01 English fix: 3,151 replaced, 1,223 added, 233 removed) | **owner** | `scripts/release-db.sh build` then `push`; see `docs/review/2026-10-23-audit-fixes.md`. **On hold** until the owner decides how to update content with members in production (round 9, decision 28): `push` replaces every table and now refuses a database with any user. |
+| Push the release copy after the API deploy (Musnad Ahmad / Ibn Hibban grades: 550 hadith, batch `2026-10-arnaut-tahqiq`) | **owner** | revert: `pnpm --filter backend import:book revert-arnaut-tahqiq`; review list `docs/taxonomy/arnaut-tahqiq-report.tsv`. **On hold** until the owner decides how to update content with members in production (round 9, decision 28): `push` replaces every table and now refuses a database with any user. |
 | Review `prisma/taxonomy/text-review.yaml` (818 possible fragments, audit B03) | owner/sheikh | COMPLETE or FRAGMENT; FRAGMENT needs the full matn from the cited edition |
 | Switching back to Arabic lands on `/ar/...` (`e2e/direction.spec.ts` fails) | engineering | pre-existing on live |
 | Rotate the Neon owner password (was pasted in chat) | owner | then update `DATABASE_URL`/`DIRECT_URL` and redeploy |

@@ -1,6 +1,6 @@
 /**
  * Pure pieces of «ورد اليوم» and «سجلّي» on top of practice-core's agenda (dayAgenda, presence): the presence mark a
- * day shows in the month grid, which days can still be logged, when a tap finishes a day, and the sunnah occasion
+ * day shows in the month grid, when a tap finishes a day, and the sunnah occasion
  * days of a range. No rule is re-implemented here (the streak is practice-core `currentStreak`).
  */
 
@@ -32,12 +32,16 @@ export function presenceMarks(days: readonly DayPresence[]): Map<LocalDate, Pres
   return new Map(days.map((d) => [d.date, presenceMark(d)]));
 }
 
-/** Today and the 6 days before it can be logged (from «سجلّي», the same week as «صحّح السجل»); the rest is view-only. */
-export const LOG_WINDOW_DAYS = 7;
+/** The day the member's first habit began, or null with none: no presence mark before it (round 9 ت-14). */
+export function firstHabitDay(store: Pick<Store, 'plans'>): LocalDate | null {
+  return store.plans.reduce<LocalDate | null>((first, p) => (first === null || p.createdOn < first ? p.createdOn : first), null);
+}
 
-export function canLogOn(date: LocalDate, today: LocalDate): boolean {
-  const back = diffDays(date, today);
-  return back >= 0 && back < LOG_WINDOW_DAYS;
+/** «من آخر 30 يومًا» is out of 30 only once the first habit is 30 days old; before that, out of the days since it began. */
+export const PRESENCE_WINDOW_DAYS = 30;
+export function presenceWindowDays(first: LocalDate | null, today: LocalDate): number {
+  if (first === null || first > today) return PRESENCE_WINDOW_DAYS;
+  return Math.min(PRESENCE_WINDOW_DAYS, diffDays(first, today) + 1);
 }
 
 /** Every actionable item of the day is done (occasions are information, not tasks). */

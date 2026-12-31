@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseTrustProxy } from './configure-app.js';
 import { assertProductionJwtSecrets, validateEnv } from './env.validation.js';
 
@@ -29,8 +29,19 @@ describe('production JWT secret checks', () => {
         NODE_ENV: 'production',
         JWT_ACCESS_SECRET: STRONG_A,
         JWT_REFRESH_SECRET: STRONG_B,
+        AUTH_PROXY_SECRET: 'proxy-secret',
       }),
     ).not.toThrow();
+  });
+
+  it('warns, without failing the boot, in production without AUTH_PROXY_SECRET', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const prod = { ...BASE, NODE_ENV: 'production', JWT_ACCESS_SECRET: STRONG_A, JWT_REFRESH_SECRET: STRONG_B };
+    expect(() => validateEnv(prod)).not.toThrow();
+    expect(() => validateEnv({ ...prod, AUTH_PROXY_SECRET: '  ' })).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0][0]).toMatch(/AUTH_PROXY_SECRET is not set/);
+    warn.mockRestore();
   });
 
   it('keeps the development defaults outside production', () => {

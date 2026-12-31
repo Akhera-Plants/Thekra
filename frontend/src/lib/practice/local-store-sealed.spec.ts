@@ -36,7 +36,7 @@ import {
   wipeLocalPractice,
 } from './local-store';
 import { wipeAllLocalPractice } from './local-wipe';
-import { LEGACY_READING_SPOTS_KEY, MY_REMINDERS_KEY, myRemindersStore } from './screen-stores';
+import { LEGACY_READING_SPOTS_KEY, MY_REMINDERS_KEY, myRemindersStore, ONBOARDING_DONE_KEY } from './screen-stores';
 import { addSelfMessage } from '@thekra/practice-core';
 
 class MemoryStorage {
@@ -56,7 +56,7 @@ class MemoryStorage {
 }
 
 function installWindow(storage: MemoryStorage): void {
-  (globalThis as { window?: unknown }).window = { localStorage: storage, addEventListener() {}, removeEventListener() {} };
+  (globalThis as { window?: unknown }).window = { localStorage: storage, sessionStorage: storage, addEventListener() {}, removeEventListener() {} };
 }
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
@@ -154,7 +154,7 @@ describe('sin programs at rest', () => {
 });
 
 describe('sign-out wipe', () => {
-  it('removes habits, programs, the sealed copy, its key, the hand-off, heart data, reminders, the old reading spots and the account link', async () => {
+  it('removes habits, programs, the sealed copy, its key, the hand-off, heart data, reminders, the old reading spots, the start mark and the account link', async () => {
     const storage = new MemoryStorage();
     installWindow(storage);
     updateStore((store) => ({ ...store, programs: [program('ghibah')], settings: { hijriOffset: 2 } }));
@@ -163,6 +163,7 @@ describe('sign-out wipe', () => {
     updateHeart((heart) => addSelfMessage(heart, { id: '11111111-1111-4111-8111-111111111111', text: 'رسالة سرية' }));
     myRemindersStore.update(() => [{ id: 'r1', text: 'تذكير سري', createdAt: '2026-10-28T10:00:00.000Z' }]);
     storage.setItem(LEGACY_READING_SPOTS_KEY, JSON.stringify([{ list: 'branch:12', quoteId: '22222222-2222-4222-8222-222222222222' }]));
+    storage.setItem(ONBOARDING_DONE_KEY, '1');
     await settle();
     expect(storage.getItem(SIN_KEY)).not.toBeNull();
     expect(fake.hasKey).toBe(true);
@@ -176,6 +177,8 @@ describe('sign-out wipe', () => {
     expect(storage.getItem(HEART_KEY)).toBeNull();
     expect(storage.getItem(MY_REMINDERS_KEY)).toBeNull();
     expect(storage.getItem(LEGACY_READING_SPOTS_KEY)).toBeNull();
+    // The next account on this browser gets the start steps again (round 9, ر5).
+    expect(storage.getItem(ONBOARDING_DONE_KEY)).toBeNull();
     expect(storage.dump()).not.toContain('ghibah');
     expect(storage.dump()).not.toContain('kadhib');
     expect(storage.dump()).not.toContain('رسالة سرية');

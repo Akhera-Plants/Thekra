@@ -126,6 +126,7 @@ function pushPrefsBody(): PushPrefsBody {
     periodicTime: n.periodicTime,
     eveningNudge: n.eveningNudge,
     eveningTime: n.eveningTime,
+    unloggedReminder: n.unloggedReminder,
     fridayReview: n.fridayReview,
     fridayTime: n.fridayTime,
     // The account's synced setting (practice-core `reviewDayOf`); the server plans with it too.

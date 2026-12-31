@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { BookOpen, Check, HandHeart, ListChecks, Repeat, Sprout, Timer, Waves } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
-  activePrograms,
+  runningPrograms,
   isLightenCovered,
   formatCountdown,
   momentProgram,
@@ -123,7 +123,7 @@ export function MujahadaView({ verse }: MujahadaViewProps) {
 
   const { today, snapshot } = context;
   const progress = startedAt === null ? null : urgeProgress(startedAt, Math.max(now, startedAt));
-  const running = activePrograms(snapshot.store.programs);
+  const running = runningPrograms(snapshot.store.programs);
   const fallback = momentProgram(snapshot.store.programs, source, today);
   // No hand-off and several programs: the member says which one (the program in focus is the default).
   const asksWhich = (source === undefined || source === null) && running.length > 1;
@@ -214,7 +214,7 @@ export function MujahadaView({ verse }: MujahadaViewProps) {
             <p className="text-sm text-muted-foreground">
               {!covered && acts.own && program && !asksWhich && names.get(program.sinSlug) ? names.get(program.sinSlug) : t('kicker')}
             </p>
-            <h2 id="moment-act" className="text-2xl leading-[1.6] font-medium md:text-[30px]">
+            <h2 id="moment-act" className="text-2xl leading-[1.6] font-medium md:text-[1.875rem]">
               {firstAct ? (english ? firstAct.titleEn : firstAct.titleAr) : t('actionsTitle')}
             </h2>
             <p className="text-sm leading-7 text-muted-foreground">{t('actLead')}</p>
@@ -226,7 +226,7 @@ export function MujahadaView({ verse }: MujahadaViewProps) {
                   key={a.key}
                   type="button"
                   onClick={() => setChosenAct(a.key)}
-                  className="min-h-11 rounded-lg border border-border bg-card px-4 text-[15px] transition-colors duration-150 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+                  className="min-h-11 rounded-lg border border-border bg-card px-4 text-[0.9375rem] transition-colors duration-150 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
                 >
                   {english ? a.titleEn : a.titleAr}
                 </button>
@@ -521,7 +521,7 @@ function Passage({ quotes }: { quotes: QuoteDto[] }) {
       {translation ? <p className="max-w-reading text-base leading-8 text-muted-foreground">{translation}</p> : null}
       {surah && from != null ? (
         <figcaption className="text-sm text-muted-foreground">
-          <Link href={`/quotes/${first.id}`} className="hover:text-foreground hover:underline">
+          <Link href={`/quotes/${first.id}`} className="inline-flex min-h-11 items-center hover:text-foreground hover:underline">
             {t('verseCitation', {
               surah,
               chapter: formatDigits(first.quran?.surahNumber ?? 0),

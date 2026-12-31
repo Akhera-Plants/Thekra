@@ -21,7 +21,7 @@ export default function LocaleNotFound() {
         </h1>
       </header>
       <section aria-labelledby="not-found-lead" className="not-found-block">
-        <h2 id="not-found-lead" className="text-2xl font-medium md:text-[28px]">
+        <h2 id="not-found-lead" className="text-2xl font-medium md:text-[1.75rem]">
           {t('lead')}
         </h2>
         <p className="text-base leading-8 text-muted-foreground">{t('body')}</p>

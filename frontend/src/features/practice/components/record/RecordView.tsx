@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, ChevronLeft, ChevronRight, CloudSun, Repeat, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CloudSun, Plus, Repeat, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
+  activePrograms,
   addDays,
   commitmentRates,
   countsAsNotDone,
   dayLogState,
+  shownDayState,
   FARD_LABELS,
   FARD_PRAYERS,
   FARD_STATS_DAYS,
@@ -17,18 +19,17 @@ import {
   habitCompletion,
   heavyDaysIn,
   parseDate,
-  qadaProgress,
   reviewDayOf,
   weekday,
   weekDays,
   weekStart,
   type DayLogState,
+  type FardStats,
   type Plan,
 } from '@thekra/practice-core';
 import { Link, useRouter } from '@/i18n/navigation';
 import { DirectionalArrow } from '@/components/shared/DirectionalArrow';
 import { SegmentTabs, SegmentTabsContent } from '@/components/shared/kit/segment-tabs';
-import { SectionDivider } from '@/components/shared/SectionDivider';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian, formatMonth } from '@/lib/practice/format';
 import { compareMonths, firstOfMonth, lastOfMonth, monthOf, shiftMonth, type YearMonth } from '@/lib/practice/hub';
@@ -41,29 +42,27 @@ import { useHeart } from '../../hooks/useHeart';
 import { useWirdContext, type WirdContext } from '../../hooks/useWirdContext';
 import { DayDetailsDialog, DayDetailsPanel, useDayLogWord } from '../day/DayDetails';
 import { Button } from '@/components/shared/kit/button';
-import { HabitPrograms } from '../HabitPrograms';
 import { HijriOffsetDialog } from '../HijriOffsetSelect';
 import { StreakLine } from '../hub/HabitStats';
 import { HubMonth } from '../hub/HubMonth';
-import { CoveredGate } from '../lighten/CoveredGate';
+import { StoryLine } from '../hub/KnowledgeCards';
 import { PracticeLoading } from '../PracticeLoading';
 import { usePlanWords } from '../plan-words';
-import { QadaRing } from '../wird/QadaSection';
 import { RecordGarden } from './RecordGarden';
 
-type RecordTab = 'tally' | 'week' | 'month' | 'garden';
-const TABS: readonly RecordTab[] = ['tally', 'week', 'month', 'garden'];
+type RecordTab = 'garden' | 'week' | 'month';
+const TABS: readonly RecordTab[] = ['garden', 'week', 'month'];
 
 /**
- * «عاداتي › سجلّي» (round 6 §4, C-02d / C-03d; reference layout with our visuals): four tabs, «حصيلة» first and open
- * by default (owner 2026-12-19).
- * - «حصيلة»: the streak, each habit's commitment and completion, «الفرائض» and «قضاء الفوائت», and «تخفَّف» (covered).
+ * «عاداتي › سجلّي» (round 6 §4, C-02d / C-03d; reference layout with our visuals): three tabs, «بستان العادات» first and
+ * open by default (owner round 10: it took the place of «حصيلة», with its numbers under the flowers).
+ * - «بستان العادات»: a hopeful line, then the month as a garden (RecordGarden.tsx) with its own month arrows, then what
+ *   the days add up to.
  * - «أسبوع»: a table of the habits over the week from the review day (future days disabled); a day opens its details.
  *   A heavy day («انشغالات طارئة») carries the «حال يومي» cloud under its date (it counts as done in «نسبة الالتزام»).
  * - «شهر»: our calendar with the Hijri month and the occasions; the picked day's details beside it on a wide screen.
- * - «بستاني»: a hopeful line, then the month as a garden (RecordGarden.tsx) with its own month arrows.
  * A day's details hold the two answers and the note; a slipped day offers its review or shows it, with «تعلّم من
- * الخطأ». The «تخفَّف» part only once the programs are open. `?tab=` opens a tab.
+ * الخطأ». The «تخفَّف» part only once the programs are open. `?tab=` opens a tab (the old `tally` opens the garden).
  */
 export function RecordView() {
   const context = useWirdContext();
@@ -77,7 +76,7 @@ export function RecordView() {
   }, [add, habit, router]);
   if (!context || add) return <PracticeLoading />;
   const requested = params.get('tab') as RecordTab | null;
-  return <RecordBody context={context} initial={requested && TABS.includes(requested) ? requested : 'tally'} />;
+  return <RecordBody context={context} initial={requested && TABS.includes(requested) ? requested : 'garden'} />;
 }
 
 function isWeekly(occasion: PracticeOccasion): boolean {
@@ -100,17 +99,14 @@ function RecordBody({ context, initial }: { context: WirdContext; initial: Recor
         listClassName="mb-8"
         items={TABS.map((key) => ({ value: key, label: t(`tabs.${key}`) }))}
       >
-        <SegmentTabsContent value="tally" className="outline-none">
-          <TallyTab context={context} />
+        <SegmentTabsContent value="garden" className="outline-none">
+          <GardenTab context={context} />
         </SegmentTabsContent>
         <SegmentTabsContent value="week" className="outline-none">
           <WeekTable context={context} reviewDay={reviewDayOf(context.snapshot.store)} onOpenDay={setOpenDay} />
         </SegmentTabsContent>
         <SegmentTabsContent value="month" className="outline-none">
           <MonthTab context={context} />
-        </SegmentTabsContent>
-        <SegmentTabsContent value="garden" className="outline-none">
-          <GardenTab context={context} />
         </SegmentTabsContent>
       </SegmentTabs>
       <DayDetailsDialog context={context} heart={heart} date={openDay} onClose={() => setOpenDay(null)} />
@@ -250,7 +246,7 @@ function WeekRow({
   states: DayLogState[];
   days: string[];
   habits: ReadonlyMap<string, PracticeHabit>;
-  word: (s: DayLogState) => string;
+  word: ReturnType<typeof useDayLogWord>;
   /** Adds «انشغالات طارئة» to a heavy day's label. */
   withHeavy: (label: string, date: string) => string;
   today: string;
@@ -267,7 +263,7 @@ function WeekRow({
       </th>
       {states.map((state, i) => {
         const d = days[i] as string;
-        const label = withHeavy(`${formatGregorian(d, locale, true)}: ${word(state)}`, d);
+        const label = withHeavy(`${formatGregorian(d, locale, true)}: ${word(state, plan, d)}`, d);
         return (
           <td key={d} className="px-0.5 py-2 text-center">
             {d > today ? (
@@ -279,7 +275,7 @@ function WeekRow({
                 onClick={() => onOpenDay(d)}
                 className="mx-auto flex h-11 w-full min-w-9 items-center justify-center rounded-lg hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
               >
-                <Cell state={state} />
+                <Cell state={shownDayState(plan, state)} />
               </button>
             )}
           </td>
@@ -375,11 +371,53 @@ function MonthTab({ context }: { context: WirdContext }) {
   );
 }
 
+// ── بستان العادات ────────────────────────────────────────────────────────────────────────────────────────────
+
 /**
- * «بستاني»: a line of hope over the garden (a prayer, not a promise of reward, and quoted from no text), then the month
- * between its arrows (none after the current month), then its beds.
+ * «بستان العادات»: the garden of the month, the hadith of the planting of Paradise with its source and grade (it is about
+ * dhikr: nothing here says a flower is a tree there), then the numbers. Before the first habit or program there is no
+ * month to walk through: one line and «أضف عادة». «قضاء الفوائت» is counted in «فرائضي» and the programs in «توباتي», so
+ * neither is repeated here.
  */
 function GardenTab({ context }: { context: WirdContext }) {
+  const t = useTranslations('practice.recordTab');
+  const { snapshot, today, habits } = context;
+  const { store } = snapshot;
+  const { isPeriodicAct } = limitOptions(habits);
+  const hasHabits = store.plans.some((p) => !isPeriodicAct?.(p));
+  const fard = fardEnabled(store) ? fardStats(store, today) : null;
+  const showsFard = fard !== null && fard.early + fard.onTime + fard.qada > 0;
+  return (
+    <div className="flex flex-col gap-10">
+      {hasHabits || activePrograms(store.programs).length > 0 ? (
+        <>
+          <GardenMonth context={context} />
+          <StoryLine moment="garden" />
+        </>
+      ) : (
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-base leading-8 text-muted-foreground">{t('garden.empty')}</p>
+          <Link href="/practice?add=1" className="outline-button">
+            <Plus aria-hidden />
+            {t('garden.add')}
+          </Link>
+        </div>
+      )}
+      {hasHabits || showsFard ? (
+        <div className={cn('grid gap-10', hasHabits && showsFard && 'lg:grid-cols-2 lg:gap-14')}>
+          {hasHabits ? <HabitNumbers context={context} /> : null}
+          {fard && showsFard ? <FardStatsSection stats={fard} className={hasHabits ? 'lg:border-s lg:border-border lg:ps-10' : undefined} /> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A line of hope over the garden (a prayer, not a promise of reward, and quoted from no text), then the month between its
+ * arrows (none after the current month), then its beds.
+ */
+function GardenMonth({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.recordTab');
   const tGrid = useTranslations('practice.monthGrid');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
@@ -422,55 +460,32 @@ function GardenTab({ context }: { context: WirdContext }) {
   );
 }
 
-// ── حصيلة ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-function TallyTab({ context }: { context: WirdContext }) {
+function HabitNumbers({ context }: { context: WirdContext }) {
   const t = useTranslations('practice.recordTab');
-  const { snapshot, today, habits, catalog } = context;
+  const { snapshot, today, habits, planDays } = context;
   const { store } = snapshot;
-  const rates = useMemo(() => commitmentRates(store, today, limitOptions(habits)), [store, today, habits]);
-  const qada = qadaProgress(store, today);
+  const rates = useMemo(() => commitmentRates(store, today, { ...limitOptions(habits), ...planDays }), [store, today, habits, planDays]);
   return (
-    <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
-      <div className="flex min-w-0 flex-col gap-8">
-        {store.plans.length > 0 ? <StreakLine context={context} /> : null}
-        <section aria-labelledby="record-commitment" className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="record-commitment" className="text-xl font-medium">
-              {t('commitmentTitle')}
-            </h2>
-            <p className="text-sm leading-7 text-muted-foreground">{t('commitmentLead')}</p>
-          </div>
-          {rates.length === 0 ? (
-            <p className="text-sm leading-7 text-muted-foreground">{t('commitmentEmpty')}</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-border border-b border-border">
-              {rates.map((rate) => {
-                const plan = store.plans.find((p) => p.id === rate.planId);
-                return plan ? <CommitmentRow key={plan.id} plan={plan} percent={rate.percent} habit={habitOf(plan, habits)} today={today} /> : null;
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
-      <div className="flex min-w-0 flex-col gap-8 lg:border-s lg:border-border lg:ps-10">
-        {fardEnabled(store) ? <FardStats context={context} /> : null}
-        {qada ? (
-          <section aria-labelledby="record-qada" className="flex flex-col gap-3">
-            <h2 id="record-qada" className="text-xl font-medium">
-              {t('qadaTitle')}
-            </h2>
-            <div className="flex items-center gap-4">
-              <QadaRing percent={qada.percent} label={t('qadaRing', { done: formatDigits(qada.doneTotal), total: formatDigits(qada.owedTotal) })} />
-              <p className="text-sm leading-7">{t('qadaLine', { done: formatDigits(qada.doneTotal), total: formatDigits(qada.owedTotal) })}</p>
-            </div>
-          </section>
-        ) : null}
-        {fardEnabled(store) || qada ? <SectionDivider /> : null}
-        <CoveredGate store={store} as="block">
-          {() => <HabitPrograms store={store} today={today} catalog={catalog.data} />}
-        </CoveredGate>
-      </div>
+    <div className="flex min-w-0 flex-col gap-8">
+      <StreakLine context={context} />
+      <section aria-labelledby="record-commitment" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 id="record-commitment" className="text-xl font-medium">
+            {t('commitmentTitle')}
+          </h2>
+          <p className="text-sm leading-7 text-muted-foreground">{t('commitmentLead')}</p>
+        </div>
+        {rates.length === 0 ? (
+          <p className="text-sm leading-7 text-muted-foreground">{t('commitmentEmpty')}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border border-b border-border">
+            {rates.map((rate) => {
+              const plan = store.plans.find((p) => p.id === rate.planId);
+              return plan ? <CommitmentRow key={plan.id} plan={plan} percent={rate.percent} habit={habitOf(plan, habits)} today={today} /> : null;
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -492,7 +507,7 @@ function CommitmentRow({ plan, percent, habit, today }: { plan: Plan; percent: n
           <span aria-hidden className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted">
             <span className="block h-full rounded-full bg-primary" style={{ inlineSize: `${percent}%` }} />
           </span>
-          <span className="text-xs text-muted-foreground">{t('completionLine', { n: formatDigits(completion.percent) })}</span>
+          {completion && completion.percent > 0 ? <span className="text-xs text-muted-foreground">{t('completionLine', { n: formatDigits(completion.percent) })}</span> : null}
         </span>
         <span className="shrink-0 text-base tabular-nums">{formatDigits(percent)}%</span>
         <DirectionalArrow className="size-4 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />
@@ -505,13 +520,12 @@ function CommitmentRow({ plan, percent, habit, today }: { plan: Plan; percent: n
  * «الفرائض» in «سجلّي»: counts over the last 30 days only (no streak, no «missed» wording). «في وقتها» counts every prayer
  * made within its time, «أول وقتها» included; under each prayer a short line shows how much of that was at its start.
  */
-function FardStats({ context }: { context: WirdContext }) {
+function FardStatsSection({ stats, className }: { stats: FardStats; className?: string }) {
   const t = useTranslations('practice.recordTab');
   const lang = useLocale() === 'en' ? 'en' : 'ar';
-  const stats = fardStats(context.snapshot.store, context.today);
   const labels = FARD_LABELS[lang];
   return (
-    <section aria-labelledby="record-fard" className="flex flex-col gap-3">
+    <section aria-labelledby="record-fard" className={cn('flex min-w-0 flex-col gap-3', className)}>
       <div className="flex flex-col gap-0.5">
         <h2 id="record-fard" className="text-xl font-medium">
           {labels.title}
@@ -520,10 +534,16 @@ function FardStats({ context }: { context: WirdContext }) {
           {t('fardLead', {
             days: formatDigits(FARD_STATS_DAYS),
             within: formatDigits(stats.early + stats.onTime),
-            early: formatDigits(stats.early),
-            qada: formatDigits(stats.qada),
+            early: stats.early,
+            earlyN: formatDigits(stats.early),
+            qada: stats.qada,
+            qadaN: formatDigits(stats.qada),
           })}
         </p>
+        {/* As the app's record has it (م24); no line at all before the first such day. */}
+        {stats.allOnTimeDays > 0 ? (
+          <p className="text-sm leading-7">{t('fardFullDays', { count: stats.allOnTimeDays, n: formatDigits(stats.allOnTimeDays) })}</p>
+        ) : null}
       </div>
       <ul className="grid grid-cols-5 gap-2 text-center">
         {FARD_PRAYERS.map((prayer) => {

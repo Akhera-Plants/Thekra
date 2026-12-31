@@ -29,6 +29,27 @@ export const BETA_NOTE_QUOTA = {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * Screens that name the member's sins: «تخفّف» (the app's sin-program, moment and loops, the site's leave-sin pages) and
+ * the site's «توباتي» page (the app's «توباتي» tab sends `/habits` and skips the screenshot itself). A note there is kept
+ * as text only: no screenshot and no text of the marked element, which could name the sin (W1-15).
+ */
+const PRIVATE_NOTE_PATH = /^(?:\/(?:ar|en))?\/practice\/(?:sin-program|moment|loops|leave-sin|tawba)(?:[-/?#]|$)/;
+
+export function isPrivateNotePath(path: string): boolean {
+  return PRIVATE_NOTE_PATH.test(path);
+}
+
+/** The anchors as stored: on a private screen without the marked element's text. */
+function storedAnchors(dto: CreateBetaNoteDto): object[] {
+  if (!isPrivateNotePath(dto.path)) return dto.anchors.map((anchor) => ({ ...anchor }));
+  return dto.anchors.map((anchor) => {
+    const kept: Record<string, unknown> = { ...anchor };
+    delete kept['text'];
+    return kept;
+  });
+}
+
 /** Who is asking: the device key always, the account when signed in. Either one owns a note. */
 export interface BetaNoteOwner {
   deviceKey: string;
@@ -140,7 +161,7 @@ export class BetaNotesService {
         path: dto.path,
         kind: dto.kind,
         body,
-        anchors: dto.anchors.map((anchor) => ({ ...anchor })) as Prisma.InputJsonArray,
+        anchors: storedAnchors(dto) as Prisma.InputJsonArray,
         viewport: dto.viewport ? { width: dto.viewport.width, height: dto.viewport.height } : Prisma.JsonNull,
         appVersion: dto.appVersion ?? null,
       },
@@ -182,6 +203,9 @@ export class BetaNotesService {
       throw new BadRequestException({ code: 'SCREENSHOT_INVALID', message: 'The screenshot is not a valid image' });
     }
     const note = await this.findOwned(id, owner);
+    if (isPrivateNotePath(note.path)) {
+      throw new BadRequestException({ code: 'SCREENSHOT_NOT_ALLOWED', message: 'Notes on this screen are kept as text only' });
+    }
     if (note.screenshotType !== null) {
       throw new HttpException({ code: 'SCREENSHOT_EXISTS', message: 'The note already has a screenshot' }, HttpStatus.CONFLICT);
     }
@@ -243,8 +267,8 @@ export class BetaNotesService {
   }
 
   /** 404 for a note that is missing or belongs to someone else, so ids cannot be probed. */
-  private async findOwned(id: string, owner: BetaNoteOwner): Promise<Pick<BetaNote, 'screenshotType'>> {
-    const note = await this.prisma.betaNote.findFirst({ where: { id, ...ownerWhere(owner) }, select: { screenshotType: true } });
+  private async findOwned(id: string, owner: BetaNoteOwner): Promise<Pick<BetaNote, 'screenshotType' | 'path'>> {
+    const note = await this.prisma.betaNote.findFirst({ where: { id, ...ownerWhere(owner) }, select: { screenshotType: true, path: true } });
     if (!note) throw new NotFoundException({ code: 'NOT_FOUND', message: 'Note not found' });
     return note;
   }

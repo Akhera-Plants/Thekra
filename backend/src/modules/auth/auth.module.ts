@@ -1,11 +1,19 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { MailModule } from '../mail/mail.module.js';
 import { PushModule } from '../push/push.module.js';
 import { UsersModule } from '../users/users.module.js';
+import { AccountMailer } from './account-mailer.js';
+import { AccountSecurityController } from './account-security.controller.js';
+import { AccountSecurityService } from './account-security.service.js';
+import { AccountTokenStore } from './account-token.store.js';
 import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { LoginAttempts } from './login-attempts.js';
+import { RefreshTokenStore } from './refresh-token.store.js';
+import { ClientIpResolver } from '../../common/guards/client-ip-throttler.guard.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
@@ -23,11 +31,18 @@ import { RolesGuard } from './guards/roles.guard.js';
     }),
     UsersModule,
     PushModule,
+    MailModule,
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, AccountSecurityController],
   providers: [
     AuthService,
     AccountService,
+    AccountMailer,
+    AccountSecurityService,
+    AccountTokenStore,
+    LoginAttempts,
+    ClientIpResolver,
+    RefreshTokenStore,
     JwtStrategy,
     JwtRefreshStrategy,
     JwtAuthGuard,

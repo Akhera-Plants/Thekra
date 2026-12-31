@@ -54,6 +54,21 @@ function isTyping(target: EventTarget | null): boolean {
 export function GlobalSearch() {
   const t = useTranslations('search');
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Opening a result moves to its page, where focus starts afresh; any other close returns it to «ابحث» (و21).
+  const openedResultRef = useRef(false);
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    if (openedResultRef.current) {
+      openedResultRef.current = false;
+      return;
+    }
+    event.preventDefault();
+    triggerRef.current?.focus();
+  }, []);
+  const handleResultOpened = useCallback(() => {
+    openedResultRef.current = true;
+    setOpen(false);
+  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -72,6 +87,7 @@ export function GlobalSearch() {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         className="icon-button theme-button touch-44"
         aria-label={t('openLabel')}
@@ -84,18 +100,19 @@ export function GlobalSearch() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           showCloseButton={false}
+          onCloseAutoFocus={handleCloseAutoFocus}
           className="top-[8dvh] flex max-h-[84dvh] translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl sm:p-0"
         >
           <DialogTitle className="sr-only">{t('title')}</DialogTitle>
           <DialogDescription className="sr-only">{t('description')}</DialogDescription>
-          {open ? <SearchPanel onClose={() => setOpen(false)} /> : null}
+          {open ? <SearchPanel onResultOpened={handleResultOpened} /> : null}
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-function SearchPanel({ onClose }: { onClose: () => void }) {
+function SearchPanel({ onResultOpened }: { onResultOpened: () => void }) {
   const t = useTranslations('search');
   const router = useRouter();
   const [text, setText] = useState('');
@@ -131,10 +148,10 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   const handleOpen = useCallback(
     (href: string) => {
-      onClose();
+      onResultOpened();
       router.push(href);
     },
-    [onClose, router],
+    [onResultOpened, router],
   );
   const handleType = useCallback((next: SearchType) => {
     setType(next);
@@ -150,7 +167,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           <CommandInput value={text} onValueChange={setText} placeholder={t('placeholder')} maxLength={100} aria-label={t('openLabel')} />
         </div>
         {text ? (
-          <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t('clear')} onClick={() => setText('')}>
+          <Button type="button" variant="outline" size="icon" className="size-11" aria-label={t('clear')} onClick={() => setText('')}>
             <X aria-hidden />
           </Button>
         ) : null}
@@ -160,6 +177,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         <div role="group" aria-label={t('filters')} className="flex shrink-0 gap-2 overflow-x-auto border-b border-border px-3 py-2.5">
           {CHIPS.map((chip) => {
             const count = counts ? (chip.count ? counts[chip.count] : totalOf(counts)) : null;
+            // A kind with no result is not offered («الذنوب 0», و38); the chosen one stays so it can be left.
+            if (count === 0 && chip.count && chip.type !== type) return null;
             return (
               <button
                 key={chip.type}

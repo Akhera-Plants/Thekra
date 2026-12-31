@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { MURAQABA_QUOTE_IDS, PERIODIC_ACTS, PERIODIC_TEMPLATE_KEYS, stagesFor, validateRule } from '@thekra/practice-core';
+import { isOfferedSin, MURAQABA_QUOTE_IDS, PEOPLE_RIGHT_DEEDS, PERIODIC_ACTS, PERIODIC_TEMPLATE_KEYS, returnOffer, sinTrackOf, stagesFor, validateRule } from '@thekra/practice-core';
 import { taxonomyFilePath } from '../taxonomy/taxonomy-files.js';
 import { listedDeedTopics, topicSide } from '../taxonomy/topic-pairs.js';
 import { buildPracticeCatalog, practiceCatalog, programForSin, scheduleForDeed } from './practice-catalog.js';
@@ -9,6 +9,7 @@ import { parseYaml, type YamlMap } from './practice-yaml.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const schedulesText = readFileSync(taxonomyFilePath('deed-schedules.yaml'), 'utf8');
 const programsText = readFileSync(taxonomyFilePath('sin-programs.yaml'), 'utf8');
+const makeUpText = readFileSync(taxonomyFilePath('makeup.yaml'), 'utf8');
 
 describe('practice catalog — the real reviewer files', () => {
   const cwd = process.cwd();
@@ -51,12 +52,6 @@ describe('practice catalog — the real reviewer files', () => {
     for (const id of ids) expect(id).toMatch(UUID);
   });
 
-  it('haqq_ibad programs never allow a gradual path (owner decision D1)', () => {
-    const ibad = sinPrograms.programs.filter((p) => p.category === 'haqq_ibad');
-    expect(ibad.length).toBeGreaterThan(0);
-    for (const program of ibad) expect(program.gradualAllowed).toBe(false);
-  });
-
   it('has a text for every practice-core stage, Arabic and English lists of equal length', () => {
     for (const stage of [...stagesFor('haqq_allah'), ...stagesFor('haqq_ibad')]) {
       expect(sinPrograms.common.stages[stage].titleAr).toBeTruthy();
@@ -69,8 +64,13 @@ describe('practice catalog — the real reviewer files', () => {
   it('is exactly the parsed files: nothing renamed, added or dropped', () => {
     const schedules = parseYaml(schedulesText) as YamlMap;
     expect(JSON.parse(JSON.stringify(occasions))).toEqual(schedules['occasions']);
-    expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic)))).toEqual(schedules['habits']);
-    expect(JSON.parse(JSON.stringify(sinPrograms))).toEqual(parseYaml(programsText));
+    // `track` is derived for a written habit that does not say it (`timed`, or `periodic` from its kind).
+    const written = (schedules['habits'] as YamlMap[]).map((h) => ({ ...h, track: h['track'] ?? (h['kind'] === 'periodic' ? 'periodic' : 'timed') }));
+    // `makeup` is joined from makeup.yaml.
+    expect(JSON.parse(JSON.stringify(habits.filter((h) => !h.generic).map(({ makeup: _joined, ...h }) => h)))).toEqual(written);
+    // `peopleRightsCondition` is the last line of `peopleRightsRuling`.
+    const { peopleRightsCondition: _derived, ...common } = sinPrograms.common;
+    expect(JSON.parse(JSON.stringify({ ...sinPrograms, common }))).toEqual(parseYaml(programsText));
     expect(Object.keys(sinPrograms.common.stages)).toEqual(Object.keys((parseYaml(programsText) as { common: { stages: YamlMap } }).common.stages));
   });
 
@@ -103,8 +103,11 @@ describe('practice catalog — the real reviewer files', () => {
     expect(generic.length).toBeGreaterThan(40);
     // After the written habits, named after the topic, once a day, one time, no evidence of their own.
     expect(habits.findIndex((h) => h.generic)).toBe(habits.length - generic.length);
-    expect(generic.find((h) => h.deed === 'sidq')).toEqual({
+    const { makeup, ...sidq } = generic.find((h) => h.deed === 'sidq') ?? {};
+    expect(makeup).toMatchObject({ kind: 'substitute' });
+    expect(sidq).toEqual({
       key: 'deed-sidq',
+      track: 'heart',
       titleAr: 'الصدق',
       titleEn: 'Truthfulness',
       deed: 'sidq',
@@ -112,17 +115,84 @@ describe('practice catalog — the real reviewer files', () => {
       unitLabelAr: 'مرة',
       unitLabelEn: 'time',
       start: { far: 1, near: 1 },
+      ceiling: 1,
+      // «منهجية الزلّات» (topicSlips): counted by slips once, at the end of the day.
+      slips: { ar: 'كذبة', en: 'a lie' },
       defaultRule: { kind: 'daily' },
-      defaultSlots: ['10:00'],
+      defaultSlots: ['21:00'],
       basis: 'organizational',
       evidence: [],
       generic: true,
     });
+    expect(generic.filter((h) => h.slips)).toHaveLength(26);
+    expect(generic.find((h) => h.deed === 'shukr')?.slips).toBeUndefined();
+    // A sin that wrongs people (round 9, م1): its near target is 0, so the catalog names it.
+    expect(generic.find((h) => h.deed === 'hifz-al-lisan')?.slips?.category).toBe('haqq_ibad');
+    expect(generic.filter((h) => h.slips?.category === 'haqq_ibad').map((h) => h.deed).sort()).toEqual(['adl', 'hifz-al-lisan', 'husn-ishra', 'kaff-al-ghadab', 'satr-muslim']);
     // Hidden or unlisted topics, the excluded deeds and the Hereafter page are never habits.
     for (const slug of ['jihad', 'kaffarat', 'tark-lillah', 'hajj', 'dhikr-akhira', 'salah']) {
       expect(habits.some((h) => h.deed === slug), slug).toBe(false);
     }
     expect(scheduleForDeed('dua').habits.map((h) => h.key)).toEqual(['deed-dua']);
+  });
+
+  it('catalog review (owner 2026-12-22): every habit has a track; chapters point to habits; no time means no window', () => {
+    expect(habits.every((h) => h.track !== undefined)).toBe(true);
+    const chapters = habits.filter((h) => h.track === 'chapter');
+    // The 23 chapters of the review, «محاسبة النفس» sent to «محاسبة المساء», and the four states of the heart (round 9).
+    expect(chapters).toHaveLength(28);
+    expect(chapters.map((h) => h.deed)).toEqual(
+      expect.arrayContaining(['mahabbat-allah', 'sunna', 'husn-khuluq', 'muhasaba', 'ikhlas', 'muraqaba', 'tawakkul', 'khawf-raja']),
+    );
+    expect(habits.find((h) => h.deed === 'mahabbat-allah')?.see).toEqual(['deed-salat-ala-nabi', 'adhkar-sabah-masa']);
+    expect(habits.find((h) => h.deed === 'muhasaba')?.see).toEqual(['evening-review']);
+    expect(habits.filter((h) => h.track === 'heart')).toHaveLength(10);
+    for (const h of habits.filter((x) => x.track === 'counted' || x.track === 'heart')) {
+      expect(h.window, h.key).toBeUndefined();
+      expect(h.defaultSlots, h.key).toEqual(['21:00']);
+    }
+    expect(habits.filter((h) => h.kind === 'periodic').every((h) => h.track === 'periodic')).toBe(true);
+    // Once a day is «مرة» with a ceiling of one: no «زِد خطوة» on a deed done once.
+    expect(habits.filter((h) => h.generic && h.unit === 'times').every((h) => h.ceiling === 1)).toBe(true);
+  });
+
+  it('catalog review: the measure of صلاة الجماعة, الصلاة على النبي ﷺ and الاستغفار', () => {
+    expect(habits.find((h) => h.deed === 'salat-fi-jamaah')).toMatchObject({
+      track: 'timed',
+      unit: 'count',
+      unitLabelAr: 'صلاة',
+      start: { far: 1, near: 1 },
+      ceiling: 5,
+      beforePrayer: true,
+      window: { anchors: ['after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha'] },
+    });
+    for (const deed of ['salat-ala-nabi', 'tawba']) {
+      const habit = habits.find((h) => h.deed === deed);
+      expect(habit).toMatchObject({ track: 'counted', unit: 'count' });
+      expect(habit?.ceiling).toBeUndefined();
+      expect(habit?.unitSeconds).toBeUndefined();
+    }
+  });
+
+  it('rejects a generated topic without a track, a chapter pointing to a chapter, and a window on a counted habit', () => {
+    const withoutTrack = schedulesText.replace('  timed: [dua, salat-fi-jamaah]', '  timed: [dua]');
+    expect(() => buildPracticeCatalog(withoutTrack, programsText, makeUpText)).toThrow(/no track for salat-fi-jamaah/);
+    const toChapter = schedulesText.replace('  wara: []', '  wara: [deed-sunna]');
+    expect(() => buildPracticeCatalog(toChapter, programsText, makeUpText)).toThrow(/"deed-sunna" is not a habit that can be added/);
+    const timedSmile = schedulesText.replace("    track: counted\n    defaultSlots: ['21:00']\n    basis: organizational\n    evidence: [d41a254a", "    track: counted\n    defaultSlots: ['21:00']\n    window: { from: fajr, to: isha, anchors: [after-fajr] }\n    basis: organizational\n    evidence: [d41a254a");
+    expect(timedSmile).not.toBe(schedulesText);
+    expect(() => buildPracticeCatalog(timedSmile, programsText, makeUpText)).toThrow(/a counted habit has no time, so no window/);
+  });
+
+  it('catalog review: every listed sin but intihar has a «تخفّف» track (intihar is handled on its own)', () => {
+    const named = Object.values(sinPrograms.tracks).flat();
+    const taxonomy = readFileSync(taxonomyFilePath('taxonomy.yaml'), 'utf8');
+    const avoid = [...taxonomy.matchAll(/\{ slug: ([a-z0-9-]+),[^\n]*side: AVOID(?![^\n]*hidden: true)/g)].map((m) => m[1] as string).filter((slug) => slug !== 'intihar');
+    expect(avoid.length).toBeGreaterThan(80);
+    expect([...named].sort()).toEqual([...avoid].sort());
+    expect(sinPrograms.tracks.knowledge).toContain('shirk');
+    expect(sinPrograms.tracks.addiction).toContain('nazar-shashat');
+    expect(sinPrograms.tracks.daily).toContain('ghibah');
   });
 
   it('scheduleForDeed filters by deed slug', () => {
@@ -194,7 +264,7 @@ describe('practice catalog — the real reviewer files', () => {
       expect(branches.length).toBeGreaterThan(0);
       for (const n of branches) expect(n >= 1 && n <= 77, `${deed} ${n}`).toBe(true);
     }
-    expect(Object.keys(stories).sort()).toEqual(['fasila', 'ghusn-shawk', 'marad-safar', 'qatil-al-mia']);
+    expect(Object.keys(stories).sort()).toEqual(['fasila', 'ghiras-janna', 'ghusn-shawk', 'marad-safar', 'qatil-al-mia']);
   });
 
   it('carries the «لحظة مجاهدة» lists (heart-texts.yaml)', () => {
@@ -241,20 +311,29 @@ describe('practice catalog — the real reviewer files', () => {
     expect(programForSin('ghibah')).toEqual({ available: true, category: 'haqq_ibad' });
     expect(programForSin('waqt-tawasul')).toEqual({ available: true, category: 'haqq_allah' });
     // Every sin can start the common program (owner, 2026-11-01); without a written one the visitor picks the category.
-    expect(programForSin('shirk')).toEqual({ available: true, category: null });
+    expect(programForSin('zulm')).toEqual({ available: true, category: null });
+    // But a matter of belief or an addiction is not offered (catalog review, owner 2026-12-22).
+    expect(programForSin('shirk')).toEqual({ available: false, category: null });
+    expect(programForSin('nazar-shashat')).toEqual({ available: false, category: 'haqq_allah' });
   });
 });
 
 describe('practice catalog — validation failures', () => {
-  const build = (schedules: string, programs = programsText) => () => buildPracticeCatalog(schedules, programs);
+  const build = (schedules: string, programs = programsText, makeUp = makeUpText) => () => buildPracticeCatalog(schedules, programs, makeUp);
 
-  it('rejects a gradual haqq_ibad program', () => {
+  it('takes a gradual haqq_ibad program (owner, 2026-12-22)', () => {
     const text = programsText.replace(
       /(- sin: ghibah\n\s+category: haqq_ibad\n\s+gradualAllowed:) false/,
       '$1 true',
     );
     expect(text).not.toBe(programsText);
-    expect(build(schedulesText, text)).toThrow('haqq_ibad program must have gradualAllowed: false');
+    expect(build(schedulesText, text)).not.toThrow();
+  });
+
+  it('rejects a slip category that is not a sin category', () => {
+    const text = schedulesText.replace('category: haqq_ibad }', 'category: haqq_nafs }');
+    expect(text).not.toBe(schedulesText);
+    expect(build(text)).toThrow('category must be one of haqq_allah, haqq_ibad');
   });
 
   it('rejects an invalid rule', () => {
@@ -269,7 +348,7 @@ describe('practice catalog — validation failures', () => {
   });
 
   it('periodic templates: empty evidence allowed only for kind periodic; people needs periodic and a person rhythm', () => {
-    const habitEmpty = schedulesText.replace('evidence: [f285c188-c4f1-472b-bd64-e249d479ed3d]', 'evidence: []');
+    const habitEmpty = schedulesText.replace('evidence: [dc2b3af0-1d8c-4f80-a5e0-397a9efd0d03]', 'evidence: []');
     expect(habitEmpty).not.toBe(schedulesText);
     expect(build(habitEmpty)).toThrow('evidence must be a non-empty list');
     expect(build(schedulesText.replace('    kind: periodic\n    people: kin\n', '    people: kin\n'))).toThrow('people needs kind: periodic');
@@ -281,7 +360,7 @@ describe('practice catalog — validation failures', () => {
   });
 
   it('time estimates (owner 2026-12-21): whole seconds, never on a minutes habit; topicSeconds names generated habits only', () => {
-    const { habits } = buildPracticeCatalog(schedulesText, programsText);
+    const { habits } = buildPracticeCatalog(schedulesText, programsText, makeUpText);
     expect(habits.find((h) => h.key === 'duha')?.unitSeconds).toBe(300);
     expect(habits.find((h) => h.key === 'deed-dua')?.unitSeconds).toBe(300);
     expect(habits.find((h) => h.key === 'deed-sidq')).not.toHaveProperty('unitSeconds');
@@ -337,5 +416,92 @@ describe('المراقبة texts (redesign §4.4)', () => {
     expect(MURAQABA_QUOTE_IDS.length).toBeGreaterThan(0);
     const evidence = [...practiceCatalog().habits.flatMap((h) => h.evidence), ...programsText.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g)!];
     for (const id of MURAQABA_QUOTE_IDS) expect(evidence).toContain(id);
+  });
+});
+
+describe('makeup.yaml — what becomes of a missed day, and the return after a sin', () => {
+  const { habits, sinReturns, customMakeUp, sinPrograms } = practiceCatalog();
+  const rowOf = (key: string) => habits.find((habit) => habit.key === key)?.makeup;
+  const file = parseYaml(makeUpText, 'makeup.yaml') as YamlMap;
+  const rows = (name: string) => file[name] as YamlMap[];
+  const build = (makeUp: string) => () => buildPracticeCatalog(schedulesText, programsText, makeUp);
+
+  it('every habit that can be added has a rule, a chapter and a habit of people\'s rights none, and no two habits share one noon', () => {
+    for (const habit of habits) expect(habit.makeup === undefined, habit.key).toBe(habit.track === 'chapter' || habit.slips?.category === 'haqq_ibad');
+    expect(rowOf('quran-wird')).toMatchObject({ kind: 'later', until: { event: 'next-dhuhr' }, basis: 'text' });
+    expect(rowOf('birr-call')).toMatchObject({ kind: 'later', until: { days: 1 }, basis: 'organizational', evidence: [] });
+    expect(rowOf('smile')).toMatchObject({ kind: 'substitute', substitutes: ['salam'] });
+    expect(customMakeUp.habit.lineAr).toBe('إن فاتك العمل في يومه فافعله في اليوم الذي يليه.');
+    for (const habit of habits) if (habit.slips && habit.makeup) expect(habit.makeup.kind, habit.key).toBe('substitute');
+  });
+
+  it("people's rights: no deed in their place, and an-Nawawi's fourth condition word for word", () => {
+    const right = rows('habits').filter((row) => row['kind'] === 'right').map((row) => row['key']);
+    expect(right.sort()).toEqual(['deed-hifz-al-lisan', 'deed-kaff-al-ghadab', 'deed-satr-muslim']);
+    expect(habits.filter((habit) => habit.slips?.category === 'haqq_ibad').map((habit) => habit.deed).sort()).toEqual([...PEOPLE_RIGHT_DEEDS].sort());
+    const { peopleRightsCondition: condition, peopleRightsRuling: ruling } = sinPrograms.common;
+    expect(condition.textAr).toMatch(/^وإن كانت المعصية تتعلق بآدمي فشروطها أربعة: هذه الثلاثة، وأن يبرأ من حق صاحبها/);
+    expect(ruling.textAr.endsWith(condition.textAr)).toBe(true);
+    expect(ruling.textEn.endsWith(condition.textEn)).toBe(true);
+    expect(condition.sourceAr).toBe(ruling.sourceAr);
+    expect(build(makeUpText.replace('    kind: right\n', '    kind: substitute\n    substitutes: [deed-tawba]\n    basis: organizational\n    lineAr: "x"\n    lineEn: "x"\n'))).toThrow('kind right is for');
+    expect(build(makeUpText.replace('    kind: right\n', '    kind: right\n    substitutes: [deed-tawba]\n'))).toThrow('unknown field "substitutes"');
+    expect(() => buildPracticeCatalog(schedulesText.replace(', category: haqq_ibad }', ' }'), programsText, makeUpText)).toThrow('PEOPLE_RIGHT_DEEDS');
+    expect(() => buildPracticeCatalog(schedulesText, programsText.replace('وإن كانت المعصية تتعلق بآدمي', 'وإن تعلقت بآدمي'), makeUpText)).toThrow('fourth condition');
+  });
+
+  it('every line is one connected sentence', () => {
+    for (const row of [...rows('habits'), ...rows('custom'), ...rows('returns'), ...rows('heldSins')]) {
+      if (row['lineAr'] !== undefined) expect(String(row['lineAr']), String(row['key'] ?? row['sin'])).toMatch(/^[^.؟!]+\.$/);
+    }
+  });
+
+  it('a row waiting for the sheikh works, but only its neutral line is served', () => {
+    const pending = rows('habits').filter((row) => row['pendingSheikh'] === true);
+    expect(pending).toHaveLength(9);
+    const neutral = file['neutral'] as YamlMap;
+    for (const row of pending) {
+      expect(rowOf(row['key'] as string), String(row['key'])).toMatchObject({ kind: row['kind'], lineAr: neutral['lineAr'], lineEn: neutral['lineEn'], evidence: [], suggested: true });
+    }
+    // Deleting the one line publishes the row.
+    const approved = build(makeUpText.replace(/(lineEn: "If you missed Duha[^\n]*\n)    pendingSheikh: true\n/, '$1'))().habits.find((habit) => habit.key === 'duha')?.makeup;
+    expect(approved?.lineAr).toMatch(/^إن فاتتك الضحى/);
+    expect(approved).not.toHaveProperty('suggested');
+  });
+
+  it('serves no question, no waiting text and no held line', () => {
+    const served = JSON.stringify(practiceCatalog());
+    const waiting = [...rows('habits'), ...rows('returns')].filter((row) => row['pendingSheikh'] === true);
+    for (const row of [...waiting, ...rows('heldSins')]) {
+      expect(served).not.toContain(row['sheikhQuestion']);
+      if (row['lineAr'] !== undefined) expect(served).not.toContain(row['lineAr']);
+    }
+    expect(served).not.toContain('nawawi-');
+  });
+
+  it('a sin has a return, never a make-up; a waiting one gets no suggestion, a held one nothing', () => {
+    const offer = (sinSlug: string) => returnOffer(sinReturns, { sinSlug, category: 'haqq_allah' });
+    expect(offer('tanammur')).toMatchObject({ lineAr: 'اتركه الآن واندم واعزم ألّا تعود.', choices: ['smile', ...sinReturns.choices] });
+    expect(offer('riba')?.choices).toEqual(sinReturns.choices);
+    expect(offer('qat-al-rahim')?.lineAr).toBe('إن قطعت قريبًا فاتصل به اليوم.');
+    for (const sin of ['tark-as-salah', 'iftar-ramadan', 'tark-hajj', 'man-zakah', 'qatl', 'shirk']) expect(offer(sin), sin).toBeNull();
+    expect(offer('own:abc')?.choices).toEqual(sinReturns.choices);
+    // A wrong done to someone: his right is given back, and no deed is offered in its place.
+    expect(returnOffer(sinReturns, { sinSlug: 'ghibah', category: 'haqq_ibad' })).toBeNull();
+  });
+
+  it('every sin a program is offered for is either answered or held', () => {
+    const named = new Set([...rows('returns'), ...rows('heldSins')].map((row) => row['sin'] as string));
+    const missing = Object.values(sinPrograms.tracks).flat().filter((slug) => isOfferedSin(sinTrackOf(sinPrograms.tracks, slug)) && !named.has(slug));
+    // «القتل»: no deed is proposed after it, and the review lists it nowhere.
+    expect(missing).toEqual(['qatl']);
+  });
+
+  it('rejects a mistake with the row it is in', () => {
+    expect(build(makeUpText.replace('  - key: smile\n', '  - key: smiles\n'))).toThrow('habits.smiles: is not a habit');
+    expect(build(makeUpText.replace('substitutes: [salam]', 'substitutes: [nothing]'))).toThrow('substitute "nothing"');
+    expect(build(makeUpText.replace('until: { event: next-dhuhr }', 'until: { event: noon }'))).toThrow('until must be');
+    expect(build(makeUpText.replace('suggested: smile', 'suggested: frown'))).toThrow('"frown" is not a habit');
+    expect(build(makeUpText.replace('    pendingSheikh: true', '    pendingSheikh: false'))).toThrow('pendingSheikh must be true');
   });
 });

@@ -32,7 +32,7 @@ export class FavoritesService {
       quote: {
         AND: [
           ...(query.type ? [{ type: query.type }] : []),
-          GradePolicy.readerClause(),
+          GradePolicy.savedClause(),
         ],
       },
     };
@@ -63,7 +63,7 @@ export class FavoritesService {
    */
   async listQuoteIds(userId: string): Promise<string[]> {
     const rows = await this.prisma.favorite.findMany({
-      where: { userId, quote: GradePolicy.readerClause() },
+      where: { userId, quote: GradePolicy.savedClause() },
       select: { quoteId: true },
     });
     return rows.map((r) => r.quoteId);
@@ -84,6 +84,7 @@ export class FavoritesService {
       select: {
         id: true,
         type: true,
+        grade: true,
         gradeSource: true,
         isAthar: true,
         atharSpeakerKey: true,

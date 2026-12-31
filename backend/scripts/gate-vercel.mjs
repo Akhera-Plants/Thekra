@@ -105,6 +105,7 @@ const prodEnv = {
   NODE_ENV: 'production',
   JWT_ACCESS_SECRET: randomBytes(24).toString('hex'),
   JWT_REFRESH_SECRET: randomBytes(24).toString('hex'),
+  AUTH_PROXY_SECRET: randomBytes(24).toString('hex'),
 };
 
 await serverLeg('bundle main, require(esm) off, .env as-is', [FLAG], {});

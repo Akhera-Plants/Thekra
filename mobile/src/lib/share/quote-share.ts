@@ -147,7 +147,7 @@ export function gradeCitationLine(
   if (!reference) return null;
   const authority = quote.citation?.gradeAuthority?.trim() || null;
   if (options.collectorInBadge && authority && SAHIHAYN.test(authority)) return null;
-  const verb = quote.hadith?.grade === HadithGrade.HASAN ? 'حسّنه' : 'حكمه';
+  const verb = quote.hadith?.grade === HadithGrade.HASAN ? 'حسّنه' : quote.hadith?.grade === HadithGrade.DAIF ? 'ضعّفه' : 'حكمه';
   if (repeatsSource(reference, options.besideSource)) {
     // «رواه البخاري» / «رواه مسلم» only names the book again; a grader («حكمه شعيب الأرنؤوط») still says something.
     if (!authority || /^رواه\s/.test(authority)) return null;

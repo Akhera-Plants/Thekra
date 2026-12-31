@@ -1,51 +1,34 @@
 /**
  * The sections the app draws from the home page's set (practice-core `home.ts` keys), each a self-contained block that
  * hides itself when it has nothing to show:
- * - «ورد اليوم»: the day's progress and today's habits, each ticked right here with the box and inline «تراجع» of
- *   «عاداتي» (inside the opened «سجّل يومك» on the home, LayoutHome.tsx);
  * - «أبواب الخير» (round 6, C-06: the reference's drawings and the website's action colours, `HomeDoors`; on
  *   «الأبواب»);
  * - «في لحظات مثل هذه» (round 6, C-09: our list from `GET /v1/home-moments`, the same for every user; hidden when
  *   empty) and «تذكرة مختارة» (on the home).
  */
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Check, Heart, MessageCircle, Pause, Sparkles, Sun, type LucideIcon } from 'lucide-react-native';
+import { Heart, MessageCircle, Pause, Sparkles, Sun, type LucideIcon } from 'lucide-react-native';
 import {
   activePrograms,
-  dayCompletion,
   HOME_SECTIONS,
   type HomeSectionKey,
-  type LocalDate,
 } from '@thekra/practice-core';
 import { useHomeMoments, type HomeMomentDto } from '@/lib/api/home-moments';
-import { usePracticeCatalog } from '@/lib/api/practice';
 import { useReminderOfTheDay } from '@/lib/api/quotes';
 import { setMomentSource, usePracticeStore } from '@/lib/practice/practice-store';
 import { useAuthStore } from '@/lib/stores/auth-store';
-import { habitFor } from '@/lib/practice/reminders';
-import { isSilentAct } from '@/lib/practice/reminder-interval';
-import { useAgendaActions, useAgendaRows, useDayAgenda, usePlanDays } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
 import { FeaturedReminder } from '@/components/home/FeaturedReminder';
 import { HomeDoors } from '@/components/home/HomeDoors';
-import { HabitRow } from '@/components/practice/hub/AgendaRows';
-import { radius, space, useStyles, type Theme } from '@/theme';
-import { Icon, ListRow, Section, SectionHeader, Text } from '@/ui';
+import { space, useStyles } from '@/theme';
+import { ListRow, Section, SectionHeader } from '@/ui';
 
-const makeStyles = (t: Theme) => ({
+const makeStyles = () => ({
   section: { gap: space.md },
-  progress: {
-    height: 8,
-    borderRadius: radius.full,
-    backgroundColor: t.colors.muted,
-    overflow: 'hidden' as const,
-    flexDirection: 'row' as const,
-  },
-  progressFill: { height: 8, borderRadius: radius.full, backgroundColor: t.colors.primary },
 });
 
 /** The API's icon keys (home-moments.yaml) on lucide glyphs; an unknown key gets a neutral one. */
@@ -59,16 +42,14 @@ export function useSectionTitle(key: HomeSectionKey): string {
 }
 
 /** The home sections the app draws (the website's «المصادر», «شعبة الأسبوع» and «مناسبة قريبة» are not among them). */
-type AppHomeSection = Extract<HomeSectionKey, 'wird' | 'doors' | 'moments' | 'featured'>;
+type AppHomeSection = Extract<HomeSectionKey, 'doors' | 'moments' | 'featured'>;
 
 /**
  * One home section by key. `before` (the flower divider) is drawn only when the section has something to show, so a
  * section that hides itself never leaves two dividers in a row.
  */
-export function HomeSection({ name, today, before }: { name: AppHomeSection; today: LocalDate; before?: React.ReactNode }) {
+export function HomeSection({ name, before }: { name: AppHomeSection; before?: React.ReactNode }) {
   switch (name) {
-    case 'wird':
-      return <WirdSection today={today} before={before} />;
     case 'doors':
       return <DoorsSection before={before} />;
     case 'moments':
@@ -79,85 +60,6 @@ export function HomeSection({ name, today, before }: { name: AppHomeSection; tod
 }
 
 type Before = { before?: React.ReactNode };
-
-// ── «ورد اليوم» ─────────────────────────────────────────────────────────────────────────────────────────────
-
-function WirdSection({ today, before }: { today: LocalDate } & Before) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const locale = useUiLocale();
-  const store = usePracticeStore((s) => s.store);
-  const habits = usePracticeCatalog(locale).data?.habits;
-  const planDays = usePlanDays();
-  const items = useDayAgenda(today);
-  const rows = useAgendaRows(items, today, today);
-  const actions = useAgendaActions(today);
-  const mutedActs = usePracticeStore((s) => s.prefs.mutedActs);
-  const asked = useMemo(
-    () => dayCompletion(store, today, planDays).asked.filter((p) => !isSilentAct(p, mutedActs)),
-    [store, today, planDays, mutedActs],
-  );
-  const done = asked.filter((p) => (p.log[today] ?? 0) > 0).length;
-  // Today's habits (periodic acts stay in «عاداتي»), each ticked and unticked right here as in «عاداتي»: the row stays,
-  // checked, with its inline undo. An act saved «بلا تذكير» is never due (reminder-interval.ts).
-  const habitRows = rows.filter((r): r is Extract<typeof r, { kind: 'habit' }> => {
-    if (r.kind !== 'habit') return false;
-    const plan = store.plans.find((p) => p.id === r.item.planId)!;
-    return habitFor(plan, habits ?? [])?.kind !== 'periodic' && !isSilentAct(plan, mutedActs);
-  });
-  const title = useSectionTitle('wird');
-  const undoFor = (planId: string) =>
-    actions.lastLog?.kind === 'habit' && actions.lastLog.planId === planId && actions.lastLog.date === today
-      ? actions.lastLog.cleared
-        ? ('cleared' as const)
-        : ('logged' as const)
-      : null;
-
-  if (store.plans.length === 0) return null;
-  const share = asked.length > 0 ? done / asked.length : 0;
-  return (
-    <>
-      {before}
-      <View style={styles.section}>
-        <SectionHeader
-          title={title}
-          lead={asked.length > 0 ? t('homeSections.wird.progress', { done, total: asked.length }) : t('homeSections.wird.restDay')}
-        />
-        {asked.length > 0 ? (
-          <View style={styles.progress} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: asked.length, now: done }}>
-            <View style={[styles.progressFill, { flex: share }]} />
-            <View style={{ flex: 1 - share }} />
-          </View>
-        ) : null}
-        {habitRows.length > 0 ? (
-          <View>
-            {habitRows.map((row) => (
-              <HabitRow
-                key={row.key}
-                item={row.item}
-                title={row.title}
-                meta={row.meta}
-                canLog
-                undo={undoFor(row.item.planId)}
-                onToggle={actions.toggleHabit}
-                onUndo={actions.undo}
-                onMinimum={row.canMinimum ? actions.logMinimum : undefined}
-              />
-            ))}
-          </View>
-        ) : null}
-        {asked.length > 0 && done === asked.length ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Icon icon={Check} size={18} tone="link" />
-            <Text variant="body" tone="link">
-              {t('practice.celebrate.dayDone')}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-    </>
-  );
-}
 
 // ── The public sections ────────────────────────────────────────────────────────────────────────────────────
 

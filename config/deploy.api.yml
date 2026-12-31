@@ -42,6 +42,8 @@ env:
     - DIRECT_URL
     - JWT_ACCESS_SECRET
     - JWT_REFRESH_SECRET
+    # Shared with the site: sign-ins through it are counted per visitor (ClientIpThrottlerGuard).
+    - AUTH_PROXY_SECRET
     # Web push stays off until its variables are added here (VAPID_*, QSTASH_*, CRON_SECRET; docs/deploy/KAMAL.md).
 
 accessories:

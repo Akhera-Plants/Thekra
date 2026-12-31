@@ -62,7 +62,7 @@ export const STRATEGIES: readonly Strategy[] = [
   { key: 'bundle', action: 'add', kind: 'build', titleAr: 'اجمعها بما تحب', titleEn: 'Pair it with what you love', applyField: 'reward' },
   { key: 'season', action: 'seasons', kind: 'build', titleAr: 'ابدأ في موسم', titleEn: 'Start in a season' },
   { key: 'know-weak', action: 'leaveSin', kind: 'leave', titleAr: 'اعرف متى تضعف', titleEn: 'Know when you weaken' },
-  { key: 'ride-wave', action: 'moment', kind: 'leave', titleAr: 'اركب الموجة', titleEn: 'Ride the wave' },
+  { key: 'ride-wave', action: 'moment', kind: 'leave', titleAr: 'اصبر حتى تهدأ الرغبة', titleEn: 'Wait until the urge passes' },
   { key: 'follow-good', action: 'leaveSin', kind: 'leave', titleAr: 'أتبع السيئة الحسنة', titleEn: 'Follow a wrong with a good deed' },
   { key: 'company', action: 'friends', kind: 'build', titleAr: 'الصحبة الصالحة', titleEn: 'Good company' },
   { key: 'self-review', action: 'evening', kind: 'return', titleAr: 'محاسبة النفس', titleEn: 'Self-review' },

@@ -20,6 +20,7 @@ import {
   updateBetaNote,
   uploadBetaNoteScreenshot,
 } from '@/lib/api/beta-notes';
+import { isPrivateNoteScreen } from '@/lib/beta-notes-privacy';
 import { queryKeys } from '@/lib/query-keys';
 import { useBetaNotesStore } from '@/lib/stores/beta-notes-store';
 import { ApiError } from '@/lib/types/api';
@@ -100,6 +101,7 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
   const path = usePathname();
+  const { tab } = useGlobalSearchParams<{ tab?: string }>();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>('idle');
   const [points, setPoints] = useState<BetaNotePoint[]>([]);
@@ -163,12 +165,14 @@ function BetaNotesLayer({ deviceKey }: { deviceKey: string }) {
     setPoints([]);
   }, []);
   const handleWrite = useCallback(async () => {
-    setMode('capturing');
-    await nextFrame();
-    setScreenshot(await takeScreenshot(screen));
+    if (!isPrivateNoteScreen(path, tab)) {
+      setMode('capturing');
+      await nextFrame();
+      setScreenshot(await takeScreenshot(screen));
+    }
     setMode('idle');
     setSheet({ kind: 'new' });
-  }, [screen]);
+  }, [screen, path, tab]);
   const handleSave = useCallback(
     (draft: BetaNoteDraft) => {
       save.mutate(draft, {

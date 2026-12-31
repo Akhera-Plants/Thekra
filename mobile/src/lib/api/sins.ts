@@ -1,5 +1,5 @@
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import { apiGet } from '../api-client';
+import { apiGet, apiGetAllPages } from '../api-client';
 import { queryKeys } from '../query-keys';
 import type {
   SinDto,
@@ -11,8 +11,9 @@ import type {
 
 // ── Fetchers ──────────────────────────────────────────────────────────────────
 
+/** The whole sins catalogue, every page (round 9 ت-27). */
 export async function fetchSins(params: SinsQuery = {}) {
-  return apiGet<SinDto[]>('/sins', { params });
+  return apiGetAllPages<SinDto>('/sins', { ...params });
 }
 
 export async function fetchSin(slug: string, lang?: string) {

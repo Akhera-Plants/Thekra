@@ -21,7 +21,7 @@ one carries a comment explaining it.
 | --- | --- |
 | Every `User` row | The local accounts are development seeds: `user@thekra.local` and `admin@thekra.local`, both with the published password `password123456`. Anything else is someone who registered locally. Production gets a fresh admin from `admin:create`. |
 | Every `Favorite` row | Each row is one user's saved quote (personal data). It is the only table with a foreign key to `User`. |
-| Refresh tokens / sessions | Nothing to remove: refresh tokens are stateless JWTs, and there is no token or session table. |
+| Refresh tokens / sessions | `RefreshToken` rows (round 9) belong to the local accounts: deleted with them (`clean.sql`). |
 | Every `SyncLog` row | Run history of local content-sync jobs: timings and error text from the developer's machine. The API only shows it on admin routes. |
 | Every `QuoteReport` row | Local «أبلغ عن خطأ» reports (round 6): one row per report with a keyed reporter hash, used only for dedupe and limits. Production keeps its own. The `QuoteFlag` summaries stay. |
 | `QuoteFlag.resolvedBy` values | These hold local user ids, which would point at nobody in production. Today every value is already NULL. The flags themselves stay. |
@@ -115,10 +115,16 @@ Before it touches anything, `push` refuses when:
 - the dump's sha256 differs from the manifest;
 - Neon's PostgreSQL major version is older than the dump's;
 - Neon lacks `_prisma_migrations`, or its applied migrations differ from `backend/prisma/migrations`. In that case, deploy this commit's API first.
+- Neon has **any user account**. Every table is replaced, so members' accounts, plans and encrypted «تخفّف»
+  vaults would be deleted for good (the server never holds the vault keys). `--yes` does not skip this. Since
+  testers have accounts, `push` cannot update production content any more; a content-only update path is an
+  owner decision (round 9, decision 28).
 
 The URL is never printed: only `host/database` is shown.
 
-If Neon already has users, `push` warns that they will be deleted: every table is replaced.
+Before the restore, `push` saves a `pg_dump` of the target to `~/thekra-backups/neon-<UTC time>.dump`; if that
+fails, nothing is changed. The folder is `700` and the file `600`: the dump holds members' emails, password hashes and
+encrypted vaults.
 
 The restore runs as `pg_restore --clean --if-exists --no-owner --no-acl --single-transaction
 --exit-on-error`. One transaction means any error leaves Neon as it was. pg_restore follows

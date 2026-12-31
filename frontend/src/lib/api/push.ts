@@ -30,6 +30,8 @@ export interface PushPrefsBody {
   periodicTime: string;
   eveningNudge: boolean;
   eveningTime: string;
+  /** What is not logged yet, at `eveningTime`: on by default. */
+  unloggedReminder: boolean;
   fridayReview: boolean;
   fridayTime: string;
   /** The weekly review's day, 0 = Sunday … 6 = Saturday (practice-core `NotificationPrefs.reviewDay`). */

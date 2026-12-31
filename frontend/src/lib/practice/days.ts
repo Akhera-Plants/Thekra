@@ -2,7 +2,7 @@
  * «الأيام» of a habit (round 5, A-13 a): the member picks the weekdays themselves, and the count per week is computed
  * from them («3 أيام في الأسبوع»). Stored as the plan's own `rule` (`weekdays`), or no rule for every day. Pure.
  */
-import { nowIso, validatePlan, type IsoTime, type Plan, type Rule } from '@thekra/practice-core';
+import { addDays, diffDays, nowIso, validatePlan, type IsoTime, type LocalDate, type Plan, type Rule } from '@thekra/practice-core';
 
 export const ALL_DAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
 
@@ -30,4 +30,13 @@ export function withWeekdays(plan: Plan, days: readonly number[], now: IsoTime =
 export function sameWeekdays(plan: Pick<Plan, 'rule'>, days: readonly number[], fallback?: Rule): boolean {
   const current = planWeekdays(plan, fallback);
   return current !== null && current.join() === [...new Set(days)].sort((a, b) => a - b).join();
+}
+
+/**
+ * The last `count` days up to `today`, oldest first, none before `firstDay`: a habit begun today shows one day, not 29
+ * marks «قبل بدايتها» (round 9, و11).
+ */
+export function daysSince(firstDay: LocalDate, today: LocalDate, count: number): LocalDate[] {
+  const span = Math.max(0, Math.min(count - 1, diffDays(firstDay, today)));
+  return Array.from({ length: span + 1 }, (_, i) => addDays(today, i - span));
 }

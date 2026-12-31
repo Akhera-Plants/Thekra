@@ -130,6 +130,8 @@ export interface QuoteDto {
   /** SAID → «— speaker». NARRATED → «رواه speaker». */
   atharAttributionKind?: 'SAID' | 'NARRATED' | null;
   external: { apiProvider: string | null; externalId: string | null } | null;
+  /** A hadith only: the verse wordings it quotes, as exact slices of `textAr` (drawn between ﴿ ﴾). */
+  quotedVerses?: string[];
   isFavorite?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -480,6 +482,16 @@ export interface UserDto {
   email: string;
   role: 'USER' | 'ADMIN';
   createdAt: string;
+}
+
+/** `GET /auth/security`: the address, and the devices signed in to the account. */
+export interface AccountSecurityDto {
+  emailEnabled: boolean;
+  email: string;
+  emailVerified: boolean;
+  /** An address asked for and not confirmed yet. */
+  pendingEmail: string | null;
+  sessions: { lastUsedAt: string; current: boolean }[];
 }
 
 export interface LoginDto {

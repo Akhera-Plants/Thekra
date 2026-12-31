@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, LockKeyhole } from 'lucide-react';
+import { LockKeyhole, LockKeyholeOpen } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/shared/kit/button';
@@ -49,13 +49,12 @@ export function VaultLockState({ className, onUnlocked }: { className?: string; 
         tone="primary"
         size="sm"
         aria-haspopup="dialog"
-        aria-label={t('lockedState')}
-        icon={<Check aria-hidden />}
-        iconPosition="end"
+        icon={<LockKeyholeOpen aria-hidden />}
         className={cn(className)}
         onClick={() => setOpen(true)}
       >
-        {t('locked')}
+        {/* The button says what it does, not the state «مقفل» (round 9, و29). */}
+        {t('unlockButton')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">

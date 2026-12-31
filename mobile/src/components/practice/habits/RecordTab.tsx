@@ -1,6 +1,7 @@
 /**
- * «عاداتي › سجلّي» (owner round 6, §4; C-02d, C-03d, C-27): four tabs «حصيلة · أسبوع · شهر · بستاني», «حصيلة» first and
- * open by default (owner 2026-12-19).
+ * «عاداتي › سجلّي» (owner round 6, §4; C-02d, C-03d, C-27): three tabs «بستان العادات · أسبوع · شهر», the garden first and
+ * open by default (owner round 10: it took the place of «حصيلة», with its numbers under the flowers).
+ * - بستان العادات: the month as a garden, then what the days add up to (`GardenTab.tsx`).
  * - أسبوع: the reference's table — one row per habit (archived ones too, while they have days that week), one column
  *   per day from the review day; a cell is kept, part kept, «لم تتم» (calm), an excused day, or empty when the day was
  *   not one of the habit's days; future days are disabled. A day's head opens that day (`DaySheet`). A heavy day
@@ -8,30 +9,22 @@
  * - شهر: our calendar with the presence marks, the occasions and the Hijri dates (±2 days behind its icon); a tapped
  *   day opens `DaySheet` (states, answers of the two questions, «الفرائض», «قضاء», and on a slip the review and
  *   «تعلّم من الخطأ»).
- * - بستاني: a line of hope, then the month as a garden (`GardenTab.tsx`).
- * - حصيلة: the streak, each habit's commitment and completion, «الفرائض», «قضاء الفوائت», «تخفّف» (covered until the
- *   device lock), «حصيلتي».
  */
 
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, DoorOpen, LockKeyhole, Sparkles, X } from 'lucide-react-native';
+import { CalendarCog, Check, ChevronLeft, ChevronRight, CloudSun, Sparkles, X } from 'lucide-react-native';
 import {
-  activePrograms,
   addDays,
   dayLogState,
-  FARD_LABELS,
-  fardEnabled,
-  fardStats,
+  shownDayState,
   formatHijriAr,
-  habitCompletion,
   heavyDaysIn,
   isCustomPeriodic,
   isArchived,
   isHijriSupported,
-  qadaProgress,
   reviewDayOf,
   toHijri,
   updateSettings,
@@ -40,35 +33,25 @@ import {
   weekday as weekdayOf,
   type DayLogState,
   type LocalDate,
-  type Plan,
 } from '@thekra/practice-core';
 import { usePracticeCatalog } from '@/lib/api/practice';
-import { useSinName } from '@/components/practice/sin/use-sin-name';
 import { pick } from '@/lib/practice/catalog-types';
 import { monthEnd, weekRangeTitle } from '@/lib/practice/calendar-grid';
 import { splitOccasions, weeklyLabel } from '@/lib/practice/habits-view';
 import { occasionDates } from '@/lib/practice/hub';
 import { STRIP_WEEKS_BACK } from '@/lib/practice/hub-view';
-import { programRows } from '@/lib/practice/my-habits';
 import { usePracticeStore } from '@/lib/practice/practice-store';
 import { habitFor } from '@/lib/practice/reminders';
-import { useDateNames, useHubDays, useMonthPresence, usePlanDays, usePresenceMarks, useStreak } from '@/lib/practice/use-habits-hub';
-import { useProgramReveal } from '@/lib/practice/use-program-reveal';
+import { useDateNames, useHubDays, useMonthPresence, usePlanDays, usePresenceMarks } from '@/lib/practice/use-habits-hub';
 import { useUiLocale } from '@/lib/practice/use-practice-lifecycle';
-import { ProgramActionRow } from '@/components/practice/MyHabitsRows';
-import { RamadanBlock } from '@/components/practice/RamadanBlock';
-import { CommitmentChart } from '@/components/practice/hub/CommitmentChart';
 import { planTitleOf } from '@/components/practice/hub/HeartCards';
-import { TallySection } from '@/components/practice/hub/KnowledgeCards';
 import { PresenceMonth } from '@/components/practice/hub/PresenceMonth';
-import { StreakFlame } from '@/components/practice/hub/StreakFlame';
-import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
-import { BottomSheet, Button, Chip, HelpTip, Icon, IconButton, Section, SectionDivider, SectionHeader, SegmentTabs, Text, Wrap, toast } from '@/ui';
+import { radius, space, useStyles, type Theme } from '@/theme';
+import { BottomSheet, Button, Chip, Icon, IconButton, SegmentTabs, Text, Wrap, toast } from '@/ui';
 import { DaySheet } from './DaySheet';
 import { GardenTab } from './GardenTab';
-import { QadaRing } from './QadaRing';
 
-type Part = 'total' | 'week' | 'month' | 'garden';
+type Part = 'garden' | 'week' | 'month';
 const OFFSETS = [-2, -1, 0, 1, 2];
 const CELL = 30;
 
@@ -78,9 +61,6 @@ const makeStyles = (t: Theme) => ({
   streakRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   num: { fontVariant: ['tabular-nums' as const] },
   grow: { flex: 1, minWidth: 0 },
-  shrink: { flexShrink: 1, minWidth: 0 },
-  /** «أطول: n» at the row's end, after the «؟». */
-  end: { marginStart: 'auto' as const },
   navSpacer: { width: 44, height: 44 },
   weekNav: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm },
   table: { borderWidth: 1, borderColor: t.colors.border, borderRadius: radius.card, backgroundColor: t.colors.card, paddingVertical: space.xs },
@@ -93,10 +73,11 @@ const makeStyles = (t: Theme) => ({
   cell: { width: CELL - 4, height: CELL - 4, borderRadius: 7, borderWidth: 1, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
   cellDone: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
   cellPartial: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.link },
-  // Owner round 8 (R2–R4): «لم تتم» a ✕ on the soft red (the light `muted` reads as green beside «تمّت»); «ليست
-  // مطلوبة» a clear solid edge (control token, 3.3:1) with a dot; a day still to come a dashed edge in the muted text
-  // colour (5.4:1), thicker, so it stays visible in light mode and at the legend's size.
-  cellNot: { backgroundColor: t.colors.destructiveSoft, borderColor: t.colors.destructiveSoft },
+  // Owner round 8 (R2–R4: «أحمر أو رمادي»): «لم تتم» a grey ✕ on the card, as calm as the week strip's grey «لم تتم»
+  // (round 9 ت-9; the light `muted` reads as green beside «تمّت», so not on it); «ليست مطلوبة» a clear solid edge
+  // (control token, 3.3:1) with a dot; a day still to come a dashed edge in the muted text colour (5.4:1), thicker, so
+  // it stays visible in light mode and at the legend's size.
+  cellNot: { backgroundColor: t.colors.card, borderColor: t.colors.border },
   cellExcused: { backgroundColor: t.colors.muted },
   cellNotAsked: { borderColor: t.colors.controlBorder },
   notAskedDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: t.colors.controlBorder },
@@ -116,39 +97,31 @@ const makeStyles = (t: Theme) => ({
     backgroundColor: t.colors.card,
   },
   pressed: { backgroundColor: t.colors.muted },
-  habitLine: { gap: 4, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: t.colors.border },
-  bar: { height: 4, borderRadius: radius.full, backgroundColor: t.colors.muted, overflow: 'hidden' as const },
-  fill: { height: 4, backgroundColor: t.colors.primary },
-  qada: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.lg },
-  covered: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: t.colors.muted },
 });
 
 export function RecordTab() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   const { today } = useHubDays();
-  const [part, setPart] = useState<Part>('total');
+  const [part, setPart] = useState<Part>('garden');
   const [openDay, setOpenDay] = useState<LocalDate | null>(null);
   return (
     <View style={styles.root}>
       <SegmentTabs
         items={[
-          { key: 'total', label: t('habitsHub.record.total') },
+          { key: 'garden', label: t('habitsHub.record.gardenTab') },
           { key: 'week', label: t('habitsHub.record.week') },
           { key: 'month', label: t('habitsHub.record.month') },
-          { key: 'garden', label: t('habitsHub.record.gardenTab') },
         ]}
         value={part}
         onChange={setPart}
       />
-      {part === 'total' ? (
-        <TotalPart today={today} />
+      {part === 'garden' ? (
+        <GardenTab today={today} />
       ) : part === 'week' ? (
         <WeekPart today={today} onOpenDay={setOpenDay} />
-      ) : part === 'month' ? (
-        <MonthPart onOpenDay={setOpenDay} />
       ) : (
-        <GardenTab today={today} />
+        <MonthPart onOpenDay={setOpenDay} />
       )}
       <DaySheet date={openDay} onClose={() => setOpenDay(null)} />
     </View>
@@ -218,7 +191,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
                     // A future day is plain muted text (readable, AA), not faded (web parity).
                     style={({ pressed }) => [styles.head, pressed && opens && styles.headPressed]}
                   >
-                    <Text variant="caption" tone={d === today ? 'link' : 'muted'} numberOfLines={1}>
+                    <Text variant="caption" tone={d === today ? 'link' : 'muted'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                       {t(`practice.hub.weekdayShort.${weekdayOf(d)}`)}
                     </Text>
                     <Text variant="small" weight={d === today ? 'semibold' : 'regular'} tone={d === today ? 'link' : opens ? 'default' : 'muted'} style={styles.num}>
@@ -243,7 +216,7 @@ function WeekPart({ today, onOpenDay }: { today: LocalDate; onOpenDay: (d: Local
                 </View>
                 {days.map((d) => (
                   <View key={d} style={styles.cellBox}>
-                    <Cell state={dayLogState(store, plan, d, today, planDays)} />
+                    <Cell state={shownDayState(plan, dayLogState(store, plan, d, today, planDays))} />
                   </View>
                 ))}
               </View>
@@ -280,7 +253,7 @@ function Cell({ state }: { state: DayLogState }) {
     notDone: t('habitsHub.week.notDone'),
     markedNotDone: t('habitsHub.week.notDone'),
     excused: t('habitsHub.week.excused'),
-    open: t('practice.today'),
+    open: t('habitsHub.day.open'),
     future: t('habitsHub.week.future'),
   };
   const notDone = state === 'ask' || state === 'notDone' || state === 'markedNotDone';
@@ -300,7 +273,7 @@ function Cell({ state }: { state: DayLogState }) {
       ]}
     >
       {state === 'done' ? <Icon icon={Check} size={16} tone="inverse" strokeWidth={2.4} /> : null}
-      {notDone ? <Icon icon={X} size={14} tone="destructive" strokeWidth={2.2} /> : null}
+      {notDone ? <Icon icon={X} size={14} tone="muted" strokeWidth={2.2} /> : null}
       {notAsked ? <View style={styles.notAskedDot} /> : null}
       {state === 'excused' ? (
         <Text variant="caption" tone="muted">
@@ -397,7 +370,7 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
           <Text variant="small" tone="muted" style={styles.grow}>
             {todayHijri ? t('calendar.todayHijri', { date: todayHijri }) : ''}
           </Text>
-          <IconButton icon={CalendarCog} label={t('calendar.offset')} onPress={() => setAdjusting(true)} bordered />
+          <IconButton icon={CalendarCog} label={t('calendar.offset')} onPress={() => setAdjusting(true)} />
         </View>
       ) : null}
       <Text variant="caption" tone="muted">
@@ -423,181 +396,5 @@ function MonthPart({ onOpenDay }: { onOpenDay: (d: LocalDate) => void }) {
         <Button label={t('common.done')} onPress={() => setAdjusting(false)} size="lg" />
       </BottomSheet>
     </View>
-  );
-}
-
-// ── حصيلة ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
-function TotalPart({ today }: { today: LocalDate }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const locale = useUiLocale();
-  const store = usePracticeStore((s) => s.store);
-  const habits = usePracticeCatalog(locale).data?.habits ?? [];
-  const streak = useStreak(today);
-  const qada = qadaProgress(store, today);
-  const mine = store.plans.filter((p) => !isCustomPeriodic(p) && habitFor(p, habits)?.kind !== 'periodic');
-  return (
-    <>
-      {streak.hasPlans ? (
-        streak.display.kind === 'fresh' ? (
-          <View style={styles.streakRow}>
-            <StreakFlame size={24} />
-            <Text variant="body">{t('practice.wird.streakFresh', { n: streak.display.longest })}</Text>
-          </View>
-        ) : (
-          <View style={styles.streakRow}>
-            <View style={[styles.streakRow, styles.shrink]} accessible accessibilityLabel={`${t('practice.wird.streakLabel', { count: streak.current })}. ${t('record.longest', { count: streak.longest })}`}>
-              <StreakFlame size={24} />
-              <Text variant="title" style={styles.num}>
-                {String(streak.current)}
-              </Text>
-              <Text variant="body" style={styles.shrink} numberOfLines={1}>
-                {t('record.current')}
-              </Text>
-            </View>
-            {/* How the streak counts (practice-core `streak.ts`): excused days, heavy days, the make-up until noon. */}
-            <HelpTip label={t('record.currentHelpLabel')} title={t('record.current')}>
-              {t('record.currentHelp')}
-            </HelpTip>
-            <Text variant="small" tone="muted" style={styles.end} accessibilityElementsHidden importantForAccessibility="no">
-              {t('record.longestShort', { count: streak.longest })}
-            </Text>
-          </View>
-        )
-      ) : null}
-
-      {mine.length > 0 ? (
-        <Section title={t('habitsHub.record.completionTitle')}>
-          <View>
-            {mine.map((plan) => (
-              <HabitCompletionLine key={plan.id} plan={plan} title={planTitleOf(plan, habits, locale)} today={today} />
-            ))}
-          </View>
-        </Section>
-      ) : null}
-      <RamadanBlock />
-      <SectionDivider />
-      <CommitmentChart today={today} />
-
-      {fardEnabled(store) ? (
-        <>
-          <SectionDivider />
-          <FardStats today={today} />
-        </>
-      ) : null}
-
-      {qada ? (
-        <>
-          <SectionDivider />
-          <View style={styles.section}>
-            <SectionHeader title={t('habitsHub.qada.title')} />
-            <Pressable onPress={() => router.push('/practice/qada')} accessibilityRole="button" style={styles.qada}>
-              <QadaRing done={qada.doneTotal} owed={qada.owedTotal} size={88} label={t('habitsHub.qada.ringLabel', { done: qada.doneTotal, owed: qada.owedTotal })} />
-              <View style={styles.grow}>
-                <Text variant="body">{t('habitsHub.qada.doneOf', { done: qada.doneTotal, owed: qada.owedTotal })}</Text>
-                <Text variant="small" tone="muted">
-                  {qada.remaining === 0 ? t('habitsHub.qada.finished') : t('habitsHub.qada.daysLeft', { count: qada.daysLeft })}
-                </Text>
-              </View>
-            </Pressable>
-          </View>
-        </>
-      ) : null}
-
-      <ProgramsTotal today={today} />
-
-      <SectionDivider />
-      <TallySection today={today} />
-    </>
-  );
-}
-
-function HabitCompletionLine({ plan, title, today }: { plan: Plan; title: string; today: LocalDate }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const c = habitCompletion(plan, today);
-  return (
-    <Pressable onPress={() => router.push(`/practice/plan/${plan.id}`)} accessibilityRole="button" style={styles.habitLine}>
-      <View style={styles.streakRow}>
-        <Text variant="body" style={styles.grow} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text variant="small" tone="muted" style={styles.num}>{`${c.percent}%`}</Text>
-      </View>
-      <View style={styles.bar}>
-        <View style={[styles.fill, { width: `${c.percent}%` }]} />
-      </View>
-      <Text variant="caption" tone="muted">
-        {t('habitsHub.record.keptLine', { done: c.doneDays, target: c.targetDays })}
-      </Text>
-    </Pressable>
-  );
-}
-
-function FardStats({ today }: { today: LocalDate }) {
-  const { t } = useTranslation();
-  const locale = useUiLocale();
-  const styles = useStyles(makeStyles);
-  const store = usePracticeStore((s) => s.store);
-  const stats = fardStats(store, today);
-  return (
-    <View style={styles.section}>
-      <SectionHeader title={FARD_LABELS[locale].title} lead={t('habitsTab.record.fardLead', { days: stats.days })} />
-      {/* «في وقتها» counts every prayer made within its time; «أول وقتها» is the part of it at its start. */}
-      <Text variant="body">{t('habitsTab.record.fardOnTime', { count: stats.early + stats.onTime })}</Text>
-      <Text variant="body" tone="link">
-        {t('habitsTab.record.fardEarly', { count: stats.early })}
-      </Text>
-      <Text variant="body">{t('habitsTab.record.fardQada', { count: stats.qada })}</Text>
-      <Text variant="body">{t('habitsTab.record.fardFullDays', { count: stats.allOnTimeDays })}</Text>
-    </View>
-  );
-}
-
-/** «تخفّف» in the totals: covered until the device lock, then each program by name with its stage. */
-function ProgramsTotal({ today }: { today: LocalDate }) {
-  const { t } = useTranslation();
-  const styles = useStyles(makeStyles);
-  const locale = useUiLocale();
-  const programs = usePracticeStore((s) => s.store.programs);
-  const stages = usePracticeCatalog(locale).data?.sinPrograms.common.stages;
-  const { hasPrograms, revealed, reveal } = useProgramReveal();
-  const { colors } = useTheme();
-  const { name: sinName } = useSinName();
-  const rows = useMemo(() => programRows(activePrograms(programs), today), [programs, today]);
-  if (!hasPrograms) return null;
-  return (
-    <>
-      <SectionDivider />
-      <View style={styles.section}>
-        <SectionHeader title={t('habitsHub.lighten.title')} />
-        {!revealed ? (
-          <View style={styles.covered}>
-            <Icon icon={LockKeyhole} size={18} color={colors.mutedForeground} />
-            <Text variant="small" tone="muted" style={styles.grow}>
-              {t('habitsHub.lighten.coveredTotal')}
-            </Text>
-            <Button label={t('habitsHub.lighten.show')} size="sm" variant="outline" onPress={() => void reveal()} />
-          </View>
-        ) : (
-          <View>
-            {rows.map((model) => {
-              const content = stages?.[model.stageKey];
-              return (
-                <ProgramActionRow
-                  key={model.key}
-                  icon={DoorOpen}
-                  model={model}
-                  title={sinName(model.sinSlug)}
-                  stageTitle={content ? pick(content, 'title', locale) : undefined}
-                  onOpen={() => router.push('/practice/sin-program')}
-                />
-              );
-            })}
-          </View>
-        )}
-      </View>
-    </>
   );
 }

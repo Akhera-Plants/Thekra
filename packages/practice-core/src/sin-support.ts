@@ -6,12 +6,12 @@
  * logged, put in a URL, a notification or analytics. The vault carries the program; nothing here adds to it.
  */
 import { addDays, diffDays, toDayNumber, type IsoTime, type LocalDate } from './dates.js';
-import { isPaused, minimumOf, type Plan } from './plan.js';
+import { isPaused, isPeopleRight, minimumOf, type Plan } from './plan.js';
 import {
-  activePrograms,
   checkIn,
   currentStage,
   hasTriggers,
+  runningPrograms,
   stagesFor,
   TRIGGER_FEELINGS,
   TRIGGER_PLACES,
@@ -82,7 +82,7 @@ export function urgeTextIds(programEvidence: readonly string[] | undefined, comm
  * still before its last stage; otherwise the latest started. `null` when there is none.
  */
 export function focusProgram(programs: readonly SinProgram[], today: LocalDate): SinProgram | null {
-  const active = activePrograms(programs);
+  const active = runningPrograms(programs);
   if (active.length === 0) return null;
   const byStart = [...active].sort((a, b) => (a.startedOn < b.startedOn ? 1 : a.startedOn > b.startedOn ? -1 : 0));
   const working = byStart.find((p) => currentStage(p, today).index < stagesFor(p.category).length - 1);
@@ -113,7 +113,9 @@ export interface ProgramCounters {
   fromStart: boolean;
 }
 
-export function programCounters(program: SinProgram, today: LocalDate): ProgramCounters {
+/** Null for people's rights: they are not measured by days. */
+export function programCounters(program: SinProgram, today: LocalDate): ProgramCounters | null {
+  if (isPeopleRight(program)) return null;
   const from = addDays(today, -(HELD_WINDOW_DAYS - 1));
   let held = 0;
   let lastFall: LocalDate | null = null;
@@ -124,6 +126,11 @@ export function programCounters(program: SinProgram, today: LocalDate): ProgramC
   }
   const since = lastFall ?? program.startedOn;
   return { held, window: HELD_WINDOW_DAYS, daysSinceRepentance: Math.max(0, diffDays(since, today)), fromStart: lastFall === null };
+}
+
+/** «ثبتّ 0 من 30» says nothing on the first days: the held line shows once a day is held (owner: no empty zero; round 9 د24). */
+export function showsHeldLine(counters: Pick<ProgramCounters, 'held'>): boolean {
+  return counters.held > 0;
 }
 
 /**
@@ -281,7 +288,7 @@ export function alternativePlan(plans: readonly Plan[], alternatives: readonly s
  */
 export function momentProgram(programs: readonly SinProgram[], source: string | null | undefined, today: LocalDate): SinProgram | null {
   if (source === undefined || source === null) return focusProgram(programs, today);
-  return activePrograms(programs).find((p) => p.sinSlug === source) ?? null;
+  return runningPrograms(programs).find((p) => p.sinSlug === source) ?? null;
 }
 
 /** A limit as shown: the program's own step (`action:<n>`) or a generic key the client translates; `null` when unknown. */

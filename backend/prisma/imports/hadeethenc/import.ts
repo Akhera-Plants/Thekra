@@ -19,6 +19,8 @@ import {
 import { STRONG_MATCH_SCORE, combinedScore, wordOverlap } from '../../../src/common/text/match-score.js';
 import { matnForMatching, splitMatn } from '../../../src/common/text/matn.js';
 import { normalizeMatn } from '../../../src/common/text/normalize-matn.js';
+import { hiddenExplanationKeys } from '../../../src/modules/quotes/hidden-explanations.js';
+import { doubtSharh, hadithWeights, isUnread, loadReviewed, reviewedLine, sharhPairKey, type Doubt } from '../audit/explanations-audit.js';
 import type { ImportOptions } from '../lib/cli.js';
 import { approvedWork, ensureSource } from '../lib/source.js';
 import { withRunLog } from '../lib/run-log.js';
@@ -61,7 +63,10 @@ interface CorpusHadith {
 
 interface QuoteRow {
   id: string;
+  apiProvider: string | null;
+  externalId: string | null;
   textAr: string;
+  matnAr: string | null;
   grade: HadithGrade | null;
   gradeSource: GradeSource;
   gradeAuthority: string | null;
@@ -330,6 +335,8 @@ export async function runHadeethencImport(options: ImportOptions): Promise<void>
       },
       select: {
         id: true,
+        apiProvider: true,
+        externalId: true,
         textAr: true,
         matnAr: true,
         grade: true,
@@ -363,6 +370,12 @@ export async function runHadeethencImport(options: ImportOptions): Promise<void>
 
     const matchesByCorpus = new Map<number, Array<{ quote: QuoteRow; score: number }>>();
     const quoteById = new Map(quotes.map((quote) => [quote.id, quote]));
+    // Formula words («نهى النبي ﷺ عن») alone carry a short matn past STRONG_MATCH_SCORE: that put the sharh of
+    // عسب الفحل on the hadith of النجش (al-Bukhari 2142). A doubted pair is attached only after it has been read.
+    const weight = hadithWeights(quotes, corpus.map((row) => ({ hadeeth: row.ar.hadeeth ?? '' })));
+    const reviewed = loadReviewed();
+    const refused: Doubt[] = [];
+    let hiddenPairs = 0;
     for (const pair of pendingPairs) {
       const score = combinedScore(
         trgm.get(`${pair.quoteId}:${pair.corpusIndex}`) ?? 0,
@@ -371,10 +384,23 @@ export async function runHadeethencImport(options: ImportOptions): Promise<void>
       if (score < STRONG_MATCH_SCORE) continue;
       const quote = quoteById.get(pair.quoteId);
       if (!quote) continue;
+      const row = corpus[pair.corpusIndex]!;
+      const sharhPair = { quote, entry: { id: row.id, hadeeth: row.ar.hadeeth ?? '' } };
+      if (hiddenExplanationKeys().has(sharhPairKey(sharhPair))) {
+        hiddenPairs += 1;
+        continue;
+      }
+      const doubt = doubtSharh(sharhPair, weight);
+      if (doubt && isUnread(doubt, reviewed)) {
+        refused.push(doubt);
+        continue;
+      }
       const list = matchesByCorpus.get(pair.corpusIndex) ?? [];
       list.push({ quote, score });
       matchesByCorpus.set(pair.corpusIndex, list);
     }
+
+    for (const doubt of refused) console.log(`hadeethenc: not attached, read first: ${reviewedLine(doubt)}\t# ${doubt.signal}`);
 
     let matchedHadith = 0;
     let unmatchedHadith = 0;
@@ -500,7 +526,10 @@ export async function runHadeethencImport(options: ImportOptions): Promise<void>
 
       const quoteForGrade: QuoteRow = {
         id: quoteId,
+        apiProvider: PROVIDER,
+        externalId,
         textAr,
+        matnAr: null,
         grade: row.mapped.grade,
         gradeSource: publishable ? GradeSource.HADEETHENC : GradeSource.AUTHORITY_LEGACY,
         gradeAuthority: publishable ? HADEETHENC_AUTHORITY_AR : null,
@@ -549,6 +578,8 @@ export async function runHadeethencImport(options: ImportOptions): Promise<void>
       `fetched=${corpus.length}`,
       `matched=${matchedHadith}`,
       `unmatched=${unmatchedHadith}`,
+      `refusedPairs=${refused.length}`,
+      `hiddenPairs=${hiddenPairs}`,
       `quotesCreated=${quotesCreated}`,
       `explanationsCreated=${explanationsCreated}`,
       `explanationsUpdated=${explanationsUpdated}`,
@@ -562,6 +593,8 @@ export async function runHadeethencImport(options: ImportOptions): Promise<void>
           fetched: corpus.length,
           matched: matchedHadith,
           unmatched: unmatchedHadith,
+          refusedPairs: refused.length,
+          hiddenPairs,
           quotesCreated,
           quotesUnchanged,
           explanationsCreated,

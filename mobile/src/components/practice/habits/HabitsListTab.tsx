@@ -48,6 +48,7 @@ import { planTitleOf } from '@/components/practice/hub/HeartCards';
 import { radius, space, useStyles, useTheme, type Theme } from '@/theme';
 import { LimitSheet } from '@/components/practice/LimitSheet';
 import { ActionMenu, Button, EmptyState, ForwardArrow, Icon, ListRow, Notice, SectionDivider, SectionHeader, Text, toast } from '@/ui';
+import { FreeTimeRow, GenderRow } from '@/components/settings/SettingsSections';
 import { ArchiveSheet, HabitAddChoiceSheet } from './HabitActions';
 
 const makeStyles = (t: Theme) => ({
@@ -156,13 +157,15 @@ export function HabitsListTab({ today }: { today: LocalDate }) {
   );
 }
 
-/** «أدوات تعينك»: the strategies as an ordinary row at the bottom. */
+/** «أدوات تعينك»: «وقتك الحرّ في اليوم», «الجنس» and the strategies, as ordinary rows at the bottom. */
 function HelpTools() {
   const { t } = useTranslation();
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.section}>
       <SectionHeader title={t('homeLayout.tools')} />
+      <FreeTimeRow />
+      <GenderRow />
       <ListRow icon={Lightbulb} title={t('habitsHub.strategies.open')} hint={t('habitsHub.strategies.hint')} last onPress={openStrategies} />
     </View>
   );
@@ -211,18 +214,22 @@ export function HabitRow({ plan, title, today, last, onArchive, icon }: IHabitRo
   const lines = milestoneLines(habitMilestones(plan, today));
   return (
     <View style={[styles.row, last && styles.rowLast]}>
-      <Pressable onPress={() => router.push(`/practice/plan/${plan.id}`)} accessibilityRole="button" accessibilityLabel={`${title}. ${t('habitsHub.habits.completion', { percent: completion.percent })}`} style={styles.body}>
+      <Pressable onPress={() => router.push(`/practice/plan/${plan.id}`)} accessibilityRole="button" accessibilityLabel={completion ? `${title}. ${t('habitsHub.habits.completion', { percent: completion.percent })}` : title} style={styles.body}>
         <Icon icon={icon ?? (isEstablished(plan) ? TreeDeciduous : Sprout)} size={24} tone="link" strokeWidth={1.3} />
         <View style={styles.texts}>
           <Text variant="body" weight="medium" numberOfLines={2}>
             {title}
           </Text>
-          <Text variant="caption" tone="muted">
-            {t('habitsHub.habits.completionLine', { percent: completion.percent, done: completion.doneDays, target: completion.targetDays })}
-          </Text>
-          <View style={styles.bar}>
-            <View style={[styles.fill, { width: `${completion.percent}%` }]} />
-          </View>
+          {completion ? (
+            <>
+              <Text variant="caption" tone="muted">
+                {t('habitsHub.habits.completionLine', { percent: completion.percent, count: completion.doneDays, target: completion.targetDays })}
+              </Text>
+              <View style={styles.bar}>
+                <View style={[styles.fill, { width: `${completion.percent}%` }]} />
+              </View>
+            </>
+          ) : null}
           {lines.map((key) => (
             <Text key={key} variant="small" tone="link">
               {t(key)}

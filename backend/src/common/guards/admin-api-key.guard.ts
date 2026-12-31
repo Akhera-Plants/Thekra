@@ -13,6 +13,9 @@ import type { Request } from 'express';
  * Apply with `@UseGuards(AdminApiKeyGuard)` on every admin controller class.
  * Remove in Phase 4 when `RolesGuard` is added.
  */
+/** The header that carries ADMIN_API_KEY (also kept out of the request log: LOG_REDACT_PATHS). */
+export const ADMIN_KEY_HEADER = 'x-admin-key';
+
 @Injectable()
 export class AdminApiKeyGuard implements CanActivate {
   constructor(private readonly config: ConfigService) {}
@@ -33,7 +36,7 @@ export class AdminApiKeyGuard implements CanActivate {
     }
 
     const req = context.switchToHttp().getRequest<Request>();
-    const header = req.headers['x-admin-key'];
+    const header = req.headers[ADMIN_KEY_HEADER];
 
     if (header !== apiKey) {
       throw new ForbiddenException({

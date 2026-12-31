@@ -75,6 +75,12 @@ export function chosenReciter(store: Pick<Store, 'settings'>): Reciter {
   return reciterOf(store.settings.reciter);
 }
 
+/** {@link RECITERS} with the chosen one first, for the list that changes it (owner, 2026-12-22). */
+export function recitersChosenFirst(key?: string | null): Reciter[] {
+  const chosen = reciterOf(key);
+  return [chosen, ...RECITERS.filter((r) => r.key !== chosen.key)];
+}
+
 /** The base URL of a reciter's files (ends with `/`). */
 export function reciterBaseUrl(key?: string | null): string {
   return `${EVERYAYAH_DATA}${reciterOf(key).folder}/`;

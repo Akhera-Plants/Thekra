@@ -1,6 +1,5 @@
 /**
- * View-model of the month grids («سجلّي» and «مواسم الخير»): weeks, months, which days can be logged and presence
- * marks. Every rule comes from @thekra/practice-core (`dayAgenda`, `presence`); this file only shapes dates for the page.
+ * View-model of the month grids («سجلّي» and «مواسم الخير»): weeks, months and presence marks. Every rule comes from @thekra/practice-core (`dayAgenda`, `presence`); this file only shapes dates for the page.
  */
 import {
   addDays,
@@ -16,8 +15,6 @@ import {
   type LocalDate,
 } from '@thekra/practice-core';
 
-/** How far back a forgotten day can be logged or fixed (today and the 6 days before it): «صحّح السجل». */
-export const EDITABLE_DAYS = 7;
 /** Saturday opens the week in Arabic; Monday in English (the en-GB dates the site uses). */
 const WEEK_START = { ar: 6, en: 1 } as const;
 const DAYS_IN_WEEK = 7;
@@ -83,12 +80,6 @@ export function monthWeeks(ym: YearMonth, weekStart: number): (LocalDate | null)
   const weeks: (LocalDate | null)[][] = [];
   for (let i = 0; i < cells.length; i += DAYS_IN_WEEK) weeks.push(cells.slice(i, i + DAYS_IN_WEEK));
   return weeks;
-}
-
-/** A day can be logged from the hub when it is today or one of the {@link EDITABLE_DAYS} − 1 days before it. */
-export function canLogOn(date: LocalDate, today: LocalDate): boolean {
-  const back = diffDays(date, today);
-  return back >= 0 && back < EDITABLE_DAYS;
 }
 
 export type PresenceLevel = 'none' | 'empty' | 'partial' | 'full';

@@ -98,7 +98,9 @@ export function SilatPeople({ context }: { context: WirdContext }) {
         onClick={() => setListsOpen((v) => !v)}
         className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-start text-base font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <span className="flex-1">{t('listsToggle', { n: formatDigits(store.relatives.length) })}</span>
+        <span className="flex-1">
+          {store.relatives.length > 0 ? t('listsToggle', { n: formatDigits(store.relatives.length) }) : t('listsToggleEmpty')}
+        </span>
         <ChevronDown aria-hidden className={cn('size-4 transition-transform duration-150 motion-reduce:transition-none', listsOpen && 'rotate-180')} />
       </button>
       <div id={listsId} hidden={!listsOpen} className="flex flex-col gap-6">
@@ -129,7 +131,8 @@ export function SilatPeople({ context }: { context: WirdContext }) {
               </TitleRow>
               {above > 0 ? <p className="text-sm text-muted-foreground">{t('above', { count: above, n: formatDigits(above) })}</p> : null}
               {rows.length === 0 && visited.length === 0 ? (
-                above > 0 ? null : <p className="text-sm text-muted-foreground">{tKin('empty')}</p>
+                // With nobody added at all, «لم تضف أحدًا بعد» is said once at the top, not again under each list (round 9, و30).
+                above > 0 || store.relatives.length === 0 ? null : <p className="text-sm text-muted-foreground">{tKin('empty')}</p>
               ) : (
                 <ul className="flex flex-col divide-y divide-border border-b border-border">
                   {rows.map((entry) => (

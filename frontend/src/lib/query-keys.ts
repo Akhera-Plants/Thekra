@@ -34,6 +34,10 @@ export const queryKeys = {
   quotes: {
     detail: (id: string) => ['quotes', id] as const,
     list: (p: QuotesQuery) => ['quotes', 'list', p] as const,
+    /** Every `topics` entry, for sign-out. */
+    allTopics: ['quotes', 'topics'] as const,
+    /** The topics of a set of texts (sorted ids, so one set is one entry). */
+    topics: (ids: readonly string[]) => ['quotes', 'topics', ids] as const,
   },
   favorites: {
     all: ['favorites'] as const,
@@ -66,6 +70,8 @@ export const queryKeys = {
   },
   practice: {
     catalog: ['practice', 'catalog'] as const,
+    /** «منهجية الزلّات»: the numbers in force (owner-tunable on the server). */
+    method: ['practice', 'method'] as const,
     /** Ids joined in a stable order by the caller, so one set is one cache entry. */
     evidence: (ids: string) => ['practice', 'evidence', ids] as const,
     occasions: (p: OccasionsQuery) => ['calendar', 'occasions', p] as const,
@@ -80,6 +86,9 @@ export const queryKeys = {
     browser: ['push', 'browser'] as const,
   },
   session: ['session'] as const,
+  /** Whether links by e-mail are available (the same for everyone). */
+  authConfig: ['auth', 'config'] as const,
+  accountSecurity: (userId: string) => ['me', 'security', userId] as const,
   // ── Admin (Phase 6) ───────────────────────────────────────────────────────
   adminQuotes: {
     all: ['admin', 'quotes'] as const,
@@ -117,6 +126,7 @@ export const queryKeys = {
     detail: (id: string) => ['admin', 'sync-logs', id] as const,
   },
   adminStats: ['admin', 'stats'] as const,
+  adminPracticeMethod: ['admin', 'practice-method'] as const,
   adminUsers: {
     list: (p: object) => ['admin', 'users', p] as const,
   },

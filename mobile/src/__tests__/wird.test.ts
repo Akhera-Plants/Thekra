@@ -149,7 +149,7 @@ describe('streak with the app’s plan days', () => {
     const fast = ['2026-10-19', '2026-10-22', '2026-10-26'].reduce((p, d) => logDone(p, d, 1), plan('fast', { habitKey: 'fast-mon-thu' }));
     const s = storeOf(fast);
     expect(currentStreak(s, '2026-10-29', { defaultRuleOf })).toBe(3);
-    expect(currentStreak(s, '2026-10-29')).toBe(0); // read as daily, yesterday was missed
+    expect(currentStreak(s, '2026-10-29')).toBe(2); // read as daily, the 21st has no answer and can no longer be logged
     expect(longestStreak(s, '2026-10-29', { defaultRuleOf })).toBe(3);
     expect(currentStreak(storeOf(logDone(fast, '2026-10-29', 1)), '2026-10-29', { defaultRuleOf })).toBe(4);
   });

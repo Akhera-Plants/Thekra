@@ -22,6 +22,11 @@ export interface ApiErrorBody {
   };
 }
 
+/** Prisma's meta names models, fields and causes: useful in development, not for the public API (round 9, W1-8). */
+function prismaDetails(error: Prisma.PrismaClientKnownRequestError): unknown {
+  return process.env['NODE_ENV'] === 'production' ? null : (error.meta ?? null);
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -176,21 +181,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
           status: HttpStatus.CONFLICT,
           code: 'RESOURCE_ALREADY_EXISTS',
           message: 'Resource already exists',
-          details: error.meta ?? null,
+          details: prismaDetails(error),
         };
       case 'P2003':
         return {
           status: HttpStatus.UNPROCESSABLE_ENTITY,
           code: 'RELATED_RESOURCE_INVALID',
           message: 'Related resource is invalid',
-          details: error.meta ?? null,
+          details: prismaDetails(error),
         };
       case 'P2025':
         return {
           status: HttpStatus.NOT_FOUND,
           code: 'RESOURCE_NOT_FOUND',
           message: 'Resource not found',
-          details: error.meta ?? null,
+          details: prismaDetails(error),
         };
       default:
         return {

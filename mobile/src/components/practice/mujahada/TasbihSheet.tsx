@@ -94,7 +94,7 @@ export function TasbihSheet({ visible, onClose, remaining, multiplierHadith }: T
         <Text variant="body" weight="medium">
           {count === 0
             ? t('mujahada.tasbih.rewardStart', { min: REWARD_MIN, max: REWARD_MAX })
-            : t('mujahada.tasbih.reward', { count: reward.count, min: reward.min, max: reward.max })}
+            : t('mujahada.tasbih.reward', { count: reward.min, n: reward.count, min: reward.min, max: reward.max })}
         </Text>
         <ReadText id={multiplierHadith} />
       </View>

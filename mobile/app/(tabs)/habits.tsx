@@ -88,7 +88,7 @@ export default function HabitsScreen() {
   // The device store first: the sign-in reminder decides once from the stored time when it last showed.
   if (access === 'signIn') {
     return (
-      <Screen>
+      <Screen tabRoot>
         <AppHeader />
         <EmptyState
           icon={LogIn}
@@ -102,7 +102,7 @@ export default function HabitsScreen() {
   }
   if (!hydrated || access === 'pending') {
     return (
-      <Screen>
+      <Screen tabRoot>
         <AppHeader />
         <HabitsSkeleton />
       </Screen>
@@ -110,7 +110,7 @@ export default function HabitsScreen() {
   }
   return (
     // فيها حقول (عدد أيام القضاء مثلًا)، فتُرفع فوق لوحة المفاتيح.
-    <Screen keyboard scrollRef={scrollRef}>
+    <Screen tabRoot keyboard scrollRef={scrollRef}>
       <AppHeader />
       <PageHeader title={t('tabs.habits')}>
         {/* Under the title, not on its line: the title's line gives an action half the width, too narrow for both. */}

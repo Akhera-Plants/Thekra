@@ -302,6 +302,20 @@ export async function openWithDevice(userId: string, labels: { promptMessage: st
 }
 
 /**
+ * What the «تخفَّف» cover shows once an opening attempt settles: the programs, the code, or the lock again after a
+ * cancelled prompt. An attempt that failed in a way nothing caught asks for the code (round 9 ت-26): the cover never
+ * stays on its spinner, and nothing opens without the code or the device lock.
+ */
+export async function coverAfterOpen(attempt: Promise<DeviceOpenResult>): Promise<'open' | 'code' | 'locked'> {
+  try {
+    const result = await attempt;
+    return result === 'code' ? 'code' : result === 'cancelled' ? 'locked' : 'open';
+  } catch {
+    return 'code';
+  }
+}
+
+/**
  * The first vault of the account (the first «تخفَّف» program): seals `programs` (the local ones and the new one) with a
  * key from the new code, PUTs it with version 0 and keeps the key. Returns an error key under `vault.errors`, or null.
  */

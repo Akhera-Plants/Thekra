@@ -30,3 +30,11 @@ export function latestReadIds(reads: readonly ReadMark[] | undefined): string[] 
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     .map((mark) => mark.quoteId);
 }
+
+/**
+ * The read filter's empty line («قرأت كل ما ظهر هنا») says something only about a list that loaded: never while it
+ * loads or after it failed, where the error says what happened (round 9, و8).
+ */
+export function isReadFilterEmpty(state: { filterOn: boolean; shown: number; busy: boolean; failed: boolean }): boolean {
+  return state.filterOn && state.shown === 0 && !state.busy && !state.failed;
+}

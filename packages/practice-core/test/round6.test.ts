@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_METHOD_CONFIG,
   activePeriodicActs,
   addDays,
   addSelfMessage,
@@ -10,7 +11,6 @@ import {
   APP_TABS,
   applyServerChanges,
   ARCHIVE_MAX,
-  ARCHIVE_RESET_DAYS,
   archiveNote,
   archivePlan,
   avoidedWordsIn,
@@ -66,6 +66,7 @@ import {
   RETIRED_RECITER_KEYS,
   DEFAULT_RECITER,
   chosenReciter,
+  recitersChosenFirst,
   reflectionOf,
   removeSelfMessage,
   requiredOn,
@@ -106,7 +107,6 @@ import {
 const NOW = '2026-11-09T08:00:00.000Z';
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 9, 8, minute)).toISOString();
 const TODAY = '2026-11-09'; // a Monday
-const LATE = Date.UTC(2026, 10, 20); // long after every make-up window used below
 
 function plan(id: string, extra: Partial<Plan> = {}): Plan {
   return {
@@ -148,7 +148,7 @@ describe('nav-map (round 6 §1)', () => {
   });
 
   it('web header and «المزيد» never share an item; settings only in the account menu', () => {
-    expect(WEB_HEADER.links.map((k) => navFeature(k)?.ar)).toEqual(['الرئيسية', 'عاداتي', 'الطاعات', 'تخفَّف من ذنب', 'شعب الإيمان']);
+    expect(WEB_HEADER.links.map((k) => navFeature(k)?.ar)).toEqual(['الرئيسية', 'عاداتي', 'الطاعات', 'تخفَّف من ذنب', 'شُعَب الإيمان']);
     expect(WEB_HEADER.more.map((k) => navFeature(k)?.ar)).toEqual(['استراتيجيات العادات', 'المحفوظات', 'صحبة']);
     for (const k of WEB_HEADER.more) expect(WEB_HEADER.links).not.toContain(k);
     expect([...WEB_HEADER.links, ...WEB_HEADER.more]).not.toContain('settings');
@@ -195,11 +195,11 @@ describe('archive = pause (round 6 §2)', () => {
 
   it('restoring within 3 days keeps the progress; after more than 3 days it starts again (history kept)', () => {
     const p = plan('a', { amount: 15, startAmount: 5, amountChangedOn: '2026-10-01', log: everyDay('2026-09-01', '2026-11-01'), pausedOn: '2026-11-02' });
-    const keep = restorePlan(p, addDays('2026-11-02', ARCHIVE_RESET_DAYS), NOW);
+    const keep = restorePlan(p, addDays('2026-11-02', DEFAULT_METHOD_CONFIG.archiveResetDays), NOW);
     expect(keep.reset).toBe(false);
     expect(keep.plan.amount).toBe(15);
     expect(keep.plan.restartedOn).toBeUndefined();
-    const reset = restorePlan(p, addDays('2026-11-02', ARCHIVE_RESET_DAYS + 1), NOW);
+    const reset = restorePlan(p, addDays('2026-11-02', DEFAULT_METHOD_CONFIG.archiveResetDays + 1), NOW);
     expect(reset.reset).toBe(true);
     expect(reset.plan).toMatchObject({ amount: 5, amountChangedOn: '2026-11-06', restartedOn: '2026-11-06', resumedOn: '2026-11-06' });
     expect(Object.keys(reset.plan.log).length).toBe(Object.keys(p.log).length);
@@ -262,10 +262,9 @@ describe('«حال يومي» (round 6 §2)', () => {
 
   it('a busy past day counts the minimum for the streak like «يومي ثقيل»', () => {
     let s = storeOf(plan('a', { log: { '2026-11-07': 1, '2026-11-08': 10 } }), plan('b', { log: { '2026-11-08': 10 } }));
-    const opts = { now: LATE };
-    expect(currentStreak(s, '2026-11-08', opts)).toBe(1);
+    expect(currentStreak(s, '2026-11-08')).toBe(1);
     s = setDayState(s, '2026-11-07', 'busy', '2026-11-08', at(1));
-    expect(currentStreak(s, '2026-11-08', opts)).toBe(2);
+    expect(currentStreak(s, '2026-11-08')).toBe(2);
   });
 });
 
@@ -370,11 +369,11 @@ describe('completion and milestones (round 6 §2)', () => {
     expect(shareSuggestion(p, TODAY)).toBeNull();
     expect(shareSuggestion(p, '2026-10-30')?.key).toBe('hardest-passed');
     const made = { ...p, establishedOn: '2026-11-08' };
-    expect(habitCompletion(made, TODAY).percent).toBe(100);
+    expect(habitCompletion(made, TODAY)?.percent).toBe(100);
     expect(habitMilestones(made, TODAY).map((m) => m.key)).toEqual(['hardest-passed', 'habit-made']);
     // A habit kept poorly in its first month has not passed the hardest stretch.
     expect(habitMilestones(plan('b', { createdOn: '2026-10-01', log: { '2026-10-02': 10 } }), TODAY)).toEqual([]);
-    expect(habitStreak(emptyStore(), p, TODAY, { now: Date.UTC(2026, 10, 9, 10) })).toBe(39);
+    expect(habitStreak(emptyStore(), p, TODAY)).toBe(39);
   });
 });
 
@@ -384,10 +383,8 @@ describe('completion measures days done, not the habit age (round 8)', () => {
     for (const d of ['2026-10-21', '2026-10-24', '2026-10-27', '2026-10-30', '2026-11-02', '2026-11-05', '2026-11-07']) delete log[d];
     const p = plan('a', { createdOn: '2026-10-19', log });
     const c = habitCompletion(p, TODAY);
-    expect(c.keptDays).toBe(21);
-    expect(c.doneDays).toBe(14);
-    expect(c.percent).toBe(21);
-    expect(habitCompletion(plan('b', { createdOn: '2026-10-19' }), TODAY).percent).toBe(0);
+    expect(c).toMatchObject({ keptDays: 21, doneDays: 14, percent: 21 });
+    expect(habitCompletion(plan('b', { createdOn: '2026-10-19' }), TODAY)?.percent).toBe(0);
   });
 });
 
@@ -511,6 +508,14 @@ describe('read / unread texts and reciters (round 6 §8)', () => {
     expect(() => markRead(s, 'not-a-uuid')).toThrow();
   });
 
+  it('reciters: the chosen one opens the list, the rest keep their order (owner, 2026-12-22)', () => {
+    const keys = recitersChosenFirst('sudais').map((r) => r.key);
+    expect(keys[0]).toBe('sudais');
+    expect(keys.slice(1)).toEqual(RECITER_KEYS.filter((key) => key !== 'sudais'));
+    // Absent, unknown or retired: the default reciter, first as in the list itself.
+    for (const key of [undefined, 'nobody', 'alafasy']) expect(recitersChosenFirst(key).map((r) => r.key)).toEqual(RECITER_KEYS);
+  });
+
   it('reciters: one constant of EveryAyah folders; the choice syncs with the settings', () => {
     expect(RECITERS.map((r) => r.folder)).toEqual([
       'Husary_128kbps',
@@ -615,7 +620,8 @@ describe('round 6 sync and storage', () => {
   it('a store with every new field survives serialize/parse and a full sync round trip to an empty device', () => {
     let s = storeOf(setMinimum(plan('a'), 3, NOW));
     s = updatePlan(s, 'a', (p) => ({ ...p, restartedOn: '2026-11-01' }), at(1));
-    s = setDayState(s, TODAY, 'travel', TODAY, at(2));
+    s = setDayState(s, TODAY, 'busy', TODAY, at(2));
+    s = setDayState(s, '2026-11-07', 'travel', TODAY, at(2));
     s = setQadaPlan(s, { owed: { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, any: 0 }, perDay: 2, startedOn: TODAY }, at(3));
     s = setReciter(setLightenCovered(s, false, at(4)), 'sudais', at(5));
     s = setReflection(s, { planId: 'a', date: TODAY, today: TODAY, helped: 'نعم' }, at(6));
@@ -636,7 +642,7 @@ describe('round 6 sync and storage', () => {
     };
     const other = applyServerChanges(emptyStore(), response);
     expect(other.plans[0]).toMatchObject({ minimum: 3, startAmount: 10, restartedOn: '2026-11-01' });
-    expect(other.settings).toMatchObject({ dayStates: [{ date: TODAY, state: 'travel' }], excusedDays: [TODAY], lightenCovered: false, reciter: 'sudais' });
+    expect(other.settings).toMatchObject({ dayStates: [{ date: TODAY, state: 'busy' }], excusedDays: ['2026-11-07'], lightenCovered: false, reciter: 'sudais' });
     expect(other.settings.qada?.perDay).toBe(2);
     expect(other.reflections).toEqual(s.reflections);
     expect(other.qadaLogs).toEqual(s.qadaLogs);

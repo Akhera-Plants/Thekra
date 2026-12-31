@@ -13,13 +13,15 @@ import React, { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { isHelpOnlySin } from '@thekra/practice-core';
 import { Sprout } from 'lucide-react-native';
 import { useSin, useSinQuotesInfinite } from '@/lib/api/sins';
-import { buildTopicSections } from '@/lib/topics';
+import { buildTopicSections, kabiraReferenceLine } from '@/lib/topics';
 import type { SinQuotesMeta, TopicGroup } from '@/lib/types/api';
 import { SinRank } from '@/lib/types/enums';
 import { TopicQuoteList, useLastDefined, useTopicQuoteParams } from '@/components/TopicQuoteList';
-import { SinProgramStart } from '@/components/practice/TopicPracticeLinks';
+import { SinInPlanCapture, SinProgramStart } from '@/components/practice/TopicPracticeLinks';
+import { SinHelpNote } from '@/components/practice/sin/SinHelpNote';
 import { TopicBranchLinks } from '@/components/TopicTemplate';
 import { useTheme } from '@/theme';
 import { ListRow, Section, Text } from '@/ui';
@@ -79,10 +81,11 @@ export default function RemindersScreen() {
       meta={
         sin ? (
           <>
+            <SinInPlanCapture sin={sin.slug} />
             {isKabira && detail.data ? (
               <Text variant="small" tone="muted">
                 {/* The reference is stored in Arabic: the English view shows the rank alone. */}
-                {english ? t('reminders.kabira') : `${t('reminders.kabira')} · ${detail.data.rankReference}`}
+                {english ? t('reminders.kabira') : `${t('reminders.kabira')} · ${kabiraReferenceLine(detail.data.rankReference ?? '')}`}
               </Text>
             ) : null}
             {isContemporary ? (
@@ -90,6 +93,7 @@ export default function RemindersScreen() {
                 {t('reminders.contemporaryNote')}
               </Text>
             ) : null}
+            {isHelpOnlySin(sin.slug) ? <SinHelpNote /> : null}
           </>
         ) : null
       }

@@ -140,7 +140,7 @@ export function CheckControl({ label, checked, partial, disabled, onPress }: Che
 }
 
 /** A small icon on a quiet disc, for the row that opens a page instead of being ticked. */
-function IconLead({ icon }: { icon: LucideIcon }) {
+export function IconLead({ icon }: { icon: LucideIcon }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   return (
@@ -156,7 +156,8 @@ interface RowBodyProps {
   title: string;
   /** Muted words after the title (a relative's relation). */
   titleNote?: string;
-  meta: string;
+  /** Left out when the row has nothing to say under its title. */
+  meta?: string;
   metaIcon?: LucideIcon;
   /** Done for the day: the title steps back. */
   settled?: boolean;
@@ -170,7 +171,7 @@ export function RowBody({ title, titleNote, meta, metaIcon, settled, onPress }: 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${title}${titleNote ? ` · ${titleNote}` : ''}. ${meta}`}
+      accessibilityLabel={`${title}${titleNote ? ` · ${titleNote}` : ''}${meta ? `. ${meta}` : ''}`}
       style={({ pressed }) => [styles.body, pressed && styles.bodyPressed]}
     >
       <View style={styles.texts}>
@@ -182,12 +183,14 @@ export function RowBody({ title, titleNote, meta, metaIcon, settled, onPress }: 
             </Text>
           ) : null}
         </Text>
-        <View style={styles.meta}>
-          {metaIcon ? <Icon icon={metaIcon} size={15} tone="link" /> : null}
-          <Text variant="caption" tone={metaIcon ? 'link' : 'muted'} numberOfLines={2}>
-            {meta}
-          </Text>
-        </View>
+        {meta ? (
+          <View style={styles.meta}>
+            {metaIcon ? <Icon icon={metaIcon} size={15} tone="link" /> : null}
+            <Text variant="caption" tone={metaIcon ? 'link' : 'muted'} numberOfLines={2}>
+              {meta}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <ForwardArrow size={16} tone="muted" />
     </Pressable>

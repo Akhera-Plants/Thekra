@@ -4,7 +4,7 @@
  * `SheetScreen` frames a route presented as a native form sheet.
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,11 +16,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Sprout, X } from 'lucide-react-native';
-import { GUTTER, radius, space, useStyles, useTheme, type Theme } from '@/theme';
+import { GUTTER, space, useStyles, useTheme, type Theme } from '@/theme';
 import { IconButton } from './Button';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -38,15 +38,6 @@ const makeStyles = (t: Theme) => ({
   sectionTitle: { flex: 1, minWidth: 0 },
   sectionAction: { flexShrink: 0, maxWidth: '50%' as const },
   rule: { height: 1, backgroundColor: t.colors.border },
-  sheetHandle: {
-    alignSelf: 'center' as const,
-    width: 32,
-    height: 4,
-    marginTop: space.md,
-    borderRadius: radius.full,
-    backgroundColor: t.colors.mutedForeground,
-    opacity: 0.4,
-  },
   sheetBar: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -86,6 +77,8 @@ export interface ScreenProps {
   keyboard?: boolean;
   /** The scrolling page, for a screen that scrolls itself (the coach marks of «عاداتي» reach an element below the fold). */
   scrollRef?: React.Ref<ScrollView>;
+  /** A tab's own page: a press on its tab while it is current scrolls it back to the top (round 9 ت-25). */
+  tabRoot?: boolean;
 }
 
 export function Screen({ keyboard, ...props }: ScreenProps) {
@@ -107,14 +100,30 @@ function KeyboardFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle, scrollRef }: Omit<ScreenProps, 'keyboard'>) {
+/** Listens for a press on the current tab and scrolls the page to its top (react-navigation `useScrollToTop`). */
+function ScrollsToTopOnTabPress({ target }: { target: React.RefObject<ScrollView | null> }) {
+  useScrollToTop(target);
+  return null;
+}
+
+function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onRefresh, contentStyle, scrollRef, tabRoot }: Omit<ScreenProps, 'keyboard'>) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const ownRef = useRef<ScrollView | null>(null);
+  const setScrollRef = useCallback(
+    (node: ScrollView | null) => {
+      ownRef.current = node;
+      if (typeof scrollRef === 'function') scrollRef(node);
+      else if (scrollRef) (scrollRef as React.RefObject<ScrollView | null>).current = node;
+    },
+    [scrollRef],
+  );
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
+      {tabRoot && scroll ? <ScrollsToTopOnTabPress target={ownRef} /> : null}
       {scroll ? (
         <ScrollView
-          ref={scrollRef}
+          ref={setScrollRef}
           contentContainerStyle={[styles.scroll, contentStyle]}
           keyboardShouldPersistTaps="handled"
           refreshControl={
@@ -133,18 +142,20 @@ function ScreenFrame({ children, edges = ['top'], scroll = true, refreshing, onR
 }
 
 /**
- * A route presented as a native form sheet (`presentation: 'formSheet'`, app/_layout.tsx). The sheet has no native
- * header (Android's sheet draws none), so the top row holds the title and «إغلاق»; Android also gets the drag handle
- * that iOS draws itself (`sheetGrabberVisible`). The content scrolls with `nestedScrollEnabled`, which lets Android's
- * bottom sheet hand the drag over to it. No pull to refresh: pulling down moves the sheet.
+ * A route presented as a sheet (app/_layout.tsx): iOS's native form sheet, or on Android a full screen that rises from
+ * the bottom (Android's bottom sheet held the drag, so the content did not scroll). There is no native header, so the
+ * top row holds the title and «إغلاق»; on Android it sits under the status bar. No pull to refresh: on iOS pulling down
+ * moves the sheet.
  */
+/** iOS's sheet starts below the status bar; Android's full screen runs under it. */
+const SHEET_EDGES: Edge[] = Platform.OS === 'android' ? ['top', 'bottom'] : ['bottom'];
+
 export function SheetScreen({ title, children }: { title?: string; children: React.ReactNode }) {
   const styles = useStyles(makeStyles);
   const { t } = useTranslation();
   const handleClose = useCallback(() => router.back(), []);
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
-      {Platform.OS === 'android' ? <View style={styles.sheetHandle} /> : null}
+    <SafeAreaView style={styles.safe} edges={SHEET_EDGES}>
       <View style={styles.sheetBar}>
         {title ? (
           <Text variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.sheetTitle}>
@@ -155,7 +166,7 @@ export function SheetScreen({ title, children }: { title?: string; children: Rea
         )}
         <IconButton icon={X} label={t('common.close')} onPress={handleClose} />
       </View>
-      <ScrollView nestedScrollEnabled contentContainerStyle={styles.sheetScroll}>
+      <ScrollView contentContainerStyle={styles.sheetScroll}>
         {children}
       </ScrollView>
     </SafeAreaView>
@@ -218,8 +229,10 @@ export function useStackScreenOptions() {
       headerBackButtonDisplayMode: 'minimal' as const,
       // iOS reads the back item by this title even when only the chevron shows: «رجوع», not the system's «Back» (A-19).
       headerBackTitle: back,
-      // The web's header button names itself «Go back» in English and is 30×30: our own 48×48 «رجوع» there.
-      ...(Platform.OS === 'web'
+      // The web's header button names itself «Go back» in English and is 30×30, and Android's toolbar reads its arrow as
+      // «Navigate up» in the system language, with no prop to rename it (round 9 ت-22): our own 48×48 «رجوع» on both.
+      // iOS keeps the system item, which reads `headerBackTitle`.
+      ...(Platform.OS === 'web' || Platform.OS === 'android'
         ? { headerLeft: ({ canGoBack }: { canGoBack?: boolean }) => (canGoBack ? <BackButton label={back} /> : null) }
         : null),
       headerShadowVisible: false,
@@ -231,10 +244,10 @@ export function useStackScreenOptions() {
   );
 }
 
-/** The header's Back on the web: a 48×48 target named in the UI language (A-09, A-19). */
+/** The header's Back on the web and Android: a 48×48 target named in the UI language (A-09, A-19; round 9 ت-22). */
 function BackButton({ label }: { label: string }) {
   const { rtl } = useTheme();
-  return <IconButton icon={rtl ? ArrowRight : ArrowLeft} label={label} tone="default" onPress={() => router.back()} />;
+  return <IconButton icon={rtl ? ArrowRight : ArrowLeft} label={label} tone="default" onPress={() => router.back()} bordered={false} />;
 }
 
 /**

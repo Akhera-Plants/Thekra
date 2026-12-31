@@ -17,10 +17,13 @@ import {
   endProgram,
   hasTriggers,
   hopeTextFor,
+  isHelpOnlySin,
   isOwnSin,
+  isPeopleRight,
   shortestTextId,
   limitForToday,
   programCounters,
+  showsHeldLine,
   STAGE_TASKS,
   stageTrack,
   suggestedLimit,
@@ -41,6 +44,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { formatDigits } from '@/lib/format/digits';
 import { formatGregorian } from '@/lib/practice/format';
 import { setMomentSource, updateStore } from '@/lib/practice/local-store';
+import { ProgramMethodNotice } from './lighten/ProgramMethodNotice';
 import { programTextIds, programView } from '@/lib/practice/programs';
 import type { QuoteDto } from '@/lib/types/api';
 import type { PracticeHabit, SinProgramCommon, SinProgramEntry } from '@/lib/types/practice';
@@ -53,6 +57,7 @@ import { EvidenceQuotes } from './EvidenceQuotes';
 import { FixItSheet } from './FixItSheet';
 import { SinLoops } from './LoopBuilder';
 import { RowMenu } from './RowMenu';
+import { SinHelpNote } from './SinHelpNote';
 import { ProgramPrivacyDialog } from './lighten/ProgramPrivacy';
 import { StoryLine } from './hub/KnowledgeCards';
 import { TriggerChips } from './TriggerChips';
@@ -98,6 +103,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
   const tStages = useTranslations('leaveSin.stages');
   const tFix = useTranslations('leaveSin.fixit');
   const tLoops = useTranslations('practice.loops');
+  const tRights = useTranslations('practice.rights');
   const locale = useLocale() === 'en' ? 'en' : 'ar';
   const english = locale === 'en';
   const { userId, vault } = useSinVault();
@@ -124,7 +130,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
   // A sin the member named in the app has no texts and no sin page to link to.
   const textIds = isOwnSin(program.sinSlug) ? [] : programTextIds(entry, common, view.stage);
   const shownName = name ?? t('unnamed');
-  const pathLong = program.path === 'gradual' ? t('pathGradual') : program.category === 'haqq_ibad' ? t('pathPeople') : t('pathCut');
+  const pathLong = program.path === 'gradual' ? t('pathGradual') : isPeopleRight(program) ? tRights('lead') : t('pathCut');
 
   /**
    * Ends this program only; its check-ins and notes leave this device at once. With an encrypted copy in the account (or
@@ -143,36 +149,51 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
     onEnded();
   }
 
+  const titleMenu = (
+    <RowMenu
+      label={t('menu')}
+      edit={{ label: tPrivacy('menu'), onSelect: () => setPrivacyOpen(true) }}
+      remove={{
+        label: t('end.button'),
+        confirmTitle: t('end.confirmTitle'),
+        note: t('end.confirmBody'),
+        confirm: t('end.confirm'),
+        keep: t('end.cancel'),
+        onConfirm: handleEnd,
+      }}
+    />
+  );
+  const switchButton = (
+    <button
+      type="button"
+      onClick={onSwitch}
+      aria-haspopup="dialog"
+      aria-label={t('switchLabel', { name: shownName })}
+      className="flex min-h-11 max-w-full items-center gap-2 self-start rounded-lg border border-border px-3 text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <span className="min-w-0">{shownName}</span>
+      <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />
+    </button>
+  );
+
+  // A help-only sin started before (practice-core `isHelpOnlySin`): its data stays, the help pointer replaces the stages,
+  // and «⋯» still ends it.
+  if (isHelpOnlySin(program.sinSlug)) {
+    return (
+      <article className="flex flex-col gap-6" aria-label={shownName}>
+        <TitleRow action={titleMenu}>{switchButton}</TitleRow>
+        <ProgramPrivacyDialog open={privacyOpen} onOpenChange={setPrivacyOpen} />
+        <SinHelpNote />
+      </article>
+    );
+  }
+
   return (
     <article className="flex flex-col gap-6" aria-label={shownName}>
       {/* The name is page content only (never a heading of the page title): a tap switches programs (A-21 a). */}
-      <TitleRow
-        action={
-          <RowMenu
-            label={t('menu')}
-            edit={{ label: tPrivacy('menu'), onSelect: () => setPrivacyOpen(true) }}
-            remove={{
-              label: t('end.button'),
-              confirmTitle: t('end.confirmTitle'),
-              note: t('end.confirmBody'),
-              confirm: t('end.confirm'),
-              keep: t('end.cancel'),
-              onConfirm: handleEnd,
-            }}
-          />
-        }
-      >
+      <TitleRow action={titleMenu}>
         <div className="flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={onSwitch}
-            aria-haspopup="dialog"
-            aria-label={t('switchLabel', { name: shownName })}
-            className="touch-44 flex max-w-full items-center gap-2 self-start rounded-lg text-start text-2xl font-medium transition-colors hover:text-primary-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <span className="min-w-0">{shownName}</span>
-            <ChevronDown className="size-5 shrink-0 text-primary-text" aria-hidden />
-          </button>
+          {switchButton}
           <p className="flex flex-wrap items-center gap-x-1 text-sm leading-7 text-muted-foreground">
             <span>
               {program.path === 'gradual' ? t('pathGradualShort') : t('pathCutShort')} ·{' '}
@@ -183,7 +204,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {noCode ? (
             <p className="flex flex-wrap items-center gap-x-2 text-sm leading-7 text-muted-foreground">
               <span>{tPrivacy('deviceOnly')}</span>
-              <button type="button" className="text-link touch-44 !min-h-0" onClick={() => setPrivacyOpen(true)}>
+              <button type="button" className="outline-button button-wrap px-3 text-sm" onClick={() => setPrivacyOpen(true)}>
                 {tPrivacy('hideWithCode')}
               </button>
             </p>
@@ -216,16 +237,20 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
           {todayLimitText ? <p className="next-step !mt-0">{tLimits('today', { limit: todayLimitText })}</p> : null}
 
           {/* ONE counter line (A-21 a): held days of the window, and the days since the start or the last repentance. */}
-          <p className="flex flex-wrap items-center gap-x-1 text-lg leading-8 font-medium">
-            <span>
-              {tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} ·{' '}
-              {tCounters(counters.fromStart ? 'sinceStart' : 'sinceRepentance', {
-                count: counters.daysSinceRepentance,
-                n: formatDigits(counters.daysSinceRepentance),
-              })}
-            </span>
-            <InfoTip>{tCounters('note')}</InfoTip>
-          </p>
+          {counters ? (
+            <p className="flex flex-wrap items-center gap-x-1 text-lg leading-8 font-medium">
+              <span>
+                {showsHeldLine(counters) ? <>{tCounters('held', { n: formatDigits(counters.held), total: formatDigits(counters.window) })} · </> : null}
+                {tCounters(counters.fromStart ? 'sinceStart' : 'sinceRepentance', {
+                  count: counters.daysSinceRepentance,
+                  n: formatDigits(counters.daysSinceRepentance),
+                })}
+              </span>
+              <InfoTip>{tCounters('note')}</InfoTip>
+            </p>
+          ) : null}
+
+          <ProgramMethodNotice program={program} title={shownName} today={today} />
 
           {/* After a slip: the story of the man who killed a hundred, by id only (hidden until the id is filled). */}
           {fell ? <StoryLine moment="afterFall" /> : null}
@@ -283,7 +308,7 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
               ))}
             </ol>
             <p className="eyebrow">
-              {t('stageOf', { n: formatDigits(view.stageIndex + 1), total: formatDigits(view.stageCount) })} ·{' '}
+              {isPeopleRight(program) ? null : <>{t('stageOf', { n: formatDigits(view.stageIndex + 1), total: formatDigits(view.stageCount) })} · </>}
               {formatGregorian(view.stageSince, locale)}
             </p>
             <h3 id={`stage-${program.sinSlug}`} className="text-xl font-medium">
@@ -309,7 +334,9 @@ export function ProgramPanel({ program, entry, common, name, habits, quotes, tod
                 <span>{tStages(`tasks.${STAGE_TASKS[view.stage]}`)}</span>
               )}
             </div>
-            <p className="text-sm leading-7 text-muted-foreground">{t('stageRule', { days: formatDigits(common.stageMinDays) })}</p>
+            {isPeopleRight(program) ? null : (
+              <p className="text-sm leading-7 text-muted-foreground">{t('stageRule', { days: formatDigits(common.stageMinDays) })}</p>
+            )}
           </section>
 
           {/* After the first week the loop stays at hand, folded (filled once, edited there). */}
@@ -399,7 +426,7 @@ function Fold({ title, count, children }: { title: string; count?: number; child
     <details className="group">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 text-xl font-medium">{title}</span>
-        {count !== undefined ? <span className="text-sm text-muted-foreground tabular-nums">{formatDigits(count)}</span> : null}
+        {count ? <span className="text-sm text-muted-foreground tabular-nums">{formatDigits(count)}</span> : null}
         <ChevronDown aria-hidden className="size-5 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="flex flex-col gap-3 pt-2">{children}</div>

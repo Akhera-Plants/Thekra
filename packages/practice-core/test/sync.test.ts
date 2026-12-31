@@ -164,6 +164,7 @@ describe('localChanges', () => {
       reciter: null,
       reviewDay: null,
       fastingQada: null,
+      gender: null,
       clientUpdatedAt: at(3),
     });
     expect(c.plans).toEqual([
@@ -452,7 +453,7 @@ describe('log corrections (undo of «تمّ», a fixed amount)', () => {
     expect(b.plans[0]?.log['2026-10-20']).toBe(100);
 
     a = updatePlan(a, 'p1', (p) => correctLog(p, '2026-10-20', 10, at(2)), at(2));
-    expect(localChanges(a).logs).toEqual([{ planId: 'p1', date: '2026-10-20', amount: 10, correctedAt: at(2) }]);
+    expect(localChanges(a).logs).toEqual([{ planId: 'p1', date: '2026-10-20', amount: 10, correctedAt: at(2), madeUp: null }]);
     a = server.sync(a);
     b = server.sync(b);
     expect(a.plans[0]?.log['2026-10-20']).toBe(10);

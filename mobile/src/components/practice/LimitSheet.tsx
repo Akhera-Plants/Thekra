@@ -67,7 +67,7 @@ export function LimitSheet({ kind, visible, limits, onClose, onFreed }: LimitShe
   const [step, setStep] = useState<Step>('menu');
   const [picked, setPicked] = useState<string | null>(null);
   const store = usePracticeStore((s) => s.store);
-  const candidates = kind === 'sapling' ? limits.saplings : kind === 'periodic' ? limits.periodicPlans : [];
+  const candidates = kind === 'sapling' ? limits.saplings : kind === 'periodic' ? limits.periodicPlans : kind === 'sin' ? limits.sinPlans : [];
   const block = limitBlock(store, today(), kind, { isPeriodicAct: (plan) => habitFor(plan, habits)?.kind === 'periodic' });
   // The unlock date in words, «من 24 ديسمبر» (F-30), not «24/12».
   const why = block ? limitMessage(block, (date) => dayMonth(date, names)) : null;

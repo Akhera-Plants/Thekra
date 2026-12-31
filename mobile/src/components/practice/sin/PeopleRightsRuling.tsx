@@ -25,12 +25,21 @@ export function PeopleRightsRuling({ ruling }: { ruling: QuotedRuling }) {
       <Text variant="body">
         {pick(ruling, 'intro', locale)}
       </Text>
-      <View style={styles.quote}>
-        <Text variant={locale === 'ar' ? 'reading' : 'body'}>{pick(ruling, 'text', locale)}</Text>
-        <Text variant="small" tone="muted">
-          {pick(ruling, 'source', locale)}
-        </Text>
-      </View>
+      <RulingQuote ruling={ruling} />
+    </View>
+  );
+}
+
+/** The quoted words alone, with their source. */
+export function RulingQuote({ ruling }: { ruling: Pick<QuotedRuling, 'textAr' | 'textEn' | 'sourceAr' | 'sourceEn'> }) {
+  const styles = useStyles(makeStyles);
+  const locale = useUiLocale();
+  return (
+    <View style={styles.quote}>
+      <Text variant={locale === 'ar' ? 'reading' : 'body'}>{pick(ruling, 'text', locale)}</Text>
+      <Text variant="small" tone="muted">
+        {pick(ruling, 'source', locale)}
+      </Text>
     </View>
   );
 }

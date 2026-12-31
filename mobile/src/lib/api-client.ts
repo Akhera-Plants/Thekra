@@ -81,6 +81,18 @@ let refreshPromise: Promise<string | null> | null = null;
  * Backend requirement: POST /v1/auth/refresh must accept { refreshToken } in the
  * request body (additive change from the web's cookie-based flow).
  */
+/**
+ * Only a refresh token the API rejects ends the session (the site's refresh route does the same). A 429, a 5xx, a
+ * timeout or no network is passing: the token stays and the next request signs the member back in. With rotating
+ * tokens a lost answer would otherwise sign the member out at once (round 9, cycle 2, ر15).
+ */
+function isRejectedRefresh(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || !error.response) return false;
+  const { status } = error.response;
+  const code = (error.response.data as { error?: { code?: string } } | undefined)?.error?.code;
+  return status === 401 || (status === 400 && code === 'INVALID_REFRESH_TOKEN');
+}
+
 export async function performRefresh(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
@@ -107,9 +119,9 @@ export async function performRefresh(): Promise<string | null> {
       }
 
       return newAccessToken;
-    } catch {
+    } catch (error: unknown) {
       setAccessToken(null);
-      await clearRefreshToken();
+      if (isRejectedRefresh(error)) await clearRefreshToken();
       return null;
     } finally {
       refreshPromise = null;
@@ -220,6 +232,29 @@ export async function apiGet<T>(
   const response = await client.get<ApiEnvelope<T>>(path, config);
   const envelope = response.data;
   return { data: envelope.data, meta: envelope.meta };
+}
+
+/** The catalogues ask at most this many pages (100 rows each): far above any list today. */
+const MAX_LIST_PAGES = 20;
+
+/**
+ * Every page of a paged catalogue list (round 9 ت-27: the sins list stopped at 100 with no word of it), following
+ * `meta.hasNext`, at most {@link MAX_LIST_PAGES} requests. Returns the rows together and the last page's meta.
+ */
+export async function apiGetAllPages<T>(
+  path: string,
+  params: Record<string, unknown> = {},
+  client: AxiosInstance = apiClient,
+): Promise<{ data: T[]; meta?: PageMeta }> {
+  const rows: T[] = [];
+  let meta: PageMeta | undefined;
+  for (let page = 1; page <= MAX_LIST_PAGES; page += 1) {
+    const result = await apiGet<T[]>(path, { params: { ...params, page } }, client);
+    rows.push(...result.data);
+    meta = result.meta;
+    if (!meta?.hasNext) break;
+  }
+  return { data: rows, meta };
 }
 
 export async function apiPost<T>(

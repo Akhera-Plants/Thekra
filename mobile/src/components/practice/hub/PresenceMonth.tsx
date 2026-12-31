@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { CloudSun } from 'lucide-react-native';
 import type { LocalDate } from '@thekra/practice-core';
 import type { PresenceMark } from '@/lib/practice/hub';
+import { PRESENCE_WINDOW_DAYS } from '@/lib/practice/hub';
 import type { MonthPresence } from '@/lib/practice/use-habits-hub';
 import { radius, space, useStyles, type Theme } from '@/theme';
 import { Icon, Section, Text } from '@/ui';
@@ -43,7 +44,8 @@ export function PresenceMonth({ summary, month, first, today, selected, showHijr
   return (
     <Section title={t('practice.hub.monthTitle')}>
       <Text variant="body">
-        {t('practice.hub.presentDays', { count: summary.presentDays })}
+        {/* Out of 30 days, or since the first habit when it is younger (round 9 ت-14). */}
+        {t(summary.days < PRESENCE_WINDOW_DAYS ? 'practice.hub.presentDaysSince' : 'practice.hub.presentDays', { count: summary.presentDays })}
         {summary.band ? (
           <Text variant="body" weight="medium" tone="link">
             {` · ${t(`practice.band.${summary.band}`)}`}
