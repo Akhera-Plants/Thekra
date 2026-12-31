@@ -116,3 +116,23 @@ export function catalogSections<T extends CatalogEntry>(
   }
   return sections;
 }
+
+/** The website's `.topic-list`: columns of at least 20rem, 42px apart, as many as the width holds (tester, landscape). */
+export const CATALOG_COLUMN_MIN = 320;
+export const CATALOG_COLUMN_GAP = 42;
+const CATALOG_MAX_COLUMNS = 3;
+
+/** How many columns the list takes in this content width: one on a phone held upright, two or three when wider. */
+export function catalogColumns(contentWidth: number): number {
+  const fit = Math.floor((contentWidth + CATALOG_COLUMN_GAP) / (CATALOG_COLUMN_MIN + CATALOG_COLUMN_GAP));
+  return Math.min(CATALOG_MAX_COLUMNS, Math.max(1, fit));
+}
+
+/** Each section's entries cut into rows of `columns` (the last row may be shorter), for a list laid out as a grid. */
+export function catalogRows<T>(sections: readonly CatalogSection<T>[], columns: number): CatalogSection<T[]>[] {
+  return sections.map((section) => {
+    const rows: T[][] = [];
+    for (let i = 0; i < section.data.length; i += columns) rows.push(section.data.slice(i, i + columns));
+    return { domain: section.domain, data: rows };
+  });
+}
