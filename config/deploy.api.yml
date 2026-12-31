@@ -35,20 +35,12 @@ env:
     PORT: 3001
     TRUST_PROXY: 1
     CORS_ORIGINS: https://<%= web_host %>
-    PUSH_PUBLIC_API_URL: https://<%= api_host %>
   secret:
     - DATABASE_URL
     - DIRECT_URL
     - JWT_ACCESS_SECRET
     - JWT_REFRESH_SECRET
-    - VAPID_PUBLIC_KEY
-    - VAPID_PRIVATE_KEY
-    - VAPID_SUBJECT
-    - QSTASH_TOKEN
-    - QSTASH_URL
-    - QSTASH_CURRENT_SIGNING_KEY
-    - QSTASH_NEXT_SIGNING_KEY
-    - CRON_SECRET
+    # Web push stays off until its variables are added here (VAPID_*, QSTASH_*, CRON_SECRET; docs/deploy/KAMAL.md).
 
 accessories:
   db:

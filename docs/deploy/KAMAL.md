@@ -22,9 +22,8 @@ Shell (not secret), read by the configs' ERB:
 `.kamal/secrets` (git ignores it; dotenv format) holds every name under `env.secret` in both configs plus
 `POSTGRES_PASSWORD`. `DATABASE_URL` and `DIRECT_URL` are both
 `postgresql://thekra:<POSTGRES_PASSWORD>@thekra-api-db:5432/thekra` (the accessory's name on Kamal's network). Copy
-the JWT and VAPID values from the old deploy unchanged: new JWT secrets sign everyone out, new VAPID keys silently stop
-every browser's reminders. Set by the config itself: `PORT`, `TRUST_PROXY=1` (kamal-proxy is the one hop),
-`CORS_ORIGINS` (the site's host) and `PUSH_PUBLIC_API_URL` (the API's host).
+the JWT values from the old deploy when they can be read: new JWT secrets sign everyone out once. Set by the config
+itself: `PORT`, `TRUST_PROXY=1` (kamal-proxy is the one hop) and `CORS_ORIGINS` (the site's host).
 
 ## Commands
 
@@ -55,5 +54,7 @@ pg_restore --no-owner --no-acl -d "postgresql://thekra:<password>@127.0.0.1:1543
 
 ## Web push
 
-QStash still delivers reminders (it calls `PUSH_PUBLIC_API_URL`); the daily top-up that the Vercel cron ran is now an
-in-process job (`PushService.refillDaily`, 01:17 UTC). Replacing QStash itself is §1 of MIGRATION_OFF_VERCEL.md.
+Off, as it was on Vercel production (none of its variables were set there). To turn it on, add `VAPID_*`, `QSTASH_*`
+and `CRON_SECRET` under `env.secret`, and `PUSH_PUBLIC_API_URL: https://<api host>` under `env.clear`. The daily
+top-up that the Vercel cron ran is now an in-process job (`PushService.refillDaily`, 01:17 UTC); replacing QStash
+itself is §1 of MIGRATION_OFF_VERCEL.md.
