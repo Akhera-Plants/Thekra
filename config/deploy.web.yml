@@ -1,0 +1,30 @@
+# Kamal: the Next.js site, on the same server and proxy as the API (docs/deploy/KAMAL.md).
+#   kamal deploy -c config/deploy.web.yml
+# NEXT_PUBLIC_* are build arguments: they are written into the browser bundle, so a new API host needs a new build.
+<% ip = ENV.fetch("THEKRA_SERVER_IP") %>
+<% api_host = ENV.fetch("THEKRA_API_HOST", "api.thekra.#{ip}.sslip.io") %>
+<% web_host = ENV.fetch("THEKRA_WEB_HOST", "thekra.#{ip}.sslip.io") %>
+service: thekra-web
+image: thekra/web
+
+servers:
+  web:
+    - <%= ip %>
+
+proxy:
+  host: <%= web_host %>
+  ssl: true
+  app_port: 3000
+  forward_headers: true
+  healthcheck:
+    path: /
+
+registry:
+  server: localhost:5555
+
+builder:
+  arch: arm64
+  dockerfile: frontend/Dockerfile
+  args:
+    NEXT_PUBLIC_API_URL: https://<%= api_host %>
+    NEXT_PUBLIC_SITE_URL: https://<%= web_host %>

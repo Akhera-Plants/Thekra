@@ -1,0 +1,19 @@
+# Build context is the repository root (pnpm workspace). Keep it small: only what the backend and frontend images need.
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/.turbo
+**/*.tsbuildinfo
+.git
+.github
+.claude
+.kamal
+.hctx
+backups
+docs
+mobile
+extension
+**/.env
+**/.env.*
+!**/.env.example

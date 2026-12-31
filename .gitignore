@@ -42,3 +42,6 @@ thekra-source/
 /backups/
 .r8*/
 frontend-r8*/
+
+# Kamal secret values (config/deploy.*.yml lists the names)
+.kamal/secrets*

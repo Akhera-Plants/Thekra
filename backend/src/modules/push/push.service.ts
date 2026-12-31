@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { applyServerChanges, emptyStore, parseNotificationPrefs, parseResolvedAnchorTimes, type Store } from '@thekra/practice-core';
 import type { Prisma, PushSubscription } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -187,12 +188,32 @@ export class PushService {
     }
   }
 
-  /** Daily: tops up every browser's next 48 hours. Returns how many accounts were done. */
+  /** GET /v1/push/refill (the Vercel cron, or a manual run): the daily top-up behind the cron secret. */
   async refillAll(authorization: string | undefined, now = new Date()): Promise<{ users: number; complete: boolean }> {
     if (!this.config.enabled) throw disabled();
     if (authorization !== `Bearer ${this.config.cronSecret}`) {
       throw new UnauthorizedException({ code: 'UNAUTHENTICATED', message: 'Cron secret required' });
     }
+    return this.refillEveryone(now);
+  }
+
+  /**
+   * The same daily top-up in-process, for a long-lived server (docs/deploy/MIGRATION_OFF_VERCEL.md §1.3). Where the
+   * Vercel cron also runs, the second pass changes nothing: re-planning only cancels or adds what changed.
+   */
+  @Cron('17 1 * * *', { name: 'push-refill', timeZone: 'UTC' })
+  async refillDaily(): Promise<void> {
+    if (!this.config.enabled) return;
+    try {
+      const { users, complete } = await this.refillEveryone(new Date());
+      this.logger.log(`push refill: ${users} accounts${complete ? '' : ' (stopped at the time budget)'}`);
+    } catch (error: unknown) {
+      this.logger.warn(`push refill failed: ${error instanceof Error ? error.name : 'unknown error'}`);
+    }
+  }
+
+  /** Tops up every browser's next 48 hours. Returns how many accounts were done. */
+  private async refillEveryone(now: Date): Promise<{ users: number; complete: boolean }> {
     const started = Date.now();
     let users = 0;
     let cursor: string | undefined;

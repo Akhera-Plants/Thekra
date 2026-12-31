@@ -1,0 +1,66 @@
+# Kamal: the Nest API and its Postgres on one server (docs/deploy/KAMAL.md).
+#   kamal setup  -c config/deploy.api.yml   # first time: proxy, Postgres, API
+#   kamal deploy -c config/deploy.api.yml
+# Hosts and the server come from the shell (THEKRA_SERVER_IP, THEKRA_API_HOST, THEKRA_WEB_HOST), so moving to another
+# server or domain changes no file here. Secret values live in .kamal/secrets, which git ignores.
+<% ip = ENV.fetch("THEKRA_SERVER_IP") %>
+<% api_host = ENV.fetch("THEKRA_API_HOST", "api.thekra.#{ip}.sslip.io") %>
+<% web_host = ENV.fetch("THEKRA_WEB_HOST", "thekra.#{ip}.sslip.io") %>
+service: thekra-api
+image: thekra/api
+
+servers:
+  web:
+    - <%= ip %>
+
+proxy:
+  host: <%= api_host %>
+  ssl: true
+  app_port: 3001
+  # Rate limiting needs the client's address; TRUST_PROXY=1 below trusts this one hop.
+  forward_headers: true
+  healthcheck:
+    path: /health
+
+# Images are pushed through an SSH tunnel to a registry Kamal runs on the server: no registry account needed.
+registry:
+  server: localhost:5555
+
+builder:
+  arch: arm64
+  dockerfile: backend/Dockerfile
+
+env:
+  clear:
+    PORT: 3001
+    TRUST_PROXY: 1
+    CORS_ORIGINS: https://<%= web_host %>
+    PUSH_PUBLIC_API_URL: https://<%= api_host %>
+  secret:
+    - DATABASE_URL
+    - DIRECT_URL
+    - JWT_ACCESS_SECRET
+    - JWT_REFRESH_SECRET
+    - VAPID_PUBLIC_KEY
+    - VAPID_PRIVATE_KEY
+    - VAPID_SUBJECT
+    - QSTASH_TOKEN
+    - QSTASH_URL
+    - QSTASH_CURRENT_SIGNING_KEY
+    - QSTASH_NEXT_SIGNING_KEY
+    - CRON_SECRET
+
+accessories:
+  db:
+    image: postgres:17-alpine
+    host: <%= ip %>
+    # Reachable only from the server itself (and an SSH tunnel), never from the internet.
+    port: "127.0.0.1:5432:5432"
+    env:
+      clear:
+        POSTGRES_USER: thekra
+        POSTGRES_DB: thekra
+      secret:
+        - POSTGRES_PASSWORD
+    directories:
+      - data:/var/lib/postgresql/data

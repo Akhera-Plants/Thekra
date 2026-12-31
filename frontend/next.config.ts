@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 // The shared navigation map has no imports, so the config loader can read it from source.
@@ -68,6 +69,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Self-hosted image (frontend/Dockerfile): a server.js with only the files it needs. The workspace root is the
+  // tracing root, so @thekra/practice-core and the hoisted pnpm packages are included.
+  output: 'standalone',
+  outputFileTracingRoot: path.join(__dirname, '..'),
   // Playwright and local tooling hit 127.0.0.1; without this, Next 16 blocks
   // /_next/* (and HMR) as cross-origin from that host vs localhost.
   allowedDevOrigins: ['127.0.0.1'],
